@@ -8,6 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
+    from app.models.campo_extraido import CampoExtraido
+    from app.models.item_planilha import ItemPlanilha
     from app.models.obra import Obra
 
 
@@ -38,3 +40,5 @@ class Documento(TimestampMixin, Base):
     )
 
     obra: Mapped["Obra"] = relationship(back_populates="documentos")
+    campos: Mapped[list["CampoExtraido"]] = relationship(back_populates="documento")
+    itens: Mapped[list["ItemPlanilha"]] = relationship(back_populates="documento")

@@ -7,6 +7,7 @@ from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.documento import Documento
+    from app.models.indicador import Indicador
 
 
 class Obra(TimestampMixin, Base):
@@ -16,7 +17,10 @@ class Obra(TimestampMixin, Base):
     nome: Mapped[str] = mapped_column(String(200))
     tipologia: Mapped[str] = mapped_column(String(80), index=True)
     cidade: Mapped[str | None] = mapped_column(String(120))
+    # Restrito (etapa 1.7): só perfis com `ve_campos_restritos`.
+    cliente: Mapped[str | None] = mapped_column(String(200))
     uf: Mapped[str | None] = mapped_column(String(2))
     ano: Mapped[int | None]
 
     documentos: Mapped[list["Documento"]] = relationship(back_populates="obra")
+    indicadores: Mapped[list["Indicador"]] = relationship(back_populates="obra")
