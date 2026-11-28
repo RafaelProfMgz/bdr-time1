@@ -2,10 +2,10 @@ import enum
 from datetime import date
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, String
+from sqlalchemy import Enum, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, EmpresaMixin, TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.obra import Obra
@@ -19,8 +19,10 @@ class StatusDocumento(enum.StrEnum):
     SUPERADO = "superado"
 
 
-class Documento(TimestampMixin, Base):
+class Documento(EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "documento"
+
+    __table_args__ = (Index("ix_documento_empresa_id", "empresa_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id"), index=True)
