@@ -1,0 +1,195 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detectar mudanças
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'docker-compose.yml'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/ci.yml'
+            infra:
+              - 'infra/**'
+              - 'scripts/**'
+              - '.github/**'
+
+  pr-rules:
+    name: Regras do PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validar branch, título e template
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 .github/scripts/check_pr.py
+
+  security:
+    name: Segurança · segredos e arquivos .env
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # histórico completo: um segredo removido depois continua no Git
+      - name: Bloquear .env, chaves e state do Terraform versionados
+        run: |
+          proibidos="$(git ls-files \
+            | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|\.tfstate|(^|/)terraform\.tfvars$|(^|/)backend\.hcl$' \
+            | grep -v '\.example$' || true)"
+          if [ -n "$proibidos" ]; then
+            echo "::error::Arquivos sensíveis versionados:"
+            echo "$proibidos"
+            exit 1
+          fi
+          echo "Nenhum arquivo sensível versionado."
+      - name: Instalar gitleaks
+        run: |
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Procurar segredos (gitleaks)
+        run: gitleaks git --redact --verbose --exit-code 1 .
+
+  backend:
+    name: Backend · lint e testes
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Ruff (lint)
+        run: uv run ruff check --output-format=github .
+      - name: Ruff (formatação)
+        run: uv run ruff format --check .
+      - name: Pytest
+        run: uv run pytest -q
+
+  backend-build:
+    name: Backend · build da imagem Docker
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: backend/Dockerfile
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: false
+          platforms: linux/amd64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  frontend:
+    name: Frontend · lint, tipos e build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+
+  infra:
+    name: Infra · Terraform e scripts
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.2
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff infra
+      - name: terraform validate
+        run: |
+          for dir in infra/bootstrap infra/envs/hml; do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+      - uses: terraform-linters/setup-tflint@v6
+      - name: tflint
+        run: |
+          tflint --init --config "$GITHUB_WORKSPACE/infra/.tflint.hcl"
+          tflint --recursive --config "$GITHUB_WORKSPACE/infra/.tflint.hcl" --chdir infra
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+  # Único check exigido na proteção da main. Passa se todos os jobs passaram ou foram
+  # pulados por não haver mudança na área correspondente.
+  ci-ok:
+    name: CI ok
+    if: always()
+    needs: [changes, pr-rules, security, backend, backend-build, frontend, infra]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar resultado dos jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::Algum job falhou: ${{ toJSON(needs.*.result) }}"
+          exit 1
+      - run: echo "Todos os jobs passaram."

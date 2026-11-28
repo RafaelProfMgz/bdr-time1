@@ -1,0 +1,14 @@
+{
+  "name": "bdr-time1",
+  "private": true,
+  "description": "Monorepo HackaLucas BDR: hooks de Git compartilhados (Husky). Front e back têm dependências próprias.",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.0.0",
+    "@commitlint/config-conventional": "^20.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.0.0"
+  }
+}

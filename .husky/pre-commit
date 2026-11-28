@@ -1,0 +1,49 @@
+# 1. Nunca commitar direto na main.
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" = "main" ]; then
+  echo "✖ Commit direto na main bloqueado."
+  echo "  Crie uma branch: git switch -c feat/minha-tarefa"
+  exit 1
+fi
+
+# 2. Nome da branch no padrão <tipo>/<descricao>.
+if ! echo "$branch" | grep -Eq '^(feat|fix|docs|refactor|test|chore|ci|infra|perf)/[a-z0-9][a-z0-9._-]*$'; then
+  echo "✖ Branch '$branch' fora do padrão <tipo>/<descricao-em-kebab-case>."
+  echo "  Ex.: feat/importar-planilhas  |  Renomeie: git branch -m feat/novo-nome"
+  exit 1
+fi
+
+# 3. Nunca commitar arquivos .env, chaves ou state do Terraform.
+proibidos="$(git diff --cached --name-only --diff-filter=ACMR \
+  | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|\.tfstate|(^|/)terraform\.tfvars$|(^|/)backend\.hcl$' \
+  | grep -v '\.example$' || true)"
+if [ -n "$proibidos" ]; then
+  echo "✖ Arquivos sensíveis no commit:"
+  echo "$proibidos" | sed 's/^/    /'
+  echo "  Remova com: git restore --staged <arquivo>"
+  exit 1
+fi
+
+# 4. Ferramentas necessárias para o lint dos arquivos alterados.
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+faltando=""
+if echo "$staged" | grep -q '^backend/.*\.py$' && ! command -v uv >/dev/null 2>&1; then
+  faltando="$faltando
+  - uv (lint do backend): curl -LsSf https://astral.sh/uv/install.sh | sh"
+fi
+if echo "$staged" | grep -q '\.tf$' && ! command -v terraform >/dev/null 2>&1; then
+  faltando="$faltando
+  - terraform (fmt da infra): https://developer.hashicorp.com/terraform/install"
+fi
+if echo "$staged" | grep -q '^frontend/' && [ ! -d frontend/node_modules ]; then
+  faltando="$faltando
+  - dependências do front: (cd frontend && npm ci)"
+fi
+if [ -n "$faltando" ]; then
+  echo "✖ Ferramentas ausentes para validar os arquivos deste commit:$faltando"
+  echo "  Instale, abra um novo terminal e repita o commit."
+  exit 1
+fi
+
+# 5. Lint e formatação só dos arquivos alterados (configs em backend/, frontend/ e infra/).
+npx --no -- lint-staged

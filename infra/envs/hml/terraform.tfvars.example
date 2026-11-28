@@ -1,0 +1,8 @@
+# Copie para terraform.tfvars (fora do Git) e ajuste.
+aws_region            = "us-east-1"
+documents_bucket_name = "bdr-hml-documentos-<id-da-conta>"
+cors_origins          = ["https://<projeto>.vercel.app", "http://localhost:3000"]
+
+# Certificado ACM do domínio da API (ex.: api.bdr.exemplo.com.br).
+# Sem certificado o ALB fica só em HTTP e o front na Vercel (HTTPS) não consegue chamá-lo.
+certificate_arn = ""
