@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     db_name: str = "traco"
     db_user: str = "traco"
     db_password: str = Field(default="", repr=False)
+    # Usuário do app em runtime: sem superuser, sem dono das tabelas, sujeito ao RLS.
+    # As migrações usam db_user (dono). Sem db_app_user, o runtime usa db_user e o RLS não vale.
+    db_app_user: str = ""
+    db_app_password: str = Field(default="", repr=False)
 
     aws_region: str = "us-east-1"
     s3_bucket: str = "traco-documentos"
@@ -38,10 +42,21 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> URL:
+        """Conexão do app em runtime (usuário sujeito ao RLS quando configurado)."""
+        if self.db_app_user:
+            return self._url(self.db_app_user, self.db_app_password)
+        return self.migration_url
+
+    @property
+    def migration_url(self) -> URL:
+        """Conexão do dono do banco: só para migrações e administração."""
+        return self._url(self.db_user, self.db_password)
+
+    def _url(self, usuario: str, senha: str) -> URL:
         return URL.create(
             drivername="postgresql+psycopg",
-            username=self.db_user,
-            password=self.db_password,
+            username=usuario,
+            password=senha,
             host=self.db_host,
             port=self.db_port,
             database=self.db_name,

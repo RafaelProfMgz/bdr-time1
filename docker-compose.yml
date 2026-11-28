@@ -10,6 +10,9 @@ x-backend-env: &backend-env
   DB_NAME: traco
   DB_USER: traco
   DB_PASSWORD: traco_local
+  # Usuário do app em runtime (sujeito ao RLS). As migrações usam DB_USER, o dono.
+  DB_APP_USER: traco_app
+  DB_APP_PASSWORD: traco_app_local
   AWS_REGION: us-east-1
   AWS_ACCESS_KEY_ID: minio_local
   AWS_SECRET_ACCESS_KEY: minio_local_secret

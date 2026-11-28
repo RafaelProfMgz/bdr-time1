@@ -1,0 +1,113 @@
+"""Dados extraídos dos documentos e planilhas, sempre com a origem (arquivo, aba, linha, página)."""
+
+import enum
+import uuid
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Numeric,
+    String,
+    Text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import (
+    Base,
+    EmpresaMixin,
+    TimestampMixin,
+    check_in,
+    fk_mesma_empresa,
+    uq_empresa_id,
+)
+
+
+class StatusRevisao(enum.StrEnum):
+    """Nada entra na base consultável sem revisão humana (aprovado ou corrigido)."""
+
+    PENDENTE = "pendente"
+    APROVADO = "aprovado"
+    CORRIGIDO = "corrigido"
+    REJEITADO = "rejeitado"
+
+
+class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
+    """Uma linha de planilha de uma obra: serviço, composição ou insumo."""
+
+    __tablename__ = "item_planilha"
+    __table_args__ = (
+        uq_empresa_id("item_planilha"),
+        fk_mesma_empresa("item_planilha", "obra_id", "obra"),
+        fk_mesma_empresa("item_planilha", "documento_id", "documento"),
+        fk_mesma_empresa("item_planilha", "insumo_id", "insumo"),
+        CheckConstraint(check_in("status", StatusRevisao), name="status_valido"),
+        CheckConstraint("linha > 0", name="linha_positiva"),
+        Index("uq_item_planilha_origem", "documento_id", "aba", "linha", unique=True),
+        Index("ix_item_planilha_empresa_obra", "empresa_id", "obra_id"),
+        Index("ix_item_planilha_empresa_status", "empresa_id", "status"),
+        Index("ix_item_planilha_insumo_id", "insumo_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id", ondelete="CASCADE"))
+    documento_id: Mapped[int] = mapped_column(ForeignKey("documento.id", ondelete="CASCADE"))
+    aba: Mapped[str] = mapped_column(String(120))
+    linha: Mapped[int]
+    descricao: Mapped[str] = mapped_column(Text)
+    descricao_normalizada: Mapped[str | None] = mapped_column(Text)  # para agrupar e buscar
+    unidade: Mapped[str | None] = mapped_column(String(20))
+    quantidade: Mapped[Decimal | None] = mapped_column(Numeric(16, 4))
+    coeficiente: Mapped[Decimal | None] = mapped_column(Numeric(16, 6))
+    custo_unitario: Mapped[Decimal | None] = mapped_column(Numeric(16, 4))  # exige preco:ver
+    custo_total: Mapped[Decimal | None] = mapped_column(Numeric(16, 2))  # exige preco:ver
+    insumo_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("insumo.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(
+        String(15),
+        default=StatusRevisao.PENDENTE.value,
+        server_default=StatusRevisao.PENDENTE.value,
+    )
+    revisado_por: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("usuario.id", ondelete="SET NULL")
+    )
+    revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CampoExtraido(EmpresaMixin, TimestampMixin, Base):
+    """Valor extraído de um documento (tipologia, área, capacidade...) com a evidência."""
+
+    __tablename__ = "campo_extraido"
+    __table_args__ = (
+        fk_mesma_empresa("campo_extraido", "obra_id", "obra"),
+        fk_mesma_empresa("campo_extraido", "documento_id", "documento"),
+        CheckConstraint(check_in("status", StatusRevisao), name="status_valido"),
+        CheckConstraint("confianca IS NULL OR confianca BETWEEN 0 AND 1", name="confianca_0_a_1"),
+        Index("ix_campo_extraido_empresa_obra", "empresa_id", "obra_id"),
+        Index("ix_campo_extraido_documento_id", "documento_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id", ondelete="CASCADE"))
+    documento_id: Mapped[int] = mapped_column(ForeignKey("documento.id", ondelete="CASCADE"))
+    campo: Mapped[str] = mapped_column(String(80))
+    valor: Mapped[str | None] = mapped_column(Text)  # nulo = não identificado
+    unidade: Mapped[str | None] = mapped_column(String(20))
+    pagina: Mapped[int | None]
+    trecho: Mapped[str | None] = mapped_column(Text)
+    confianca: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    status: Mapped[str] = mapped_column(
+        String(15),
+        default=StatusRevisao.PENDENTE.value,
+        server_default=StatusRevisao.PENDENTE.value,
+    )
+    revisado_por: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("usuario.id", ondelete="SET NULL")
+    )
+    revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

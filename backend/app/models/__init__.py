@@ -1,4 +1,50 @@
+from app.models.acesso import Empresa, Grupo, Membro, Permissao, Plano, Usuario, grupo_permissao
 from app.models.documento import Documento, StatusDocumento
-from app.models.obra import Obra
+from app.models.estoque import (
+    Deposito,
+    EstoqueMovimento,
+    EstoqueSaldo,
+    Insumo,
+    InsumoFornecedor,
+)
+from app.models.log import LogAcesso, LogAuditoria
+from app.models.obra import Obra, ObraFuncionario
+from app.models.orcamento import (
+    Orcamento,
+    OrcamentoItem,
+    OrcamentoItemOrigem,
+    OrcamentoReferencia,
+)
+from app.models.pessoas import Cargo, Cliente, Fornecedor, Funcionario
+from app.models.planilha import CampoExtraido, ItemPlanilha
 
-__all__ = ["Documento", "Obra", "StatusDocumento"]
+__all__ = [
+    "CampoExtraido",
+    "Cargo",
+    "Cliente",
+    "Deposito",
+    "Documento",
+    "Empresa",
+    "EstoqueMovimento",
+    "EstoqueSaldo",
+    "Fornecedor",
+    "Funcionario",
+    "Grupo",
+    "Insumo",
+    "InsumoFornecedor",
+    "ItemPlanilha",
+    "LogAcesso",
+    "LogAuditoria",
+    "Membro",
+    "Obra",
+    "ObraFuncionario",
+    "Orcamento",
+    "OrcamentoItem",
+    "OrcamentoItemOrigem",
+    "OrcamentoReferencia",
+    "Permissao",
+    "Plano",
+    "StatusDocumento",
+    "Usuario",
+    "grupo_permissao",
+]
