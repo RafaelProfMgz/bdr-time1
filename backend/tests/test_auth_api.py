@@ -12,6 +12,7 @@ from app.core.erros import NaoAutenticado
 from app.db.session import get_db
 from app.main import app
 from app.services import firebase
+from app.services.meili import Meili, MeiliErro
 
 _seq = itertools.count()
 AUTH_TIME = 1_800_000_000
@@ -73,6 +74,25 @@ def test_sem_token_e_token_invalido_dao_401(client, tokens):
     resp = client.get("/auth/me", headers={"Authorization": "Bearer lixo"})
     assert resp.status_code == 401
     assert resp.headers["www-authenticate"] == "Bearer"
+
+
+def test_busca_valida_entrada_e_exige_empresa_ativa(client, tokens, monkeypatch):
+    assert client.get("/busca/itens?q=concreto").status_code == 401
+    headers, _ = novo_usuario(tokens)
+    assert client.get("/busca/itens?q=concreto", headers=headers).status_code == 403
+    criar_empresa(client, headers)
+    assert client.get("/busca/itens?q=%20%20", headers=headers).status_code == 422
+
+    monkeypatch.setattr(Meili, "requisicao", lambda *args: {"hits": []})
+    resp = client.get("/busca/itens?q=concreto", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json() == {"itens": [], "proximo_offset": None}
+
+    def indisponivel(*args, **kwargs):
+        raise MeiliErro("indisponível")
+
+    monkeypatch.setattr(Meili, "requisicao", indisponivel)
+    assert client.get("/busca/itens?q=concreto", headers=headers).status_code == 503
 
 
 def test_primeiro_acesso_cria_usuario_sem_empresa(client, tokens):

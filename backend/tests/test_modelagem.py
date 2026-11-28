@@ -6,13 +6,14 @@ from app.db.base import Base
 
 # Tabelas globais: não pertencem a uma empresa.
 GLOBAIS = {"plano", "usuario", "permissao", "grupo_permissao", "empresa"}
+INTERNAS = {"item_busca_pendente"}  # Fila de sincronização acessível pelo dono do banco.
 
 
 def test_toda_tabela_de_negocio_tem_empresa_id():
     sem_empresa = [
         nome
         for nome, tabela in Base.metadata.tables.items()
-        if nome not in GLOBAIS and "empresa_id" not in tabela.c
+        if nome not in GLOBAIS | INTERNAS and "empresa_id" not in tabela.c
     ]
     assert sem_empresa == []
 
@@ -23,7 +24,7 @@ def test_empresa_id_das_tabelas_de_negocio_nao_e_nulo():
     anulaveis = [
         nome
         for nome, tabela in Base.metadata.tables.items()
-        if nome not in GLOBAIS | excecoes and tabela.c.empresa_id.nullable
+        if nome not in GLOBAIS | INTERNAS | excecoes and tabela.c.empresa_id.nullable
     ]
     assert anulaveis == []
 

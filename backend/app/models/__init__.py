@@ -16,7 +16,7 @@ from app.models.orcamento import (
     OrcamentoReferencia,
 )
 from app.models.pessoas import Cargo, Cliente, Fornecedor, Funcionario
-from app.models.planilha import CampoExtraido, ItemPlanilha
+from app.models.planilha import CampoExtraido, ItemBuscaPendente, ItemPlanilha
 
 __all__ = [
     "CampoExtraido",
@@ -32,6 +32,7 @@ __all__ = [
     "Grupo",
     "Insumo",
     "InsumoFornecedor",
+    "ItemBuscaPendente",
     "ItemPlanilha",
     "LogAcesso",
     "LogAuditoria",

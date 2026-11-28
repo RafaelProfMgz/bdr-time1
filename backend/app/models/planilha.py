@@ -15,6 +15,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -52,6 +53,12 @@ class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
         Index("ix_item_planilha_empresa_obra", "empresa_id", "obra_id"),
         Index("ix_item_planilha_empresa_status", "empresa_id", "status"),
         Index("ix_item_planilha_insumo_id", "insumo_id"),
+        Index(
+            "ix_item_planilha_documento_consultavel",
+            "documento_id",
+            "id",
+            postgresql_where=text("status IN ('aprovado', 'corrigido')"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -78,6 +85,15 @@ class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
         ForeignKey("usuario.id", ondelete="SET NULL")
     )
     revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ItemBuscaPendente(Base):
+    """Fila interna da busca. Guarda o ID mesmo após a exclusão do item."""
+
+    __tablename__ = "item_busca_pendente"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    item_id: Mapped[int] = mapped_column(BigInteger)
 
 
 class CampoExtraido(EmpresaMixin, TimestampMixin, Base):

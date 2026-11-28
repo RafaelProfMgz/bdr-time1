@@ -36,6 +36,11 @@ class Settings(BaseSettings):
 
     jwt_secret: str = Field(default="", repr=False)
 
+    meili_url: str = ""
+    meili_search_key: str = Field(default="", repr=False)
+    meili_index_key: str = Field(default="", repr=False)
+    meili_index: str = Field(default="traco_itens", pattern=r"^[A-Za-z0-9_-]+$")
+
     # Firebase Authentication: o backend só valida o ID token. Login, senha e sessão ficam lá.
     firebase_project_id: str = ""
     # JSON da service account (conteúdo, não caminho). Na AWS vem do Secrets Manager.

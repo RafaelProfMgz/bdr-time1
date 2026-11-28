@@ -174,6 +174,48 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
+#### Busca com Meilisearch
+
+O serviço `meilisearch` do Compose usa uma imagem versionada, modo de produção e volume
+persistente. A porta `7700` fica acessível no host pelo loopback. A integração cobre a busca
+textual nos itens de planilha prevista na etapa 4.4 do MVP.
+
+1. Gere uma chave mestra com `openssl rand -hex 32` e salve como `MEILI_MASTER_KEY` no `.env`
+   da raiz. Carregue o mesmo valor no terminal usado para criar as chaves abaixo.
+2. Inicie o serviço com `docker compose --profile busca up -d meilisearch`.
+3. Gere duas chaves limitadas ao índice `traco_itens` e salve-as como `MEILI_SEARCH_KEY` e
+   `MEILI_INDEX_KEY` no `.env` da raiz. Se configurar outro `MEILI_INDEX`, ajuste o nome nos
+   dois pedidos.
+
+```bash
+# MEILI_SEARCH_KEY
+curl -fsS http://127.0.0.1:7700/keys \
+  -H "Authorization: Bearer $MEILI_MASTER_KEY" -H 'Content-Type: application/json' \
+  -d '{"actions":["search"],"indexes":["traco_itens"],"expiresAt":null}'
+
+# MEILI_INDEX_KEY
+curl -fsS http://127.0.0.1:7700/keys \
+  -H "Authorization: Bearer $MEILI_MASTER_KEY" -H 'Content-Type: application/json' \
+  -d '{"actions":["indexes.get","indexes.create","settings.get","settings.update","tasks.get","documents.add","documents.delete"],"indexes":["traco_itens"],"expiresAt":null}'
+```
+
+O campo `key` de cada resposta contém a chave correspondente. Com as duas no `.env`, rode
+`docker compose --profile busca up --build`. O indexador cria o índice, carrega os itens de
+planilha existentes e consome a fila gravada junto com as alterações no Postgres. Use o Swagger
+da API para chamar `GET /busca/itens?q=concreto`, com ID token do Firebase e `X-Empresa-Id`
+quando houver mais de uma empresa. A busca exige `projeto:ver`, aceita `obra_id`, `limite` e
+`offset`, e retorna a referência de arquivo, revisão, aba e linha. Se uma página vier vazia
+com `proximo_offset`, use esse valor para avançar. Isso pode ocorrer enquanto o Meilisearch
+processa remoções que a API já conferiu no Postgres.
+
+Em outro host Docker, rode o serviço com a mesma imagem, chave mestra e volume persistente.
+Se a API e o indexador estiverem em outra máquina, disponibilize o Meilisearch em rede privada
+com HTTPS e configure `MEILI_URL` nessa rede. Passe `MEILI_SEARCH_KEY` à API e `MEILI_INDEX_KEY`
+ao indexador (`python -m app.indexador_busca`). O indexador usa as variáveis `DB_*` do usuário
+dono para ler entre empresas e consumir a fila interna. Mantenha esse processo em um ambiente
+com acesso privado ao Postgres. Se o volume precisar ser recriado, reinicie o indexador para
+reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com Docker](https://www.meilisearch.com/docs/resources/self_hosting/getting_started/docker)
+
 ### 6. Comandos do dia a dia
 
 | Onde | Comando | O quê |
