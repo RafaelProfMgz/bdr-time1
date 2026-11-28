@@ -1,0 +1,19 @@
+/* Layout do painel; a paleta é herdada do tema das telas autenticadas. */
+.app-shell:has([data-painel-comercial]) > main {
+  max-width: none;
+  padding: 0;
+}
+
+[data-painel-comercial] :is(button, a, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+[data-painel-comercial] .recharts-tooltip-label,
+[data-painel-comercial] .recharts-default-tooltip {
+  color: var(--foreground);
+}
+
+[data-painel-comercial] dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}

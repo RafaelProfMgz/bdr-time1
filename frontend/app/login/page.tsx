@@ -106,6 +106,12 @@ export default function Login() {
             className={botao.secundario}
             onClick={() => entrarCom("google", "orcamentista@demo.traco.app")}
           >
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className="size-[18px] shrink-0">
+              <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.89-1.74 2.98-4.3 2.98-7.36Z" />
+              <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.24-2.51c-.9.6-2.05.97-3.38.97-2.6 0-4.81-1.76-5.6-4.12H3.06v2.59A10 10 0 0 0 12 22Z" />
+              <path fill="#FBBC05" d="M6.4 13.92a6 6 0 0 1 0-3.84V7.49H3.06a10 10 0 0 0 0 9.02l3.34-2.59Z" />
+              <path fill="#EA4335" d="M12 5.96c1.47 0 2.79.5 3.83 1.5L18.7 4.6A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.34 2.59C7.19 7.72 9.4 5.96 12 5.96Z" />
+            </svg>
             Entrar com Google
           </button>
           <button
@@ -113,6 +119,12 @@ export default function Login() {
             className={botao.secundario}
             onClick={() => entrarCom("microsoft", "orcamentista@demo.traco.app")}
           >
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 21 21" className="size-[18px] shrink-0">
+              <path fill="#F25022" d="M0 0h10v10H0z" />
+              <path fill="#7FBA00" d="M11 0h10v10H11z" />
+              <path fill="#00A4EF" d="M0 11h10v10H0z" />
+              <path fill="#FFB900" d="M11 11h10v10H11z" />
+            </svg>
             Entrar com Microsoft
           </button>
         </div>

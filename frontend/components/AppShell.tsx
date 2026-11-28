@@ -9,6 +9,7 @@ import { sair, useSessao } from "@/lib/armazenamento";
 
 const LINKS = [
   { href: "/dashboard", rotulo: "Dashboard" },
+  { href: "/orcamentos", rotulo: "Orçamentos" },
   { href: "/projetar", rotulo: "Planejar" },
 ] as const;
 
@@ -32,10 +33,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="app-shell flex flex-1 flex-col">
       <header className="no-print border-b border-border bg-surface">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3">
             <Link href="/dashboard" aria-label="Traço, ir para o dashboard">
               <Logo />
             </Link>
@@ -54,11 +55,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <div className="no-print border-b border-border bg-warning-bg">
-        <p className="mx-auto max-w-7xl px-4 py-1.5 text-xs text-warning">
-          Ambiente de demonstração com acervo fictício. Nenhum dado real de obra ou cliente.
-        </p>
-      </div>
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-8">{children}</main>
     </div>
   );
@@ -70,7 +66,7 @@ function NavegacaoAtual() {
 
 function Navegacao({ caminho }: { caminho: string }) {
   return (
-    <nav aria-label="Principal" className="flex gap-1">
+    <nav aria-label="Principal" className="flex flex-wrap gap-1">
       {LINKS.map((l) => {
         const ativo = caminho.startsWith(l.href);
         return (

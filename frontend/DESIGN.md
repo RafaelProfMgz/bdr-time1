@@ -205,3 +205,36 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 - [ ] Foco visível no teclado; status com texto, não só cor
 - [ ] Estados de vazio, carregando e erro tratados
 - [ ] Funciona em 375 px de largura e no modo escuro
+
+## 11. Painel comercial importado
+
+Por solicitação do produto, `/dashboard` reproduz o painel do repositório
+`dudanespolo44-nesp/painel-comercial`: gráficos de conversão e consultas das
+propostas. O layout fica em `app/(app)/dashboard/comercial.css`.
+
+Os dados do painel são um snapshot da planilha Gestão Comercial, com procedência
+em `data/comercial/README.md`. Não confundir esse histórico com o acervo fictício
+usado no fluxo Planejar. Valores de venda e custo não são inventados.
+
+## 12. Paleta institucional da área interna
+
+Dashboard, orçamentos e planejamento usam `app/(app)/tema.css`, com tokens
+restritos a `.app-shell`. Esta paleta prevalece sobre a seção 2 nessas telas.
+O login mantém sua apresentação anterior, inclusive os ícones dos provedores.
+O modo claro/escuro acompanha `prefers-color-scheme`.
+
+| Aplicação | Light | Dark |
+|---|---|---|
+| Background | `#F4F4F3` | `#18191B` |
+| Surface | `#FFFFFF` | `#25272A` |
+| Primary | `#A51F2B` | `#D64C58` |
+| Secondary | `#414141` | `#A5A5A5` |
+| Accent | `#B77943` | `#D9A16F` |
+| Text | `#252525` | `#F2F2F2` |
+| Border | `#DDDDDA` | `#3D4043` |
+
+Personalidade robusta, elegante, industrial e institucional. Gráficos usam
+vermelho, grafite e cobre, com rótulos que identificam cada série. Superfícies
+secundárias e hovers derivam desses tokens. No escuro, `primary-text` clareia o
+vermelho para textos pequenos; o preenchimento `primary` mantém o valor exato da
+paleta. O texto sobre o preenchimento vermelho usa neutro escuro de alto contraste.
