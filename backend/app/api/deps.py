@@ -20,12 +20,7 @@ from app.db.tenant import fixar_contexto
 from app.services import acesso_service, firebase
 from app.services.acesso_service import Contexto
 
-_bearer = HTTPBearer(
-    auto_error=False,
-    scheme_name="FirebaseIdToken",
-    bearerFormat="JWT",
-    description="ID token do Firebase (`getIdToken()` no front). Cole só o token, sem 'Bearer'.",
-)
+_bearer = HTTPBearer(auto_error=False, description="ID token do Firebase")
 
 Db = Annotated[Session, Depends(get_db)]
 

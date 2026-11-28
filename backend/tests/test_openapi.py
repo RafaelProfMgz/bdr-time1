@@ -35,19 +35,12 @@ def test_swagger_e_redoc_estao_no_ar():
     assert c.get("/openapi.json").json()["info"]["title"] == "Traço API"
 
 
-def test_token_do_firebase_e_o_esquema_de_seguranca():
-    esquema = _esquema()["components"]["securitySchemes"]
-    assert list(esquema) == ["FirebaseIdToken"]
-    assert esquema["FirebaseIdToken"]["scheme"] == "bearer"
-    assert esquema["FirebaseIdToken"]["bearerFormat"] == "JWT"
-
-
 def test_rotas_publicas_e_protegidas():
     for caminho, metodo, op in _operacoes():
         if caminho in PUBLICAS:
             assert op["security"] == [], caminho
         else:
-            assert op["security"] == [{"FirebaseIdToken": []}], (metodo, caminho)
+            assert op["security"] == [{"HTTPBearer": []}], (metodo, caminho)
             assert {"401", "503"} <= set(op["responses"]), (metodo, caminho)
             assert op["description"].startswith("**Permissão:**"), (metodo, caminho)
 
