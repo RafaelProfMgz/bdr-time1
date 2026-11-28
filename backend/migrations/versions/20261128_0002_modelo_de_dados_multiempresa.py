@@ -1,8 +1,11 @@
-"""modelo de dados da etapa 1.5: perfis, usuários, campos, itens, indicadores e auditoria
+"""modelo de dados da etapa 1.5, multiempresa (M1 e M2 do MoSCoW)
+
+Empresas, perfis, usuários (identidade no Firebase), campos extraídos, itens de planilha,
+indicadores e auditoria. Toda tabela de domínio recebe empresa_id.
 
 Revision ID: 0002
 Revises: 0001
-Create Date: 2026-11-28 08:53:35.994134
+Create Date: 2026-11-28 11:03:57.922859
 """
 
 from collections.abc import Sequence
@@ -26,7 +29,36 @@ PERFIS = [
 ]
 
 
+def _exige_tabela_vazia(tabela: str) -> None:
+    """obra e documento ganham empresa_id NOT NULL; linhas antigas não teriam empresa."""
+    if op.get_context().as_sql:
+        return
+    consulta = sa.select(sa.exists().select_from(sa.table(tabela)))
+    if op.get_bind().execute(consulta).scalar():
+        raise RuntimeError(
+            f"A tabela {tabela} já tem linhas: atribua uma empresa a elas antes desta migração."
+        )
+
+
 def upgrade() -> None:
+    op.create_table(
+        "empresa",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("nome", sa.String(length=200), nullable=False),
+        sa.Column("slug", sa.String(length=60), nullable=False),
+        sa.Column("ativa", sa.Boolean(), server_default=sa.text("true"), nullable=False),
+        sa.Column(
+            "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+        ),
+        sa.Column(
+            "atualizado_em",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_empresa")),
+        sa.UniqueConstraint("slug", name=op.f("uq_empresa_slug")),
+    )
     op.create_table(
         "perfil",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -46,35 +78,14 @@ def upgrade() -> None:
     )
     op.bulk_insert(perfil, PERFIS)
     op.create_table(
-        "indicador",
-        sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("obra_id", sa.Integer(), nullable=False),
-        sa.Column("nome", sa.String(length=80), nullable=False),
-        sa.Column("valor", sa.Numeric(precision=18, scale=6), nullable=False),
-        sa.Column("unidade", sa.String(length=40), nullable=False),
-        sa.Column("formula", sa.Text(), nullable=False),
-        sa.Column(
-            "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
-        ),
-        sa.Column(
-            "atualizado_em",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-        sa.ForeignKeyConstraint(["obra_id"], ["obra.id"], name=op.f("fk_indicador_obra_id_obra")),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_indicador")),
-        sa.UniqueConstraint("obra_id", "nome", name="uq_indicador_obra_nome"),
-    )
-    op.create_index(op.f("ix_indicador_obra_id"), "indicador", ["obra_id"], unique=False)
-    op.create_table(
         "usuario",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("nome", sa.String(length=200), nullable=False),
         sa.Column("email", sa.String(length=254), nullable=False),
-        sa.Column("senha_hash", sa.String(length=255), nullable=False),
+        sa.Column("firebase_uid", sa.String(length=128), nullable=False),
         sa.Column("perfil_id", sa.Integer(), nullable=False),
         sa.Column("ativo", sa.Boolean(), server_default=sa.text("true"), nullable=False),
+        sa.Column("empresa_id", sa.Integer(), nullable=False),
         sa.Column(
             "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
         ),
@@ -85,15 +96,21 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.ForeignKeyConstraint(
+            ["empresa_id"], ["empresa.id"], name=op.f("fk_usuario_empresa_id_empresa")
+        ),
+        sa.ForeignKeyConstraint(
             ["perfil_id"], ["perfil.id"], name=op.f("fk_usuario_perfil_id_perfil")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_usuario")),
         sa.UniqueConstraint("email", name=op.f("uq_usuario_email")),
+        sa.UniqueConstraint("firebase_uid", name=op.f("uq_usuario_firebase_uid")),
     )
+    op.create_index(op.f("ix_usuario_empresa_id"), "usuario", ["empresa_id"], unique=False)
     op.create_index(op.f("ix_usuario_perfil_id"), "usuario", ["perfil_id"], unique=False)
     op.create_table(
         "auditoria",
         sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("empresa_id", sa.Integer(), nullable=True),
         sa.Column("usuario_id", sa.Integer(), nullable=True),
         sa.Column(
             "acao",
@@ -109,13 +126,44 @@ def upgrade() -> None:
             "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
         ),
         sa.ForeignKeyConstraint(
+            ["empresa_id"], ["empresa.id"], name=op.f("fk_auditoria_empresa_id_empresa")
+        ),
+        sa.ForeignKeyConstraint(
             ["usuario_id"], ["usuario.id"], name=op.f("fk_auditoria_usuario_id_usuario")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_auditoria")),
     )
     op.create_index(op.f("ix_auditoria_criado_em"), "auditoria", ["criado_em"], unique=False)
+    op.create_index(op.f("ix_auditoria_empresa_id"), "auditoria", ["empresa_id"], unique=False)
     op.create_index("ix_auditoria_entidade", "auditoria", ["entidade", "entidade_id"], unique=False)
     op.create_index(op.f("ix_auditoria_usuario_id"), "auditoria", ["usuario_id"], unique=False)
+    op.create_table(
+        "indicador",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("obra_id", sa.Integer(), nullable=False),
+        sa.Column("nome", sa.String(length=80), nullable=False),
+        sa.Column("valor", sa.Numeric(precision=18, scale=6), nullable=False),
+        sa.Column("unidade", sa.String(length=40), nullable=False),
+        sa.Column("formula", sa.Text(), nullable=False),
+        sa.Column("empresa_id", sa.Integer(), nullable=False),
+        sa.Column(
+            "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+        ),
+        sa.Column(
+            "atualizado_em",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(
+            ["empresa_id"], ["empresa.id"], name=op.f("fk_indicador_empresa_id_empresa")
+        ),
+        sa.ForeignKeyConstraint(["obra_id"], ["obra.id"], name=op.f("fk_indicador_obra_id_obra")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_indicador")),
+        sa.UniqueConstraint("obra_id", "nome", name="uq_indicador_obra_nome"),
+    )
+    op.create_index(op.f("ix_indicador_empresa_id"), "indicador", ["empresa_id"], unique=False)
+    op.create_index(op.f("ix_indicador_obra_id"), "indicador", ["obra_id"], unique=False)
     op.create_table(
         "campo_extraido",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -140,6 +188,7 @@ def upgrade() -> None:
         sa.Column("revisado_por_id", sa.Integer(), nullable=True),
         sa.Column("revisado_em", sa.DateTime(timezone=True), nullable=True),
         sa.Column("justificativa", sa.Text(), nullable=True),
+        sa.Column("empresa_id", sa.Integer(), nullable=False),
         sa.Column(
             "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
         ),
@@ -165,6 +214,9 @@ def upgrade() -> None:
             name=op.f("fk_campo_extraido_documento_id_documento"),
         ),
         sa.ForeignKeyConstraint(
+            ["empresa_id"], ["empresa.id"], name=op.f("fk_campo_extraido_empresa_id_empresa")
+        ),
+        sa.ForeignKeyConstraint(
             ["revisado_por_id"],
             ["usuario.id"],
             name=op.f("fk_campo_extraido_revisado_por_id_usuario"),
@@ -174,6 +226,9 @@ def upgrade() -> None:
     op.create_index(op.f("ix_campo_extraido_campo"), "campo_extraido", ["campo"], unique=False)
     op.create_index(
         op.f("ix_campo_extraido_documento_id"), "campo_extraido", ["documento_id"], unique=False
+    )
+    op.create_index(
+        op.f("ix_campo_extraido_empresa_id"), "campo_extraido", ["empresa_id"], unique=False
     )
     op.create_index(op.f("ix_campo_extraido_status"), "campo_extraido", ["status"], unique=False)
     op.create_table(
@@ -197,6 +252,7 @@ def upgrade() -> None:
         sa.Column("revisado_por_id", sa.Integer(), nullable=True),
         sa.Column("revisado_em", sa.DateTime(timezone=True), nullable=True),
         sa.Column("justificativa", sa.Text(), nullable=True),
+        sa.Column("empresa_id", sa.Integer(), nullable=False),
         sa.Column(
             "criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
         ),
@@ -211,6 +267,9 @@ def upgrade() -> None:
             ["documento_id"], ["documento.id"], name=op.f("fk_item_planilha_documento_id_documento")
         ),
         sa.ForeignKeyConstraint(
+            ["empresa_id"], ["empresa.id"], name=op.f("fk_item_planilha_empresa_id_empresa")
+        ),
+        sa.ForeignKeyConstraint(
             ["revisado_por_id"],
             ["usuario.id"],
             name=op.f("fk_item_planilha_revisado_por_id_usuario"),
@@ -220,6 +279,9 @@ def upgrade() -> None:
     )
     op.create_index(
         op.f("ix_item_planilha_documento_id"), "item_planilha", ["documento_id"], unique=False
+    )
+    op.create_index(
+        op.f("ix_item_planilha_empresa_id"), "item_planilha", ["empresa_id"], unique=False
     )
     op.create_index(op.f("ix_item_planilha_status"), "item_planilha", ["status"], unique=False)
     op.create_table(
@@ -241,28 +303,52 @@ def upgrade() -> None:
             "indicador_id", "campo_extraido_id", name=op.f("pk_indicador_origem")
         ),
     )
+    _exige_tabela_vazia("documento")
+    op.add_column("documento", sa.Column("empresa_id", sa.Integer(), nullable=False))
+    op.create_index(op.f("ix_documento_empresa_id"), "documento", ["empresa_id"], unique=False)
+    op.create_foreign_key(
+        op.f("fk_documento_empresa_id_empresa"), "documento", "empresa", ["empresa_id"], ["id"]
+    )
     op.add_column("obra", sa.Column("cliente", sa.String(length=200), nullable=True))
+    _exige_tabela_vazia("obra")
+    op.add_column("obra", sa.Column("empresa_id", sa.Integer(), nullable=False))
+    op.create_index(op.f("ix_obra_empresa_id"), "obra", ["empresa_id"], unique=False)
+    op.create_foreign_key(
+        op.f("fk_obra_empresa_id_empresa"), "obra", "empresa", ["empresa_id"], ["id"]
+    )
 
 
 def downgrade() -> None:
+    op.drop_constraint(op.f("fk_obra_empresa_id_empresa"), "obra", type_="foreignkey")
+    op.drop_index(op.f("ix_obra_empresa_id"), table_name="obra")
+    op.drop_column("obra", "empresa_id")
     op.drop_column("obra", "cliente")
+    op.drop_constraint(op.f("fk_documento_empresa_id_empresa"), "documento", type_="foreignkey")
+    op.drop_index(op.f("ix_documento_empresa_id"), table_name="documento")
+    op.drop_column("documento", "empresa_id")
     op.drop_table("indicador_origem")
     op.drop_index(op.f("ix_item_planilha_status"), table_name="item_planilha")
+    op.drop_index(op.f("ix_item_planilha_empresa_id"), table_name="item_planilha")
     op.drop_index(op.f("ix_item_planilha_documento_id"), table_name="item_planilha")
     op.drop_table("item_planilha")
     op.drop_index(op.f("ix_campo_extraido_status"), table_name="campo_extraido")
+    op.drop_index(op.f("ix_campo_extraido_empresa_id"), table_name="campo_extraido")
     op.drop_index(op.f("ix_campo_extraido_documento_id"), table_name="campo_extraido")
     op.drop_index(op.f("ix_campo_extraido_campo"), table_name="campo_extraido")
     op.drop_table("campo_extraido")
+    op.drop_index(op.f("ix_indicador_obra_id"), table_name="indicador")
+    op.drop_index(op.f("ix_indicador_empresa_id"), table_name="indicador")
+    op.drop_table("indicador")
     op.drop_index(op.f("ix_auditoria_usuario_id"), table_name="auditoria")
     op.drop_index("ix_auditoria_entidade", table_name="auditoria")
+    op.drop_index(op.f("ix_auditoria_empresa_id"), table_name="auditoria")
     op.drop_index(op.f("ix_auditoria_criado_em"), table_name="auditoria")
     op.drop_table("auditoria")
     op.drop_index(op.f("ix_usuario_perfil_id"), table_name="usuario")
+    op.drop_index(op.f("ix_usuario_empresa_id"), table_name="usuario")
     op.drop_table("usuario")
-    op.drop_index(op.f("ix_indicador_obra_id"), table_name="indicador")
-    op.drop_table("indicador")
     op.drop_table("perfil")
+    op.drop_table("empresa")
     bind = op.get_bind()
     sa.Enum(name="status_revisao").drop(bind, checkfirst=True)
     sa.Enum(name="acao_auditoria").drop(bind, checkfirst=True)

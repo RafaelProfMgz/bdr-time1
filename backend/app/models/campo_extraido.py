@@ -16,13 +16,14 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.models.mixins import EmpresaMixin
 from app.models.revisao import StatusRevisao, status_revisao_enum
 
 if TYPE_CHECKING:
     from app.models.documento import Documento
 
 
-class CampoExtraido(TimestampMixin, Base):
+class CampoExtraido(EmpresaMixin, TimestampMixin, Base):
     """Valor candidato extraído de um documento, sempre com a evidência (etapas 2.6 a 2.9).
 
     `valor_original` nulo significa "não identificado": nada é presumido.

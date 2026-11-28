@@ -4,13 +4,14 @@ from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.models.mixins import EmpresaMixin
 
 if TYPE_CHECKING:
     from app.models.documento import Documento
     from app.models.indicador import Indicador
 
 
-class Obra(TimestampMixin, Base):
+class Obra(EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "obra"
 
     id: Mapped[int] = mapped_column(primary_key=True)

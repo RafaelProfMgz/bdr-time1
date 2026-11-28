@@ -14,13 +14,14 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.models.mixins import EmpresaMixin
 from app.models.revisao import StatusRevisao, status_revisao_enum
 
 if TYPE_CHECKING:
     from app.models.documento import Documento
 
 
-class ItemPlanilha(TimestampMixin, Base):
+class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
     """Linha de planilha de obra normalizada, com aba e linha de origem (etapa 2.5).
 
     A obra vem do documento (`documento.obra_id`), sem cópia para não divergir.

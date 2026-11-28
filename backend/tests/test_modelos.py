@@ -26,6 +26,7 @@ def test_tabelas_da_etapa_1_5_registradas():
         "usuario",
         "perfil",
         "auditoria",
+        "empresa",
     }
     assert esperadas <= set(Base.metadata.tables)
 
@@ -76,3 +77,24 @@ def test_somente_aprovado_e_corrigido_sao_consultaveis():
 
 def test_auditoria_e_imutavel():
     assert "atualizado_em" not in Base.metadata.tables["auditoria"].c
+
+
+TABELAS_GLOBAIS = {"empresa", "perfil", "indicador_origem", "alembic_version"}
+
+
+def test_toda_tabela_de_dominio_tem_empresa_id():
+    """M2 do MoSCoW: isolamento multiempresa em toda tabela de domínio."""
+    for nome, tabela in Base.metadata.tables.items():
+        if nome in TABELAS_GLOBAIS:
+            continue
+        assert "empresa_id" in tabela.c, nome
+        fks = {fk.column.table.name for fk in tabela.c.empresa_id.foreign_keys}
+        assert fks == {"empresa"}, nome
+        if nome != "auditoria":
+            assert not tabela.c.empresa_id.nullable, nome
+
+
+def test_usuario_usa_firebase_e_nao_guarda_senha():
+    colunas = set(Base.metadata.tables["usuario"].c.keys())
+    assert "firebase_uid" in colunas
+    assert not {c for c in colunas if "senha" in c}

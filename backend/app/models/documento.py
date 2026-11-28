@@ -6,6 +6,7 @@ from sqlalchemy import Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.models.mixins import EmpresaMixin
 
 if TYPE_CHECKING:
     from app.models.campo_extraido import CampoExtraido
@@ -21,7 +22,7 @@ class StatusDocumento(enum.StrEnum):
     SUPERADO = "superado"
 
 
-class Documento(TimestampMixin, Base):
+class Documento(EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "documento"
 
     id: Mapped[int] = mapped_column(primary_key=True)

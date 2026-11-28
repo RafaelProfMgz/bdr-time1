@@ -5,6 +5,7 @@ from sqlalchemy import Column, ForeignKey, Numeric, String, Table, Text, UniqueC
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.models.mixins import EmpresaMixin
 
 if TYPE_CHECKING:
     from app.models.campo_extraido import CampoExtraido
@@ -19,7 +20,7 @@ indicador_origem = Table(
 )
 
 
-class Indicador(TimestampMixin, Base):
+class Indicador(EmpresaMixin, TimestampMixin, Base):
     """Indicador derivado só de campos aprovados, ex.: kg de aço por m³ de concreto."""
 
     __tablename__ = "indicador"

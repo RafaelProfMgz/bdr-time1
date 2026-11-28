@@ -28,6 +28,7 @@ class Auditoria(Base):
     __table_args__ = (Index("ix_auditoria_entidade", "entidade", "entidade_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    empresa_id: Mapped[int | None] = mapped_column(ForeignKey("empresa.id"), index=True)
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"), index=True)
     acao: Mapped[AcaoAuditoria] = mapped_column(
         Enum(AcaoAuditoria, name="acao_auditoria", values_callable=lambda e: [m.value for m in e])

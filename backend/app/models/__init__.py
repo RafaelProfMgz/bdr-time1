@@ -1,6 +1,7 @@
 from app.models.auditoria import AcaoAuditoria, Auditoria
 from app.models.campo_extraido import CampoExtraido
 from app.models.documento import Documento, StatusDocumento
+from app.models.empresa import Empresa
 from app.models.indicador import Indicador, indicador_origem
 from app.models.item_planilha import ItemPlanilha
 from app.models.obra import Obra
@@ -15,6 +16,7 @@ __all__ = [
     "CampoExtraido",
     "CodigoPerfil",
     "Documento",
+    "Empresa",
     "Indicador",
     "ItemPlanilha",
     "Obra",
