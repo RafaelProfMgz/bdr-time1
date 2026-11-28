@@ -19,3 +19,14 @@ def me(ctx: UsuarioLogado) -> MeOut:
             for e in ctx.empresas
         ],
     )
+
+
+@router.post("/login")
+def login(ctx: UsuarioLogado) -> MeOut:
+    """Início de sessão: o front faz o login no Firebase e envia o ID token no header.
+
+    Não recebe senha nem e-mail no corpo. A validação do token, a criação do usuário no primeiro
+    acesso e o registro de uma linha `login` por sessão acontecem na dependência; a resposta é a
+    mesma do `GET /auth/me`.
+    """
+    return me(ctx)

@@ -28,3 +28,10 @@ class NaoEncontrado(ErroDeNegocio):
 class Conflito(ErroDeNegocio):
     status_code = 409
     mensagem = "Conflito"
+
+
+class Invalido(ErroDeNegocio):
+    """Dado coerente no formato, mas que não serve (ex.: insumo de outra empresa ou inativo)."""
+
+    status_code = 422
+    mensagem = "Dados inválidos"
