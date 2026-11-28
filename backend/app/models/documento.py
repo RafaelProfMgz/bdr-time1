@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Enum, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, EmpresaMixin, TimestampMixin
+from app.db.base import Base, EmpresaMixin, TimestampMixin, fk_mesma_empresa, uq_empresa_id
 
 if TYPE_CHECKING:
     from app.models.obra import Obra
@@ -22,7 +22,11 @@ class StatusDocumento(enum.StrEnum):
 class Documento(EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "documento"
 
-    __table_args__ = (Index("ix_documento_empresa_id", "empresa_id"),)
+    __table_args__ = (
+        uq_empresa_id("documento"),
+        fk_mesma_empresa("documento", "obra_id", "obra"),
+        Index("ix_documento_empresa_id", "empresa_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id"), index=True)

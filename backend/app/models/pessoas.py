@@ -8,7 +8,15 @@ from decimal import Decimal
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, EmpresaMixin, TimestampMixin, UUIDMixin, check_in
+from app.db.base import (
+    Base,
+    EmpresaMixin,
+    TimestampMixin,
+    UUIDMixin,
+    check_in,
+    fk_mesma_empresa,
+    uq_empresa_id,
+)
 
 ATIVO = {"default": True, "server_default": text("true")}
 
@@ -27,6 +35,7 @@ class TipoVinculo(enum.StrEnum):
 class Cliente(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "cliente"
     __table_args__ = (
+        uq_empresa_id("cliente"),
         Index("ix_cliente_empresa_id", "empresa_id"),
         CheckConstraint(check_in("tipo_pessoa", TipoPessoa), name="tipo_pessoa_valido"),
         CheckConstraint(
@@ -57,6 +66,7 @@ class Cliente(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 class Fornecedor(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "fornecedor"
     __table_args__ = (
+        uq_empresa_id("fornecedor"),
         Index("ix_fornecedor_empresa_id", "empresa_id"),
         CheckConstraint("cnpj IS NULL OR cnpj ~ '^[0-9]{14}$'", name="cnpj_digitos"),
         Index(
@@ -84,6 +94,7 @@ class Cargo(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "cargo"
     __table_args__ = (
+        uq_empresa_id("cargo"),
         CheckConstraint("custo_hora IS NULL OR custo_hora >= 0", name="custo_hora_positivo"),
         Index("uq_cargo_empresa_nome", "empresa_id", "nome", unique=True),
     )
@@ -99,6 +110,8 @@ class Funcionario(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "funcionario"
     __table_args__ = (
+        uq_empresa_id("funcionario"),
+        fk_mesma_empresa("funcionario", "cargo_id", "cargo"),
         Index("ix_funcionario_empresa_id", "empresa_id"),
         CheckConstraint(check_in("tipo_vinculo", TipoVinculo), name="tipo_vinculo_valido"),
         CheckConstraint("cpf IS NULL OR cpf ~ '^[0-9]{11}$'", name="cpf_digitos"),

@@ -7,7 +7,15 @@ from typing import TYPE_CHECKING
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, EmpresaMixin, TimestampMixin, UUIDMixin, check_in
+from app.db.base import (
+    Base,
+    EmpresaMixin,
+    TimestampMixin,
+    UUIDMixin,
+    check_in,
+    fk_mesma_empresa,
+    uq_empresa_id,
+)
 
 if TYPE_CHECKING:
     from app.models.documento import Documento
@@ -24,6 +32,8 @@ class Obra(EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "obra"
     __table_args__ = (
+        uq_empresa_id("obra"),
+        fk_mesma_empresa("obra", "cliente_id", "cliente"),
         CheckConstraint(check_in("status", StatusObra), name="status_valido"),
         CheckConstraint("area_m2 IS NULL OR area_m2 > 0", name="area_positiva"),
         CheckConstraint("fim IS NULL OR inicio IS NULL OR fim >= inicio", name="datas_coerentes"),
@@ -55,6 +65,8 @@ class ObraFuncionario(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "obra_funcionario"
     __table_args__ = (
+        fk_mesma_empresa("obra_funcionario", "obra_id", "obra"),
+        fk_mesma_empresa("obra_funcionario", "funcionario_id", "funcionario"),
         Index("ix_obra_funcionario_empresa_id", "empresa_id"),
         CheckConstraint("fim IS NULL OR fim >= inicio", name="datas_coerentes"),
         CheckConstraint("horas_previstas IS NULL OR horas_previstas >= 0", name="horas_positivas"),

@@ -20,7 +20,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, EmpresaMixin, TimestampMixin, UUIDMixin, check_in
+from app.db.base import (
+    Base,
+    EmpresaMixin,
+    TimestampMixin,
+    UUIDMixin,
+    check_in,
+    fk_mesma_empresa,
+    uq_empresa_id,
+)
 
 
 class CategoriaInsumo(enum.StrEnum):
@@ -40,6 +48,7 @@ class Insumo(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "insumo"
     __table_args__ = (
+        uq_empresa_id("insumo"),
         CheckConstraint(check_in("categoria", CategoriaInsumo), name="categoria_valida"),
         CheckConstraint("custo_referencia IS NULL OR custo_referencia >= 0", name="custo_positivo"),
         Index(
@@ -69,6 +78,8 @@ class InsumoFornecedor(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "insumo_fornecedor"
     __table_args__ = (
+        fk_mesma_empresa("insumo_fornecedor", "insumo_id", "insumo"),
+        fk_mesma_empresa("insumo_fornecedor", "fornecedor_id", "fornecedor"),
         CheckConstraint("preco >= 0", name="preco_positivo"),
         Index(
             "uq_insumo_fornecedor_vigencia",
@@ -94,7 +105,11 @@ class Deposito(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     """Local de estoque: almoxarifado central ou canteiro de uma obra."""
 
     __tablename__ = "deposito"
-    __table_args__ = (Index("uq_deposito_empresa_nome", "empresa_id", "nome", unique=True),)
+    __table_args__ = (
+        uq_empresa_id("deposito"),
+        fk_mesma_empresa("deposito", "obra_id", "obra"),
+        Index("uq_deposito_empresa_nome", "empresa_id", "nome", unique=True),
+    )
 
     obra_id: Mapped[int | None] = mapped_column(
         ForeignKey("obra.id", ondelete="SET NULL"), index=True
@@ -108,6 +123,8 @@ class EstoqueSaldo(EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "estoque_saldo"
     __table_args__ = (
+        fk_mesma_empresa("estoque_saldo", "deposito_id", "deposito"),
+        fk_mesma_empresa("estoque_saldo", "insumo_id", "insumo"),
         CheckConstraint("quantidade >= 0", name="saldo_nao_negativo"),
         CheckConstraint("estoque_minimo IS NULL OR estoque_minimo >= 0", name="minimo_positivo"),
         Index("ix_estoque_saldo_insumo_id", "insumo_id"),
@@ -129,6 +146,10 @@ class EstoqueMovimento(EmpresaMixin, Base):
 
     __tablename__ = "estoque_movimento"
     __table_args__ = (
+        fk_mesma_empresa("estoque_movimento", "deposito_id", "deposito"),
+        fk_mesma_empresa("estoque_movimento", "insumo_id", "insumo"),
+        fk_mesma_empresa("estoque_movimento", "fornecedor_id", "fornecedor"),
+        fk_mesma_empresa("estoque_movimento", "obra_id", "obra"),
         CheckConstraint(check_in("tipo", TipoMovimento), name="tipo_valido"),
         CheckConstraint(
             "(tipo = 'entrada' AND quantidade > 0) "

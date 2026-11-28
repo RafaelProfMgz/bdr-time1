@@ -18,7 +18,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, EmpresaMixin, TimestampMixin, check_in
+from app.db.base import (
+    Base,
+    EmpresaMixin,
+    TimestampMixin,
+    check_in,
+    fk_mesma_empresa,
+    uq_empresa_id,
+)
 
 
 class StatusRevisao(enum.StrEnum):
@@ -35,6 +42,10 @@ class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "item_planilha"
     __table_args__ = (
+        uq_empresa_id("item_planilha"),
+        fk_mesma_empresa("item_planilha", "obra_id", "obra"),
+        fk_mesma_empresa("item_planilha", "documento_id", "documento"),
+        fk_mesma_empresa("item_planilha", "insumo_id", "insumo"),
         CheckConstraint(check_in("status", StatusRevisao), name="status_valido"),
         CheckConstraint("linha > 0", name="linha_positiva"),
         Index("uq_item_planilha_origem", "documento_id", "aba", "linha", unique=True),
@@ -74,6 +85,8 @@ class CampoExtraido(EmpresaMixin, TimestampMixin, Base):
 
     __tablename__ = "campo_extraido"
     __table_args__ = (
+        fk_mesma_empresa("campo_extraido", "obra_id", "obra"),
+        fk_mesma_empresa("campo_extraido", "documento_id", "documento"),
         CheckConstraint(check_in("status", StatusRevisao), name="status_valido"),
         CheckConstraint("confianca IS NULL OR confianca BETWEEN 0 AND 1", name="confianca_0_a_1"),
         Index("ix_campo_extraido_empresa_obra", "empresa_id", "obra_id"),

@@ -17,7 +17,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, EmpresaMixin, TimestampMixin, UUIDMixin, check_in
+from app.db.base import (
+    Base,
+    EmpresaMixin,
+    TimestampMixin,
+    UUIDMixin,
+    check_in,
+    fk_mesma_empresa,
+    uq_empresa_id,
+)
 
 
 class StatusOrcamento(enum.StrEnum):
@@ -44,6 +52,9 @@ class Estatistica(enum.StrEnum):
 class Orcamento(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "orcamento"
     __table_args__ = (
+        uq_empresa_id("orcamento"),
+        fk_mesma_empresa("orcamento", "cliente_id", "cliente"),
+        fk_mesma_empresa("orcamento", "obra_id", "obra"),
         CheckConstraint(check_in("status", StatusOrcamento), name="status_valido"),
         CheckConstraint("total IS NULL OR total >= 0", name="total_positivo"),
         CheckConstraint("bdi_percentual IS NULL OR bdi_percentual >= 0", name="bdi_positivo"),
@@ -92,6 +103,10 @@ class Orcamento(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
 class OrcamentoItem(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     __tablename__ = "orcamento_item"
     __table_args__ = (
+        uq_empresa_id("orcamento_item"),
+        fk_mesma_empresa("orcamento_item", "orcamento_id", "orcamento"),
+        fk_mesma_empresa("orcamento_item", "insumo_id", "insumo"),
+        fk_mesma_empresa("orcamento_item", "cargo_id", "cargo"),
         CheckConstraint(check_in("tipo", TipoItem), name="tipo_valido"),
         CheckConstraint(check_in("estatistica", Estatistica), name="estatistica_valida"),
         CheckConstraint("quantidade >= 0", name="quantidade_positiva"),
@@ -128,6 +143,8 @@ class OrcamentoReferencia(EmpresaMixin, Base):
 
     __tablename__ = "orcamento_referencia"
     __table_args__ = (
+        fk_mesma_empresa("orcamento_referencia", "orcamento_id", "orcamento"),
+        fk_mesma_empresa("orcamento_referencia", "obra_id", "obra"),
         CheckConstraint(
             "similaridade IS NULL OR similaridade BETWEEN 0 AND 1", name="similaridade_0_a_1"
         ),
@@ -149,6 +166,8 @@ class OrcamentoItemOrigem(EmpresaMixin, Base):
 
     __tablename__ = "orcamento_item_origem"
     __table_args__ = (
+        fk_mesma_empresa("orcamento_item_origem", "orcamento_item_id", "orcamento_item"),
+        fk_mesma_empresa("orcamento_item_origem", "item_planilha_id", "item_planilha"),
         Index("ix_orcamento_item_origem_item_planilha_id", "item_planilha_id"),
         Index("ix_orcamento_item_origem_empresa_id", "empresa_id"),
     )

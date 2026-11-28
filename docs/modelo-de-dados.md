@@ -5,6 +5,7 @@ Implementação em `backend/app/models/` e `backend/migrations/versions/`. A par
 ## Regras do modelo
 
 - **Multiempresa:** toda tabela de negócio tem `empresa_id NOT NULL` com FK para `empresa` (`ON DELETE CASCADE`). Só `plano`, `usuario`, `permissao` e `grupo_permissao` são globais. Um teste (`tests/test_modelagem.py`) barra tabela nova sem `empresa_id`.
+- **Referência só dentro da empresa:** toda FK entre tabelas de empresa também é composta, `(empresa_id, x_id)` → `(empresa_id, id)`. O banco recusa, por exemplo, uma obra da empresa A ligada a um cliente da empresa B, mesmo para quem ignora o RLS.
 - **Chaves:** `uuid` nas tabelas novas. `obra` e `documento` mantêm `integer` (já existiam e o worker as usa). Tabelas de alto volume (`item_planilha`, `campo_extraido`, `estoque_movimento`, logs) usam `bigint identity`.
 - **Ausência é explícita:** área, custo, quantidade e valor extraído são `NULL` quando não constam no documento. Nunca zero nem estimativa.
 - **Origem:** `item_planilha` guarda arquivo, aba e linha (`UNIQUE`); `campo_extraido` guarda página, trecho e confiança. `orcamento_item_origem` liga cada item do orçamento às linhas de planilha de onde veio.
@@ -82,6 +83,8 @@ erDiagram
 | `0001` | `obra` e `documento` (já existia) |
 | `0002` | As 25 tabelas novas, `empresa_id` e novos campos em `obra` e `documento` |
 | `0003` | Dados iniciais de acesso (idempotente) |
+| `0004` | Row Level Security por empresa e usuário do app (`DB_APP_USER`) |
+| `0005` | FKs compostas `(empresa_id, id)`: referência só dentro da mesma empresa |
 
 `0002` recusa rodar se `obra` ou `documento` já tiver linhas, porque `empresa_id` passa a ser `NOT NULL`. Nesse caso, crie a empresa e faça o backfill antes.
 

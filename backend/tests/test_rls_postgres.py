@@ -230,3 +230,42 @@ def test_url_do_app_usa_o_usuario_do_app(banco):
     assert isinstance(s.database_url, URL)
     assert s.database_url.username == APP_USER
     assert s.migration_url.username == s.db_user
+
+
+def test_fk_recusa_registro_de_outra_empresa(banco, empresas):
+    dono, _ = banco
+    a, b = empresas
+    with dono.begin() as c:
+        cliente_b = c.execute(
+            text("INSERT INTO cliente (empresa_id, nome) VALUES (:e, 'cliente B') RETURNING id"),
+            {"e": b},
+        ).scalar_one()
+    # mesmo como dono (que ignora o RLS), a FK composta barra a referência cruzada
+    with pytest.raises(DBAPIError), dono.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO obra (empresa_id, cliente_id, nome, tipologia) "
+                "VALUES (:a, :c, 'x', 'y')"
+            ),
+            {"a": a, "c": cliente_b},
+        )
+
+
+def test_fk_composta_mantem_set_null_ao_excluir(banco, empresas):
+    dono, _ = banco
+    a, _b = empresas
+    with dono.begin() as c:
+        cliente = c.execute(
+            text("INSERT INTO cliente (empresa_id, nome) VALUES (:e, 'temp') RETURNING id"),
+            {"e": a},
+        ).scalar_one()
+        obra = c.execute(
+            text(
+                "INSERT INTO obra (empresa_id, cliente_id, nome, tipologia) "
+                "VALUES (:a, :c, 'obra', 'galpao') RETURNING id"
+            ),
+            {"a": a, "c": cliente},
+        ).scalar_one()
+        c.execute(text("DELETE FROM cliente WHERE id = :c"), {"c": cliente})
+        restante = c.execute(text("SELECT cliente_id FROM obra WHERE id = :o"), {"o": obra})
+        assert restante.scalar_one() is None
