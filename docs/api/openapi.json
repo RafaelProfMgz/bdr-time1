@@ -1,0 +1,572 @@
+{
+  "components": {
+    "schemas": {
+      "EmpresaIn": {
+        "examples": [
+          {
+            "cnpj": "12345678000190",
+            "nome": "Construtora Exemplo Ltda"
+          }
+        ],
+        "properties": {
+          "cnpj": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{14}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só dígitos",
+            "title": "Cnpj"
+          },
+          "nome": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "EmpresaIn",
+        "type": "object"
+      },
+      "EmpresaOut": {
+        "properties": {
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "cnpj"
+        ],
+        "title": "EmpresaOut",
+        "type": "object"
+      },
+      "EmpresaResumo": {
+        "properties": {
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "permissoes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "grupo",
+          "permissoes"
+        ],
+        "title": "EmpresaResumo",
+        "type": "object"
+      },
+      "Erro": {
+        "description": "Formato de todos os erros da API (exceto 422, que lista os campos inválidos).",
+        "properties": {
+          "detail": {
+            "examples": [
+              "exige a permissão orcamento:criar"
+            ],
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "Erro",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MeOut": {
+        "properties": {
+          "empresas": {
+            "items": {
+              "$ref": "#/components/schemas/EmpresaResumo"
+            },
+            "title": "Empresas",
+            "type": "array"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioOut"
+          }
+        },
+        "required": [
+          "usuario",
+          "empresas"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "MembroOut": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "usuario_id": {
+            "format": "uuid",
+            "title": "Usuario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "usuario_id",
+          "email",
+          "nome",
+          "grupo",
+          "ativo"
+        ],
+        "title": "MembroOut",
+        "type": "object"
+      },
+      "UsuarioOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "nome"
+        ],
+        "title": "UsuarioOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "FirebaseIdToken": {
+        "bearerFormat": "JWT",
+        "description": "ID token do Firebase (`getIdToken()` no front). Cole só o token, sem 'Bearer'.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API do **Traço**: biblioteca de referências técnicas de obras para agilizar novos orçamentos.\n\n## Autenticação\n\nO login é feito **no front, pelo Firebase** (e-mail e senha, Google ou Microsoft). A API nunca\nrecebe senha. Em toda requisição protegida, envie o ID token do Firebase:\n\n```\nAuthorization: Bearer <ID token do Firebase>\n```\n\nNo Swagger, clique em **Authorize** e cole só o token. O SDK do Firebase renova o token\nsozinho; use sempre o atual (`getIdToken()`).\n\nFluxo: `GET /auth/me` logo após o login → lista de empresas e permissões.\nLista vazia = mostrar a tela \"Criar empresa\" (`POST /empresas`). Login, logout e senha são só do\nFirebase.\n\n## Empresa ativa (multiempresa)\n\nOs dados pertencem a uma empresa. Informe qual no header **`X-Empresa-Id`** (UUID). Ele é\nopcional quando o usuário pertence a uma única empresa. A API sempre confere o vínculo do usuário\ncom a empresa; a empresa **nunca** vem do corpo da requisição.\n\n## Permissões\n\nCada rota exige uma permissão no formato `recurso:acao` (veja o campo **Permissão** na descrição\ne a extensão `x-permissao`). Grupos padrão:\n\n| Permissão | admin | comercial | engenheiro |\n|---|:-:|:-:|:-:|\n| `empresa:editar`, `membro:gerenciar`, `log:ver` | ✓ | | |\n| `projeto:ver`, `projeto:exportar`, `orcamento:ver`, `obra:ver`, `insumo:ver` | ✓ | ✓ | ✓ |\n| `projeto:importar`, `insumo:gerenciar`, `obra:gerenciar`, `estoque:movimentar` | ✓ | | ✓ |\n| `orcamento:criar`, `orcamento:exportar`, `preco:ver`, `cliente:gerenciar` | ✓ | ✓ | |\n\n(Matriz completa na migração `0003_seed_acesso`.)\n\nCustos e preços só aparecem para quem tem `preco:ver`; para os demais vêm `null`.\n\n## Erros\n\nTodos no formato `{\"detail\": \"mensagem\"}`, exceto o 422 (lista de campos inválidos).\n\n| Código | Quando |\n|---|---|\n| 400 | `X-Empresa-Id` inválido ou ausente quando o usuário tem várias empresas |\n| 401 | Token ausente, inválido, expirado ou revogado |\n| 403 | Sem vínculo com a empresa ou sem a permissão |\n| 404 | Não existe **ou** pertence a outra empresa (não revela qual) |\n| 409 | Conflito com uma regra de negócio |\n| 422 | Corpo ou parâmetros inválidos |\n| 503 | Autenticação não configurada no servidor |\n\nValores ausentes ficam `null` (\"não identificado\"); a API nunca preenche com valor presumido.",
+    "title": "Traço API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/auth/me": {
+      "get": {
+        "description": "**Permissão:** qualquer usuário autenticado\n\nQuem está logado e em quais empresas. O front chama logo após o login no Firebase.\n\nSem empresas: mostrar a tela \"Criar empresa\". Login, logout e senha são só do Firebase.",
+        "operationId": "me_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/empresas": {
+      "post": {
+        "description": "**Permissão:** qualquer usuário autenticado\n\nCria a empresa no plano free e torna quem criou administrador dela.",
+        "operationId": "criar_empresa_empresas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Criar Empresa",
+        "tags": [
+          "empresas"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Liveness: usado pelo HEALTHCHECK do Docker e pelo ALB. Não depende do banco.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Readiness: confirma conexão com o banco.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Ready Health Ready Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Ready",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/membros": {
+      "get": {
+        "description": "**Permissão:** `membro:gerenciar`\n\nMembros da empresa ativa.",
+        "operationId": "listar_membros_membros_get",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MembroOut"
+                  },
+                  "title": "Response Listar Membros Membros Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Listar Membros",
+        "tags": [
+          "empresas"
+        ],
+        "x-permissao": "membro:gerenciar"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Saúde da API. Sem autenticação.",
+      "name": "health"
+    },
+    {
+      "description": "Sessão do usuário. O login acontece no Firebase; aqui a API valida o token e devolve empresas e permissões.",
+      "name": "auth"
+    },
+    {
+      "description": "Onboarding da empresa e membros da empresa ativa.",
+      "name": "empresas"
+    }
+  ]
+}
