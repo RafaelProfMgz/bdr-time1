@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -61,13 +62,13 @@ class CampoExtraido(EmpresaMixin, TimestampMixin, Base):
     trecho: Mapped[str | None] = mapped_column(Text)
     confianca: Mapped[float | None]
 
-    # Campos como cliente ficam visíveis só a perfis autorizados (etapa 1.7).
+    # Campos como cliente ficam visíveis só a grupos autorizados (etapa 1.7).
     restrito: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
     status: Mapped[StatusRevisao] = mapped_column(
         status_revisao_enum(), default=StatusRevisao.PENDENTE, index=True
     )
-    revisado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
+    revisado_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuario.id"))
     revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Obrigatória ao corrigir ou rejeitar (etapa 3.4); a regra fica no serviço de revisão.
     justificativa: Mapped[str | None] = mapped_column(Text)

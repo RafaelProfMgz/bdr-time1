@@ -24,9 +24,14 @@ def test_tabelas_da_etapa_1_5_registradas():
         "indicador",
         "indicador_origem",
         "usuario",
-        "perfil",
-        "auditoria",
         "empresa",
+        "plano",
+        "grupo",
+        "permissao",
+        "grupo_permissao",
+        "membro",
+        "log_acesso",
+        "log_auditoria",
     }
     assert esperadas <= set(Base.metadata.tables)
 
@@ -35,10 +40,18 @@ def test_migracoes_tem_uma_unica_cabeca():
     assert len(_scripts().get_heads()) == 1
 
 
-def test_perfis_semeados_batem_com_o_enum():
-    revisao = _scripts().get_revision("0002")
-    codigos = {p["codigo"] for p in revisao.module.PERFIS}
-    assert codigos == {c.value for c in modelos.CodigoPerfil}
+def test_seed_de_acesso_bate_com_a_spec():
+    """docs/migrations: admin tem tudo; engenheiro não vê preço; o grupo admin existe."""
+    seed = _scripts().get_revision("0006").module
+    permissoes = {c for c, _ in seed.PERMISSOES}
+    assert set(seed.MATRIZ["admin"]) == permissoes
+    assert "preco:ver" not in seed.MATRIZ["engenheiro"]
+    assert "membro:gerenciar" not in seed.MATRIZ["comercial"]
+    assert set(seed.MATRIZ) == {c for c, _, _ in seed.GRUPOS}
+    assert modelos.GRUPO_ADMIN in seed.MATRIZ
+    assert modelos.PLANO_PADRAO in {c for c, *_ in seed.PLANOS}
+    for codigo in permissoes:
+        assert codigo.count(":") == 1 and codigo == codigo.lower()
 
 
 def test_campo_extraido_aceita_lacuna_sem_valor_presumido():
@@ -75,11 +88,27 @@ def test_somente_aprovado_e_corrigido_sao_consultaveis():
     }
 
 
-def test_auditoria_e_imutavel():
-    assert "atualizado_em" not in Base.metadata.tables["auditoria"].c
+def test_logs_sao_imutaveis_e_sem_fk():
+    """Só INSERT e sem FK: o log sobrevive à exclusão do usuário ou da empresa."""
+    for nome in ("log_acesso", "log_auditoria"):
+        tabela = Base.metadata.tables[nome]
+        assert "atualizado_em" not in tabela.c
+        assert not tabela.foreign_keys, nome
 
 
-TABELAS_GLOBAIS = {"empresa", "perfil", "indicador_origem", "alembic_version"}
+# Tabelas sem empresa obrigatória: globais, de vínculo ou de log (sem FK de propósito).
+TABELAS_GLOBAIS = {
+    "plano",
+    "empresa",
+    "usuario",
+    "grupo",
+    "permissao",
+    "grupo_permissao",
+    "log_acesso",
+    "log_auditoria",
+    "indicador_origem",
+    "alembic_version",
+}
 
 
 def test_toda_tabela_de_dominio_tem_empresa_id():
@@ -90,8 +119,7 @@ def test_toda_tabela_de_dominio_tem_empresa_id():
         assert "empresa_id" in tabela.c, nome
         fks = {fk.column.table.name for fk in tabela.c.empresa_id.foreign_keys}
         assert fks == {"empresa"}, nome
-        if nome != "auditoria":
-            assert not tabela.c.empresa_id.nullable, nome
+        assert not tabela.c.empresa_id.nullable, nome
 
 
 def test_usuario_usa_firebase_e_nao_guarda_senha():

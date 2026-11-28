@@ -1,12 +1,31 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
 from app.core.auth import UsuarioAtual
-from app.schemas.auth import UsuarioAtualOut
+from app.db.session import get_db
+from app.schemas.auth import EmpresaDoUsuarioOut, UsuarioAtualOut
+from app.services import acesso
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+def empresa_out(v: acesso.Vinculo) -> EmpresaDoUsuarioOut:
+    return EmpresaDoUsuarioOut(
+        id=v.empresa.id, nome=v.empresa.nome, grupo=v.grupo.codigo, permissoes=sorted(v.permissoes)
+    )
+
+
 @router.get("/me", response_model=UsuarioAtualOut)
-def eu(usuario: UsuarioAtual) -> UsuarioAtualOut:
-    """Usuário logado, com perfil e empresa. O front chama após o login no Firebase."""
-    return UsuarioAtualOut.model_validate(usuario)
+def eu(usuario: UsuarioAtual, db: Annotated[Session, Depends(get_db)]) -> UsuarioAtualOut:
+    """Usuário, empresas e permissões. O front chama logo após o login no Firebase.
+
+    Lista vazia em `empresas` = o front mostra a tela "Criar empresa".
+    """
+    return UsuarioAtualOut(
+        id=usuario.id,
+        email=usuario.email,
+        nome=usuario.nome,
+        empresas=[empresa_out(v) for v in acesso.vinculos(db, usuario.id)],
+    )

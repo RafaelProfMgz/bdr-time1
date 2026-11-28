@@ -1,47 +1,76 @@
-from pydantic import BaseModel, ConfigDict, Field
+import re
+import uuid
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
-class PerfilOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    codigo: str
+class EmpresaDoUsuarioOut(BaseModel):
+    id: uuid.UUID
     nome: str
-    ve_campos_restritos: bool
+    grupo: str
+    permissoes: list[str]
 
 
-class EmpresaOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class UsuarioAtualOut(BaseModel):
+    """Resposta do GET /auth/me (docs/migrations, fluxo de login, passo 8)."""
 
-    id: int
-    nome: str
-    slug: str
-
-
-class UsuarioOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    nome: str
+    id: uuid.UUID
     email: str
-    ativo: bool
-    perfil: PerfilOut
+    nome: str | None
+    empresas: list[EmpresaDoUsuarioOut]
 
 
-class UsuarioAtualOut(UsuarioOut):
-    empresa: EmpresaOut
-
-
-class UsuarioCriar(BaseModel):
-    """O usuário precisa já existir no Firebase (login feito ou criado no console)."""
+class EmpresaCriar(BaseModel):
+    """O plano é sempre o padrão (free) e quem cria vira admin; nada disso vem do front."""
 
     nome: str = Field(min_length=1, max_length=200)
-    email: str = Field(pattern=EMAIL, max_length=254)
-    perfil: str = Field(description="Código do perfil, ex.: orcamentista")
+    cnpj: str | None = Field(default=None, description="14 dígitos; pontuação é ignorada")
+
+    @field_validator("nome")
+    @classmethod
+    def _nome(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("informe o nome")
+        return v
+
+    @field_validator("cnpj")
+    @classmethod
+    def _cnpj(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        digitos = re.sub(r"\D", "", v)
+        if len(digitos) != 14:
+            raise ValueError("CNPJ deve ter 14 dígitos")
+        return digitos
 
 
-class UsuarioAtualizar(BaseModel):
-    nome: str | None = Field(default=None, min_length=1, max_length=200)
-    perfil: str | None = None
-    ativo: bool | None = None
+class UsuarioResumoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    email: str
+    nome: str | None
+
+
+class MembroOut(BaseModel):
+    id: uuid.UUID
+    usuario: UsuarioResumoOut
+    grupo: str
+    ativo: bool
+
+
+class MembroCriadoOut(MembroOut):
+    """`conta_criada`: a conta do Firebase foi criada agora, sem senha.
+
+    O front envia o convite com `sendPasswordResetEmail` do SDK do Firebase.
+    """
+
+    conta_criada: bool
+
+
+class MembroCriar(BaseModel):
+    email: str = Field(pattern=EMAIL, max_length=320)
+    grupo: str = Field(min_length=1, max_length=40, description="Código do grupo, ex.: comercial")

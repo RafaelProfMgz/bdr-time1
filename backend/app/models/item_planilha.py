@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -43,13 +44,13 @@ class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
     unidade: Mapped[str | None] = mapped_column(String(40))
     quantidade: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     coeficiente: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
-    # Restrito (etapa 1.7): só perfis com `ve_campos_restritos`.
+    # Restrito (etapa 1.7): só quem tem a permissão `preco:ver`.
     custo_unitario: Mapped[Decimal | None] = mapped_column(Numeric(18, 4))
 
     status: Mapped[StatusRevisao] = mapped_column(
         status_revisao_enum(), default=StatusRevisao.PENDENTE, index=True
     )
-    revisado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
+    revisado_por_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("usuario.id"))
     revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     justificativa: Mapped[str | None] = mapped_column(Text)
 

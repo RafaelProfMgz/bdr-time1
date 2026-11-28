@@ -18,7 +18,7 @@ class Obra(EmpresaMixin, TimestampMixin, Base):
     nome: Mapped[str] = mapped_column(String(200))
     tipologia: Mapped[str] = mapped_column(String(80), index=True)
     cidade: Mapped[str | None] = mapped_column(String(120))
-    # Restrito (etapa 1.7): só perfis com `ve_campos_restritos`.
+    # Restrito (etapa 1.7): visível só a grupos autorizados.
     cliente: Mapped[str | None] = mapped_column(String(200))
     uf: Mapped[str | None] = mapped_column(String(2))
     ano: Mapped[int | None]
