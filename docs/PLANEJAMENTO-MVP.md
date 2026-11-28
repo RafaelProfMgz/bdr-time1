@@ -169,47 +169,15 @@ Toda a infraestrutura da AWS é criada com Terraform, executado pela linha de co
 
 | Módulo | Recursos |
 |---|---|
-| `network` | VPC, 2 subnets públicas (ALB) e 2 privadas (ECS, RDS), security groups |
-| `ecr` | Repositório da imagem do backend, com política de limpeza de imagens antigas |
+| `network` | VPC, 2 subnets públicas (ALB e ECS), 2 privadas (RDS) e security groups |
+| `ecr` | Repositórios das imagens do frontend e do backend, com limpeza de imagens antigas |
 | `rds` | PostgreSQL em subnet privada, criptografado, backup automático ativado |
-| `s3` | Bucket dos documentos: privado, criptografado, versionado, CORS só para o domínio da Vercel |
+| `s3` | Bucket privado, criptografado e versionado, com CORS para o endereço público e origens configuradas |
 | `sqs` | Fila de extração + fila de mensagens com falha (DLQ) |
-| `secrets` | Secrets Manager para `DATABASE_URL` e `JWT_SECRET` (valores gerados pelo Terraform, fora do código) |
-| `ecs` | Cluster Fargate, serviços `api` e `worker`, definição de tarefa de migração, ALB com HTTPS (certificado ACM), logs no CloudWatch, roles IAM com permissão mínima (cada serviço acessa só o bucket, a fila e os segredos de que precisa) |
+| `secrets` | Secrets Manager para `JWT_SECRET` e para a senha gerenciada pelo RDS |
+| `ecs` | Cluster Fargate com `frontend` e `api`, worker opcional, tarefa de migração, ALB e logs no CloudWatch |
 
-**Subir a infraestrutura:**
-
-```bash
-export AWS_PROFILE=traco-hml
-
-# uma vez: bucket do state
-cd infra/bootstrap && terraform init && terraform apply
-
-# ambiente de homologação
-cd ../envs/hml
-terraform init
-terraform plan -out=tfplan
-terraform apply tfplan
-```
-
-**Publicar uma versão do backend** (`scripts/deploy-backend.sh`):
-
-```bash
-TAG=$(git rev-parse --short HEAD)
-ECR_URL=$(terraform -chdir=infra/envs/hml output -raw ecr_url)
-
-aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_URL%%/*}"
-docker build -t "$ECR_URL:$TAG" backend/
-docker push "$ECR_URL:$TAG"
-
-# atualiza as definições de tarefa com a nova imagem
-terraform -chdir=infra/envs/hml apply -var "image_tag=$TAG"
-
-# roda a migração como tarefa única e aguarda os serviços estabilizarem
-aws ecs run-task --cluster traco-hml --task-definition traco-hml-migrate --launch-type FARGATE \
-  --network-configuration "$(terraform -chdir=infra/envs/hml output -raw migrate_network_config)"
-aws ecs wait services-stable --cluster traco-hml --services traco-hml-api traco-hml-worker
-```
+Siga o [guia de deploy](../README.md#deploy) para inicializar o state e executar `scripts/deploy.sh`. O script publica as duas imagens, executa a migração e aguarda a atualização dos serviços.
 
 Cuidados:
 - Sempre revisar o `terraform plan` antes do `apply`, principalmente mudanças que destroem o RDS ou o bucket.

@@ -1,5 +1,7 @@
 locals {
-  https = var.certificate_arn != ""
+  https            = var.certificate_arn != ""
+  frontend_enabled = var.frontend_image != ""
+  default_target   = local.frontend_enabled ? one(aws_lb_target_group.frontend[*].arn) : aws_lb_target_group.api.arn
 
   environment = [
     { name = "APP_ENV", value = "aws" },
@@ -56,7 +58,7 @@ resource "aws_ecs_task_definition" "api" {
     image        = var.image
     essential    = true
     portMappings = [{ containerPort = 8000, protocol = "tcp" }]
-    environment  = local.environment
+    environment  = concat(local.environment, [{ name = "UVICORN_ROOT_PATH", value = local.frontend_enabled ? "/api" : "" }])
     secrets      = local.secrets
     logConfiguration = {
       logDriver = "awslogs"
@@ -108,6 +110,8 @@ resource "aws_ecs_task_definition" "migrate" {
       options   = merge(local.log_options, { awslogs-stream-prefix = "migrate" })
     }
   }])
+
+  depends_on = [aws_iam_role_policy_attachment.execution_managed, aws_iam_role_policy.execution_secrets]
 }
 
 # ---------- ALB ----------
@@ -146,7 +150,7 @@ resource "aws_lb_listener" "https" {
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.api.arn
+    target_group_arn = local.default_target
   }
 }
 
@@ -158,7 +162,7 @@ resource "aws_lb_listener" "http" {
 
   default_action {
     type             = local.https ? "redirect" : "forward"
-    target_group_arn = local.https ? null : aws_lb_target_group.api.arn
+    target_group_arn = local.https ? null : local.default_target
 
     dynamic "redirect" {
       for_each = local.https ? [1] : []
@@ -166,6 +170,42 @@ resource "aws_lb_listener" "http" {
         port        = "443"
         protocol    = "HTTPS"
         status_code = "HTTP_301"
+      }
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "api" {
+  for_each = local.frontend_enabled ? {
+    100 = ["/api/*"]
+    110 = ["/health", "/health/*", "/auth/*"]
+    120 = ["/empresas", "/membros", "/openapi.json"]
+    130 = ["/docs", "/docs/*", "/redoc"]
+  } : {}
+
+  listener_arn = local.https ? aws_lb_listener.https[0].arn : aws_lb_listener.http.arn
+  priority     = each.key
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.api.arn
+  }
+
+  condition {
+    path_pattern {
+      values = each.value
+    }
+  }
+
+  dynamic "transform" {
+    for_each = each.key == "100" ? [1] : []
+    content {
+      type = "url-rewrite"
+      url_rewrite_config {
+        rewrite {
+          regex   = "^/api(/.*)$"
+          replace = "$1"
+        }
       }
     }
   }
@@ -196,7 +236,7 @@ resource "aws_ecs_service" "api" {
     rollback = true
   }
 
-  depends_on = [aws_lb_listener.http]
+  depends_on = [aws_lb_listener.http, aws_lb_listener.https, aws_lb_listener_rule.api, aws_iam_role_policy.api]
 }
 
 resource "aws_ecs_service" "worker" {
@@ -216,4 +256,6 @@ resource "aws_ecs_service" "worker" {
     enable   = true
     rollback = true
   }
+
+  depends_on = [aws_iam_role_policy.worker]
 }

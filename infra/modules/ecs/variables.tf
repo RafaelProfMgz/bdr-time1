@@ -10,6 +10,13 @@ variable "vpc_id" { type = string }
 variable "public_subnet_ids" { type = list(string) }
 variable "alb_sg_id" { type = string }
 variable "ecs_sg_id" { type = string }
+variable "frontend_sg_id" { type = string }
+
+variable "frontend_image" {
+  description = "Imagem completa do frontend. Vazio desabilita o serviço."
+  type        = string
+  default     = ""
+}
 
 variable "certificate_arn" {
   description = "Certificado ACM do domínio da API. Vazio = só HTTP (apenas para teste inicial)."

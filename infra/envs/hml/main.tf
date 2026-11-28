@@ -1,5 +1,6 @@
 locals {
-  name = "${var.project}-${var.environment}"
+  name       = "${var.project}-${var.environment}"
+  public_url = var.public_domain != "" ? "https://${var.public_domain}" : "http://${module.ecs.alb_dns_name}"
 }
 
 module "network" {
@@ -11,6 +12,11 @@ module "network" {
 module "ecr" {
   source = "../../modules/ecr"
   name   = "${local.name}-backend"
+}
+
+module "ecr_frontend" {
+  source = "../../modules/ecr"
+  name   = "${local.name}-frontend"
 }
 
 module "rds" {
@@ -27,7 +33,7 @@ module "rds" {
 module "s3" {
   source       = "../../modules/s3"
   bucket_name  = var.documents_bucket_name
-  cors_origins = var.cors_origins
+  cors_origins = distinct(concat(var.cors_origins, [local.public_url]))
 }
 
 module "sqs" {
@@ -41,15 +47,19 @@ module "secrets" {
 }
 
 module "ecs" {
-  source     = "../../modules/ecs"
-  name       = local.name
-  aws_region = var.aws_region
-  image      = "${module.ecr.repository_url}:${var.image_tag}"
+  source               = "../../modules/ecs"
+  name                 = local.name
+  aws_region           = var.aws_region
+  image                = "${module.ecr.repository_url}:${var.image_tag}"
+  frontend_image       = var.frontend_image_tag == "" ? "" : "${module.ecr_frontend.repository_url}:${var.frontend_image_tag}"
+  api_desired_count    = var.image_tag == "bootstrap" ? 0 : 1
+  worker_desired_count = var.image_tag == "bootstrap" ? 0 : var.worker_desired_count
 
   vpc_id            = module.network.vpc_id
   public_subnet_ids = module.network.public_subnet_ids
   alb_sg_id         = module.network.alb_sg_id
   ecs_sg_id         = module.network.ecs_sg_id
+  frontend_sg_id    = module.network.frontend_sg_id
   certificate_arn   = var.certificate_arn
   cors_origins      = var.cors_origins
 

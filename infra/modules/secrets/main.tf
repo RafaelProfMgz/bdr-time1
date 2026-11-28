@@ -18,4 +18,7 @@ resource "aws_secretsmanager_secret_version" "jwt" {
   secret_string = random_password.jwt.result
 }
 
-output "jwt_secret_arn" { value = aws_secretsmanager_secret.jwt.arn }
+output "jwt_secret_arn" {
+  value      = aws_secretsmanager_secret.jwt.arn
+  depends_on = [aws_secretsmanager_secret_version.jwt]
+}

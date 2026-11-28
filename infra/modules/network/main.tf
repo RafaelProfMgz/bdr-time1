@@ -118,9 +118,29 @@ resource "aws_security_group" "rds" {
   }
 }
 
+resource "aws_security_group" "frontend" {
+  name        = "${var.name}-frontend"
+  description = "Frontend ECS: entrada apenas do ALB"
+  vpc_id      = aws_vpc.this.id
+
+  ingress {
+    from_port       = 3000
+    to_port         = 3000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
 output "vpc_id" { value = aws_vpc.this.id }
 output "public_subnet_ids" { value = aws_subnet.public[*].id }
 output "private_subnet_ids" { value = aws_subnet.private[*].id }
 output "alb_sg_id" { value = aws_security_group.alb.id }
 output "ecs_sg_id" { value = aws_security_group.ecs.id }
+output "frontend_sg_id" { value = aws_security_group.frontend.id }
 output "rds_sg_id" { value = aws_security_group.rds.id }

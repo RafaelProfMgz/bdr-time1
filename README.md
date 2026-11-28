@@ -31,7 +31,7 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 | Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, S3, fila, API e worker localmente | Todos |
 | uv | mais recente | Python 3.12, dependências, lint e testes do backend | Quem mexe em `backend/` |
 | Terraform | 1.10+ (CI usa 1.17.2) | Infra da AWS e `terraform fmt` no commit | Quem mexe em `infra/` |
-| AWS CLI | v2 | Deploy do backend | Quem faz deploy |
+| AWS CLI | v2 | Deploy do frontend e backend | Quem faz deploy |
 | GitHub CLI (`gh`) | 2.x | Abrir PR pelo terminal e configurar o repositório | Opcional; obrigatório para o admin |
 | shellcheck, tflint, gitleaks | mais recentes | Rodar localmente os mesmos checks do CI | Opcional |
 
@@ -298,5 +298,40 @@ Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Adva
 
 ## Deploy
 
-- **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
-- **Backend:** `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+O ambiente `hml` usa ECS Fargate com duas tarefas permanentes, uma para o frontend Next.js e outra para a API FastAPI. Um ALB atende o site em `/` e a API em `/api/`. O worker de extração é opcional e usa a mesma imagem da API.
+
+### Primeiro deploy na conta
+
+Com o perfil da AWS autenticado, Docker em execução e `jq` instalado, defina o perfil e confirme a conta. Rode os comandos da raiz do projeto.
+
+```bash
+export AWS_PROFILE=traco-hml
+export AWS_REGION=us-east-1
+aws sts get-caller-identity
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+
+# Crie o bucket de state apenas uma vez por conta. Se já existir, reutilize a configuração dele.
+terraform -chdir=infra/bootstrap init
+terraform -chdir=infra/bootstrap apply \
+  -var "aws_region=$AWS_REGION" \
+  -var "state_bucket_name=traco-tfstate-$ACCOUNT_ID"
+```
+
+Se o ambiente ainda não tiver os arquivos locais de configuração, crie-os a partir dos exemplos e confira a região e os nomes dos buckets.
+
+```bash
+sed "s/<id-da-conta>/$ACCOUNT_ID/g" infra/envs/hml/backend.hcl.example > infra/envs/hml/backend.hcl
+sed "s/<id-da-conta>/$ACCOUNT_ID/g" infra/envs/hml/terraform.tfvars.example > infra/envs/hml/terraform.tfvars
+```
+
+### Publicar uma versão
+
+```bash
+AWS_PROFILE=traco-hml ./scripts/deploy.sh
+```
+
+O script cria os repositórios ECR, publica as imagens para `linux/amd64`, roda `alembic upgrade head` em uma tarefa temporária e só então atualiza os serviços. Ao final, confirma as revisões no ECS e testa `/healthz` e `/api/health/ready`.
+
+O frontend atual usa dados de demonstração. Para um endereço HTTPS, preencha `certificate_arn` e `public_domain` no `terraform.tfvars` e aponte o domínio para o ALB. O DNS do ALB está no output `alb_dns_name`.
+
+Use `./scripts/deploy-backend.sh` para publicar só a imagem do backend. Para retomar um deploy interrompido com as mesmas imagens, defina `DEPLOY_TAG` com a versão impressa pelo script.
