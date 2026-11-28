@@ -12,8 +12,10 @@ permissions:
   contents: read
   pull-requests: read
 
+# Em PR, um run novo cancela o anterior do mesmo PR (só o último commit/descrição importa).
+# Fora de PR (push na main, execução manual), o grupo é o próprio commit: nenhum run cancela outro.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.sha) }}
   cancel-in-progress: true
 
 jobs:
