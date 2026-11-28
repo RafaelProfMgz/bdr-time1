@@ -98,6 +98,23 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    # Postgres real: os testes de RLS e de autenticação criam um banco temporário nele.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: traco
+          POSTGRES_USER: traco
+          POSTGRES_PASSWORD: traco_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U traco -d traco"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: traco
+      DB_PASSWORD: traco_ci
     defaults:
       run:
         working-directory: backend

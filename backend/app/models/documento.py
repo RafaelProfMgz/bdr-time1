@@ -43,4 +43,6 @@ class Documento(EmpresaMixin, TimestampMixin, Base):
         default=StatusDocumento.NA_FILA,
     )
 
-    obra: Mapped["Obra"] = relationship(back_populates="documentos")
+    obra: Mapped["Obra"] = relationship(
+        back_populates="documentos", foreign_keys="Documento.obra_id"
+    )

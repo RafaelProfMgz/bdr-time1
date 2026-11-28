@@ -57,7 +57,9 @@ class Obra(EmpresaMixin, TimestampMixin, Base):
     inicio: Mapped[date | None]
     fim: Mapped[date | None]
 
-    documentos: Mapped[list["Documento"]] = relationship(back_populates="obra")
+    documentos: Mapped[list["Documento"]] = relationship(
+        back_populates="obra", foreign_keys="Documento.obra_id"
+    )
 
 
 class ObraFuncionario(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
