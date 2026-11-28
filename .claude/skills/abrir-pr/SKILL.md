@@ -60,8 +60,17 @@ Monte `/tmp/pr-body.md` a partir de `.github/pull_request_template.md`, preenche
 - **Referência**: etapa do plano e/ou issue.
 
 Remova os comentários `<!-- -->` e marque o checklist com honestidade.
+
+Antes de criar o PR, valide branch, título e corpo com o mesmo script do CI (job **Regras do PR**):
+
+```bash
+PR_BRANCH="$(git branch --show-current)" PR_TITLE="<título>" PR_BODY="$(cat /tmp/pr-body.md)" \
+  python3 .github/scripts/check_pr.py
+```
+
+Não abra o PR enquanto o script acusar erro.
 Se o `gh` não estiver instalado, entregue ao usuário o título e o corpo prontos e o link
-`https://github.com/RafaelProfMgz/traco/compare/main...<branch>`.
+`https://github.com/RafaelProfMgz/traco-time/compare/main...<branch>`.
 
 ## 6. Depois de abrir
 

@@ -137,7 +137,7 @@ aws --version           # deploy
 ### 4. Preparar o projeto
 
 ```bash
-git clone git@github.com:RafaelProfMgz/traco.git && cd traco
+git clone git@github.com:RafaelProfMgz/traco-time.git && cd traco-time
 
 npm install                          # raiz: instala os hooks do Git (Husky). Obrigatório.
 (cd frontend && npm ci)              # dependências do front
