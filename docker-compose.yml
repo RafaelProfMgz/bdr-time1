@@ -21,6 +21,10 @@ x-backend-env: &backend-env
   SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
   SQS_ENDPOINT_URL: http://elasticmq:9324
   JWT_SECRET: troque-isto-em-ambiente-local
+  # Firebase: defina no arquivo .env da raiz (ignorado pelo git). Ver backend/.env.example.
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+  FIREBASE_CREDENTIALS_JSON: ${FIREBASE_CREDENTIALS_JSON:-}
+  FIREBASE_AUTH_EMULATOR_HOST: ${FIREBASE_AUTH_EMULATOR_HOST:-}
 
 services:
   postgres:

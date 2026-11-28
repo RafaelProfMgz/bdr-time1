@@ -151,4 +151,4 @@ class Funcionario(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     custo_hora: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # se nulo, vale o do cargo
     ativo: Mapped[bool] = mapped_column(**ATIVO)
 
-    cargo: Mapped[Cargo] = relationship()
+    cargo: Mapped[Cargo] = relationship(foreign_keys="Funcionario.cargo_id")
