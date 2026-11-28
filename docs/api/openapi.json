@@ -268,16 +268,15 @@
       }
     },
     "securitySchemes": {
-      "FirebaseIdToken": {
-        "bearerFormat": "JWT",
-        "description": "ID token do Firebase (`getIdToken()` no front). Cole só o token, sem 'Bearer'.",
+      "HTTPBearer": {
+        "description": "ID token do Firebase",
         "scheme": "bearer",
         "type": "http"
       }
     }
   },
   "info": {
-    "description": "API do **Traço**: biblioteca de referências técnicas de obras para agilizar novos orçamentos.\n\n## Autenticação\n\nO login é feito **no front, pelo Firebase** (e-mail e senha, Google ou Microsoft). A API nunca\nrecebe senha. Em toda requisição protegida, envie o ID token do Firebase:\n\n```\nAuthorization: Bearer <ID token do Firebase>\n```\n\nNo Swagger, clique em **Authorize** e cole só o token. O SDK do Firebase renova o token\nsozinho; use sempre o atual (`getIdToken()`).\n\nFluxo: `GET /auth/me` logo após o login → lista de empresas e permissões.\nLista vazia = mostrar a tela \"Criar empresa\" (`POST /empresas`). Login, logout e senha são só do\nFirebase.\n\n## Empresa ativa (multiempresa)\n\nOs dados pertencem a uma empresa. Informe qual no header **`X-Empresa-Id`** (UUID). Ele é\nopcional quando o usuário pertence a uma única empresa. A API sempre confere o vínculo do usuário\ncom a empresa; a empresa **nunca** vem do corpo da requisição.\n\n## Permissões\n\nCada rota exige uma permissão no formato `recurso:acao` (veja o campo **Permissão** na descrição\ne a extensão `x-permissao`). Grupos padrão:\n\n| Permissão | admin | comercial | engenheiro |\n|---|:-:|:-:|:-:|\n| `empresa:editar`, `membro:gerenciar`, `log:ver` | ✓ | | |\n| `projeto:ver`, `projeto:exportar`, `orcamento:ver`, `obra:ver`, `insumo:ver` | ✓ | ✓ | ✓ |\n| `projeto:importar`, `insumo:gerenciar`, `obra:gerenciar`, `estoque:movimentar` | ✓ | | ✓ |\n| `orcamento:criar`, `orcamento:exportar`, `preco:ver`, `cliente:gerenciar` | ✓ | ✓ | |\n\n(Matriz completa na migração `0003_seed_acesso`.)\n\nCustos e preços só aparecem para quem tem `preco:ver`; para os demais vêm `null`.\n\n## Erros\n\nTodos no formato `{\"detail\": \"mensagem\"}`, exceto o 422 (lista de campos inválidos).\n\n| Código | Quando |\n|---|---|\n| 400 | `X-Empresa-Id` inválido ou ausente quando o usuário tem várias empresas |\n| 401 | Token ausente, inválido, expirado ou revogado |\n| 403 | Sem vínculo com a empresa ou sem a permissão |\n| 404 | Não existe **ou** pertence a outra empresa (não revela qual) |\n| 409 | Conflito com uma regra de negócio |\n| 422 | Corpo ou parâmetros inválidos |\n| 503 | Autenticação não configurada no servidor |\n\nValores ausentes ficam `null` (\"não identificado\"); a API nunca preenche com valor presumido.",
+    "description": "API do **Traço**: biblioteca de referências técnicas de obras para agilizar novos orçamentos.\n\n## Autenticação\n\nO login é feito **no front, pelo Firebase**; a API nunca recebe senha. As rotas protegidas exigem\no ID token do Firebase no header `Authorization: Bearer ...`.\n\n## Empresa ativa (multiempresa)\n\nOs dados pertencem a uma empresa. Informe qual no header **`X-Empresa-Id`** (UUID). Ele é\nopcional quando o usuário pertence a uma única empresa. A API sempre confere o vínculo do usuário\ncom a empresa; a empresa **nunca** vem do corpo da requisição.\n\n## Permissões\n\nCada rota exige uma permissão no formato `recurso:acao` (veja o campo **Permissão** na descrição\ne a extensão `x-permissao`). Grupos padrão:\n\n| Permissão | admin | comercial | engenheiro |\n|---|:-:|:-:|:-:|\n| `empresa:editar`, `membro:gerenciar`, `log:ver` | ✓ | | |\n| `projeto:ver`, `projeto:exportar`, `orcamento:ver`, `obra:ver`, `insumo:ver` | ✓ | ✓ | ✓ |\n| `projeto:importar`, `insumo:gerenciar`, `obra:gerenciar`, `estoque:movimentar` | ✓ | | ✓ |\n| `orcamento:criar`, `orcamento:exportar`, `preco:ver`, `cliente:gerenciar` | ✓ | ✓ | |\n\n(Matriz completa na migração `0003_seed_acesso`.)\n\nCustos e preços só aparecem para quem tem `preco:ver`; para os demais vêm `null`.\n\n## Erros\n\nTodos no formato `{\"detail\": \"mensagem\"}`, exceto o 422 (lista de campos inválidos).\n\n| Código | Quando |\n|---|---|\n| 400 | `X-Empresa-Id` inválido ou ausente quando o usuário tem várias empresas |\n| 401 | Token ausente, inválido, expirado ou revogado |\n| 403 | Sem vínculo com a empresa ou sem a permissão |\n| 404 | Não existe **ou** pertence a outra empresa (não revela qual) |\n| 409 | Conflito com uma regra de negócio |\n| 422 | Corpo ou parâmetros inválidos |\n| 503 | Autenticação não configurada no servidor |\n\nValores ausentes ficam `null` (\"não identificado\"); a API nunca preenche com valor presumido.",
     "title": "Traço API",
     "version": "0.1.0"
   },
@@ -321,7 +320,7 @@
         },
         "security": [
           {
-            "FirebaseIdToken": []
+            "HTTPBearer": []
           }
         ],
         "summary": "Me",
@@ -388,7 +387,7 @@
         },
         "security": [
           {
-            "FirebaseIdToken": []
+            "HTTPBearer": []
           }
         ],
         "summary": "Criar Empresa",
@@ -544,7 +543,7 @@
         },
         "security": [
           {
-            "FirebaseIdToken": []
+            "HTTPBearer": []
           }
         ],
         "summary": "Listar Membros",
