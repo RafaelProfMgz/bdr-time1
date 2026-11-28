@@ -1,8 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.api import health
+from app.api import auth, empresas, health
 from app.core.config import get_settings
+from app.core.erros import ErroDeNegocio
 from app.core.logging import setup_logging
 
 
@@ -20,9 +22,17 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Empresa-Id"],
     )
+
+    @app.exception_handler(ErroDeNegocio)
+    def _erro_de_negocio(_: Request, exc: ErroDeNegocio) -> JSONResponse:
+        headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+        return JSONResponse({"detail": exc.mensagem}, status_code=exc.status_code, headers=headers)
+
     app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(empresas.router)
     return app
 
 

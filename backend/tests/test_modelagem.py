@@ -51,3 +51,10 @@ def test_toda_tabela_de_empresa_esta_no_rls():
     assert sem_rls == []
     # e nada fica na lista sem existir no modelo
     assert set(rls.PADRAO) <= set(Base.metadata.tables)
+
+
+def test_mapeamento_dos_modelos_configura():
+    """Relacionamentos ambíguos (ex.: FK simples + composta) só quebram em runtime."""
+    from sqlalchemy.orm import configure_mappers
+
+    configure_mappers()

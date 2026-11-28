@@ -36,6 +36,14 @@ class Settings(BaseSettings):
 
     jwt_secret: str = Field(default="", repr=False)
 
+    # Firebase Authentication: o backend só valida o ID token. Login, senha e sessão ficam lá.
+    firebase_project_id: str = ""
+    # JSON da service account (conteúdo, não caminho). Na AWS vem do Secrets Manager.
+    # Sem ela o token é validado pela assinatura, mas não dá para checar revogação.
+    firebase_credentials_json: str = Field(default="", repr=False)
+    # Recusa token revogado ou de conta desativada (faz 1 chamada ao Firebase por requisição).
+    firebase_check_revoked: bool = True
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
