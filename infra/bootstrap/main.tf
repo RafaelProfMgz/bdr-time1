@@ -18,7 +18,7 @@ variable "aws_region" {
 }
 
 variable "state_bucket_name" {
-  description = "Nome globalmente único, ex.: bdr-hacka-tfstate-<id da conta>"
+  description = "Nome globalmente único, ex.: traco-tfstate-<id da conta>"
   type        = string
 }
 

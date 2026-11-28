@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publica uma versão do backend na AWS: build → push no ECR → terraform apply → migração → espera.
-# Uso: AWS_PROFILE=bdr-hml ./scripts/deploy-backend.sh
+# Uso: AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

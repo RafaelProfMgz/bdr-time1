@@ -1,5 +1,5 @@
 [project]
-name = "bdr-backend"
+name = "traco-api"
 version = "0.1.0"
 description = "API da Biblioteca de Referências Técnicas BDR (HackaLucas)"
 readme = "README.md"

@@ -1,5 +1,5 @@
 # Copie para backend.hcl (fora do Git). Bucket criado por infra/bootstrap.
-bucket       = "bdr-hacka-tfstate-<id-da-conta>"
+bucket       = "traco-tfstate-<id-da-conta>"
 key          = "hml/terraform.tfstate"
 region       = "us-east-1"
 encrypt      = true

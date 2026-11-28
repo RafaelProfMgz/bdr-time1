@@ -16,7 +16,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Projeto  = "bdr-hackalucas"
+      Projeto  = "traco"
       Ambiente = var.environment
       Gerencia = "terraform"
     }

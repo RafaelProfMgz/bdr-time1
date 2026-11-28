@@ -10,7 +10,11 @@ def create_app() -> FastAPI:
     settings = get_settings()
     setup_logging(settings.log_level)
 
-    app = FastAPI(title="BDR · Biblioteca de Referências Técnicas", version="0.1.0")
+    app = FastAPI(
+        title="Traço API",
+        description="Biblioteca de referências técnicas de obras da BDR",
+        version="0.1.0",
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

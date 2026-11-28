@@ -2,7 +2,7 @@ variable "name" { type = string }
 variable "aws_region" { type = string }
 
 variable "image" {
-  description = "Imagem completa, ex.: <conta>.dkr.ecr.us-east-1.amazonaws.com/bdr-hml-backend:abc1234"
+  description = "Imagem completa, ex.: <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-backend:abc1234"
   type        = string
 }
 

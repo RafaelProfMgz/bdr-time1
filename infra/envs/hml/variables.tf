@@ -10,7 +10,7 @@ variable "environment" {
 
 variable "project" {
   type    = string
-  default = "bdr"
+  default = "traco"
 }
 
 variable "vpc_cidr" {
