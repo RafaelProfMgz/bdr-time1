@@ -26,19 +26,8 @@ API do **Traço**: biblioteca de referências técnicas de obras para agilizar n
 
 ## Autenticação
 
-O login é feito **no front, pelo Firebase** (e-mail e senha, Google ou Microsoft). A API nunca
-recebe senha. Em toda requisição protegida, envie o ID token do Firebase:
-
-```
-Authorization: Bearer <ID token do Firebase>
-```
-
-No Swagger, clique em **Authorize** e cole só o token. O SDK do Firebase renova o token
-sozinho; use sempre o atual (`getIdToken()`).
-
-Fluxo: `GET /auth/me` logo após o login → lista de empresas e permissões.
-Lista vazia = mostrar a tela "Criar empresa" (`POST /empresas`). Login, logout e senha são só do
-Firebase.
+O login é feito **no front, pelo Firebase**; a API nunca recebe senha. As rotas protegidas exigem
+o ID token do Firebase no header `Authorization: Bearer ...`.
 
 ## Empresa ativa (multiempresa)
 
@@ -90,7 +79,6 @@ TAGS = [
 ]
 
 SWAGGER_UI = {
-    "persistAuthorization": True,  # o token continua após recarregar a página
     "displayRequestDuration": True,
     "docExpansion": "none",
     "filter": True,
