@@ -23,7 +23,12 @@ from app.models import Empresa, Grupo, Membro, Usuario
 from app.services import acesso, firebase
 
 logger = logging.getLogger(__name__)
-_bearer = HTTPBearer(auto_error=False)
+_bearer = HTTPBearer(
+    auto_error=False,
+    scheme_name="FirebaseIdToken",
+    bearerFormat="JWT",
+    description="ID token do Firebase (`getIdToken()` no front). Cole só o token, sem 'Bearer'.",
+)
 
 
 def _ip_valido(host: str | None) -> str | None:
@@ -101,7 +106,13 @@ def get_contexto(
     request: Request,
     usuario: UsuarioAtual,
     db: Annotated[Session, Depends(get_db)],
-    x_empresa_id: Annotated[str | None, Header()] = None,
+    x_empresa_id: Annotated[
+        str | None,
+        Header(
+            description="UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            examples=["3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"],
+        ),
+    ] = None,
 ) -> Contexto:
     origem = origem_da_requisicao(request)
     da_rota = request.path_params.get("empresa_id")
@@ -154,4 +165,5 @@ def exigir_permissao(permissao: str) -> Callable[..., Contexto]:
             raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f"exige a permissão {permissao}")
         return ctx
 
+    dependencia.permissao = permissao  # type: ignore[attr-defined]  # lido pela doc OpenAPI
     return dependencia

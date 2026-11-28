@@ -1,0 +1,3373 @@
+{
+  "components": {
+    "schemas": {
+      "AutorOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email"
+        ],
+        "title": "AutorOut",
+        "type": "object"
+      },
+      "EmpresaCriar": {
+        "description": "O plano é sempre o padrão (free) e quem cria vira admin; nada disso vem do front.",
+        "examples": [
+          {
+            "cnpj": "12.345.678/0001-90",
+            "nome": "Construtora Exemplo Ltda"
+          }
+        ],
+        "properties": {
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "14 dígitos; pontuação é ignorada",
+            "title": "Cnpj"
+          },
+          "nome": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "EmpresaCriar",
+        "type": "object"
+      },
+      "EmpresaDoUsuarioOut": {
+        "properties": {
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "permissoes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "grupo",
+          "permissoes"
+        ],
+        "title": "EmpresaDoUsuarioOut",
+        "type": "object"
+      },
+      "Erro": {
+        "description": "Formato de todos os erros da API (exceto 422, que lista os campos inválidos).",
+        "properties": {
+          "detail": {
+            "examples": [
+              "exige a permissão orcamento:criar"
+            ],
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "Erro",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ItemAtualizar": {
+        "examples": [
+          {
+            "observacao": "Ajustado após revisão do projeto",
+            "quantidade": "850"
+          }
+        ],
+        "properties": {
+          "custo_unitario": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Unitario"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "observacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacao"
+          },
+          "ordem": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordem"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          }
+        },
+        "title": "ItemAtualizar",
+        "type": "object"
+      },
+      "ItemCriar": {
+        "description": "Item digitado pelo usuário. Com `material_id`, descrição e unidade podem vir do catálogo.",
+        "examples": [
+          {
+            "custo_unitario": "7.20",
+            "descricao": "Aço CA-50",
+            "observacao": "Taxa de 90 kg/m³ nos blocos",
+            "quantidade": "800.5",
+            "unidade": "kg"
+          }
+        ],
+        "properties": {
+          "custo_unitario": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exige preco:ver",
+            "title": "Custo Unitario"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "material_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          },
+          "observacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacao"
+          },
+          "ordem": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordem"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          }
+        },
+        "required": [
+          "quantidade"
+        ],
+        "title": "ItemCriar",
+        "type": "object"
+      },
+      "ItemOut": {
+        "properties": {
+          "custo_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Total"
+          },
+          "custo_unitario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Unitario"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          },
+          "observacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacao"
+          },
+          "ordem": {
+            "title": "Ordem",
+            "type": "integer"
+          },
+          "quantidade": {
+            "title": "Quantidade",
+            "type": "string"
+          },
+          "unidade": {
+            "title": "Unidade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "material_id",
+          "descricao",
+          "unidade",
+          "quantidade",
+          "custo_unitario",
+          "custo_total",
+          "observacao",
+          "ordem"
+        ],
+        "title": "ItemOut",
+        "type": "object"
+      },
+      "MaterialAtualizar": {
+        "examples": [
+          {
+            "categoria": "Concreto",
+            "codigo": "CONC-30-B"
+          }
+        ],
+        "properties": {
+          "ativo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ativo"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          }
+        },
+        "title": "MaterialAtualizar",
+        "type": "object"
+      },
+      "MaterialCriar": {
+        "examples": [
+          {
+            "categoria": "Concreto",
+            "codigo": "CONC-30",
+            "descricao": "Concreto usinado fck 30 MPa",
+            "unidade": "m³"
+          }
+        ],
+        "properties": {
+          "categoria": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "descricao": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Descricao",
+            "type": "string"
+          },
+          "unidade": {
+            "description": "Ex.: m³, kg, m², un",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Unidade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "descricao",
+          "unidade"
+        ],
+        "title": "MaterialCriar",
+        "type": "object"
+      },
+      "MaterialOut": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "unidade": {
+            "title": "Unidade",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "descricao",
+          "unidade",
+          "categoria",
+          "codigo",
+          "ativo"
+        ],
+        "title": "MaterialOut",
+        "type": "object"
+      },
+      "MembroCriadoOut": {
+        "description": "`conta_criada`: a conta do Firebase foi criada agora, sem senha.\n\nO front envia o convite com `sendPasswordResetEmail` do SDK do Firebase.",
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "conta_criada": {
+            "title": "Conta Criada",
+            "type": "boolean"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioResumoOut"
+          }
+        },
+        "required": [
+          "id",
+          "usuario",
+          "grupo",
+          "ativo",
+          "conta_criada"
+        ],
+        "title": "MembroCriadoOut",
+        "type": "object"
+      },
+      "MembroCriar": {
+        "examples": [
+          {
+            "email": "orcamentista@exemplo.com",
+            "grupo": "comercial"
+          }
+        ],
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "grupo": {
+            "description": "Código do grupo, ex.: comercial",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Grupo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "grupo"
+        ],
+        "title": "MembroCriar",
+        "type": "object"
+      },
+      "MembroOut": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioResumoOut"
+          }
+        },
+        "required": [
+          "id",
+          "usuario",
+          "grupo",
+          "ativo"
+        ],
+        "title": "MembroOut",
+        "type": "object"
+      },
+      "OrcamentoAtualizar": {
+        "examples": [
+          {
+            "status": "finalizado"
+          }
+        ],
+        "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "pattern": "^(rascunho|finalizado)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          }
+        },
+        "title": "OrcamentoAtualizar",
+        "type": "object"
+      },
+      "OrcamentoCriar": {
+        "examples": [
+          {
+            "descricao": "Fundações e estrutura",
+            "itens": [
+              {
+                "custo_unitario": "577.28",
+                "material_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+                "quantidade": "421.42"
+              },
+              {
+                "custo_unitario": "6.50",
+                "descricao": "Aço CA-50",
+                "quantidade": "10673.5",
+                "unidade": "kg"
+              }
+            ],
+            "titulo": "Armazém graneleiro 5.000 t — Sorriso/MT"
+          }
+        ],
+        "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemCriar"
+            },
+            "maxItems": 2000,
+            "title": "Itens",
+            "type": "array"
+          },
+          "titulo": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo"
+        ],
+        "title": "OrcamentoCriar",
+        "type": "object"
+      },
+      "OrcamentoOut": {
+        "properties": {
+          "atualizado_em": {
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "autor": {
+            "$ref": "#/components/schemas/AutorOut"
+          },
+          "criado_em": {
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "custos_ocultos": {
+            "title": "Custos Ocultos",
+            "type": "boolean"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "quantidade_itens": {
+            "title": "Quantidade Itens",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "status",
+          "autor",
+          "quantidade_itens",
+          "criado_em",
+          "atualizado_em",
+          "descricao",
+          "itens",
+          "total",
+          "custos_ocultos"
+        ],
+        "title": "OrcamentoOut",
+        "type": "object"
+      },
+      "OrcamentoResumoOut": {
+        "properties": {
+          "atualizado_em": {
+            "title": "Atualizado Em",
+            "type": "string"
+          },
+          "autor": {
+            "$ref": "#/components/schemas/AutorOut"
+          },
+          "criado_em": {
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "quantidade_itens": {
+            "title": "Quantidade Itens",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "status",
+          "autor",
+          "quantidade_itens",
+          "criado_em",
+          "atualizado_em"
+        ],
+        "title": "OrcamentoResumoOut",
+        "type": "object"
+      },
+      "UsuarioAtualOut": {
+        "description": "Resposta do GET /auth/me (docs/migrations, fluxo de login, passo 8).",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "empresas": {
+            "items": {
+              "$ref": "#/components/schemas/EmpresaDoUsuarioOut"
+            },
+            "title": "Empresas",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "nome",
+          "empresas"
+        ],
+        "title": "UsuarioAtualOut",
+        "type": "object"
+      },
+      "UsuarioResumoOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "nome"
+        ],
+        "title": "UsuarioResumoOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "FirebaseIdToken": {
+        "bearerFormat": "JWT",
+        "description": "ID token do Firebase (`getIdToken()` no front). Cole só o token, sem 'Bearer'.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API do **Traço**: biblioteca de referências técnicas de obras para agilizar novos orçamentos.\n\n## Autenticação\n\nO login é feito **no front, pelo Firebase** (e-mail e senha, Google ou Microsoft). A API nunca\nrecebe senha. Em toda requisição protegida, envie o ID token do Firebase:\n\n```\nAuthorization: Bearer <ID token do Firebase>\n```\n\nNo Swagger, clique em **Authorize** e cole só o token. O SDK do Firebase renova o token\nsozinho; use sempre o atual (`getIdToken()`).\n\nFluxo: `POST /auth/login` (ou `GET /auth/me`) logo após o login → lista de empresas e permissões.\nLista vazia = mostrar a tela \"Criar empresa\" (`POST /empresas`).\n\n## Empresa ativa (multiempresa)\n\nOs dados pertencem a uma empresa. Informe qual no header **`X-Empresa-Id`** (UUID). Ele é\nopcional quando o usuário pertence a uma única empresa. A API sempre confere o vínculo do usuário\ncom a empresa; a empresa **nunca** vem do corpo da requisição.\n\n## Permissões\n\nCada rota exige uma permissão no formato `recurso:acao` (veja o campo **Permissão** na descrição\ne a extensão `x-permissao`). Grupos padrão:\n\n| Permissão | admin | comercial | engenheiro |\n|---|:-:|:-:|:-:|\n| `empresa:editar`, `membro:gerenciar`, `log:ver` | ✓ | | |\n| `projeto:ver`, `projeto:exportar`, `orcamento:ver` | ✓ | ✓ | ✓ |\n| `projeto:importar` | ✓ | | ✓ |\n| `orcamento:criar`, `orcamento:exportar`, `preco:ver` | ✓ | ✓ | |\n\nCustos e preços só aparecem para quem tem `preco:ver`; para os demais vêm `null`.\n\n## Erros\n\nTodos no formato `{\"detail\": \"mensagem\"}`, exceto o 422 (lista de campos inválidos).\n\n| Código | Quando |\n|---|---|\n| 400 | `X-Empresa-Id` inválido ou ausente quando o usuário tem várias empresas |\n| 401 | Token ausente, inválido, expirado ou revogado |\n| 403 | Sem vínculo com a empresa ou sem a permissão |\n| 404 | Não existe **ou** pertence a outra empresa (não revela qual) |\n| 409 | Conflito de regra (duplicado, orçamento finalizado, limite do plano) |\n| 422 | Corpo ou parâmetros inválidos |\n| 503 | Autenticação não configurada no servidor |\n\nValores ausentes ficam `null` (\"não identificado\"); a API nunca preenche com valor presumido.",
+    "title": "Traço API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "description": "**Permissão:** qualquer usuário autenticado\n\nInício de sessão: o front faz o login no Firebase e envia o ID token no header.\n\nNão recebe senha nem e-mail no corpo. A validação do token, a criação do usuário no\nprimeiro acesso e o registro de uma linha `login` por sessão em `log_acesso` acontecem\nna dependência `get_usuario_atual`. Responde o mesmo que `GET /auth/me`.",
+        "operationId": "login_auth_login_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioAtualOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "description": "**Permissão:** qualquer usuário autenticado\n\nUsuário, empresas e permissões. O front chama logo após o login no Firebase.\n\nLista vazia em `empresas` = o front mostra a tela \"Criar empresa\".",
+        "operationId": "eu_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioAtualOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Eu",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/empresas": {
+      "post": {
+        "description": "**Permissão:** qualquer usuário autenticado\n\nOnboarding: cria a empresa no plano free e torna quem criou admin dela.",
+        "operationId": "criar_empresa_empresas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaCriar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDoUsuarioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: CNPJ já cadastrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Criar Empresa",
+        "tags": [
+          "empresas"
+        ]
+      }
+    },
+    "/empresas/{empresa_id}/membros": {
+      "get": {
+        "description": "**Permissão:** `membro:gerenciar`",
+        "operationId": "listar_membros_empresas__empresa_id__membros_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "empresa_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Empresa Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MembroOut"
+                  },
+                  "title": "Response Listar Membros Empresas  Empresa Id  Membros Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Listar Membros",
+        "tags": [
+          "empresas"
+        ],
+        "x-permissao": "membro:gerenciar"
+      },
+      "post": {
+        "description": "**Permissão:** `membro:gerenciar`\n\nAdiciona pessoa por e-mail com um grupo. Cria a conta no Firebase se não existir.",
+        "operationId": "adicionar_membro_empresas__empresa_id__membros_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "empresa_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Empresa Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembroCriar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembroCriadoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: pessoa já é membro ou o plano atingiu o limite de usuários"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Adicionar Membro",
+        "tags": [
+          "empresas"
+        ],
+        "x-permissao": "membro:gerenciar"
+      }
+    },
+    "/empresas/{empresa_id}/membros/{membro_id}": {
+      "delete": {
+        "description": "**Permissão:** `membro:gerenciar`\n\nDesativa o membro (`ativo = false`); a conta no Firebase continua existindo.",
+        "operationId": "remover_membro_empresas__empresa_id__membros__membro_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "empresa_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Empresa Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membro_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membro Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: remover a si mesmo ou o último admin ativo"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Remover Membro",
+        "tags": [
+          "empresas"
+        ],
+        "x-permissao": "membro:gerenciar"
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Liveness: usado pelo HEALTHCHECK do Docker e pelo ALB. Não depende do banco.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Readiness: confirma conexão com o banco.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Ready Health Ready Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Ready",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/materiais": {
+      "get": {
+        "description": "**Permissão:** `projeto:ver`\n\nCatálogo de materiais da empresa ativa (header `X-Empresa-Id`).",
+        "operationId": "listar_materiais_get",
+        "parameters": [
+          {
+            "description": "Busca na descrição ou código",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Busca na descrição ou código",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria"
+            }
+          },
+          {
+            "in": "query",
+            "name": "incluir_inativos",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Incluir Inativos",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deslocamento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Deslocamento",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialOut"
+                  },
+                  "title": "Response Listar Materiais Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Listar",
+        "tags": [
+          "materiais"
+        ],
+        "x-permissao": "projeto:ver"
+      },
+      "post": {
+        "description": "**Permissão:** `projeto:importar`",
+        "operationId": "criar_materiais_post",
+        "parameters": [
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialCriar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: já existe material com essa descrição e unidade"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Criar",
+        "tags": [
+          "materiais"
+        ],
+        "x-permissao": "projeto:importar"
+      }
+    },
+    "/materiais/{material_id}": {
+      "delete": {
+        "description": "**Permissão:** `projeto:importar`\n\nDesativa (não apaga): orçamentos antigos podem apontar para o material.",
+        "operationId": "desativar_materiais__material_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Desativar",
+        "tags": [
+          "materiais"
+        ],
+        "x-permissao": "projeto:importar"
+      },
+      "get": {
+        "description": "**Permissão:** `projeto:ver`",
+        "operationId": "obter_materiais__material_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Obter",
+        "tags": [
+          "materiais"
+        ],
+        "x-permissao": "projeto:ver"
+      },
+      "patch": {
+        "description": "**Permissão:** `projeto:importar`",
+        "operationId": "atualizar_materiais__material_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialAtualizar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: já existe material com essa descrição e unidade"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Atualizar",
+        "tags": [
+          "materiais"
+        ],
+        "x-permissao": "projeto:importar"
+      }
+    },
+    "/orcamentos": {
+      "get": {
+        "description": "**Permissão:** `orcamento:ver`\n\nOrçamentos da empresa ativa, do mais recente para o mais antigo (dashboard, M5).",
+        "operationId": "listar_orcamentos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(rascunho|finalizado)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deslocamento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Deslocamento",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrcamentoResumoOut"
+                  },
+                  "title": "Response Listar Orcamentos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Listar",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:ver"
+      },
+      "post": {
+        "description": "**Permissão:** `orcamento:criar`\n\nCria o orçamento com os itens informados pelo usuário (pode vir sem itens).",
+        "operationId": "criar_orcamentos_post",
+        "parameters": [
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrcamentoCriar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Criar",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:criar"
+      }
+    },
+    "/orcamentos/{orcamento_id}": {
+      "delete": {
+        "description": "**Permissão:** `orcamento:criar`",
+        "operationId": "excluir_orcamentos__orcamento_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orcamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Orcamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Excluir",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:criar"
+      },
+      "get": {
+        "description": "**Permissão:** `orcamento:ver`",
+        "operationId": "obter_orcamentos__orcamento_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orcamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Orcamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Obter",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:ver"
+      },
+      "patch": {
+        "description": "**Permissão:** `orcamento:criar`\n\nTítulo, descrição e status (`rascunho` ↔ `finalizado`).",
+        "operationId": "atualizar_orcamentos__orcamento_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orcamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Orcamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrcamentoAtualizar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Atualizar",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:criar"
+      }
+    },
+    "/orcamentos/{orcamento_id}/itens": {
+      "post": {
+        "description": "**Permissão:** `orcamento:criar`",
+        "operationId": "adicionar_item_orcamentos__orcamento_id__itens_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orcamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Orcamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCriar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: orçamento finalizado; volte para rascunho antes de alterar os itens"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Adicionar Item",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:criar"
+      }
+    },
+    "/orcamentos/{orcamento_id}/itens/{item_id}": {
+      "delete": {
+        "description": "**Permissão:** `orcamento:criar`",
+        "operationId": "excluir_item_orcamentos__orcamento_id__itens__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orcamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Orcamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: orçamento finalizado; volte para rascunho antes de alterar os itens"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Excluir Item",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:criar"
+      },
+      "patch": {
+        "description": "**Permissão:** `orcamento:criar`",
+        "operationId": "atualizar_item_orcamentos__orcamento_id__itens__item_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orcamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Orcamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UUID da empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "examples": [
+                "3f2b8c1e-6a4d-4e1f-9b7a-2c5d8e9f0a1b"
+              ],
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemAtualizar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` inválido, divergente da rota ou ausente com várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Conflito: orçamento finalizado; volte para rascunho antes de alterar os itens"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "FirebaseIdToken": []
+          }
+        ],
+        "summary": "Atualizar Item",
+        "tags": [
+          "orcamentos"
+        ],
+        "x-permissao": "orcamento:criar"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Saúde da API. Sem autenticação.",
+      "name": "health"
+    },
+    {
+      "description": "Sessão do usuário. O login acontece no Firebase; aqui a API valida o token e devolve empresas e permissões.",
+      "name": "auth"
+    },
+    {
+      "description": "Onboarding da empresa e gestão de membros.",
+      "name": "empresas"
+    },
+    {
+      "description": "Catálogo de materiais e insumos da empresa, alimentado pelos usuários.",
+      "name": "materiais"
+    },
+    {
+      "description": "Orçamentos e seus itens, alimentados pelos usuários. Custos exigem `preco:ver`.",
+      "name": "orcamentos"
+    }
+  ]
+}

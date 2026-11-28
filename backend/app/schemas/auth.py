@@ -25,6 +25,12 @@ class UsuarioAtualOut(BaseModel):
 class EmpresaCriar(BaseModel):
     """O plano é sempre o padrão (free) e quem cria vira admin; nada disso vem do front."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"nome": "Construtora Exemplo Ltda", "cnpj": "12.345.678/0001-90"}]
+        }
+    )
+
     nome: str = Field(min_length=1, max_length=200)
     cnpj: str | None = Field(default=None, description="14 dígitos; pontuação é ignorada")
 
@@ -72,5 +78,11 @@ class MembroCriadoOut(MembroOut):
 
 
 class MembroCriar(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"email": "orcamentista@exemplo.com", "grupo": "comercial"}]
+        }
+    )
+
     email: str = Field(pattern=EMAIL, max_length=320)
     grupo: str = Field(min_length=1, max_length=40, description="Código do grupo, ex.: comercial")

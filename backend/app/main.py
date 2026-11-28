@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth, empresas, health, materiais, orcamentos
+from app.core import openapi
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 
@@ -12,8 +13,9 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Traço API",
-        description="Biblioteca de referências técnicas de obras da BDR",
+        description=openapi.DESCRICAO,
         version="0.1.0",
+        swagger_ui_parameters=openapi.SWAGGER_UI,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -27,6 +29,7 @@ def create_app() -> FastAPI:
     app.include_router(empresas.router)
     app.include_router(materiais.router)
     app.include_router(orcamentos.router)
+    openapi.configurar(app)
     return app
 
 

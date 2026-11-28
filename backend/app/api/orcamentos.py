@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import Contexto, exigir_permissao
+from app.core.openapi import conflito
 from app.db.session import get_db
 from app.models import Orcamento
 from app.schemas.catalogo import (
@@ -134,7 +135,12 @@ def excluir(orcamento_id: uuid.UUID, ctx: Editor, db: Db) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{orcamento_id}/itens", response_model=OrcamentoOut, status_code=201)
+@router.post(
+    "/{orcamento_id}/itens",
+    response_model=OrcamentoOut,
+    status_code=201,
+    responses=conflito("orçamento finalizado; volte para rascunho antes de alterar os itens"),
+)
 def adicionar_item(orcamento_id: uuid.UUID, dados: ItemCriar, ctx: Editor, db: Db):
     try:
         return _completo(catalogo.adicionar_item(db, ctx, orcamento_id, dados), ctx)
@@ -142,7 +148,11 @@ def adicionar_item(orcamento_id: uuid.UUID, dados: ItemCriar, ctx: Editor, db: D
         raise _http(exc) from exc
 
 
-@router.patch("/{orcamento_id}/itens/{item_id}", response_model=OrcamentoOut)
+@router.patch(
+    "/{orcamento_id}/itens/{item_id}",
+    response_model=OrcamentoOut,
+    responses=conflito("orçamento finalizado; volte para rascunho antes de alterar os itens"),
+)
 def atualizar_item(
     orcamento_id: uuid.UUID, item_id: uuid.UUID, dados: ItemAtualizar, ctx: Editor, db: Db
 ):
@@ -152,7 +162,11 @@ def atualizar_item(
         raise _http(exc) from exc
 
 
-@router.delete("/{orcamento_id}/itens/{item_id}", response_model=OrcamentoOut)
+@router.delete(
+    "/{orcamento_id}/itens/{item_id}",
+    response_model=OrcamentoOut,
+    responses=conflito("orçamento finalizado; volte para rascunho antes de alterar os itens"),
+)
 def excluir_item(orcamento_id: uuid.UUID, item_id: uuid.UUID, ctx: Editor, db: Db):
     try:
         return _completo(catalogo.excluir_item(db, ctx, orcamento_id, item_id), ctx)

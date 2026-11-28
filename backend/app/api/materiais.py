@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import Contexto, exigir_permissao
+from app.core.openapi import conflito
 from app.db.session import get_db
 from app.schemas.catalogo import MaterialAtualizar, MaterialCriar, MaterialOut
 from app.services import catalogo
@@ -40,7 +41,12 @@ def listar(
     return catalogo.listar_materiais(db, ctx, q, categoria, incluir_inativos, limite, deslocamento)
 
 
-@router.post("", response_model=MaterialOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=MaterialOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=conflito("já existe material com essa descrição e unidade"),
+)
 def criar(dados: MaterialCriar, ctx: Editor, db: Db):
     try:
         return catalogo.criar_material(db, ctx, dados)
@@ -56,7 +62,11 @@ def obter(material_id: uuid.UUID, ctx: Leitor, db: Db):
         raise _http(exc) from exc
 
 
-@router.patch("/{material_id}", response_model=MaterialOut)
+@router.patch(
+    "/{material_id}",
+    response_model=MaterialOut,
+    responses=conflito("já existe material com essa descrição e unidade"),
+)
 def atualizar(material_id: uuid.UUID, dados: MaterialAtualizar, ctx: Editor, db: Db):
     try:
         return catalogo.atualizar_material(db, ctx, material_id, dados)

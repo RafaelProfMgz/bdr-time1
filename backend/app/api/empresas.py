@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import empresa_out
 from app.core.auth import Contexto, UsuarioAtual, exigir_permissao, origem_da_requisicao
+from app.core.openapi import conflito
 from app.db.session import get_db
 from app.models import Membro
 from app.schemas.auth import (
@@ -33,7 +34,12 @@ def _membro_out(m: Membro) -> MembroOut:
     )
 
 
-@router.post("", response_model=EmpresaDoUsuarioOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=EmpresaDoUsuarioOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=conflito("CNPJ já cadastrado"),
+)
 def criar_empresa(
     dados: EmpresaCriar, usuario: UsuarioAtual, request: Request, db: Db
 ) -> EmpresaDoUsuarioOut:
@@ -53,7 +59,10 @@ def listar_membros(empresa_id: uuid.UUID, ctx: Gerente, db: Db) -> list[MembroOu
 
 
 @router.post(
-    "/{empresa_id}/membros", response_model=MembroCriadoOut, status_code=status.HTTP_201_CREATED
+    "/{empresa_id}/membros",
+    response_model=MembroCriadoOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=conflito("pessoa já é membro ou o plano atingiu o limite de usuários"),
 )
 def adicionar_membro(
     empresa_id: uuid.UUID, dados: MembroCriar, ctx: Gerente, db: Db
@@ -76,7 +85,11 @@ def adicionar_membro(
     return MembroCriadoOut(**_membro_out(membro).model_dump(), conta_criada=criada)
 
 
-@router.delete("/{empresa_id}/membros/{membro_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{empresa_id}/membros/{membro_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=conflito("remover a si mesmo ou o último admin ativo"),
+)
 def remover_membro(empresa_id: uuid.UUID, membro_id: uuid.UUID, ctx: Gerente, db: Db) -> Response:
     """Desativa o membro (`ativo = false`); a conta no Firebase continua existindo."""
     try:

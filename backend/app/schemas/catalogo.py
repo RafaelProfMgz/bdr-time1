@@ -17,6 +17,19 @@ def _texto(v: str | None) -> str | None:
 
 
 class MaterialCriar(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "descricao": "Concreto usinado fck 30 MPa",
+                    "unidade": "m³",
+                    "categoria": "Concreto",
+                    "codigo": "CONC-30",
+                }
+            ]
+        }
+    )
+
     descricao: str = Field(min_length=1, max_length=300)
     unidade: str = Field(min_length=1, max_length=20, description="Ex.: m³, kg, m², un")
     categoria: str | None = Field(default=None, max_length=80)
@@ -26,6 +39,10 @@ class MaterialCriar(BaseModel):
 
 
 class MaterialAtualizar(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"codigo": "CONC-30-B", "categoria": "Concreto"}]}
+    )
+
     descricao: str | None = Field(default=None, min_length=1, max_length=300)
     unidade: str | None = Field(default=None, min_length=1, max_length=20)
     categoria: str | None = Field(default=None, max_length=80)
@@ -52,6 +69,20 @@ class MaterialOut(BaseModel):
 class ItemCriar(BaseModel):
     """Item digitado pelo usuário. Com `material_id`, descrição e unidade podem vir do catálogo."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "descricao": "Aço CA-50",
+                    "unidade": "kg",
+                    "quantidade": "800.5",
+                    "custo_unitario": "7.20",
+                    "observacao": "Taxa de 90 kg/m³ nos blocos",
+                }
+            ]
+        }
+    )
+
     material_id: uuid.UUID | None = None
     descricao: str | None = Field(default=None, min_length=1, max_length=300)
     unidade: str | None = Field(default=None, min_length=1, max_length=20)
@@ -66,6 +97,12 @@ class ItemCriar(BaseModel):
 
 
 class ItemAtualizar(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"quantidade": "850", "observacao": "Ajustado após revisão do projeto"}]
+        }
+    )
+
     descricao: str | None = Field(default=None, min_length=1, max_length=300)
     unidade: str | None = Field(default=None, min_length=1, max_length=20)
     quantidade: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=4)
@@ -77,6 +114,30 @@ class ItemAtualizar(BaseModel):
 
 
 class OrcamentoCriar(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "titulo": "Armazém graneleiro 5.000 t — Sorriso/MT",
+                    "descricao": "Fundações e estrutura",
+                    "itens": [
+                        {
+                            "material_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+                            "quantidade": "421.42",
+                            "custo_unitario": "577.28",
+                        },
+                        {
+                            "descricao": "Aço CA-50",
+                            "unidade": "kg",
+                            "quantidade": "10673.5",
+                            "custo_unitario": "6.50",
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+
     titulo: str = Field(min_length=1, max_length=200)
     descricao: str | None = None
     itens: list[ItemCriar] = Field(default_factory=list, max_length=2000)
@@ -85,6 +146,8 @@ class OrcamentoCriar(BaseModel):
 
 
 class OrcamentoAtualizar(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [{"status": "finalizado"}]})
+
     titulo: str | None = Field(default=None, min_length=1, max_length=200)
     descricao: str | None = None
     status: str | None = Field(default=None, pattern="^(rascunho|finalizado)$")
