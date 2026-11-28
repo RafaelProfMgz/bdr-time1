@@ -11,7 +11,9 @@ from app.models.logs import (
     LogAcesso,
     LogAuditoria,
 )
+from app.models.material import Material, normalizar_descricao
 from app.models.obra import Obra
+from app.models.orcamento import Orcamento, OrcamentoItem, StatusOrcamento
 from app.models.plano import PLANO_PADRAO, Plano
 from app.models.revisao import STATUS_CONSULTAVEIS, StatusRevisao
 from app.models.usuario import Usuario
@@ -31,13 +33,18 @@ __all__ = [
     "ItemPlanilha",
     "LogAcesso",
     "LogAuditoria",
+    "Material",
     "Membro",
     "Obra",
+    "Orcamento",
+    "OrcamentoItem",
     "Permissao",
     "Plano",
     "StatusDocumento",
+    "StatusOrcamento",
     "StatusRevisao",
     "Usuario",
     "grupo_permissao",
     "indicador_origem",
+    "normalizar_descricao",
 ]

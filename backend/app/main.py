@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, empresas, health
+from app.api import auth, empresas, health, materiais, orcamentos
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 
@@ -25,6 +25,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(empresas.router)
+    app.include_router(materiais.router)
+    app.include_router(orcamentos.router)
     return app
 
 

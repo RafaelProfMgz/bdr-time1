@@ -7,6 +7,7 @@
   contra `membro`; nunca do corpo da requisição. Sem vínculo → 403 + log 'acesso_negado'.
 """
 
+import ipaddress
 import logging
 import uuid
 from collections.abc import Callable
@@ -25,9 +26,19 @@ logger = logging.getLogger(__name__)
 _bearer = HTTPBearer(auto_error=False)
 
 
+def _ip_valido(host: str | None) -> str | None:
+    """`ip` é `inet` no banco: host que não seja IP (socket, nome) derrubaria a requisição."""
+    if not host:
+        return None
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        return None
+
+
 def origem_da_requisicao(request: Request) -> acesso.Origem:
     return acesso.Origem(
-        ip=request.client.host if request.client else None,
+        ip=_ip_valido(request.client.host if request.client else None),
         user_agent=request.headers.get("user-agent"),
     )
 

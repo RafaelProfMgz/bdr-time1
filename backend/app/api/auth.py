@@ -29,3 +29,14 @@ def eu(usuario: UsuarioAtual, db: Annotated[Session, Depends(get_db)]) -> Usuari
         nome=usuario.nome,
         empresas=[empresa_out(v) for v in acesso.vinculos(db, usuario.id)],
     )
+
+
+@router.post("/login", response_model=UsuarioAtualOut)
+def login(usuario: UsuarioAtual, db: Annotated[Session, Depends(get_db)]) -> UsuarioAtualOut:
+    """Início de sessão: o front faz o login no Firebase e envia o ID token no header.
+
+    Não recebe senha nem e-mail no corpo. A validação do token, a criação do usuário no
+    primeiro acesso e o registro de uma linha `login` por sessão em `log_acesso` acontecem
+    na dependência `get_usuario_atual`. Responde o mesmo que `GET /auth/me`.
+    """
+    return eu(usuario, db)
