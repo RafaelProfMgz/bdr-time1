@@ -18,19 +18,183 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 | `.github/` | CI, template de PR e validador do PR |
 | `.claude/`, `*/.claude/` | Skills do Claude Code (globais e por projeto) |
 
-## Primeiros passos
+## Instalação
 
-Pré-requisitos: Git, Node 22, Docker, [uv](https://docs.astral.sh/uv/). Terraform 1.10+ só para quem mexe em `infra/`.
+### 1. O que cada pessoa precisa
+
+| Ferramenta | Versão | Para quê | Quem precisa |
+|---|---|---|---|
+| Git | 2.30+ | Versionamento e hooks | Todos |
+| Node.js + npm | 22 (ver `.nvmrc`) | Hooks do Git (Husky) e frontend | Todos |
+| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, S3, fila, API e worker localmente | Todos |
+| uv | mais recente | Python 3.12, dependências, lint e testes do backend | Quem mexe em `backend/` |
+| Terraform | 1.10+ (CI usa 1.17.2) | Infra da AWS e `terraform fmt` no commit | Quem mexe em `infra/` |
+| AWS CLI | v2 | Deploy do backend | Quem faz deploy |
+| GitHub CLI (`gh`) | 2.x | Abrir PR pelo terminal e configurar o repositório | Opcional; obrigatório para o admin |
+| shellcheck, tflint, gitleaks | mais recentes | Rodar localmente os mesmos checks do CI | Opcional |
+
+O hook de commit só exige a ferramenta das pastas que você alterou. Quem mexe só em `frontend/` precisa de Git, Node e Docker.
+
+**Windows:** use o **WSL2** com Ubuntu (`wsl --install` no PowerShell como administrador) e siga os comandos de Linux dentro dele. Instale o Docker Desktop com a integração WSL ligada. Clone o repositório dentro do WSL (`~/`), e não em `/mnt/c/`.
+
+### 2. Como instalar
+
+Comandos para Linux Debian/Ubuntu (inclui WSL) e para macOS com [Homebrew](https://brew.sh).
+
+**Git**
+
+```bash
+sudo apt update && sudo apt install -y git unzip curl   # Linux
+xcode-select --install                                  # macOS
+```
+
+**Node.js 22** (via nvm, sem `sudo`)
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+# feche e abra o terminal
+nvm install 22 && nvm alias default 22
+```
+
+**Docker**
+
+```bash
+# Linux
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker "$USER"      # permite usar docker sem sudo
+# saia da sessão e entre de novo (ou reinicie) para valer
+
+# macOS / Windows: instale o Docker Desktop
+# https://www.docker.com/products/docker-desktop/
+```
+
+**uv** (backend)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh    # Linux
+brew install uv                                     # macOS
+# feche e abra o terminal
+```
+
+O uv instala o Python 3.12 sozinho no primeiro `uv sync`. Não é preciso instalar Python à parte.
+
+**Terraform** (infra)
+
+```bash
+# Linux: binário em ~/.local/bin
+curl -sSLo /tmp/tf.zip https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip
+mkdir -p ~/.local/bin && unzip -o /tmp/tf.zip terraform -d ~/.local/bin
+
+# macOS
+brew tap hashicorp/tap && brew install hashicorp/tap/terraform
+```
+
+Se `terraform` não for encontrado, adicione `export PATH="$HOME/.local/bin:$PATH"` ao `~/.bashrc` ou `~/.zshrc`.
+
+**AWS CLI v2** (deploy)
+
+```bash
+# Linux
+curl -sSLo /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+unzip -q /tmp/awscliv2.zip -d /tmp && sudo /tmp/aws/install
+
+# macOS
+brew install awscli
+
+aws configure sso    # ou: aws configure --profile bdr-hml
+```
+
+**GitHub CLI** (opcional)
+
+```bash
+sudo apt install -y gh    # Linux (Debian 12+/Ubuntu 22.04+)
+brew install gh           # macOS
+gh auth login
+```
+
+**Checks opcionais do CI**
+
+```bash
+sudo apt install -y shellcheck                   # Linux
+brew install shellcheck tflint gitleaks          # macOS
+# tflint e gitleaks no Linux: binários em
+# https://github.com/terraform-linters/tflint/releases e https://github.com/gitleaks/gitleaks/releases
+```
+
+### 3. Conferir a instalação
+
+```bash
+git --version
+node --version          # v22.x
+docker run --rm hello-world && docker compose version
+uv --version            # backend
+terraform version       # infra
+aws --version           # deploy
+```
+
+### 4. Preparar o projeto
 
 ```bash
 git clone git@github.com:RafaelProfMgz/bdr-time1.git && cd bdr-time1
-npm install                       # instala os hooks do Git (Husky). Obrigatório.
-docker compose up --build         # Postgres, MinIO, ElasticMQ, API e worker
-# API: http://localhost:8000/docs   MinIO: http://localhost:9001
 
-cd backend && uv sync             # para rodar testes e lint fora do Docker
-cd ../frontend && npm ci && npm run dev    # http://localhost:3000
+npm install                          # raiz: instala os hooks do Git (Husky). Obrigatório.
+(cd frontend && npm ci)              # dependências do front
+(cd backend && uv sync)              # dependências do back (inclui ruff e pytest)
 ```
+
+### 5. Rodar localmente
+
+```bash
+docker compose up --build            # Postgres, MinIO (S3), ElasticMQ (SQS), migração, API e worker
+```
+
+| Serviço | Endereço |
+|---|---|
+| API (Swagger) | http://localhost:8000/docs |
+| Health | http://localhost:8000/health e `/health/ready` (com banco) |
+| MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
+| Postgres | `localhost:5432`, banco/usuário `bdr`, senha `bdr_local` |
+
+Essas credenciais valem só para o ambiente local.
+
+Em outro terminal:
+
+```bash
+cd frontend && npm run dev           # http://localhost:3000
+```
+
+Para rodar a API fora do Docker com hot reload, mantendo o resto no compose:
+
+```bash
+docker compose up -d postgres minio minio-init elasticmq
+cd backend && cp .env.example .env
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+
+### 6. Comandos do dia a dia
+
+| Onde | Comando | O quê |
+|---|---|---|
+| `backend/` | `uv run pytest -q` | Testes |
+| `backend/` | `uv run ruff check --fix . && uv run ruff format .` | Lint e formatação |
+| `backend/` | `uv add <pacote>` | Nova dependência (nunca editar `uv.lock` à mão) |
+| `frontend/` | `npm run lint && npm run typecheck && npm run build` | Mesmos checks do CI |
+| raiz | `terraform fmt -recursive infra` | Formatar Terraform |
+| raiz | `docker compose down -v` | Parar tudo e apagar os dados locais |
+
+### 7. Problemas comuns
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| `Task failed to spawn: uv ... ENOENT` no commit | uv não instalado ou fora do `PATH` | Instale o uv (passo 2) e abra um novo terminal |
+| `Task failed to spawn: terraform fmt ENOENT` | Terraform não instalado | Instale o Terraform (passo 2) |
+| `Task killed: eslint ... SIGKILL` | Outra tarefa do lint falhou antes | Resolva o primeiro erro da lista |
+| `permission denied ... /var/run/docker.sock` | Usuário fora do grupo `docker` | `sudo usermod -aG docker $USER` e entre de novo na sessão |
+| Commit passa sem nenhuma verificação | Hooks não instalados | Rode `npm install` na raiz |
+| `✖ Commit direto na main bloqueado` | Você está na `main` | `git switch -c feat/minha-tarefa` (as mudanças vão junto) |
+| `port is already allocated` no compose | Porta 5432, 8000 ou 9000 em uso | Pare o serviço local (ex.: Postgres instalado) ou mude a porta no `docker-compose.yml` |
+| Front não acessa a API (CORS) | Origem fora de `CORS_ORIGINS` | Local já libera `http://localhost:3000`; para outra porta, ajuste no `docker-compose.yml` |
 
 ---
 
