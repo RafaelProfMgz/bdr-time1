@@ -7,15 +7,15 @@ x-backend-env: &backend-env
   CORS_ORIGINS: http://localhost:3000
   DB_HOST: postgres
   DB_PORT: "5432"
-  DB_NAME: bdr
-  DB_USER: bdr
-  DB_PASSWORD: bdr_local
+  DB_NAME: traco
+  DB_USER: traco
+  DB_PASSWORD: traco_local
   AWS_REGION: us-east-1
   AWS_ACCESS_KEY_ID: minio_local
   AWS_SECRET_ACCESS_KEY: minio_local_secret
-  S3_BUCKET: bdr-documentos
+  S3_BUCKET: traco-documentos
   S3_ENDPOINT_URL: http://minio:9000
-  SQS_QUEUE_URL: http://elasticmq:9324/000000000000/bdr-extracao
+  SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
   SQS_ENDPOINT_URL: http://elasticmq:9324
   JWT_SECRET: troque-isto-em-ambiente-local
 
@@ -23,13 +23,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: bdr
-      POSTGRES_USER: bdr
-      POSTGRES_PASSWORD: bdr_local
+      POSTGRES_DB: traco
+      POSTGRES_USER: traco
+      POSTGRES_PASSWORD: traco_local
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bdr -d bdr"]
+      test: ["CMD-SHELL", "pg_isready -U traco -d traco"]
       interval: 5s
       retries: 10
 
@@ -52,7 +52,7 @@ services:
       minio: { condition: service_healthy }
     entrypoint: >
       sh -c "mc alias set local http://minio:9000 minio_local minio_local_secret &&
-             mc mb --ignore-existing local/bdr-documentos"
+             mc mb --ignore-existing local/traco-documentos"
 
   elasticmq:
     image: softwaremill/elasticmq-native:latest

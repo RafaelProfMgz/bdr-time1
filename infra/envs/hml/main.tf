@@ -19,8 +19,8 @@ module "rds" {
   subnet_ids          = module.network.private_subnet_ids
   security_group_id   = module.network.rds_sg_id
   instance_class      = var.db_instance_class
-  db_name             = "bdr"
-  db_user             = "bdr_admin"
+  db_name             = "traco"
+  db_user             = "traco_admin"
   deletion_protection = var.db_deletion_protection
 }
 

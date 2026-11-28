@@ -1,4 +1,4 @@
-# CLAUDE.md: monorepo BDR (HackaLucas)
+# CLAUDE.md: Traço (monorepo HackaLucas · BDR)
 
 Biblioteca pesquisável de referências técnicas de obras anteriores da BDR, para agilizar novos orçamentos.
 Contexto do desafio: `docs/HackaLucas-BDR.md`. Plano do MVP com fases e etapas: `docs/PLANEJAMENTO-MVP.md`.

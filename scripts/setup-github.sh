@@ -67,6 +67,9 @@ gh api -X PATCH "repos/$REPO" --input - >/dev/null <<'EOF'
 }
 EOF
 
+echo "==> Ativando reporte privado de vulnerabilidades (SECURITY.md)"
+gh api -X PUT "repos/$REPO/private-vulnerability-reporting" >/dev/null
+
 echo "==> Merge só por squash e branch apagada após o merge"
 gh api -X PATCH "repos/$REPO" --input - >/dev/null <<'EOF'
 {

@@ -1,4 +1,4 @@
-# Planejamento do MVP: Biblioteca de Referências Técnicas BDR
+# Planejamento do MVP: Traço, biblioteca de referências técnicas da BDR
 
 > Base: [HackaLucas-BDR.md](./HackaLucas-BDR.md) (Caderno de Desafios "Orçamentos Inteligentes").
 > Slogan: *O histórico da obra a serviço do próximo orçamento.*
@@ -163,7 +163,7 @@ Toda a infraestrutura da AWS é criada com Terraform, executado pela linha de co
 
 **Pré-requisitos na máquina de quem faz o deploy:** Terraform 1.10 ou superior, AWS CLI v2, Docker.
 
-**Credenciais:** um perfil da AWS CLI (`aws configure sso` ou `aws configure --profile bdr-hml`), usado com `AWS_PROFILE=bdr-hml`. Nenhuma chave de acesso fica no repositório ou nos arquivos `.tf`.
+**Credenciais:** um perfil da AWS CLI (`aws configure sso` ou `aws configure --profile traco-hml`), usado com `AWS_PROFILE=traco-hml`. Nenhuma chave de acesso fica no repositório ou nos arquivos `.tf`.
 
 **State remoto:** bucket S3 versionado e criptografado, com trava nativa do S3 (`use_lockfile = true`, disponível desde o Terraform 1.10, dispensando DynamoDB). O bucket é criado uma única vez por `infra/bootstrap/`.
 
@@ -180,7 +180,7 @@ Toda a infraestrutura da AWS é criada com Terraform, executado pela linha de co
 **Subir a infraestrutura:**
 
 ```bash
-export AWS_PROFILE=bdr-hml
+export AWS_PROFILE=traco-hml
 
 # uma vez: bucket do state
 cd infra/bootstrap && terraform init && terraform apply
@@ -206,9 +206,9 @@ docker push "$ECR_URL:$TAG"
 terraform -chdir=infra/envs/hml apply -var "image_tag=$TAG"
 
 # roda a migração como tarefa única e aguarda os serviços estabilizarem
-aws ecs run-task --cluster bdr-hml --task-definition bdr-hml-migrate --launch-type FARGATE \
+aws ecs run-task --cluster traco-hml --task-definition traco-hml-migrate --launch-type FARGATE \
   --network-configuration "$(terraform -chdir=infra/envs/hml output -raw migrate_network_config)"
-aws ecs wait services-stable --cluster bdr-hml --services bdr-hml-api bdr-hml-worker
+aws ecs wait services-stable --cluster traco-hml --services traco-hml-api traco-hml-worker
 ```
 
 Cuidados:

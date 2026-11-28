@@ -1,8 +1,10 @@
-# bdr-time1: Orçamentos Inteligentes (HackaLucas · BDR)
+# Traço
 
 > *O histórico da obra a serviço do próximo orçamento.*
 
-Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O orçamentista informa o que sabe do pedido e encontra obras semelhantes, com quantitativos e o link para o documento de origem.
+Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O orçamentista informa o que sabe do pedido e encontra obras semelhantes, com quantitativos e o link para o documento de origem. Projeto do HackaLucas, desafio "Orçamentos Inteligentes".
+
+**Por que "Traço":** na obra, *traço* é a proporção do concreto (1 : 2 : 3 de cimento, areia e brita), a receita que se reaproveita de uma obra para outra. Também é o rastro que um valor deixa até a sua origem. O produto faz as duas coisas: reaproveita o que já foi executado e mostra de onde cada número veio. O logotipo usa três barras na proporção 1 : 2 : 3.
 
 - Desafio: [docs/HackaLucas-BDR.md](docs/HackaLucas-BDR.md)
 - Plano do MVP (fases e etapas): [docs/PLANEJAMENTO-MVP.md](docs/PLANEJAMENTO-MVP.md)
@@ -101,7 +103,7 @@ unzip -q /tmp/awscliv2.zip -d /tmp && sudo /tmp/aws/install
 # macOS
 brew install awscli
 
-aws configure sso    # ou: aws configure --profile bdr-hml
+aws configure sso    # ou: aws configure --profile traco-hml
 ```
 
 **GitHub CLI** (opcional)
@@ -135,7 +137,7 @@ aws --version           # deploy
 ### 4. Preparar o projeto
 
 ```bash
-git clone git@github.com:RafaelProfMgz/bdr-time1.git && cd bdr-time1
+git clone git@github.com:RafaelProfMgz/traco.git && cd traco
 
 npm install                          # raiz: instala os hooks do Git (Husky). Obrigatório.
 (cd frontend && npm ci)              # dependências do front
@@ -153,7 +155,7 @@ docker compose up --build            # Postgres, MinIO (S3), ElasticMQ (SQS), mi
 | API (Swagger) | http://localhost:8000/docs |
 | Health | http://localhost:8000/health e `/health/ready` (com banco) |
 | MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
-| Postgres | `localhost:5432`, banco/usuário `bdr`, senha `bdr_local` |
+| Postgres | `localhost:5432`, banco/usuário `traco`, senha `traco_local` |
 
 Essas credenciais valem só para o ambiente local.
 
@@ -297,4 +299,4 @@ Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Adva
 ## Deploy
 
 - **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
-- **Backend:** `AWS_PROFILE=bdr-hml ./scripts/deploy-backend.sh`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+- **Backend:** `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).

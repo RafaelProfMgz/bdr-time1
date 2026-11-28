@@ -61,7 +61,7 @@ Monte `/tmp/pr-body.md` a partir de `.github/pull_request_template.md`, preenche
 
 Remova os comentários `<!-- -->` e marque o checklist com honestidade.
 Se o `gh` não estiver instalado, entregue ao usuário o título e o corpo prontos e o link
-`https://github.com/RafaelProfMgz/bdr-time1/compare/main...<branch>`.
+`https://github.com/RafaelProfMgz/traco/compare/main...<branch>`.
 
 ## 6. Depois de abrir
 

@@ -24,8 +24,23 @@ if [ -n "$proibidos" ]; then
   exit 1
 fi
 
-# 4. Ferramentas necessárias para o lint dos arquivos alterados.
 staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+# 4. Secret scanning dos arquivos do commit (chaves AWS, tokens do GitHub, chaves privadas, URLs com senha...).
+if [ -n "$staged" ]; then
+  if ! echo "$staged" | tr '\n' '\0' | xargs -0 npx --no -- secretlint --secretlintignore .secretlintignore --maskSecrets; then
+    echo "✖ Possível segredo nos arquivos acima. Remova, use variável de ambiente e, se já vazou, revogue a chave."
+    exit 1
+  fi
+fi
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner . || {
+    echo "✖ gitleaks encontrou possível segredo no commit."
+    exit 1
+  }
+fi
+
+# 5. Ferramentas necessárias para o lint dos arquivos alterados.
 faltando=""
 if echo "$staged" | grep -q '^backend/.*\.py$' && ! command -v uv >/dev/null 2>&1; then
   faltando="$faltando
@@ -45,5 +60,5 @@ if [ -n "$faltando" ]; then
   exit 1
 fi
 
-# 5. Lint e formatação só dos arquivos alterados (configs em backend/, frontend/ e infra/).
+# 6. Lint e formatação só dos arquivos alterados (configs em backend/, frontend/ e infra/).
 npx --no -- lint-staged

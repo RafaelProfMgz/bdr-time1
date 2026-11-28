@@ -33,3 +33,4 @@ crash.log
 
 # Sistema
 .DS_Store
+node_modules

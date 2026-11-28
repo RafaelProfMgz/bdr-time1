@@ -10,22 +10,22 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "bdr-backend"
+    app_name: str = "traco-api"
     app_env: str = "local"
     log_level: str = "INFO"
 
-    # Lista separada por vírgula, ex.: "https://bdr.vercel.app,http://localhost:3000"
+    # Lista separada por vírgula, ex.: "https://traco.vercel.app,http://localhost:3000"
     cors_origins: str = "http://localhost:3000"
 
     # Banco: na AWS a senha vem do Secrets Manager gerenciado pelo RDS.
     db_host: str = "localhost"
     db_port: int = 5432
-    db_name: str = "bdr"
-    db_user: str = "bdr"
+    db_name: str = "traco"
+    db_user: str = "traco"
     db_password: str = Field(default="", repr=False)
 
     aws_region: str = "us-east-1"
-    s3_bucket: str = "bdr-documentos"
+    s3_bucket: str = "traco-documentos"
     s3_endpoint_url: str | None = None  # MinIO no ambiente local; vazio na AWS
     sqs_queue_url: str = ""
     sqs_endpoint_url: str | None = None  # ElasticMQ no ambiente local; vazio na AWS

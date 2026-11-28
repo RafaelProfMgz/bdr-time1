@@ -21,6 +21,10 @@ npm run typecheck    # tsc --noEmit
 npm run build
 ```
 
+## Regras visuais
+
+Cores, tipografia, bordas, estados e regras de exibição de dados estão em `DESIGN.md`. Siga o arquivo em toda tela e confira o checklist da seção 10 antes do PR.
+
 ## Convenções
 
 - A API fica em `process.env.NEXT_PUBLIC_API_URL` (local: `http://localhost:8000`). Nunca hardcode a URL.
