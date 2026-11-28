@@ -1,0 +1,3 @@
+# Mensagem no padrão Conventional Commits: tipo(escopo): descrição
+# Ex.: feat(backend): importa planilhas de quantitativos
+npx --no -- commitlint --edit "$1"

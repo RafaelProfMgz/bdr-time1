@@ -1,0 +1,91 @@
+# Ambiente local: Postgres + MinIO (S3) + ElasticMQ (SQS) + API + worker.
+# Uso: docker compose up --build   →  API em http://localhost:8000/docs
+
+x-backend-env: &backend-env
+  APP_ENV: local
+  LOG_LEVEL: INFO
+  CORS_ORIGINS: http://localhost:3000
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: bdr
+  DB_USER: bdr
+  DB_PASSWORD: bdr_local
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: minio_local
+  AWS_SECRET_ACCESS_KEY: minio_local_secret
+  S3_BUCKET: bdr-documentos
+  S3_ENDPOINT_URL: http://minio:9000
+  SQS_QUEUE_URL: http://elasticmq:9324/000000000000/bdr-extracao
+  SQS_ENDPOINT_URL: http://elasticmq:9324
+  JWT_SECRET: troque-isto-em-ambiente-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bdr
+      POSTGRES_USER: bdr
+      POSTGRES_PASSWORD: bdr_local
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bdr -d bdr"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio_local
+      MINIO_ROOT_PASSWORD: minio_local_secret
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      sh -c "mc alias set local http://minio:9000 minio_local minio_local_secret &&
+             mc mb --ignore-existing local/bdr-documentos"
+
+  elasticmq:
+    image: softwaremill/elasticmq-native:latest
+    ports: ["9324:9324", "9325:9325"]
+    volumes:
+      - ./backend/docker/elasticmq.conf:/opt/elasticmq.conf:ro
+
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: ./backend
+    environment: *backend-env
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
+      elasticmq: { condition: service_started }
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment: *backend-env
+    healthcheck: { disable: true }  # o HEALTHCHECK da imagem é da API (porta 8000)
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      elasticmq: { condition: service_started }
+
+volumes:
+  pgdata:
+  miniodata:

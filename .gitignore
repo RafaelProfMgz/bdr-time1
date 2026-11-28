@@ -1,0 +1,35 @@
+# Node (raiz: hooks)
+node_modules/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+
+# Documentos de amostra da BDR (confidenciais, não versionar)
+backend/data/*
+!backend/data/.gitkeep
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+terraform.tfvars
+backend.hcl
+crash.log
+
+# Claude Code: configurações pessoais
+.claude/settings.local.json
+**/.claude/settings.local.json
+
+# Sistema
+.DS_Store

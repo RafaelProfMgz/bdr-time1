@@ -1,0 +1,9 @@
+# Bloqueia push para a main. Mudanças entram só por Pull Request.
+# O Git envia em stdin: <ref local> <sha local> <ref remota> <sha remota>
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "✖ Push direto para a main bloqueado."
+    echo "  Envie sua branch e abra um PR: git push -u origin \$(git branch --show-current)"
+    exit 1
+  fi
+done
