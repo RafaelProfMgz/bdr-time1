@@ -7,6 +7,7 @@ from app.db.base import Base, TimestampMixin
 from app.models.mixins import EmpresaMixin
 
 if TYPE_CHECKING:
+    from app.models.empresa import Empresa
     from app.models.perfil import Perfil
 
 
@@ -22,3 +23,4 @@ class Usuario(EmpresaMixin, TimestampMixin, Base):
     ativo: Mapped[bool] = mapped_column(Boolean, server_default=true())
 
     perfil: Mapped["Perfil"] = relationship(back_populates="usuarios")
+    empresa: Mapped["Empresa"] = relationship()

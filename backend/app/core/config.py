@@ -32,6 +32,10 @@ class Settings(BaseSettings):
 
     jwt_secret: str = Field(default="", repr=False)
 
+    # Firebase Auth (M1 do MoSCoW). Validar tokens exige só o project id; alterar custom claims
+    # exige uma conta de serviço via GOOGLE_APPLICATION_CREDENTIALS (fora do repositório).
+    firebase_project_id: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

@@ -34,3 +34,8 @@ crash.log
 # Sistema
 .DS_Store
 node_modules
+
+# Conta de serviço do Firebase (Admin SDK): nunca versionar
+*firebase-adminsdk*.json
+firebase-admin*.json
+**/service-account*.json

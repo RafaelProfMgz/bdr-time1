@@ -2,11 +2,14 @@ import enum
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, func
+from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+# JSONB no Postgres; JSON genérico nos testes com SQLite.
+JSON_DADOS = JSON().with_variant(JSONB, "postgresql")
 
 
 class AcaoAuditoria(enum.StrEnum):
@@ -35,8 +38,8 @@ class Auditoria(Base):
     )
     entidade: Mapped[str] = mapped_column(String(60))
     entidade_id: Mapped[int]
-    dados_antes: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    dados_depois: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    dados_antes: Mapped[dict[str, Any] | None] = mapped_column(JSON_DADOS)
+    dados_depois: Mapped[dict[str, Any] | None] = mapped_column(JSON_DADOS)
     justificativa: Mapped[str | None] = mapped_column(Text)
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
