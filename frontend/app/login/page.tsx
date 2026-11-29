@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { EntrarDemonstracao } from "@/components/app/EntrarDemonstracao";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
 import { botao, campo, card } from "@/components/ui";
@@ -127,6 +128,11 @@ export default function Login() {
           <Logo className="lg:hidden" />
           <h1 id="titulo-formulario" className="mt-6 text-xl font-semibold lg:mt-0">Entrar</h1>
           <p className="mt-1 text-muted">O histórico da obra a serviço do próximo orçamento.</p>
+
+          <EntrarDemonstracao
+            desabilitado={ocupado}
+            onEntrar={(emailDemo, senhaDemo) => void entrarCom(() => autenticar(emailDemo, senhaDemo), "senha")}
+          />
 
           <form onSubmit={aoEnviar} noValidate className="mt-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1">
