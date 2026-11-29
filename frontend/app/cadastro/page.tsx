@@ -321,13 +321,18 @@ export default function Cadastro() {
                     ou use uma conta existente
                     <span className="h-px flex-1 bg-border" />
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  {/* Com o Microsoft de volta, retomar a grade "grid gap-2 sm:grid-cols-2". */}
+                  <div className="grid gap-2">
                     <button type="button" disabled={enviando} className={botao.secundario} onClick={() => void comProvedor("google")}>
                       <IconeGoogle /> Google
                     </button>
+                    {/*
+                      Futura implementação: cadastro com Microsoft. Reativar junto com IconeMicrosoft
+                      quando o provedor "microsoft.com" estiver habilitado no Firebase.
                     <button type="button" disabled={enviando} className={botao.secundario} onClick={() => void comProvedor("microsoft")}>
                       <IconeMicrosoft /> Microsoft
                     </button>
+                    */}
                   </div>
                 </>
               )
@@ -540,6 +545,7 @@ function IconeGoogle() {
   );
 }
 
+/* Futura implementação: ícone do cadastro com Microsoft (ver botão comentado acima).
 function IconeMicrosoft() {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 21 21" className="size-[18px] shrink-0">
@@ -550,3 +556,4 @@ function IconeMicrosoft() {
     </svg>
   );
 }
+*/
