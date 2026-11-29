@@ -13,12 +13,15 @@ from app.schemas.historico import (
     Arquivo,
     ArquivoCriado,
     Entidade,
+    FonteOrcamento,
     FornecedorDetalhe,
     FornecedorResumo,
     HistoricoObra,
     NovoArquivo,
+    PaginaOrcamento,
     PaginaPrecos,
     PaginaQuantitativos,
+    PropostaDaObra,
     UrlArquivo,
 )
 from app.services import arquivos, historico
@@ -86,6 +89,42 @@ def quantitativos_da_obra(
         db,
         _empresa(ctx),
         obra_id,
+        pode_ver_precos="preco:ver" in ctx.permissoes,
+        busca=busca,
+        limite=limite,
+        deslocamento=deslocamento,
+    )
+
+
+@router.get("/obras/{obra_id}/propostas")
+def propostas_da_obra(db: Db, ctx: PodeVerObras, obra_id: ObraId) -> list[PropostaDaObra]:
+    """Propostas do Controle de Orçamentos vinculadas à obra (Nº Sienge). Valores com preco:ver."""
+    if not historico.obra_existe(db, _empresa(ctx), obra_id):
+        raise HTTPException(404, "Obra não encontrada.")
+    return historico.propostas_da_obra(
+        db, _empresa(ctx), obra_id, pode_ver_precos="preco:ver" in ctx.permissoes
+    )
+
+
+@router.get("/obras/{obra_id}/orcamento")
+def orcamento_da_obra(
+    db: Db,
+    ctx: PodeVerObras,
+    obra_id: ObraId,
+    fonte: FonteOrcamento = "orcamento",
+    busca: Annotated[str | None, Query(max_length=120)] = None,
+    limite: Annotated[int, Query(ge=1, le=500)] = 100,
+    deslocamento: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+) -> PaginaOrcamento:
+    """Planilha orçamentária da obra, na ordem da planilha: Orçamento (com memorial de cálculo e
+    composição do preço), MC TOTAL ou Custo Sienge. Custos e venda só com `preco:ver`."""
+    if not historico.obra_existe(db, _empresa(ctx), obra_id):
+        raise HTTPException(404, "Obra não encontrada.")
+    return historico.orcamento_da_obra(
+        db,
+        _empresa(ctx),
+        obra_id,
+        fonte,
         pode_ver_precos="preco:ver" in ctx.permissoes,
         busca=busca,
         limite=limite,

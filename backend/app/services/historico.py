@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.importar_obra import normalizar
 from app.models import (
     ArmazemGraneleiro,
+    ControleProposta,
     CustoCentroObra,
     CustoInsumoReferencia,
     Documento,
@@ -20,22 +21,27 @@ from app.models import (
     InsumoFornecedor,
     Obra,
     ObraIndicador,
+    OrcamentoPlanilhaItem,
     QuantitativoServico,
 )
 from app.schemas.historico import (
     ArmazemDetalhe,
     ArmazemResumo,
+    ContagensObra,
     CustoCentro,
     FornecedorDetalhe,
     FornecedorResumo,
     HistoricoObra,
     Indicador,
+    LinhaOrcamento,
     Origem,
+    PaginaOrcamento,
     PaginaPrecos,
     PaginaQuantitativos,
     Parametro,
     PrecoFornecedor,
     PrecoReferencia,
+    PropostaDaObra,
     Quantitativo,
 )
 
@@ -45,7 +51,9 @@ FONTE_ARMAZEM = "armazens_graneleiros"
 # --------------------------------------------------------------------------- armazéns
 
 
-def _armazens(db: Session, empresa_id: UUID, armazem_id: int | None = None):
+def _armazens(
+    db: Session, empresa_id: UUID, armazem_id: int | None = None, obra_id: int | None = None
+):
     a = ArmazemGraneleiro
     stmt = (
         select(a, Obra.nome.label("obra_nome"), Documento.nome_arquivo)
@@ -56,6 +64,8 @@ def _armazens(db: Session, empresa_id: UUID, armazem_id: int | None = None):
     )
     if armazem_id is not None:
         stmt = stmt.where(a.id == armazem_id)
+    if obra_id is not None:
+        stmt = stmt.where(a.obra_id == obra_id)
     return db.execute(stmt).all()
 
 
@@ -174,6 +184,8 @@ def historico_da_obra(
         ]
     return HistoricoObra(
         obra_id=obra_id,
+        armazens=[_armazem_resumo(r) for r in _armazens(db, empresa_id, obra_id=obra_id)],
+        contagens=contagens_da_obra(db, empresa_id, obra_id),
         indicadores=[
             Indicador(
                 fonte=r.ObraIndicador.fonte,
@@ -528,3 +540,117 @@ def contexto_tecnico(db: Session, empresa_id: UUID, obra_ids: list[int]) -> dict
             | {"origem": f"{a.aba} · linha {a.linha}"}
         )
     return contexto
+
+
+# --------------------------------------------------------------------------- abas da obra
+
+
+def _contar(db: Session, modelo, empresa_id: UUID, obra_id: int, *filtros) -> int:
+    return (
+        db.scalar(
+            select(func.count())
+            .select_from(modelo)
+            .where(modelo.empresa_id == empresa_id, modelo.obra_id == obra_id, *filtros)
+        )
+        or 0
+    )
+
+
+def contagens_da_obra(db: Session, empresa_id: UUID, obra_id: int) -> ContagensObra:
+    o = OrcamentoPlanilhaItem
+    return ContagensObra(
+        propostas=_contar(db, ControleProposta, empresa_id, obra_id),
+        indicadores=_contar(
+            db, ObraIndicador, empresa_id, obra_id, ObraIndicador.fonte != FONTE_ARMAZEM
+        ),
+        custos=_contar(db, CustoCentroObra, empresa_id, obra_id),
+        armazens=_contar(db, ArmazemGraneleiro, empresa_id, obra_id),
+        quantitativos=_contar(db, QuantitativoServico, empresa_id, obra_id),
+        orcamento=_contar(db, o, empresa_id, obra_id, o.fonte == "orcamento"),
+        mc_total=_contar(db, o, empresa_id, obra_id, o.fonte == "mc_total"),
+        custo_sienge=_contar(db, o, empresa_id, obra_id, o.fonte == "custo_sienge"),
+    )
+
+
+def propostas_da_obra(
+    db: Session, empresa_id: UUID, obra_id: int, pode_ver_precos: bool
+) -> list[PropostaDaObra]:
+    p = ControleProposta
+    linhas = db.execute(
+        select(p, Documento.nome_arquivo)
+        .join(Documento, Documento.id == p.documento_id)
+        .where(p.empresa_id == empresa_id, p.obra_id == obra_id)
+        .order_by(p.ano.desc().nulls_last(), p.numero.desc().nulls_last(), p.id)
+    ).all()
+    return [
+        PropostaDaObra(
+            **{
+                c: getattr(r, c)
+                for c in PropostaDaObra.model_fields
+                if c not in ("origem", "venda", "custo_direto")
+            },
+            venda=r.venda if pode_ver_precos else None,
+            custo_direto=r.custo_direto if pode_ver_precos else None,
+            origem=Origem(
+                documento_id=r.documento_id, nome_arquivo=arquivo, aba=r.aba, linha=r.linha
+            ),
+        )
+        for r, arquivo in linhas
+    ]
+
+
+_PRECOS_ORCAMENTO = (
+    "custo_unitario", "custo_total", "material", "mao_de_obra", "equipamento", "verbas",
+    "eletromecanica", "venda_unitaria", "venda_total",
+)  # fmt: skip
+
+
+def orcamento_da_obra(
+    db: Session,
+    empresa_id: UUID,
+    obra_id: int,
+    fonte: str,
+    pode_ver_precos: bool,
+    busca: str | None,
+    limite: int,
+    deslocamento: int,
+) -> PaginaOrcamento:
+    """Planilha orçamentária da obra (Orçamento, MC TOTAL ou Custo Sienge), na ordem da planilha."""
+    o = OrcamentoPlanilhaItem
+    filtro = [o.empresa_id == empresa_id, o.obra_id == obra_id, o.fonte == fonte]
+    if busca and busca.strip():
+        termo = f"%{normalizar(busca)}%"
+        filtro.append(
+            or_(
+                o.descricao_normalizada.like(termo),
+                o.codigo_gc == busca.strip(),
+                o.item == busca.strip(),
+            )
+        )
+    total = db.scalar(select(func.count()).select_from(o).where(*filtro)) or 0
+    linhas = db.execute(
+        select(o, Documento.nome_arquivo)
+        .join(Documento, Documento.id == o.documento_id)
+        .where(*filtro)
+        .order_by(o.documento_id, o.linha)
+        .limit(limite)
+        .offset(deslocamento)
+    ).all()
+    itens = []
+    for r, arquivo in linhas:
+        dados = {
+            c: getattr(r, c)
+            for c in LinhaOrcamento.model_fields
+            if c not in ("origem", *_PRECOS_ORCAMENTO)
+        }
+        precos = {c: getattr(r, c) if pode_ver_precos else None for c in _PRECOS_ORCAMENTO}
+        itens.append(
+            LinhaOrcamento(
+                **dados,
+                **precos,
+                origem=Origem(
+                    documento_id=r.documento_id, nome_arquivo=arquivo, aba=r.aba, linha=r.linha
+                ),
+            )
+        )
+    return PaginaOrcamento(fonte=fonte, total=total, itens=itens, pode_ver_precos=pode_ver_precos)

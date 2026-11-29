@@ -62,10 +62,89 @@ export type CustoCentro = {
   origem: Origem;
 };
 
+export type ContagensObra = {
+  propostas: number;
+  indicadores: number;
+  custos: number;
+  armazens: number;
+  quantitativos: number;
+  orcamento: number;
+  mc_total: number;
+  custo_sienge: number;
+};
+
 export type HistoricoObra = {
   obra_id: number;
   indicadores: Indicador[];
   custos: CustoCentro[];
+  armazens: ArmazemResumo[];
+  contagens: ContagensObra;
+  pode_ver_precos: boolean;
+};
+
+export type PropostaDaObra = {
+  id: number;
+  ano: number | null;
+  numero: string | null;
+  codificacao: string | null;
+  cliente: string | null;
+  descricao: string | null;
+  municipio: string | null;
+  uf: string | null;
+  solicitacao: string | null;
+  entrega: string | null;
+  data_fechamento: string | null;
+  status_orcamento: string | null;
+  revisao: string | null;
+  categoria: string | null;
+  segmento: string | null;
+  tipo: string | null;
+  prazo_contratado: string | null;
+  orcamentista: string | null;
+  area_m2: string | null;
+  aco_civil_kg: string | null;
+  aco_ca_kg: string | null;
+  concreto_m3: string | null;
+  pre_moldado_m3: string | null;
+  isopainel_m2: string | null;
+  venda: string | null;
+  custo_direto: string | null;
+  observacao: string | null;
+  status: StatusRevisao;
+  origem: Origem;
+};
+
+export type FonteOrcamento = "orcamento" | "mc_total" | "custo_sienge";
+
+export type LinhaOrcamento = {
+  id: number;
+  nivel: string | null;
+  item: string | null;
+  codigo_gc: string | null;
+  descricao: string;
+  unidade: string | null;
+  quantidade: string | null;
+  custo_unitario: string | null;
+  custo_total: string | null;
+  material: string | null;
+  mao_de_obra: string | null;
+  equipamento: string | null;
+  verbas: string | null;
+  eletromecanica: string | null;
+  venda_unitaria: string | null;
+  venda_total: string | null;
+  memorial_parametro: string | null;
+  memorial_unidade: string | null;
+  memorial_valor: string | null;
+  memorial_texto: string | null;
+  status: StatusRevisao;
+  origem: Origem;
+};
+
+export type PaginaOrcamento = {
+  fonte: FonteOrcamento;
+  total: number;
+  itens: LinhaOrcamento[];
   pode_ver_precos: boolean;
 };
 
