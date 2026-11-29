@@ -1,0 +1,2 @@
+# Falso positivo: AWS_BEDROCK_KEY vazio no backend/.env.example (o gitleaks leu a linha seguinte como valor).
+8166d5013462df041f7e24a5e615e0616129e9b2:backend/.env.example:generic-api-key:45
