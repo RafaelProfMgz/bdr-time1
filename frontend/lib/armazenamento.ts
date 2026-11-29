@@ -1,38 +1,30 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { TOKEN_SESSAO } from "@/lib/api";
+import { encerrarSessao } from "@/lib/api";
 import type { Sessao } from "@/lib/tipos";
 
-const CHAVE_SESSAO = "traco:sessao";
-const EVENTO = "traco:armazenamento";
-let brutoEmCache: string | null = null;
-let sessaoEmCache: Sessao | null = null;
+let sessaoAtual: Sessao | null = null;
+let limpouSessaoAntiga = false;
+const assinantes = new Set<() => void>();
 
 function assinar(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(EVENTO, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(EVENTO, callback);
-  };
-}
-
-function lerSessao(): Sessao | null {
-  if (!sessionStorage.getItem(TOKEN_SESSAO)) return null;
-  const bruto = localStorage.getItem(CHAVE_SESSAO);
-  if (bruto === brutoEmCache) return sessaoEmCache;
-  brutoEmCache = bruto;
-  sessaoEmCache = null;
-  if (bruto) {
+  if (!limpouSessaoAntiga) {
+    limpouSessaoAntiga = true;
     try {
-      const sessao = JSON.parse(bruto) as Sessao | null;
-      if (Array.isArray(sessao?.empresas)) sessaoEmCache = sessao;
+      sessionStorage.removeItem("traco:id-token");
+      sessionStorage.removeItem("traco:cadastro-pendente");
+      localStorage.removeItem("traco:sessao");
     } catch {
-      // Uma sessão inválida será refeita pelo login.
+      // O navegador pode bloquear o acesso ao armazenamento.
     }
   }
-  return sessaoEmCache;
+  assinantes.add(callback);
+  return () => { assinantes.delete(callback); };
+}
+
+function lerSessao() {
+  return sessaoAtual;
 }
 
 export function useSessao(): Sessao | null | undefined {
@@ -44,12 +36,12 @@ export function empresaAtiva(sessao: Sessao | null | undefined) {
 }
 
 export function entrar(sessao: Sessao) {
-  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
-  window.dispatchEvent(new Event(EVENTO));
+  sessaoAtual = sessao;
+  assinantes.forEach((callback) => callback());
 }
 
 export function sair() {
-  sessionStorage.removeItem(TOKEN_SESSAO);
-  localStorage.removeItem(CHAVE_SESSAO);
-  window.dispatchEvent(new Event(EVENTO));
+  encerrarSessao();
+  sessaoAtual = null;
+  assinantes.forEach((callback) => callback());
 }

@@ -114,7 +114,7 @@ export default function Cadastro() {
   const [enviando, setEnviando] = useState(false);
   const primeiraRenderizacao = useRef(true);
 
-  // sessionStorage só existe no navegador: lê depois de montar.
+  // Lê a sessão do cadastro após a navegação no cliente.
   useEffect(() => {
     const salvo = lerCadastroPendente();
     queueMicrotask(() => setPendente(salvo));

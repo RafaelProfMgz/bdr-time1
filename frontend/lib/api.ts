@@ -2,7 +2,7 @@ const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const CHAVE_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 const EMULADOR_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.replace(/\/$/, "");
 
-export const TOKEN_SESSAO = "traco:id-token";
+let idTokenSessao: string | null = null;
 export const firebaseConfigurado = Boolean(CHAVE_FIREBASE || EMULADOR_FIREBASE);
 export const firebaseLocal = Boolean(EMULADOR_FIREBASE);
 
@@ -38,7 +38,7 @@ export class ApiErro extends Error {
 
 async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string): Promise<T> {
   if (!URL_API) throw new Error("O endereço da API do Traço precisa ser configurado.");
-  const idToken = token ?? sessionStorage.getItem(TOKEN_SESSAO);
+  const idToken = token ?? idTokenSessao;
   if (!idToken) throw new Error("Entre com a sua conta do Traço para consultar o acervo.");
 
   const headers = new Headers(opcoes.headers);
@@ -86,9 +86,7 @@ export async function autenticar(email: string, senha: string, criarContaLocal =
       : "Não foi possível entrar. Confira o e-mail e a senha.");
   }
   const { idToken } = (await resposta.json()) as { idToken: string };
-  const perfil = await api<Perfil>("/auth/me", {}, idToken);
-  sessionStorage.setItem(TOKEN_SESSAO, idToken);
-  return perfil;
+  return iniciarSessao(idToken);
 }
 
 const ERROS_CADASTRO: Record<string, string> = {
@@ -122,30 +120,36 @@ export async function cadastrarComSenha(nome: string, email: string, senha: stri
   // então entra de novo para receber um token que já traz o nome para a API.
   await chamar("update", { idToken: tokenInicial, displayName: nome }, false);
   const idToken = await chamar("signInWithPassword", { email, password: senha });
+  return iniciarSessao(idToken);
+}
+
+export type CadastroPendente = { nome: string | null; email: string; via: "senha" | Provedor };
+
+let cadastroPendente: CadastroPendente | null = null;
+
+async function iniciarSessao(idToken: string): Promise<Perfil> {
   const perfil = await api<Perfil>("/auth/me", {}, idToken);
-  sessionStorage.setItem(TOKEN_SESSAO, idToken);
+  idTokenSessao = idToken;
+  limparCadastroPendente();
   return perfil;
 }
 
-const CHAVE_CADASTRO_PENDENTE = "traco:cadastro-pendente";
-export type CadastroPendente = { nome: string | null; email: string; via: "senha" | Provedor };
+export function encerrarSessao() {
+  idTokenSessao = null;
+  limparCadastroPendente();
+}
 
 /** Quem entrou mas ainda não tem empresa vai completar o cadastro em /cadastro. */
 export function guardarCadastroPendente(dados: CadastroPendente) {
-  sessionStorage.setItem(CHAVE_CADASTRO_PENDENTE, JSON.stringify(dados));
+  cadastroPendente = dados;
 }
 
 export function lerCadastroPendente(): CadastroPendente | null {
-  try {
-    const bruto = sessionStorage.getItem(CHAVE_CADASTRO_PENDENTE);
-    return bruto && sessionStorage.getItem(TOKEN_SESSAO) ? (JSON.parse(bruto) as CadastroPendente) : null;
-  } catch {
-    return null;
-  }
+  return idTokenSessao ? cadastroPendente : null;
 }
 
 export function limparCadastroPendente() {
-  sessionStorage.removeItem(CHAVE_CADASTRO_PENDENTE);
+  cadastroPendente = null;
 }
 
 export type Provedor = "google" | "microsoft";
@@ -159,10 +163,16 @@ export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil>
     throw new Error("O acesso por Google ou Microsoft precisa ser configurado.");
   }
   const { getApps, initializeApp } = await import("firebase/app");
-  const { GoogleAuthProvider, OAuthProvider, connectAuthEmulator, getAuth, signInWithPopup } = await import("firebase/auth");
+  const {
+    GoogleAuthProvider, OAuthProvider, browserPopupRedirectResolver, connectAuthEmulator,
+    inMemoryPersistence, initializeAuth, signInWithPopup, signOut,
+  } = await import("firebase/auth");
 
   const app = getApps()[0] ?? initializeApp({ apiKey: CHAVE_FIREBASE, authDomain: DOMINIO_AUTH_FIREBASE, projectId: PROJETO_FIREBASE });
-  const auth = getAuth(app);
+  const auth = initializeAuth(app, {
+    persistence: inMemoryPersistence,
+    popupRedirectResolver: browserPopupRedirectResolver,
+  });
   if (EMULADOR_FIREBASE && !auth.emulatorConfig) connectAuthEmulator(auth, EMULADOR_FIREBASE, { disableWarnings: true });
 
   let idToken: string;
@@ -172,6 +182,7 @@ export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil>
       provedor === "google" ? new GoogleAuthProvider() : new OAuthProvider("microsoft.com"),
     );
     idToken = await credencial.user.getIdToken();
+    await signOut(auth);
   } catch (erro) {
     const codigo = (erro as { code?: string }).code ?? "";
     if (codigo === "auth/popup-closed-by-user" || codigo === "auth/cancelled-popup-request") {
@@ -183,9 +194,7 @@ export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil>
     if (codigo === "auth/popup-blocked") throw new Error("O navegador bloqueou a janela de login. Permita pop-ups e tente de novo.");
     throw new Error("Não foi possível entrar. Tente novamente.");
   }
-  const perfil = await api<Perfil>("/auth/me", {}, idToken);
-  sessionStorage.setItem(TOKEN_SESSAO, idToken);
-  return perfil;
+  return iniciarSessao(idToken);
 }
 
 export type EnderecoDaEmpresa = {
