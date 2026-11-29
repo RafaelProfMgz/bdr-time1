@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { toast } from "sonner";
 import { botao, card } from "@/components/ui";
 import { FORMATOS_ACEITOS, transcreverAudio } from "@/lib/servico";
 
@@ -103,6 +104,7 @@ export function CampoPedido({
         const falado = await transcreverAudio(empresaId, new Blob(partes, { type: rec.mimeType }));
         const atual = textoAtual.current.trim();
         aoMudarTexto(atual ? `${atual}\n${falado}` : falado);
+        toast.success("Áudio transcrito. Confira o texto antes de buscar.");
         areaTexto.current?.focus();
       } catch (e) {
         setErroAudio(e instanceof Error ? e.message : "Não foi possível transcrever o áudio.");

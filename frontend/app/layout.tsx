@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { Toaster } from "@/components/shadcn/sonner";
 import { RegistrarServiceWorker } from "@/components/app/RegistrarServiceWorker";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans text-sm">
         {children}
+        <Toaster />
         <RegistrarServiceWorker />
       </body>
     </html>

@@ -151,11 +151,13 @@
 
 :root {
   scroll-padding-bottom: calc(14rem + env(safe-area-inset-bottom));
+  --toaster-bottom-offset: calc(4rem + env(safe-area-inset-bottom) + 1rem);
 }
 
 @media (min-width: 48rem) {
   :root {
     scroll-padding-bottom: 6rem;
+    --toaster-bottom-offset: 1rem;
   }
 }
 

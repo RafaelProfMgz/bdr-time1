@@ -3,6 +3,7 @@
 import { TextoDaIa } from "@/components/TextoDaIa";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { CampoPedido } from "@/components/CampoPedido";
 import { Carregando } from "@/components/Carregando";
 import { DialogObra } from "@/components/DialogObra";
@@ -436,6 +437,7 @@ export default function Projetar() {
         obrasReferencia: referencias.map((r) => ({ id: r.obra.id, similaridade: r.similaridade })),
       });
       alteracoesNaoSalvasRef.current = false;
+      toast.success("Orçamento salvo");
       router.push(`/orcamentos/${id}`);
     } catch (e) {
       setErroSalvar(e instanceof Error ? e.message : "Não foi possível salvar o orçamento.");
