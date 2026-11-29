@@ -6,16 +6,16 @@ import { Logo } from "@/components/Logo";
 import "./(app)/tema.css";
 
 export const metadata: Metadata = {
-  title: "Traço | O histórico da obra a serviço do próximo orçamento",
+  title: "TRAÇO | O histórico da obra a serviço do próximo orçamento",
   description:
-    "O Traço não orça a obra. Ele entrega o histórico para o orçamentista orçar mais rápido: obras semelhantes, quantitativos e a origem de cada número.",
+    "O TRAÇO não orça a obra. Ele entrega o histórico para o orçamentista orçar mais rápido: obras semelhantes, quantitativos e a origem de cada número.",
 };
 
 const PASSOS = [
   {
     titulo: "Descreva o pedido",
     texto:
-      "Escreva, anexe o arquivo do cliente (PDF, planilha, texto) ou grave um áudio. O Traço lê tipologia, área, capacidade, dimensões, local e fundação.",
+      "Escreva, anexe o arquivo do cliente (PDF, planilha, texto) ou grave um áudio. O TRAÇO lê tipologia, área, capacidade, dimensões, local e fundação.",
   },
   {
     titulo: "Veja as obras semelhantes",
@@ -146,7 +146,7 @@ export default function Inicio() {
             <div>
               <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Orçamentos inteligentes</p>
               <h1 id="titulo-principal" className="mt-4 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                O Traço não orça a obra.{" "}
+                O TRAÇO não orça a obra.{" "}
                 <span className="text-primary">Ele entrega o histórico para o orçamentista orçar mais rápido.</span>
               </h1>
               <p className="mt-6 max-w-prose text-base text-muted sm:text-lg">
@@ -204,7 +204,7 @@ export default function Inicio() {
         <section id="principios" aria-labelledby="titulo-principios" className="scroll-mt-4 border-y border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
             <h2 id="titulo-principios" className="text-2xl font-semibold tracking-tight sm:text-3xl">Rastreável por princípio</h2>
-            <p className="mt-2 max-w-prose text-muted">Referência sem origem não serve para orçamento. Por isso o Traço segue quatro regras.</p>
+            <p className="mt-2 max-w-prose text-muted">Referência sem origem não serve para orçamento. Por isso o TRAÇO segue quatro regras.</p>
             <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {PRINCIPIOS.map((p) => (
                 <li key={p.titulo} className="flex flex-col gap-3">
@@ -221,7 +221,7 @@ export default function Inicio() {
         <section id="limites" aria-labelledby="titulo-limites" className="scroll-mt-4">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:py-20 lg:grid-cols-2 lg:items-center">
             <div>
-              <h2 id="titulo-limites" className="text-2xl font-semibold tracking-tight sm:text-3xl">O que o Traço não faz</h2>
+              <h2 id="titulo-limites" className="text-2xl font-semibold tracking-tight sm:text-3xl">O que o TRAÇO não faz</h2>
               <p className="mt-2 max-w-prose text-muted">
                 Ele apresenta referências históricas. A decisão técnica continua com quem orça e com a engenharia.
               </p>

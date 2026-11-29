@@ -26,7 +26,7 @@ export function DetalheOrcamento() {
   const orcamento = consulta.dados;
   return (
     <>
-      <title>{`${orcamento.titulo} | Traço`}</title>
+      <title>{`${orcamento.titulo} | TRAÇO`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard" className="no-print text-xs text-primary hover:underline">Dashboard</Link>

@@ -201,7 +201,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
           <Painel2 titulo="Desempenho por orçamentista"><TabelaConv linhas={d.orc} onVer={(nome, ganhas) => abrirGrupo("orcamentista", nome, ganhas)} /></Painel2>
         </section>
 
-        <footer className="pt-4 text-xs text-muted">Fonte: orçamentos cadastrados no Traço para esta empresa. Campos sem dado aparecem como “Não informado” ou “Não identificado”.</footer>
+        <footer className="pt-4 text-xs text-muted">Fonte: orçamentos cadastrados no TRAÇO para esta empresa. Campos sem dado aparecem como “Não informado” ou “Não identificado”.</footer>
       </div>
       {consulta && <ProposalList key={`${ano ?? "todos"}-${consulta.titulo}`} titulo={consulta.titulo} lista={filtrarPropostas(lista, consulta.filtro)} ano={ano} onClose={() => setConsulta(null)} />}
     </div>

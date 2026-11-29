@@ -68,7 +68,7 @@ export default function Precos() {
 
   return (
     <>
-      <title>Tabela de preços | Traço</title>
+      <title>Tabela de preços | TRAÇO</title>
       <Cabecalho
         titulo="Tabela de preços"
         descricao="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."

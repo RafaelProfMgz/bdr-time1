@@ -155,12 +155,12 @@ export default function Projetar() {
 
   return (
     <>
-      <title>Planejar orçamento | Traço</title>
+      <title>Planejar orçamento | TRAÇO</title>
       {/* Sem conversa: título e caixa de pedido na mesma coluna, centralizados na tela */}
       <div className={pedidoAtual ? "" : "mx-auto flex w-full max-w-3xl flex-col pt-2 sm:items-center sm:pt-[8vh] sm:text-center"}>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
         <p className={`mt-1 max-w-prose text-muted ${pedidoAtual ? "" : "mx-auto"}`}>
-          Descreva o pedido do cliente ou anexe o arquivo. O Traço procura obras parecidas no acervo e
+          Descreva o pedido do cliente ou anexe o arquivo. O TRAÇO procura obras parecidas no acervo e
           mostra quanto de cada material foi usado nelas.
         </p>
       </div>

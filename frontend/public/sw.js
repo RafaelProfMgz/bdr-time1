@@ -3,7 +3,7 @@
  * - NUNCA guarda respostas da API nem páginas com dados: dados da empresa são confidenciais
  *   e precisam estar sempre atualizados. Requisições de outra origem (a API) passam direto.
  */
-const VERSAO = "traco-v2";
+const VERSAO = "traco-v3";
 const PRECACHE = ["/offline.html", "/icons/icone-192.png", "/icons/icone-512.png"];
 
 self.addEventListener("install", (evento) => {

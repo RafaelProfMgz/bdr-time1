@@ -57,7 +57,7 @@ export function FichaArmazem() {
 
   return (
     <>
-      <title>{`${a.obra_referencia} | Armazéns | Traço`}</title>
+      <title>{`${a.obra_referencia} | Armazéns | TRAÇO`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/armazens" className="text-xs text-primary hover:underline">

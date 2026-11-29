@@ -19,10 +19,10 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Traço",
+  title: "TRAÇO",
   description: "O histórico da obra a serviço do próximo orçamento.",
-  applicationName: "Traço",
-  appleWebApp: { capable: true, title: "Traço", statusBarStyle: "default" },
+  applicationName: "TRAÇO",
+  appleWebApp: { capable: true, title: "TRAÇO", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/icone-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],

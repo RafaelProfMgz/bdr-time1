@@ -246,7 +246,7 @@ export function CampoPedido({
       <p id="dica-pedido" className={`text-xs text-muted ${centralizado ? "sm:text-center" : ""}`}>
         <span className="hidden pointer-fine:inline">Enter envia, Shift + Enter quebra a linha. </span>
         Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB) ou grave um áudio. Tudo é lido no
-        servidor do Traço.
+        servidor do TRAÇO.
       </p>
       {erro || erroAudio ? (
         <p role="alert" className="text-xs text-danger">

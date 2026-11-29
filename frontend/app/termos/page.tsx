@@ -5,15 +5,15 @@ import { card } from "@/components/ui";
 import { SECOES_TERMOS, TERMOS_DATA, TERMOS_VERSAO } from "@/lib/termos";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso | Traço",
-  description: "Condições de uso da plataforma Traço.",
+  title: "Termos de Uso | TRAÇO",
+  description: "Condições de uso da plataforma TRAÇO.",
 };
 
 export default function Termos() {
   return (
     <main className="flex flex-1 justify-center p-4 py-10">
       <article className={`${card} w-full max-w-3xl p-6 sm:p-10`}>
-        <Link href="/" aria-label="Traço, ir para a página inicial">
+        <Link href="/" aria-label="TRAÇO, ir para a página inicial">
           <Logo />
         </Link>
         <h1 className="mt-8 text-3xl font-semibold tracking-tight">Termos de Uso</h1>

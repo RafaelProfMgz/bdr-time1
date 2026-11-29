@@ -49,7 +49,7 @@ export default function Orcamentos() {
 
   return (
     <>
-      <title>Orçamentos | Traço</title>
+      <title>Orçamentos | TRAÇO</title>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Orçamentos</h1>
@@ -73,7 +73,7 @@ export default function Orcamentos() {
         <section className={`${card} flex flex-col items-start gap-3 p-6`}>
           <h2 className="text-base font-semibold">Nenhum orçamento ainda</h2>
           <p className="max-w-prose text-muted">
-            Em <strong className="font-medium text-foreground">Planejar</strong>, descreva o pedido do cliente: o Traço
+            Em <strong className="font-medium text-foreground">Planejar</strong>, descreva o pedido do cliente: o TRAÇO
             encontra obras semelhantes no acervo e sugere os materiais para o primeiro orçamento.
           </p>
           <Link href="/projetar" className={botao.primario}>Planejar o primeiro orçamento</Link>

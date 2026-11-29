@@ -252,10 +252,10 @@ export default function Cadastro() {
 
   return (
     <>
-      <title>{`${ETAPAS[etapa]} · ${completar ? "Complete o cadastro" : "Criar conta"} | Traço`}</title>
+      <title>{`${ETAPAS[etapa]} · ${completar ? "Complete o cadastro" : "Criar conta"} | TRAÇO`}</title>
       <main className="flex flex-1 items-start justify-center p-4 py-10 sm:items-center">
         <div className={`${card} w-full max-w-lg p-6 sm:p-8`}>
-          <Link href="/" aria-label="Traço, ir para a página inicial">
+          <Link href="/" aria-label="TRAÇO, ir para a página inicial">
             <Logo />
           </Link>
           <h1 className="mt-6 text-xl font-semibold">{completar ? "Complete o cadastro" : "Criar conta"}</h1>
@@ -388,7 +388,7 @@ export default function Cadastro() {
                       <Link href="/termos" target="_blank" className="font-medium text-primary underline underline-offset-2">
                         Termos de Uso<span className="sr-only"> (abre em nova aba)</span>
                       </Link>{" "}
-                      do Traço, em meu nome e em nome da empresa.
+                      do TRAÇO, em meu nome e em nome da empresa.
                     </label>
                   </div>
                   {erros.aceite ? <p id="erro-aceite" className="pl-8 text-xs text-danger">{erros.aceite}</p> : null}
