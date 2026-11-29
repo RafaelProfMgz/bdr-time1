@@ -35,11 +35,13 @@ export function DialogObra({
       ref={ref}
       onClose={aoFechar}
       aria-labelledby="titulo-dialog-obra"
-      className="m-auto max-h-[90vh] w-[min(64rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-0 text-foreground shadow-lg"
+      // Tela cheia, por cima de tudo (o showModal põe o dialog na camada superior do navegador).
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain rounded-none border-0 bg-surface p-0 text-foreground backdrop:bg-black/60"
     >
       {item ? (
         <div className="flex flex-col">
-          <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-surface p-4">
+          <div className="sticky top-0 z-10 border-b border-border bg-surface">
+            <div className="mx-auto flex w-full max-w-7xl items-start justify-between gap-4 px-4 py-4 sm:px-6">
             <div>
               <h2 id="titulo-dialog-obra" className="text-xl font-semibold">
                 {item.obra.nome}
@@ -56,8 +58,9 @@ export function DialogObra({
                 Fechar
               </button>
             </div>
+            </div>
           </div>
-          <div className="flex flex-col gap-8 p-4">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
             <FichaObra obra={item.obra} semelhante={item} />
             {empresa ? <HistoricoDaObra key={item.obra.id} empresa={empresa} obraId={Number(item.obra.id)} /> : null}
           </div>
