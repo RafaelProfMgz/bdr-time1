@@ -2,14 +2,17 @@
 
 import { TextoDaIa } from "@/components/TextoDaIa";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CampoPedido } from "@/components/CampoPedido";
+import { Carregando } from "@/components/Carregando";
 import { DialogObra } from "@/components/DialogObra";
 import { MontadorOrcamento } from "@/components/MontadorOrcamento";
 import { QuadroMateriais } from "@/components/QuadroMateriais";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import {
   Alerta,
   AvisoHistorico,
+  botao,
   card,
   NaoIdentificado,
   Similaridade,
@@ -20,6 +23,14 @@ import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { ROTULOS, UNIDADES } from "@/lib/extracao";
 import { formatarNumero, formatarPct } from "@/lib/formato";
 import { agregarMateriais } from "@/lib/materiais";
+import {
+  ORDEM_ETAPAS,
+  ROTULOS_ETAPAS,
+  ehErroDeCancelamento,
+  estadoAposCancelamento,
+  podeIniciarExecucao,
+  type ProgressoPlanejamento,
+} from "@/lib/progresso-planejamento";
 import {
   ErroPedido,
   FORMATOS_ACEITOS,
@@ -41,17 +52,137 @@ const EXEMPLOS = [
 const LIMITE_VALIDACAO_PCT = 30;
 const REFERENCIAS_PADRAO = 5;
 
+type DadosDaExecucao = {
+  execucao: number;
+  pedido: string;
+  textoOriginal: string;
+  iniciadoEm: number;
+};
+
 type Estado =
   | { tipo: "vazio" }
-  | { tipo: "processando"; pedido: string }
+  | (DadosDaExecucao & { tipo: "lendoArquivo" })
+  | (DadosDaExecucao & { tipo: "processando"; progresso: ProgressoPlanejamento })
   | { tipo: "erro"; pedido: string; mensagem: string; lacunas: string[] }
   | { tipo: "pronto"; resultado: ResultadoPlanejamento };
+
+type EstadoOcupado = Extract<Estado, { tipo: "lendoArquivo" | "processando" }>;
 
 function valorChave(chaves: ChavesPedido, k: keyof ChavesPedido) {
   const v = chaves[k];
   if (v === null) return <NaoIdentificado />;
   if (typeof v === "number") return <Valor valor={v} unidade={UNIDADES[k]} casas={k === "capacidade" ? 0 : 2} />;
   return <>{v}</>;
+}
+
+function detalheDoProgresso(progresso: ProgressoPlanejamento): string | null {
+  if (progresso.etapa === "buscando-acervo" && progresso.obras !== null) {
+    return `${progresso.obras} ${progresso.obras === 1 ? "obra" : "obras"}`;
+  }
+  if (progresso.etapa === "comparando") {
+    return `${progresso.obras} ${progresso.obras === 1 ? "obra" : "obras"}`;
+  }
+  if (progresso.etapa === "carregando-materiais") {
+    return `${progresso.concluidas} de ${progresso.total}`;
+  }
+  return null;
+}
+
+function SkeletonResultados() {
+  return (
+    <div className={`${card} overflow-hidden`}>
+      <div className="grid grid-cols-[5rem_1fr_7rem] gap-3 bg-surface-muted px-3 py-3">
+        <Skeleton className="h-4 w-14" />
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-4 w-16 justify-self-end" />
+      </div>
+      {Array.from({ length: 4 }, (_, indice) => (
+        <div key={indice} className="grid grid-cols-[5rem_1fr_7rem] gap-3 border-t border-border px-3 py-3">
+          <Skeleton className="h-5 w-10" />
+          <Skeleton className="h-5 w-full max-w-72" />
+          <Skeleton className="h-5 w-14 justify-self-end" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProgressoDaBusca({
+  estado,
+  decorridoSegundos,
+  aoCancelar,
+}: {
+  estado: EstadoOcupado;
+  decorridoSegundos: number;
+  aoCancelar: () => void;
+}) {
+  const progresso = estado.tipo === "processando" ? estado.progresso : null;
+  const indiceAtual = progresso ? ORDEM_ETAPAS.indexOf(progresso.etapa) : -1;
+  const detalhe = progresso ? detalheDoProgresso(progresso) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p role="status" className="font-medium text-foreground">
+        {progresso ? ROTULOS_ETAPAS[progresso.etapa] : "Lendo o arquivo…"}
+      </p>
+
+      {progresso ? (
+        <ol className="grid gap-2 sm:grid-cols-2" aria-label="Etapas do planejamento">
+          {ORDEM_ETAPAS.map((etapa, indice) => {
+            const concluida = indice < indiceAtual;
+            const atual = indice === indiceAtual;
+            return (
+              <li
+                key={etapa}
+                aria-current={atual ? "step" : undefined}
+                className={`flex items-center gap-2 rounded-md border px-3 py-2 ${
+                  atual ? "border-primary bg-primary-soft" : "border-border"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                    concluida || atual
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-surface-muted text-muted"
+                  }`}
+                >
+                  {concluida ? (
+                    <span className="animate-in fade-in-0 duration-100 ease-out">✓</span>
+                  ) : indice + 1}
+                </span>
+                <span className={atual ? "font-semibold" : "text-muted"}>
+                  {ROTULOS_ETAPAS[etapa]}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+        <div className="barra-progresso-planejar h-full w-1/3 rounded-full bg-primary" />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <span className="tabular-nums">Tempo decorrido: {decorridoSegundos} s</span>
+        {detalhe ? <span className="tabular-nums">{detalhe}</span> : null}
+      </div>
+
+      {decorridoSegundos >= 3 ? (
+        <p className="text-sm text-muted">Isso está demorando mais que o normal</p>
+      ) : null}
+      {decorridoSegundos >= 10 ? (
+        <button type="button" onClick={aoCancelar} className={`${botao.secundario} self-start`}>
+          Cancelar
+        </button>
+      ) : null}
+
+      <Carregando rotulo="Carregando resultados…">
+        <SkeletonResultados />
+      </Carregando>
+    </div>
+  );
 }
 
 export default function Projetar() {
@@ -65,8 +196,28 @@ export default function Projetar() {
   const [aberta, setAberta] = useState<ObraSemelhante | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
+  const travaExecucao = useRef(false);
+  const numeroExecucao = useRef(0);
+  const execucaoAtual = useRef(0);
+  const controladorAtual = useRef<AbortController | null>(null);
+  const [agora, setAgora] = useState(0);
 
   const resultado = estado.tipo === "pronto" ? estado.resultado : null;
+  const estadoOcupado: EstadoOcupado | null =
+    estado.tipo === "lendoArquivo" || estado.tipo === "processando" ? estado : null;
+  const ocupado = estadoOcupado !== null;
+  const iniciadoEm = estadoOcupado?.iniciadoEm ?? null;
+  const decorridoSegundos = iniciadoEm === null
+    ? 0
+    : Math.max(0, Math.floor((agora - iniciadoEm) / 1_000));
+
+  useEffect(() => {
+    if (iniciadoEm === null) return;
+    const atualizar = () => setAgora(performance.now());
+    atualizar();
+    const relogio = window.setInterval(atualizar, 250);
+    return () => window.clearInterval(relogio);
+  }, [iniciadoEm]);
 
   const referencias = useMemo(
     () => (resultado ? resultado.semelhantes.filter((s) => selecionadas.has(s.obra.id)) : []),
@@ -74,34 +225,133 @@ export default function Projetar() {
   );
   const materiais = useMemo(() => agregarMateriais(referencias.map((r) => r.obra)), [referencias]);
 
+  function execucaoContinuaAtiva(id: number, signal: AbortSignal): boolean {
+    return execucaoAtual.current === id && !signal.aborted;
+  }
+
   async function enviar() {
-    if (estado.tipo === "processando" || !empresa) return;
+    if (!empresa || !podeIniciarExecucao(travaExecucao.current)) return;
+    travaExecucao.current = true;
+
+    const id = numeroExecucao.current + 1;
+    numeroExecucao.current = id;
+    execucaoAtual.current = id;
+    const controlador = new AbortController();
+    controladorAtual.current = controlador;
+    const iniciado = performance.now();
+    const textoOriginal = texto;
     let pedido = texto.trim();
-    if (arquivo) {
-      try {
-        const conteudo = await lerArquivoDoPedido(empresa.id, arquivo);
-        pedido = pedido ? `${pedido}\n\n${conteudo}` : conteudo;
-      } catch (err) {
-        setErroArquivo(err instanceof Error ? err.message : "Não foi possível ler o arquivo.");
-        return;
-      }
-    }
+    let lendoArquivo = arquivo !== null;
+
     setErroArquivo(null);
-    setEstado({ tipo: "processando", pedido });
+    if (arquivo) {
+      setEstado({
+        tipo: "lendoArquivo",
+        execucao: id,
+        pedido,
+        textoOriginal,
+        iniciadoEm: iniciado,
+      });
+    } else {
+      setEstado({
+        tipo: "processando",
+        execucao: id,
+        pedido,
+        textoOriginal,
+        iniciadoEm: iniciado,
+        progresso: { etapa: "lendo-pedido" },
+      });
+    }
+
     try {
-      const r = await planejar(empresa.id, pedido);
-      setSelecionadas(new Set(r.semelhantes.slice(0, REFERENCIAS_PADRAO).map((s) => s.obra.id)));
-      setEstado({ tipo: "pronto", resultado: r });
+      if (arquivo) {
+        const conteudo = await lerArquivoDoPedido(empresa.id, arquivo, controlador.signal);
+        if (!execucaoContinuaAtiva(id, controlador.signal)) return;
+        pedido = pedido ? `${pedido}\n\n${conteudo}` : conteudo;
+        lendoArquivo = false;
+        setEstado({
+          tipo: "processando",
+          execucao: id,
+          pedido,
+          textoOriginal,
+          iniciadoEm: iniciado,
+          progresso: { etapa: "lendo-pedido" },
+        });
+      }
+
+      const resultadoPlanejado = await planejar(empresa.id, pedido, {
+        signal: controlador.signal,
+        aoProgredir: (progresso) => {
+          if (!execucaoContinuaAtiva(id, controlador.signal)) return;
+          setEstado((atual) => {
+            if (
+              (atual.tipo !== "lendoArquivo" && atual.tipo !== "processando")
+              || atual.execucao !== id
+            ) return atual;
+            return {
+              tipo: "processando",
+              execucao: id,
+              pedido,
+              textoOriginal,
+              iniciadoEm: iniciado,
+              progresso,
+            };
+          });
+        },
+      });
+      if (!execucaoContinuaAtiva(id, controlador.signal)) return;
+
+      setSelecionadas(new Set(
+        resultadoPlanejado.semelhantes
+          .slice(0, REFERENCIAS_PADRAO)
+          .map((semelhante) => semelhante.obra.id),
+      ));
+      setEstado({ tipo: "pronto", resultado: resultadoPlanejado });
       setTexto("");
       setArquivo(null);
-    } catch (err) {
+    } catch (erro) {
+      if (ehErroDeCancelamento(erro, controlador.signal.aborted)) {
+        if (execucaoAtual.current === id) {
+          const cancelado = estadoAposCancelamento(textoOriginal);
+          setTexto(cancelado.textoDoPedido);
+          setArquivo(null);
+          setEstado({ tipo: cancelado.tipo });
+        }
+        return;
+      }
+      if (!execucaoContinuaAtiva(id, controlador.signal)) return;
+
+      if (lendoArquivo) {
+        setErroArquivo(erro instanceof Error ? erro.message : "Não foi possível ler o arquivo.");
+        setEstado({ tipo: "vazio" });
+        return;
+      }
       setEstado({
         tipo: "erro",
         pedido,
-        mensagem: err instanceof Error ? err.message : "Erro inesperado ao processar o pedido.",
-        lacunas: err instanceof ErroPedido ? err.lacunas : [],
+        mensagem: erro instanceof Error ? erro.message : "Erro inesperado ao processar o pedido.",
+        lacunas: erro instanceof ErroPedido ? erro.lacunas : [],
       });
+    } finally {
+      if (execucaoAtual.current === id) {
+        travaExecucao.current = false;
+        controladorAtual.current = null;
+      }
     }
+  }
+
+  function cancelar() {
+    if (!estadoOcupado) return;
+    const cancelado = estadoAposCancelamento(estadoOcupado.textoOriginal);
+    execucaoAtual.current = numeroExecucao.current + 1;
+    numeroExecucao.current = execucaoAtual.current;
+    travaExecucao.current = false;
+    controladorAtual.current?.abort();
+    controladorAtual.current = null;
+    setTexto(cancelado.textoDoPedido);
+    setArquivo(null);
+    setErroArquivo(null);
+    setEstado({ tipo: cancelado.tipo });
   }
 
   function escolherArquivo(f: File | null) {
@@ -148,6 +398,7 @@ export default function Projetar() {
 
   const pedidoAtual =
     estado.tipo === "pronto" ? estado.resultado.pedido : estado.tipo === "vazio" ? null : estado.pedido;
+  const emConversa = estadoOcupado !== null || Boolean(pedidoAtual);
 
   const nomeSugerido = resultado
     ? `${resultado.chaves.tipologia ?? "Obra"}${resultado.chaves.cidade ? ` ${resultado.chaves.cidade}` : ""}${resultado.chaves.uf ? `/${resultado.chaves.uf}` : ""}${resultado.chaves.area ? ` ${formatarNumero(resultado.chaves.area, 0)} m²` : ""}`
@@ -157,25 +408,29 @@ export default function Projetar() {
     <>
       <title>Planejar orçamento | Traço</title>
       {/* Sem conversa: título e caixa de pedido na mesma coluna, centralizados na tela */}
-      <div className={pedidoAtual ? "" : "mx-auto flex w-full max-w-3xl flex-col pt-2 sm:items-center sm:pt-[8vh] sm:text-center"}>
+      <div className={emConversa ? "" : "mx-auto flex w-full max-w-3xl flex-col pt-2 sm:items-center sm:pt-[8vh] sm:text-center"}>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
-        <p className={`mt-1 max-w-prose text-muted ${pedidoAtual ? "" : "mx-auto"}`}>
+        <p className={`mt-1 max-w-prose text-muted ${emConversa ? "" : "mx-auto"}`}>
           Descreva o pedido do cliente ou anexe o arquivo. O Traço procura obras parecidas no acervo e
           mostra quanto de cada material foi usado nelas.
         </p>
       </div>
 
       {/* Conversa: pedido do usuário e resposta do sistema */}
-      {pedidoAtual ? (
+      {emConversa ? (
         <section aria-label="Conversa" className="flex flex-col gap-3">
-          <div className="ml-auto max-w-2xl rounded-lg bg-primary px-4 py-3 whitespace-pre-wrap text-primary-foreground">
-            {pedidoAtual}
-          </div>
+          {pedidoAtual ? (
+            <div className="ml-auto max-w-2xl rounded-lg bg-primary px-4 py-3 whitespace-pre-wrap text-primary-foreground">
+              {pedidoAtual}
+            </div>
+          ) : null}
           <div className={`${card} mr-auto w-full max-w-3xl p-4`}>
-            {estado.tipo === "processando" ? (
-              <p role="status" className="text-muted">
-                Lendo o pedido, buscando no acervo e comparando obras…
-              </p>
+            {estadoOcupado ? (
+              <ProgressoDaBusca
+                estado={estadoOcupado}
+                decorridoSegundos={decorridoSegundos}
+                aoCancelar={cancelar}
+              />
             ) : estado.tipo === "erro" ? (
               <div className="flex flex-col gap-2">
                 <Alerta tom="danger" titulo="Não consegui buscar com este pedido">
@@ -233,19 +488,19 @@ export default function Projetar() {
       ) : null}
 
       {/* Entrada estilo chat (M6): caixa grande no centro até o primeiro pedido */}
-      <div className={pedidoAtual ? "" : "mx-auto -mt-2 w-full max-w-3xl"}>
-      <CampoPedido
-        empresaId={empresa?.id}
-        texto={texto}
-        aoMudarTexto={setTexto}
-        arquivo={arquivo}
-        aoEscolherArquivo={escolherArquivo}
-        erro={erroArquivo}
-        ocupado={estado.tipo === "processando"}
-        centralizado={!pedidoAtual}
-        exemplos={EXEMPLOS}
-        aoEnviar={() => void enviar()}
-      />
+      <div className={emConversa ? "" : "mx-auto -mt-2 w-full max-w-3xl"}>
+        <CampoPedido
+          empresaId={empresa?.id}
+          texto={texto}
+          aoMudarTexto={setTexto}
+          arquivo={arquivo}
+          aoEscolherArquivo={escolherArquivo}
+          erro={erroArquivo}
+          ocupado={ocupado}
+          centralizado={!emConversa}
+          exemplos={EXEMPLOS}
+          aoEnviar={() => void enviar()}
+        />
       </div>
 
       {resultado ? (

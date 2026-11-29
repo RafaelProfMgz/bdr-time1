@@ -230,6 +230,20 @@ dialog[open]::backdrop {
   }
 }
 
+@keyframes progresso-planejar {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.barra-progresso-planejar {
+  animation: progresso-planejar 1.2s ease-out infinite;
+}
+
 /* Acessibilidade: respeita "reduzir movimento" do sistema. */
 @media (prefers-reduced-motion: reduce) {
   *,

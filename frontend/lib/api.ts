@@ -1,3 +1,5 @@
+import { ehErroDeCancelamento } from "@/lib/progresso-planejamento";
+
 const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const CHAVE_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 const EMULADOR_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.replace(/\/$/, "");
@@ -86,7 +88,8 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   let resposta: Response;
   try {
     resposta = await fetch(`${URL_API}${caminho}`, { ...opcoes, headers, cache: "no-store" });
-  } catch {
+  } catch (causa) {
+    if (ehErroDeCancelamento(causa, opcoes.signal?.aborted ?? false)) throw causa;
     throw new Error("Não foi possível conectar à API do Traço.");
   }
   if (resposta.status === 401) throw new Error("Sessão expirada. Saia e entre novamente.");
@@ -242,7 +245,13 @@ export function criarEmpresa(dados: NovaEmpresa | string): Promise<EmpresaDaBusc
 }
 
 /** Chamada à API na empresa ativa: JSON (objeto) ou upload (FormData). */
-export function chamarApi<T>(empresa: string, caminho: string, metodo: "POST", corpo: object | FormData): Promise<T> {
+export function chamarApi<T>(
+  empresa: string,
+  caminho: string,
+  metodo: "POST",
+  corpo: object | FormData,
+  signal?: AbortSignal,
+): Promise<T> {
   const headers: Record<string, string> = { "X-Empresa-Id": empresa };
   let body: BodyInit;
   if (corpo instanceof FormData) body = corpo;
@@ -250,7 +259,7 @@ export function chamarApi<T>(empresa: string, caminho: string, metodo: "POST", c
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(corpo);
   }
-  return api(caminho, { method: metodo, headers, body });
+  return api(caminho, { method: metodo, headers, body, signal });
 }
 
 export function consultarAcervo<T>(empresa: string, caminho: string, signal?: AbortSignal): Promise<T> {

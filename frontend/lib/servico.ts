@@ -1,6 +1,10 @@
 import type { ObraDeReferenciaDoAcervo } from "@/lib/acervo";
 import { ApiErro, chamarApi, consultarAcervo } from "@/lib/api";
 import { extrairChaves, gerarMarkdown, lacunasDoPedido } from "@/lib/extracao";
+import {
+  executarPlanejamentoComProgresso,
+  type ProgressoPlanejamento,
+} from "@/lib/progresso-planejamento";
 import type {
   ChavesPedido,
   Fundacao,
@@ -95,7 +99,11 @@ function temChaveComparavel(chaves: ChavesPedido): boolean {
 }
 
 /** Obras ordenadas por semelhança aproximada (POST /planejamento/semelhantes). */
-async function buscarSemelhantes(empresa: string, chaves: ChavesPedido): Promise<ObraSemelhante[]> {
+async function buscarSemelhantes(
+  empresa: string,
+  chaves: ChavesPedido,
+  signal?: AbortSignal,
+): Promise<ObraSemelhante[]> {
   const { semelhantes } = await chamarApi<{ semelhantes: SemelhanteDaApi[] }>(
     empresa,
     "/planejamento/semelhantes",
@@ -110,6 +118,7 @@ async function buscarSemelhantes(empresa: string, chaves: ChavesPedido): Promise
       fundacao: chaves.fundacao,
       uf: chaves.uf,
     },
+    signal,
   );
   return semelhantes.map(deSemelhanteDaApi);
 }
@@ -120,7 +129,11 @@ async function detalhar(empresa: string, id: string, signal?: AbortSignal): Prom
 }
 
 /** Texto do arquivo anexado ao pedido. A leitura (PDF, XLSX, CSV, TXT, MD) é feita na API. */
-export async function lerArquivoDoPedido(empresa: string, arquivo: File): Promise<string> {
+export async function lerArquivoDoPedido(
+  empresa: string,
+  arquivo: File,
+  signal?: AbortSignal,
+): Promise<string> {
   const ext = arquivo.name.slice(arquivo.name.lastIndexOf(".")).toLowerCase();
   if (!FORMATOS_ACEITOS.includes(ext)) {
     throw new ErroPedido(`Formato ${ext || "desconhecido"} não aceito. Envie PDF, XLSX, CSV, TXT ou MD.`);
@@ -130,7 +143,13 @@ export async function lerArquivoDoPedido(empresa: string, arquivo: File): Promis
   }
   const corpo = new FormData();
   corpo.append("arquivo", arquivo);
-  const { texto } = await chamarApi<{ texto: string }>(empresa, "/pedidos/arquivo", "POST", corpo);
+  const { texto } = await chamarApi<{ texto: string }>(
+    empresa,
+    "/pedidos/arquivo",
+    "POST",
+    corpo,
+    signal,
+  );
   return texto;
 }
 
@@ -173,10 +192,15 @@ async function perguntarAoAssistente(
   empresa: string,
   pedido: string,
   cidade: string | null,
+  signal?: AbortSignal,
 ): Promise<{ chaves: ChavesPedido; entendimento: string; resposta: string | null; semelhantes: ObraSemelhante[] }> {
-  const r = await chamarApi<RespostaDoAssistente>(empresa, "/planejamento/assistente", "POST", {
-    pergunta: pedido.slice(0, 2000),
-  });
+  const r = await chamarApi<RespostaDoAssistente>(
+    empresa,
+    "/planejamento/assistente",
+    "POST",
+    { pergunta: pedido.slice(0, 2000) },
+    signal,
+  );
   return {
     entendimento: r.entendimento,
     resposta: r.resposta,
@@ -196,7 +220,12 @@ async function perguntarAoAssistente(
 }
 
 /** Sem IA: chaves pela extração local e lista por /planejamento/semelhantes. */
-async function planejarSemIa(empresa: string, extracao: ReturnType<typeof extrairChaves>, lacunas: string[]) {
+async function planejarSemIa(
+  empresa: string,
+  extracao: ReturnType<typeof extrairChaves>,
+  lacunas: string[],
+  signal?: AbortSignal,
+) {
   if (!extracao.chaves.tipologia) {
     throw new ErroPedido(
       "Não identifiquei a tipologia da obra. Informe, por exemplo: armazém graneleiro, silo metálico, barracão industrial, galpão de classificação, casa de máquinas ou unidade de beneficiamento de grãos.",
@@ -209,40 +238,78 @@ async function planejarSemIa(empresa: string, extracao: ReturnType<typeof extrai
       lacunas,
     );
   }
-  return buscarSemelhantes(empresa, extracao.chaves);
+  return buscarSemelhantes(empresa, extracao.chaves, signal);
 }
 
-export async function planejar(empresa: string, pedido: string): Promise<ResultadoPlanejamento> {
-  const inicio = performance.now();
-  const texto = pedido.trim();
-  if (!texto) throw new ErroPedido("Descreva o pedido ou anexe um arquivo.");
+export type OpcoesPlanejamento = {
+  aoProgredir?: (progresso: ProgressoPlanejamento) => void;
+  signal?: AbortSignal;
+};
 
-  const extracao = extrairChaves(texto);
-  let chaves = extracao.chaves;
+export async function planejar(
+  empresa: string,
+  pedido: string,
+  opcoes: OpcoesPlanejamento = {},
+): Promise<ResultadoPlanejamento> {
+  const inicio = performance.now();
+  let chavesPlanejamento: ChavesPedido | null = null;
   let entendimento: string | null = null;
   let respostaIa: string | null = null;
-  let semelhantes: ObraSemelhante[];
-  try {
-    const ia = await perguntarAoAssistente(empresa, texto, extracao.chaves.cidade);
-    ({ chaves, entendimento, semelhantes } = ia);
-    respostaIa = ia.resposta;
-  } catch (erro) {
-    // IA fora do ar: segue com a extração local, a lista continua funcionando.
-    if (!(erro instanceof ApiErro && erro.status === 503)) throw erro;
-    semelhantes = await planejarSemIa(empresa, extracao, lacunasDoPedido(extracao.chaves));
-  }
-  const lacunas = lacunasDoPedido(chaves);
-  const detalhadas = await Promise.all(
-    semelhantes.slice(0, MAXIMO_DETALHADAS).map((s) => detalhar(empresa, s.obra.id)),
-  );
-  const porId = new Map(detalhadas.map((o) => [o.id, o]));
 
+  const fluxo = await executarPlanejamentoComProgresso(
+    {
+      lerPedido: () => {
+        const texto = pedido.trim();
+        if (!texto) throw new ErroPedido("Descreva o pedido ou anexe um arquivo.");
+
+        return { texto, extracao: extrairChaves(texto) };
+      },
+      buscarAcervo: async ({ texto, extracao }) => {
+        try {
+          const ia = await perguntarAoAssistente(
+            empresa,
+            texto,
+            extracao.chaves.cidade,
+            opcoes.signal,
+          );
+          chavesPlanejamento = ia.chaves;
+          entendimento = ia.entendimento;
+          respostaIa = ia.resposta;
+          return ia.semelhantes;
+        } catch (erro) {
+          if (!(erro instanceof ApiErro && erro.status === 503)) throw erro;
+          chavesPlanejamento = extracao.chaves;
+          return planejarSemIa(
+            empresa,
+            extracao,
+            lacunasDoPedido(extracao.chaves),
+            opcoes.signal,
+          );
+        }
+      },
+      comparar: (_contexto, semelhantes) => semelhantes,
+      carregarMaterial: (semelhante) => detalhar(
+        empresa,
+        semelhante.obra.id,
+        opcoes.signal,
+      ),
+      limiteDetalhes: MAXIMO_DETALHADAS,
+    },
+    opcoes.aoProgredir,
+  );
+
+  const chaves = chavesPlanejamento ?? fluxo.pedido.extracao.chaves;
+  const lacunas = lacunasDoPedido(chaves);
+  const porId = new Map(fluxo.detalhes.map((obra) => [obra.id, obra]));
   return {
-    pedido: texto,
+    pedido: fluxo.pedido.texto,
     chaves,
-    markdown: gerarMarkdown({ ...extracao, chaves }),
+    markdown: gerarMarkdown({ ...fluxo.pedido.extracao, chaves }),
     lacunas,
-    semelhantes: semelhantes.map((s) => ({ ...s, obra: porId.get(s.obra.id) ?? s.obra })),
+    semelhantes: fluxo.obras.map((semelhante) => ({
+      ...semelhante,
+      obra: porId.get(semelhante.obra.id) ?? semelhante.obra,
+    })),
     tempoMs: Math.round(performance.now() - inicio),
     entendimento,
     respostaIa,
