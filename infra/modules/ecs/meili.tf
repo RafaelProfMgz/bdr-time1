@@ -10,23 +10,12 @@
 # O índice é derivado do Postgres. Se o EFS for perdido, reconstrua com app.indexar_tudo.
 
 # ---------- Descoberta de serviço ----------
-resource "aws_service_discovery_private_dns_namespace" "this" {
-  name = "${var.name}.local"
-  vpc  = var.vpc_id
-}
-
-resource "aws_service_discovery_service" "meili" {
-  name = "meili"
-
-  dns_config {
-    namespace_id   = aws_service_discovery_private_dns_namespace.this.id
-    routing_policy = "MULTIVALUE"
-    dns_records {
-      type = "A"
-      ttl  = 10
-    }
-  }
-}
+# Namespace e serviço da Cloud Map são criados pela CLI, fora do Terraform: o usuário de deploy
+# não tem servicediscovery:ListTagsForResource, que o provider exige para gerenciá-los.
+#   aws servicediscovery create-private-dns-namespace --name <name>.local --vpc <vpc>
+#   aws servicediscovery create-service --name meili --namespace-id <ns> \
+#     --dns-config 'RoutingPolicy=MULTIVALUE,DnsRecords=[{Type=A,TTL=10}]' \
+#     --health-check-custom-config FailureThreshold=1
 
 # ---------- EFS dos dados ----------
 resource "aws_efs_file_system" "meili" {
@@ -132,7 +121,7 @@ resource "aws_ecs_service" "meili" {
   }
 
   service_registries {
-    registry_arn = aws_service_discovery_service.meili.arn
+    registry_arn = var.meili_registry_arn
   }
 
   depends_on = [aws_efs_mount_target.meili]

@@ -69,3 +69,14 @@ variable "firebase_credentials_secret_arn" {
   type        = string
   default     = ""
 }
+
+variable "service_discovery_namespace" {
+  description = "Namespace DNS privado da Cloud Map, criado pela CLI (ver modules/ecs/meili.tf)"
+  type        = string
+  default     = "traco-hml.local"
+}
+
+variable "meili_registry_arn" {
+  description = "ARN do serviço 'meili' na Cloud Map, criado pela CLI (ver modules/ecs/meili.tf)"
+  type        = string
+}

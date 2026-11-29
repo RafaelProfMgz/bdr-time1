@@ -1,6 +1,6 @@
 locals {
   https     = var.certificate_arn != ""
-  meili_url = "http://meili.${aws_service_discovery_private_dns_namespace.this.name}:7700"
+  meili_url = "http://meili.${var.service_discovery_namespace}:7700"
 
   environment = [
     { name = "APP_ENV", value = "aws" },

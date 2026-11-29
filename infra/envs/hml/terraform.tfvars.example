@@ -10,3 +10,6 @@ firebase_project_id   = "<id-do-projeto-firebase>"
 # Sem certificado o ALB fica só em HTTP; nesse caso o front na Vercel chama a API pelo
 # proxy do Next (rewrite /api-traco/* → ALB, variável API_ORIGIN), nunca direto do navegador.
 certificate_arn = ""
+
+# Cloud Map criada pela CLI (ver modules/ecs/meili.tf).
+meili_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."

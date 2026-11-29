@@ -74,10 +74,12 @@ module "ecs" {
   db_app_user          = "traco_app"
   db_app_password_arn  = module.secrets.db_app_password_arn
 
-  meili_image          = "${module.ecr_meili.repository_url}:${var.meili_version}"
-  meili_master_key_arn = module.secrets.meili_master_key_arn
-  meili_search_key_arn = module.secrets.meili_search_key_arn
-  meili_index_key_arn  = module.secrets.meili_index_key_arn
+  service_discovery_namespace = var.service_discovery_namespace
+  meili_registry_arn          = var.meili_registry_arn
+  meili_image                 = "${module.ecr_meili.repository_url}:${var.meili_version}"
+  meili_master_key_arn        = module.secrets.meili_master_key_arn
+  meili_search_key_arn        = module.secrets.meili_search_key_arn
+  meili_index_key_arn         = module.secrets.meili_index_key_arn
 
   firebase_project_id      = var.firebase_project_id
   firebase_credentials_arn = var.firebase_credentials_secret_arn

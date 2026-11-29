@@ -110,3 +110,13 @@ variable "meili_memory" {
   type    = number
   default = 1024
 }
+
+variable "service_discovery_namespace" {
+  description = "Namespace DNS privado da Cloud Map (ex.: traco-hml.local), criado pela CLI"
+  type        = string
+}
+
+variable "meili_registry_arn" {
+  description = "ARN do serviço 'meili' na Cloud Map, criado pela CLI"
+  type        = string
+}
