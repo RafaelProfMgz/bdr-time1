@@ -34,9 +34,15 @@ const nextConfig: NextConfig = {
   // própria Vercel (HTTPS) e o servidor da Vercel repassa ao ALB. Na Vercel:
   // API_ORIGIN=http://<alb> e NEXT_PUBLIC_API_URL=/api-traco.
   async rewrites() {
+    const regras = [];
     const origem = process.env.API_ORIGIN?.replace(/\/$/, "");
-    if (!origem) return [];
-    return [{ source: "/api-traco/:caminho*", destination: `${origem}/:caminho*` }];
+    if (origem) regras.push({ source: "/api-traco/:caminho*", destination: `${origem}/:caminho*` });
+    // Login por redirecionamento (app instalado): Safari e Chrome bloqueiam o armazenamento de
+    // terceiros, então o handler do Firebase precisa responder no próprio domínio do app.
+    // Com isto, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN pode ser o domínio da Vercel.
+    const projeto = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+    if (projeto) regras.push({ source: "/__/auth/:caminho*", destination: `https://${projeto}.firebaseapp.com/__/auth/:caminho*` });
+    return regras;
   },
   partialPrefetching: true,
   turbopack: {

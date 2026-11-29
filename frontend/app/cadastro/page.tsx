@@ -8,6 +8,7 @@ import { Logo } from "@/components/Logo";
 import { botao, campo } from "@/components/ui";
 import {
   autenticarComProvedor,
+  concluirLoginComProvedor,
   cadastrarComSenha,
   criarEmpresa,
   guardarCadastroPendente,
@@ -134,6 +135,23 @@ export default function Cadastro() {
     queueMicrotask(() => setPendente(salvo));
   }, []);
 
+  // Volta do login por redirecionamento (app instalado): segue o cadastro com a conta do provedor.
+  useEffect(() => {
+    let ativo = true;
+    concluirLoginComProvedor().then(
+      (resultado) => {
+        if (ativo && resultado) aplicarPerfil(resultado.perfil, resultado.provedor);
+      },
+      (e) => {
+        if (ativo) setErroGeral(e instanceof Error ? e.message : "Não foi possível entrar.");
+      },
+    );
+    return () => {
+      ativo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- roda uma vez, na volta do provedor
+  }, []);
+
   useEffect(() => {
     if (sessao?.empresas.length) router.replace("/dashboard");
   }, [sessao, router]);
@@ -242,21 +260,25 @@ export default function Cadastro() {
     }
   }
 
+  function aplicarPerfil(perfil: Perfil, provedor: Provedor) {
+    if (perfil.empresas.length) {
+      entrar({ nome: perfil.usuario.nome ?? perfil.usuario.email, email: perfil.usuario.email, empresas: perfil.empresas });
+      router.replace("/dashboard");
+      return;
+    }
+    const salvo = { nome: perfil.usuario.nome, email: perfil.usuario.email, via: provedor } as const;
+    guardarCadastroPendente(salvo);
+    setPendente(salvo);
+    setErros({});
+  }
+
   async function comProvedor(provedor: Provedor) {
     if (enviando) return;
     setErroGeral(null);
     setEnviando(true);
     try {
-      const perfil: Perfil = await autenticarComProvedor(provedor);
-      if (perfil.empresas.length) {
-        entrar({ nome: perfil.usuario.nome ?? perfil.usuario.email, email: perfil.usuario.email, empresas: perfil.empresas });
-        router.replace("/dashboard");
-        return;
-      }
-      const salvo = { nome: perfil.usuario.nome, email: perfil.usuario.email, via: provedor } as const;
-      guardarCadastroPendente(salvo);
-      setPendente(salvo);
-      setErros({});
+      const perfil = await autenticarComProvedor(provedor);
+      if (perfil) aplicarPerfil(perfil, provedor); // null: foi para a página do provedor
     } catch (e) {
       setErroGeral(e instanceof Error ? e.message : "Não foi possível entrar.");
     } finally {

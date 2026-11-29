@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
 import { botao, campo, card } from "@/components/ui";
-import { autenticar, autenticarComProvedor, enviarRedefinicaoDeSenha, guardarCadastroPendente, type Provedor } from "@/lib/api";
+import { autenticar, autenticarComProvedor, concluirLoginComProvedor, enviarRedefinicaoDeSenha, guardarCadastroPendente, type Provedor } from "@/lib/api";
 import { entrar, useSessao } from "@/lib/armazenamento";
 
 // Login pelo Firebase Auth. O backend valida o ID token em /auth/me.
@@ -29,13 +29,31 @@ export default function Login() {
     if (sessao) router.replace("/dashboard");
   }, [sessao, router]);
 
-  async function entrarCom(obterPerfil: () => Promise<Perfil>, via: "senha" | Provedor) {
+  // Volta do login por redirecionamento (app instalado): conclui o que o provedor devolveu.
+  useEffect(() => {
+    let ativo = true;
+    concluirLoginComProvedor().then(
+      (resultado) => {
+        if (ativo && resultado) void entrarCom(async () => resultado.perfil, resultado.provedor);
+      },
+      (error) => {
+        if (ativo) setErro(error instanceof Error ? error.message : "Não foi possível entrar.");
+      },
+    );
+    return () => {
+      ativo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- roda uma vez, na volta do provedor
+  }, []);
+
+  async function entrarCom(obterPerfil: () => Promise<Perfil | null>, via: "senha" | Provedor) {
     if (ocupado) return;
     setAvisoSenha(false);
     setErro(null);
     setEnviando(true);
     try {
       const perfil = await obterPerfil();
+      if (!perfil) return; // foi para a página do provedor; o resultado chega na volta
       if (!perfil.empresas.length) {
         // Conta sem empresa (ex.: primeiro acesso com Google ou Microsoft): completa o cadastro.
         guardarCadastroPendente({ nome: perfil.usuario.nome, email: perfil.usuario.email, via });
