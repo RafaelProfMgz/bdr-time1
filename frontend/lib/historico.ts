@@ -1,0 +1,226 @@
+// Tipos e chamadas do histórico (armazéns, indicadores, custos, quantitativos), fornecedores,
+// preços e arquivos. Contrato em docs/api/openapi.json (tag "Histórico"). Números chegam como
+// texto (Decimal) e nulo quer dizer "não identificado".
+
+import { chamarApi } from "@/lib/api";
+
+export type StatusRevisao = "pendente" | "aprovado" | "corrigido" | "rejeitado";
+
+export type Origem = {
+  documento_id: number;
+  nome_arquivo: string;
+  aba: string;
+  linha: number;
+  coluna: number | null;
+};
+
+export type ArmazemResumo = {
+  id: number;
+  obra_id: number | null;
+  obra_nome: string | null;
+  obra_referencia: string;
+  ano: number | null;
+  parede: string | null;
+  vao: string | null;
+  comprimento: string | null;
+  projeto: string | null;
+  tipo: string | null;
+  produto: string | null;
+  area: string | null;
+  capacidade: string | null;
+  tipo_estaca: string | null;
+  peso_aco_total: string | null;
+  taxa_aco_m2: string | null;
+  status: StatusRevisao;
+  origem: Origem;
+};
+
+export type Parametro = {
+  grupo: string | null;
+  indicador: string;
+  chave: string;
+  valor: string | null;
+  valor_texto: string | null;
+  status: StatusRevisao;
+  coluna: number;
+};
+
+export type ArmazemDetalhe = ArmazemResumo & { parametros: Parametro[] };
+
+export type Indicador = Omit<Parametro, "coluna"> & { fonte: string; origem: Origem };
+
+export type CustoCentro = {
+  ano: number | null;
+  familia_codigo: string | null;
+  familia: string | null;
+  centro_custo_codigo: string | null;
+  centro_custo_descricao: string | null;
+  orcado: string | null;
+  realizado: string | null;
+  comprometido: string | null;
+  status: StatusRevisao;
+  origem: Origem;
+};
+
+export type HistoricoObra = {
+  obra_id: number;
+  indicadores: Indicador[];
+  custos: CustoCentro[];
+  pode_ver_precos: boolean;
+};
+
+export type Quantitativo = {
+  id: number;
+  unidade_construtiva: string | null;
+  etapa: string | null;
+  subetapa: string | null;
+  nivel: string | null;
+  item: string | null;
+  descricao: string;
+  codigo_gc: string | null;
+  unidade: string | null;
+  quantidade_orcada: string | null;
+  quantidade_projeto: string | null;
+  preco_unitario_orcado: string | null;
+  valor_orcado: string | null;
+  valor_projeto: string | null;
+  tipo_desvio: string | null;
+  status: StatusRevisao;
+  origem: Origem;
+};
+
+export type PaginaQuantitativos = { total: number; itens: Quantitativo[]; pode_ver_precos: boolean };
+
+export type FornecedorResumo = {
+  id: string;
+  razao_social: string;
+  nome_fantasia: string | null;
+  cnpj: string | null;
+  cidade: string | null;
+  uf: string | null;
+  ativo: boolean;
+  n_insumos: number;
+  n_arquivos: number;
+};
+
+export type PrecoFornecedor = {
+  insumo_id: string;
+  codigo: string | null;
+  descricao: string;
+  unidade: string;
+  codigo_no_fornecedor: string | null;
+  preco: string | null;
+  vigente_desde: string;
+};
+
+export type FornecedorDetalhe = FornecedorResumo & {
+  contato: string | null;
+  email: string | null;
+  telefone: string | null;
+  precos: PrecoFornecedor[];
+  pode_ver_precos: boolean;
+};
+
+export type PrecoReferencia = {
+  fonte: "planilha" | "fornecedor";
+  categoria: string | null;
+  centro_custo_codigo: string | null;
+  descricao: string;
+  unidade: string | null;
+  preco_unitario: string | null;
+  quantidade: string | null;
+  fornecedor: string | null;
+  vigente_desde: string | null;
+  status: StatusRevisao | null;
+  origem: Origem | null;
+};
+
+export type PaginaPrecos = { total: number; itens: PrecoReferencia[] };
+
+export type Entidade = "obra" | "fornecedor" | "orcamento" | "controle_proposta" | "armazem_graneleiro";
+
+export type Arquivo = {
+  id: number;
+  nome_arquivo: string;
+  extensao: string | null;
+  tamanho_bytes: number | null;
+  disciplina: string | null;
+  status: string;
+  criado_em: string;
+};
+
+type ArquivoCriado = { arquivo: Arquivo; upload_url: string | null; ja_existia: boolean };
+
+export const TAMANHO_MAXIMO_ARQUIVO = 500 * 1024 * 1024;
+
+/** Texto numérico da API -> número; nulo continua nulo (não identificado). */
+export function num(valor: string | null | undefined): number | null {
+  if (valor === null || valor === undefined) return null;
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+export const ROTULO_FONTE: Record<string, string> = {
+  quantitativos_globais: "Quantitativos globais",
+  historico_geral: "Histórico geral",
+  historico_concreto: "Histórico de concreto",
+  historico_margens: "Histórico de margens",
+  armazens_graneleiros: "Armazéns graneleiros",
+};
+
+async function sha256(arquivo: File): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", await arquivo.arrayBuffer());
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Envia um arquivo e vincula à entidade. O arquivo vai direto do navegador ao S3 por URL
+ * assinada (nunca passa pela API); o mesmo conteúdo já enviado só ganha o vínculo.
+ */
+export async function enviarArquivo(
+  empresa: string,
+  entidade: Entidade,
+  entidadeId: string,
+  arquivo: File,
+  aoProgredir?: (etapa: "preparando" | "enviando" | "confirmando") => void,
+): Promise<Arquivo> {
+  if (arquivo.size === 0) throw new Error(`${arquivo.name}: arquivo vazio.`);
+  if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) throw new Error(`${arquivo.name}: acima de 500 MB.`);
+  aoProgredir?.("preparando");
+  const criado = await chamarApi<ArquivoCriado>(empresa, "/arquivos", "POST", {
+    nome_arquivo: arquivo.name,
+    tamanho_bytes: arquivo.size,
+    sha256: await sha256(arquivo),
+    content_type: arquivo.type || null,
+    entidade,
+    entidade_id: entidadeId,
+  });
+  if (!criado.upload_url) return criado.arquivo;
+
+  aoProgredir?.("enviando");
+  let resposta: Response;
+  try {
+    resposta = await fetch(criado.upload_url, {
+      method: "PUT",
+      body: arquivo,
+      headers: arquivo.type ? { "Content-Type": arquivo.type } : undefined,
+    });
+  } catch {
+    throw new Error(`${arquivo.name}: não foi possível enviar ao armazenamento.`);
+  }
+  if (!resposta.ok) throw new Error(`${arquivo.name}: o armazenamento recusou o envio.`);
+
+  aoProgredir?.("confirmando");
+  return chamarApi<Arquivo>(empresa, `/arquivos/${criado.arquivo.id}/confirmar`, "POST", {});
+}
+
+/** Minúsculas e sem acento, para busca local. */
+export function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
+}
+
+export function formatarCnpj(cnpj: string | null): string | null {
+  if (!cnpj) return null;
+  const d = cnpj.replace(/\D/g, "");
+  return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : cnpj;
+}

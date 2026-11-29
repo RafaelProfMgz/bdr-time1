@@ -24,6 +24,7 @@ import {
   useSidebar,
 } from "@/components/shadcn/sidebar";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
+import { ACERVO, ACERVO_CELULAR } from "@/lib/navegacao";
 
 type Item = { href: string; rotulo: string; curto: string; icone: LucideIcon };
 
@@ -237,6 +238,33 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
               </nav>
             </SidebarGroupContent>
           </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-xs">Acervo</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <nav aria-label="Acervo">
+                <SidebarMenu className="gap-1">
+                  {ACERVO.map((l) => {
+                    const ativo = caminho.startsWith(l.href);
+                    return (
+                      <SidebarMenuItem key={l.href}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={ativo}
+                          tooltip={fixado ? undefined : l.rotulo}
+                          className="h-10 text-sm data-[active=true]:bg-primary-soft data-[active=true]:font-semibold data-[active=true]:text-[var(--primary-text)]"
+                        >
+                          <Link href={l.href} aria-current={ativo ? "page" : undefined}>
+                            <l.icone aria-hidden="true" />
+                            <span>{l.rotulo}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </nav>
+            </SidebarGroupContent>
+          </SidebarGroup>
         </SidebarContent>
 
         <SidebarFooter className="border-t border-sidebar-border pb-4">
@@ -288,9 +316,11 @@ function BarraDeAbas({ caminho }: { caminho: string }) {
       aria-label="Principal (celular)"
       className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-surface/85 md:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
-        {[...LINKS, CONTA].map((l) => {
-          const ativo = caminho.startsWith(l.href);
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {[...LINKS, ACERVO_CELULAR, CONTA].map((l) => {
+          const ativo =
+            caminho.startsWith(l.href) ||
+            (l === ACERVO_CELULAR && ACERVO.some((a) => caminho.startsWith(a.href)));
           return (
             <li key={l.href}>
               <Link
@@ -298,7 +328,7 @@ function BarraDeAbas({ caminho }: { caminho: string }) {
                 aria-current={ativo ? "page" : undefined}
                 className={`group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring ${ativo ? "text-primary" : "text-muted"}`}
               >
-                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${ativo ? "bg-primary-soft" : "group-active:bg-surface-muted"}`}>
+                <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-colors ${ativo ? "bg-primary-soft" : "group-active:bg-surface-muted"}`}>
                   <l.icone aria-hidden="true" className="size-[22px]" strokeWidth={ativo ? 2.25 : 1.75} />
                 </span>
                 {l.curto}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FichaObra } from "@/components/FichaObra";
+import { HistoricoDaObra } from "@/components/historico/HistoricoDaObra";
 import { botao, card } from "@/components/ui";
 import { ApiErro } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
@@ -56,8 +57,8 @@ export function DetalheObra() {
       <div className={`${card} max-w-2xl p-4`}>
         <p className="font-semibold">{atual.erro ? "Não foi possível carregar a obra" : "Obra não encontrada"}</p>
         {atual.erro ? <p className="mt-1 text-muted">{atual.erro}</p> : null}
-        <Link href="/dashboard" className={`${botao.secundario} mt-3`}>
-          Ir ao dashboard
+        <Link href="/obras" className={`${botao.secundario} mt-3`}>
+          Ver obras
         </Link>
       </div>
     );
@@ -68,7 +69,13 @@ export function DetalheObra() {
       <title>{`${obra.nome} | Traço`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-muted">{obra.tipologia}</p>
+          <p className="text-xs text-muted">
+            <Link href="/obras" className="no-print text-primary hover:underline">
+              Obras
+            </Link>
+            <span className="no-print"> · </span>
+            {obra.tipologia}
+          </p>
           <h1 className="text-3xl font-semibold tracking-tight">{obra.nome}</h1>
         </div>
         <button type="button" onClick={() => window.print()} className={`${botao.primario} no-print`}>
@@ -76,6 +83,7 @@ export function DetalheObra() {
         </button>
       </div>
       <FichaObra obra={obra} />
+      <HistoricoDaObra empresa={empresaId} obraId={Number(obra.id)} />
     </>
   );
 }
