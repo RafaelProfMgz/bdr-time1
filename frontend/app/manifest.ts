@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Traço: histórico de obras para orçamento",
-    short_name: "Traço",
-    description: "O Traço não orça a obra. Ele entrega o histórico para o orçamentista orçar mais rápido.",
+    name: "TRAÇO: histórico de obras para orçamento",
+    short_name: "TRAÇO",
+    description: "O TRAÇO não orça a obra. Ele entrega o histórico para o orçamentista orçar mais rápido.",
     lang: "pt-BR",
     dir: "ltr",
     start_url: "/dashboard",

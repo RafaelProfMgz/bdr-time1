@@ -3,7 +3,7 @@ import Link from "next/link";
 import { card } from "@/components/ui";
 import { ACERVO } from "@/lib/navegacao";
 
-export const metadata: Metadata = { title: "Acervo | Traço" };
+export const metadata: Metadata = { title: "Acervo | TRAÇO" };
 
 const DESCRICOES: Record<string, string> = {
   "/obras": "Obras com itens, indicadores, custos, quantitativos e arquivos.",

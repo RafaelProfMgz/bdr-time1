@@ -48,7 +48,7 @@ export default function Armazens() {
 
   return (
     <>
-      <title>Armazéns graneleiros | Traço</title>
+      <title>Armazéns graneleiros | TRAÇO</title>
       <Cabecalho
         titulo="Armazéns graneleiros"
         descricao="Histórico técnico dos armazéns já orçados: geometria, fundações, estrutura, cobertura e taxas de aço, como estão nas planilhas da empresa."

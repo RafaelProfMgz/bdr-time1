@@ -77,9 +77,9 @@ export class ApiErro extends Error {
 }
 
 async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string): Promise<T> {
-  if (!URL_API) throw new Error("O endereço da API do Traço precisa ser configurado.");
+  if (!URL_API) throw new Error("O endereço da API do TRAÇO precisa ser configurado.");
   const idToken = token ?? (await tokenDaSessao());
-  if (!idToken) throw new Error("Entre com a sua conta do Traço para consultar o acervo.");
+  if (!idToken) throw new Error("Entre com a sua conta do TRAÇO para consultar o acervo.");
 
   const headers = new Headers(opcoes.headers);
   headers.set("Authorization", `Bearer ${idToken}`);
@@ -87,7 +87,7 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   try {
     resposta = await fetch(`${URL_API}${caminho}`, { ...opcoes, headers, cache: "no-store" });
   } catch {
-    throw new Error("Não foi possível conectar à API do Traço.");
+    throw new Error("Não foi possível conectar à API do TRAÇO.");
   }
   if (resposta.status === 401) throw new Error("Sessão expirada. Saia e entre novamente.");
   if (resposta.status === 403) {

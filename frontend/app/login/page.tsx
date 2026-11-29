@@ -68,7 +68,7 @@ export default function Login() {
 
   return (
     <>
-    <title>Entrar | Traço</title>
+    <title>Entrar | TRAÇO</title>
     <main className="flex flex-1 items-center justify-center p-4">
       <div className={`${card} w-full max-w-sm p-6`}>
         <Logo />

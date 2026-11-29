@@ -10,7 +10,7 @@ export function AcessoApp({ variante = "primario", className = "" }: { variante?
   const logado = Boolean(sessao);
   return (
     <Link href={logado ? "/dashboard" : "/login"} className={`${botao[variante]} ${className}`}>
-      {logado ? "Ir para o dashboard" : "Entrar no Traço"}
+      {logado ? "Ir para o dashboard" : "Entrar no TRAÇO"}
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
         <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>

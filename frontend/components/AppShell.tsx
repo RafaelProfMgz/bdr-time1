@@ -179,7 +179,7 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
           <div className="flex h-8 items-center justify-between gap-2">
             <Link
               href="/dashboard"
-              aria-label="Traço, ir para o dashboard"
+              aria-label="TRAÇO, ir para o dashboard"
               className="rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {recolhido ? (

@@ -38,7 +38,7 @@ export function FichaFornecedor() {
 
   return (
     <>
-      <title>{`${f.razao_social} | Fornecedores | Traço`}</title>
+      <title>{`${f.razao_social} | Fornecedores | TRAÇO`}</title>
       <div>
         <Link href="/fornecedores" className="text-xs text-primary hover:underline">
           Fornecedores

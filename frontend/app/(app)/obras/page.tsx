@@ -41,7 +41,7 @@ export default function Obras() {
 
   return (
     <>
-      <title>Obras | Traço</title>
+      <title>Obras | TRAÇO</title>
       <Cabecalho
         titulo="Obras"
         descricao="Todas as obras da empresa. Abra uma obra para ver os itens de planilha, os indicadores históricos, os custos por centro de custo, os quantitativos e os arquivos."

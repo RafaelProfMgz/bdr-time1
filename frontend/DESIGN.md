@@ -185,7 +185,7 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 
 ## 7. Marca
 
-- Nome: **Traço**. No logotipo, em minúsculas: **traço**.
+- Nome: **TRAÇO**, sempre em maiúsculas no logotipo e em todas as superfícies visuais: textos, títulos, navegação, mensagens, instalação do app e tela offline.
 - Símbolo: três barras horizontais com comprimentos na proporção **1 : 2 : 3** (cimento : areia : brita), de cima para baixo em `accent`, `primary` e `foreground`.
 - Área de respiro em volta do logotipo: no mínimo a altura de uma barra.
 - Não distorcer, girar, aplicar sombra ou trocar as cores do símbolo.

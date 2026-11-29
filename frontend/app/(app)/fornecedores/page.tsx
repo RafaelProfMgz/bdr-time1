@@ -26,7 +26,7 @@ export default function Fornecedores() {
 
   return (
     <>
-      <title>Fornecedores | Traço</title>
+      <title>Fornecedores | TRAÇO</title>
       <Cabecalho
         titulo="Fornecedores"
         descricao="Fornecedores da empresa, os insumos que fornecem e os arquivos vinculados (propostas, catálogos, contratos)."

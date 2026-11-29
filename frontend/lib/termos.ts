@@ -9,15 +9,15 @@ export const SECOES_TERMOS: SecaoTermos[] = [
   {
     titulo: "1. Aceite",
     paragrafos: [
-      "Estes Termos de Uso regulam o acesso e o uso do Traço, plataforma de consulta a referências técnicas de obras anteriores para apoiar a elaboração de orçamentos.",
+      "Estes Termos de Uso regulam o acesso e o uso do TRAÇO, plataforma de consulta a referências técnicas de obras anteriores para apoiar a elaboração de orçamentos.",
       "Ao criar uma conta, a pessoa que cadastra a empresa declara que tem poderes para representá-la e que leu e concorda com estes termos, em nome próprio e da empresa.",
     ],
   },
   {
-    titulo: "2. O que o Traço faz e o que não faz",
+    titulo: "2. O que o TRAÇO faz e o que não faz",
     paragrafos: [
-      "O Traço organiza o acervo de obras da empresa e apresenta referências históricas: obras semelhantes, quantitativos, taxas e a origem de cada valor.",
-      "O Traço não dimensiona estruturas, não recomenda soluções de engenharia e não substitui a análise de profissionais habilitados. Toda decisão técnica e comercial é de responsabilidade da empresa usuária e de seus profissionais.",
+      "O TRAÇO organiza o acervo de obras da empresa e apresenta referências históricas: obras semelhantes, quantitativos, taxas e a origem de cada valor.",
+      "O TRAÇO não dimensiona estruturas, não recomenda soluções de engenharia e não substitui a análise de profissionais habilitados. Toda decisão técnica e comercial é de responsabilidade da empresa usuária e de seus profissionais.",
       "Referências históricas não garantem aplicabilidade a uma obra nova. Valores ausentes nos documentos aparecem como “não identificado” e não são estimados pela plataforma.",
     ],
   },
@@ -31,7 +31,7 @@ export const SECOES_TERMOS: SecaoTermos[] = [
   {
     titulo: "4. Dados e documentos da empresa",
     paragrafos: [
-      "Os documentos, planilhas e informações enviados pertencem à empresa usuária. O Traço os usa apenas para prestar o serviço contratado: extrair, organizar, revisar e consultar referências.",
+      "Os documentos, planilhas e informações enviados pertencem à empresa usuária. O TRAÇO os usa apenas para prestar o serviço contratado: extrair, organizar, revisar e consultar referências.",
       "Os dados de cada empresa ficam isolados dos dados de outras empresas. Arquivos e áudios enviados para leitura do pedido são processados no próprio servidor da plataforma e não são compartilhados com serviços externos não aprovados.",
       "A empresa declara que tem o direito de enviar os documentos e dados que carregar na plataforma.",
     ],

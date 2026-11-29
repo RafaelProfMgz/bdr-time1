@@ -62,7 +62,7 @@ export function InstalarApp() {
           <Check aria-hidden="true" className="size-4" />
           App já instalado
         </button>
-        <p className="text-sm text-muted">Abra o Traço pelo ícone na tela inicial ou no menu de apps do aparelho.</p>
+        <p className="text-sm text-muted">Abra o TRAÇO pelo ícone na tela inicial ou no menu de apps do aparelho.</p>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function InstalarApp() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">
-        Instale o Traço como app: abre em tela cheia, com ícone na tela inicial e atalhos para Planejar e Orçamentos.
+        Instale o TRAÇO como app: abre em tela cheia, com ícone na tela inicial e atalhos para Planejar e Orçamentos.
       </p>
       <button
         type="button"
@@ -93,7 +93,7 @@ export function InstalarApp() {
           ) : (
             <>
               Este navegador não ofereceu a instalação automática. No Chrome ou no Edge, use o ícone de instalar na
-              barra de endereço ou o menu <strong className="font-medium">⋮ → Instalar Traço</strong>. No Android, use{" "}
+              barra de endereço ou o menu <strong className="font-medium">⋮ → Instalar TRAÇO</strong>. No Android, use{" "}
               <strong className="font-medium">⋮ → Adicionar à tela inicial</strong>.
             </>
           )}

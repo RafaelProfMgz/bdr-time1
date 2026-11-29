@@ -6,7 +6,7 @@ import { card } from "@/components/ui";
 export default function Conta() {
   return (
     <>
-      <title>Conta | Traço</title>
+      <title>Conta | TRAÇO</title>
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Conta</h1>
         <p className="mt-1 text-muted">Seus dados, a empresa ativa e as preferências deste aparelho.</p>

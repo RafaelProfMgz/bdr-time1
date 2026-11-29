@@ -66,7 +66,7 @@ export function DetalheObra() {
 
   return (
     <>
-      <title>{`${obra.nome} | Traço`}</title>
+      <title>{`${obra.nome} | TRAÇO`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs text-muted">
