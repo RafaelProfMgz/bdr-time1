@@ -1,6 +1,6 @@
 """Ranking de obras semelhantes ao pedido com scikit-learn (seção 1.5 do plano, M9).
 
-Mesmo desenho do ranking que rodava no front (`frontend/lib/ranking.ts`):
+Mesmo desenho do ranking que rodava no front (antigo `frontend/lib/ranking.ts`):
 - só entram obras da mesma tipologia (filtro antes do ranking);
 - `StandardScaler` ajustado nos candidatos, por campo numérico;
 - `nan_euclidean_distances`, que compara só os campos preenchidos nos dois lados e nunca imputa

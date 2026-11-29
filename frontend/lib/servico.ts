@@ -1,11 +1,19 @@
 import type { ObraDeReferenciaDoAcervo } from "@/lib/acervo";
 import { chamarApi, consultarAcervo } from "@/lib/api";
 import { extrairChaves, gerarMarkdown, lacunasDoPedido } from "@/lib/extracao";
-import { ranquear, temChaveComparavel } from "@/lib/ranking";
-import type { Fundacao, ItemOrcamento, ItemPlanilha, Obra, ResultadoPlanejamento, Tipologia } from "@/lib/tipos";
+import type {
+  ChavesPedido,
+  Fundacao,
+  ItemOrcamento,
+  ItemPlanilha,
+  Obra,
+  ObraSemelhante,
+  ResultadoPlanejamento,
+  Tipologia,
+} from "@/lib/tipos";
 
-// Fachada de dados do Planejar. As obras e os itens vêm da API (só o que foi revisado);
-// a extração das chaves e o ranking rodam no front, sobre esses dados.
+// Fachada de dados do Planejar. As obras e os itens vêm da API (só o que foi revisado).
+// A extração das chaves roda no front; o ranking por semelhança roda no backend (scikit-learn).
 
 export class ErroPedido extends Error {
   constructor(
@@ -73,6 +81,44 @@ function itensDaApi(d: DetalheDaApi): ItemPlanilha[] {
   );
 }
 
+type SemelhanteDaApi = {
+  obra: ObraDeReferenciaDoAcervo;
+  similaridade: number;
+  comparados: { campo: string; diferenca_pct: number }[];
+  ausentes: string[];
+};
+
+const CAMPOS_COMPARAVEIS = ["area", "capacidade", "comprimento", "largura", "altura", "fundacao", "uf"] as const;
+
+function temChaveComparavel(chaves: ChavesPedido): boolean {
+  return CAMPOS_COMPARAVEIS.some((c) => chaves[c] !== null);
+}
+
+/** Obras da mesma tipologia ordenadas por semelhança (POST /planejamento/semelhantes). */
+async function buscarSemelhantes(empresa: string, chaves: ChavesPedido): Promise<ObraSemelhante[]> {
+  const { semelhantes } = await chamarApi<{ semelhantes: SemelhanteDaApi[] }>(
+    empresa,
+    "/planejamento/semelhantes",
+    "POST",
+    {
+      tipologia: chaves.tipologia,
+      area: chaves.area,
+      capacidade: chaves.capacidade,
+      comprimento: chaves.comprimento,
+      largura: chaves.largura,
+      altura: chaves.altura,
+      fundacao: chaves.fundacao,
+      uf: chaves.uf,
+    },
+  );
+  return semelhantes.map((s) => ({
+    obra: obraDaApi(s.obra),
+    similaridade: s.similaridade,
+    comparados: s.comparados.map((c) => ({ campo: c.campo, diferencaPct: c.diferenca_pct })),
+    ausentes: s.ausentes,
+  }));
+}
+
 async function detalhar(empresa: string, id: string): Promise<Obra> {
   const d = await consultarAcervo<DetalheDaApi>(empresa, `/referencias/${encodeURIComponent(id)}`);
   return obraDaApi(d, itensDaApi(d));
@@ -122,8 +168,7 @@ export async function planejar(empresa: string, pedido: string): Promise<Resulta
     );
   }
 
-  const acervo = (await consultarAcervo<ObraDeReferenciaDoAcervo[]>(empresa, "/referencias")).map((o) => obraDaApi(o));
-  const semelhantes = ranquear(extracao.chaves, acervo);
+  const semelhantes = await buscarSemelhantes(empresa, extracao.chaves);
   const detalhadas = await Promise.all(
     semelhantes.slice(0, MAXIMO_DETALHADAS).map((s) => detalhar(empresa, s.obra.id)),
   );

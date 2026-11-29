@@ -35,7 +35,7 @@ def obra(id_: int, tipologia=TIPOLOGIA, **campos) -> ObraReferencia:
 
 
 def ranking_do_front(chaves: Chaves, acervo: list[ObraReferencia]):
-    """Tradução literal de frontend/lib/ranking.ts, a referência que o backend deve reproduzir."""
+    """Tradução literal do antigo frontend/lib/ranking.ts: a referência a reproduzir."""
 
     def valor(o, c):
         v = o.area_m2 if c == "area" else getattr(o, c)
