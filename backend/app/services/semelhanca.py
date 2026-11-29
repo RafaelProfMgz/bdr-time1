@@ -1,11 +1,15 @@
 """Ranking de obras semelhantes ao pedido com scikit-learn (seção 1.5 do plano, M9).
 
-Mesmo desenho do ranking que rodava no front (antigo `frontend/lib/ranking.ts`):
-- só entram obras da mesma tipologia (filtro antes do ranking);
+Desenho aproximado (a busca é livre; o ranking ordena):
+- entram todas as obras candidatas; a tipologia é mais um campo da distância, de 0 (mesmas
+  palavras) a 1 (nenhuma palavra em comum), então "Barracão industrial" fica perto de
+  "Barracão de máquinas" e longe de "Silo";
 - `StandardScaler` ajustado nos candidatos, por campo numérico;
 - `nan_euclidean_distances`, que compara só os campos preenchidos nos dois lados e nunca imputa
   lacuna (campo ausente não vira média, zero nem estimativa);
-- pesos por campo; fundação e UF contam 0 (igual) ou 1 (diferente).
+- pesos por campo; fundação e UF contam 0 (igual) ou 1 (diferente);
+- campo pedido que a obra não tem não entra na distância, mas reduz a nota (cobertura): a
+  obra sem dado nunca passa à frente de uma parecida que tem o dado.
 
 `nan_euclidean_distances` pondera pelo número de colunas presentes, não por peso. Para aplicar
 os pesos sem perder esse ajuste, cada campo vira `REPETICOES[campo]` colunas idênticas
@@ -14,6 +18,8 @@ e o fator é removido no fim.
 """
 
 import math
+import re
+import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -25,6 +31,7 @@ from app.schemas.acervo import ObraReferencia
 
 CAMPOS_NUMERICOS = ("area", "capacidade", "comprimento", "largura", "altura")
 PESOS = {
+    "tipologia": 2,
     "area": 2,
     "capacidade": 2,
     "comprimento": 1,
@@ -36,6 +43,7 @@ PESOS = {
 REPETICOES = {campo: int(peso * 2) for campo, peso in PESOS.items()}
 FATOR_REPETICAO = math.sqrt(2)
 ROTULOS = {
+    "tipologia": "Tipologia",
     "area": "Área construída",
     "capacidade": "Capacidade",
     "comprimento": "Comprimento",
@@ -77,6 +85,22 @@ def tem_chave_comparavel(chaves: Chaves) -> bool:
     return any(getattr(chaves, campo) is not None for campo in PESOS)
 
 
+_IGNORADAS = {"de", "da", "do", "das", "dos", "e", "com", "para", "em", "a", "o"}
+
+
+def _palavras(texto: str) -> set[str]:
+    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return {p for p in re.findall(r"[a-z0-9]+", sem_acento.lower()) if p not in _IGNORADAS}
+
+
+def distancia_tipologia(a: str, b: str) -> float:
+    """1 − Jaccard das palavras (sem acento, caixa e preposições): 0 = iguais, 1 = nada em comum."""
+    pa, pb = _palavras(a), _palavras(b)
+    if not pa or not pb:
+        return 0.0 if a.strip().casefold() == b.strip().casefold() else 1.0
+    return 1 - len(pa & pb) / len(pa | pb)
+
+
 def _valor(obra: ObraReferencia, campo: str) -> float | None:
     bruto: Decimal | None = obra.area_m2 if campo == "area" else getattr(obra, campo)
     return None if bruto is None else float(bruto)
@@ -88,15 +112,13 @@ def _arredondar(x: float) -> int:
 
 
 def ranquear(chaves: Chaves, acervo: list[ObraReferencia]) -> list[Semelhante]:
-    candidatos = [o for o in acervo if o.tipologia == chaves.tipologia]
+    candidatos = list(acervo)
     if not candidatos:
         return []
 
     numericos = [c for c in CAMPOS_NUMERICOS if getattr(chaves, c) is not None]
     categoricos = [c for c in ("fundacao", "uf") if getattr(chaves, c) is not None]
-    campos = numericos + categoricos
-    if not campos:
-        return []
+    campos = numericos + categoricos + ["tipologia"]
 
     # Matriz dos candidatos: NaN = não identificado. Nada é preenchido.
     obras = np.full((len(candidatos), len(campos)), np.nan)
@@ -113,6 +135,12 @@ def ranquear(chaves: Chaves, acervo: list[ObraReferencia]) -> list[Semelhante]:
         # Ajustado só nos candidatos; o fit ignora NaN e usa desvio populacional (ddof=0).
         colunas = np.flatnonzero(escalaveis)
         escala = StandardScaler().fit(obras[:, colunas])
+        # Variância zero (uma obra só, ou todas iguais): a diferença passa a ser relativa ao
+        # valor (200 m² sobre 4.800 m² ≈ 0,04), não em unidade bruta (200).
+        constantes = escala.var_ == 0
+        escala.scale_[constantes] = np.where(
+            escala.mean_[constantes] != 0, np.abs(escala.mean_[constantes]), 1.0
+        )
         obras[:, colunas] = escala.transform(obras[:, colunas])
         pedido[:, colunas] = escala.transform(pedido[:, colunas])
     # Campo que nenhum candidato tem continua todo NaN e aparece como ausente.
@@ -124,6 +152,12 @@ def ranquear(chaves: Chaves, acervo: list[ObraReferencia]) -> list[Semelhante]:
             valor = getattr(obra, campo)
             if valor is not None:
                 obras[i, k] = 0.0 if valor == getattr(chaves, campo) else 1.0
+
+    # Tipologia: toda obra tem; a distância vai de 0 a 1 pelas palavras em comum.
+    t = len(campos) - 1
+    pedido[0, t] = 0.0
+    for i, obra in enumerate(candidatos):
+        obras[i, t] = distancia_tipologia(chaves.tipologia, obra.tipologia)
 
     repeticoes = [REPETICOES[c] for c in campos]
     distancias = (
@@ -144,10 +178,17 @@ def ranquear(chaves: Chaves, acervo: list[ObraReferencia]) -> list[Semelhante]:
                 q, o = getattr(chaves, campo), _valor(obra, campo)
                 comparados.append(Comparado(ROTULOS[campo], 0.0 if q == 0 else (o - q) / q * 100))
         ausentes = [ROTULOS[c] for j, c in enumerate(campos) if not presentes[j]]
+        # Falta de dado não pode valer como semelhança: a nota cai até a metade conforme os
+        # campos pedidos que a obra não tem (pelo peso de cada um).
+        cobertura = sum(PESOS[c] for j, c in enumerate(campos) if presentes[j]) / sum(
+            PESOS[c] for c in campos
+        )
         resultado.append(
             Semelhante(
                 obra=obra,
-                similaridade=_arredondar(100 * math.exp(-float(distancias[i]) / 2)),
+                similaridade=_arredondar(
+                    100 * math.exp(-float(distancias[i]) / 2) * (0.5 + 0.5 * cobertura)
+                ),
                 comparados=comparados,
                 ausentes=ausentes,
             )

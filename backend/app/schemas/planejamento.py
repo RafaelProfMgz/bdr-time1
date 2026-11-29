@@ -41,3 +41,19 @@ class ObrasSemelhantes(BaseModel):
             "Nulo = sem filtro de medida (toda a tipologia foi ranqueada)."
         ),
     )
+
+
+class PerguntaAoAssistente(BaseModel):
+    pergunta: str = Field(min_length=3, max_length=2000, description="Pedido em texto livre")
+
+
+class RespostaDoAssistente(ObrasSemelhantes):
+    entendimento: str = Field(description="O que a IA entendeu do pedido, em uma ou duas frases")
+    chaves: ChavesDoPedido = Field(description="Chaves que a IA montou para a busca")
+    resposta: str | None = Field(
+        description=(
+            "Descrição e dicas em markdown. Valores fora da base vêm marcados como (estimativa). "
+            "Nulo se a IA falhou nesta etapa (a lista continua válida)."
+        )
+    )
+    modelo: str

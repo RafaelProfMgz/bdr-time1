@@ -92,7 +92,7 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   if (resposta.status === 401) throw new Error("Sessão expirada. Saia e entre novamente.");
   if (resposta.status === 403) throw new Error("Você não tem acesso a esta empresa ou acervo.");
   if (resposta.status === 404) throw new ApiErro(404, "Registro não encontrado nesta empresa.");
-  if (resposta.status === 503) throw new Error("Busca temporariamente indisponível.");
+  if (resposta.status === 503) throw new ApiErro(503, "Busca temporariamente indisponível.");
   if ([400, 409, 422].includes(resposta.status)) {
     const corpo = (await resposta.json().catch(() => null)) as { detail?: unknown } | null;
     throw new ApiErro(

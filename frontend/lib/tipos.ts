@@ -110,6 +110,10 @@ export type ResultadoPlanejamento = {
   lacunas: string[];
   semelhantes: ObraSemelhante[];
   tempoMs: number;
+  /** Do assistente (IA). Nulos quando a IA está fora do ar e a busca usou a extração local. */
+  entendimento: string | null;
+  /** Referências e dicas em markdown; o que não veio da base vem marcado como (estimativa). */
+  respostaIa: string | null;
 };
 
 export type ItemOrcamento = {

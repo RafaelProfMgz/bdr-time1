@@ -362,11 +362,11 @@ def escolher_faixa(
     return [], None
 
 
-def _buscar_ids(meili: Meili, filtros: list[str]) -> list[int]:
+def _buscar_ids(meili: Meili, filtros: list[str], q: str = "") -> list[int]:
     resposta = meili.requisicao(
         "POST",
         f"{meili.caminho_indice}/search",
-        {"q": "", "filter": filtros, "attributesToRetrieve": ["id"], "limit": LIMITE_CANDIDATAS},
+        {"q": q, "filter": filtros, "attributesToRetrieve": ["id"], "limit": LIMITE_CANDIDATAS},
     )
     try:
         return [int(hit["id"]) for hit in resposta["hits"]]
@@ -377,16 +377,22 @@ def _buscar_ids(meili: Meili, filtros: list[str]) -> list[int]:
 def ids_de_obras_candidatas(
     empresa_id: uuid.UUID, tipologia: str, medidas: dict[str, float] | None = None
 ) -> tuple[list[int], float | None]:
-    """Pré-filtro do ranking (Meilisearch, só ids): obras da empresa com a tipologia.
+    """Pré-filtro livre do ranking (Meilisearch, só ids).
 
-    Com medidas no pedido, procura primeiro as obras com todas elas perto do valor pedido e vai
-    abrindo a faixa (`FATORES_FAIXA`) até ter `MINIMO_CANDIDATAS`. Se nem a faixa mais larga
-    chega lá, devolve a tipologia inteira e o scikit-learn ordena. Devolve os ids e o fator usado
-    (`None` = sem filtro de medida).
+    A tipologia é busca de texto (tolera erro de digitação e palavra a mais), não filtro exato.
+    Com medidas, a faixa em volta do valor abre (`FATORES_FAIXA`) até juntar
+    `MINIMO_CANDIDATAS`. Se a tipologia não juntar o mínimo, busca em todas as obras da empresa:
+    quem decide a ordem é o scikit-learn. Devolve os ids e o fator da faixa (`None` = sem faixa).
     """
     settings = get_settings()
     meili = Meili(settings.meili_url, settings.meili_search_key, settings.meili_index_obras)
-    base = [f'empresa_id = "{empresa_id}"', f"tipologia = {_texto_do_filtro(tipologia)}"]
+    base = [f'empresa_id = "{empresa_id}"']
     medidas = {c: v for c, v in (medidas or {}).items() if c in CAMPOS_FAIXA}
-    faixas, fator = escolher_faixa(meili, {"q": ""}, base, medidas)
-    return _buscar_ids(meili, base + faixas), fator
+    ids: list[int] = []
+    fator = None
+    for q in dict.fromkeys([tipologia.strip(), ""]):
+        faixas, fator = escolher_faixa(meili, {"q": q}, base, medidas)
+        ids = _buscar_ids(meili, base + faixas, q)
+        if len(ids) >= MINIMO_CANDIDATAS:
+            break
+    return ids, fator
