@@ -28,3 +28,10 @@ export function ambienteAtual(): Ambiente {
   if (/android/i.test(ua)) return "android";
   return "computador";
 }
+
+/** Celular ou tablet (pelo navegador, não pela largura da tela). */
+export function celular(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /android|iphone|ipad|ipod|mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
