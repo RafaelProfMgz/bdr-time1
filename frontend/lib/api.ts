@@ -2,9 +2,49 @@ const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const CHAVE_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 const EMULADOR_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.replace(/\/$/, "");
 
-let idTokenSessao: string | null = null;
+const PROJETO_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+const DOMINIO_AUTH_FIREBASE =
+  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
+
 export const firebaseConfigurado = Boolean(CHAVE_FIREBASE || EMULADOR_FIREBASE);
 export const firebaseLocal = Boolean(EMULADOR_FIREBASE);
+
+type AuthFirebase = import("firebase/auth").Auth;
+let authFirebase: Promise<AuthFirebase> | null = null;
+let sessaoIniciada = false;
+
+/**
+ * Firebase Auth com a sessão guardada pelo próprio SDK (IndexedDB do navegador). O SDK renova o
+ * ID token (validade de 1 h) com o refresh token; o app nunca grava o token por conta própria.
+ */
+function obterAuth(): Promise<AuthFirebase> {
+  authFirebase ??= (async () => {
+    const { getApps, initializeApp } = await import("firebase/app");
+    const {
+      browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator,
+      indexedDBLocalPersistence, initializeAuth,
+    } = await import("firebase/auth");
+    const app = getApps()[0] ?? initializeApp({
+      apiKey: CHAVE_FIREBASE || "emulator",
+      authDomain: DOMINIO_AUTH_FIREBASE,
+      projectId: PROJETO_FIREBASE,
+    });
+    const auth = initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+    if (EMULADOR_FIREBASE && !auth.emulatorConfig) connectAuthEmulator(auth, EMULADOR_FIREBASE, { disableWarnings: true });
+    return auth;
+  })();
+  return authFirebase;
+}
+
+/** ID token válido do usuário logado; o SDK troca por um novo quando está para expirar. */
+async function tokenDaSessao(): Promise<string | null> {
+  if (!firebaseConfigurado || !sessaoIniciada) return null;
+  const { currentUser } = await obterAuth();
+  return currentUser ? currentUser.getIdToken() : null;
+}
 
 export type EmpresaDaBusca = { id: string; nome: string };
 
@@ -38,7 +78,7 @@ export class ApiErro extends Error {
 
 async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string): Promise<T> {
   if (!URL_API) throw new Error("O endereço da API do Traço precisa ser configurado.");
-  const idToken = token ?? idTokenSessao;
+  const idToken = token ?? (await tokenDaSessao());
   if (!idToken) throw new Error("Entre com a sua conta do Traço para consultar o acervo.");
 
   const headers = new Headers(opcoes.headers);
@@ -66,60 +106,46 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
 
 export async function autenticar(email: string, senha: string, criarContaLocal = false): Promise<Perfil> {
   if (!firebaseConfigurado) throw new Error("O acesso por Firebase precisa ser configurado.");
-  const endpoint = EMULADOR_FIREBASE
-    ? `${EMULADOR_FIREBASE}/identitytoolkit.googleapis.com`
-    : "https://identitytoolkit.googleapis.com";
-  const chave = CHAVE_FIREBASE || "emulator";
   const cadastrar = criarContaLocal && firebaseLocal;
-  const operacao = cadastrar ? "signUp" : "signInWithPassword";
-  const resposta = await fetch(
-    `${endpoint}/v1/accounts:${operacao}?key=${encodeURIComponent(chave)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: senha, returnSecureToken: true }),
-    },
-  );
-  if (!resposta.ok) {
+  const auth = await obterAuth();
+  const { createUserWithEmailAndPassword, signInWithEmailAndPassword } = await import("firebase/auth");
+  let idToken: string;
+  try {
+    const { user } = cadastrar
+      ? await createUserWithEmailAndPassword(auth, email, senha)
+      : await signInWithEmailAndPassword(auth, email, senha);
+    idToken = await user.getIdToken();
+  } catch {
     throw new Error(cadastrar
       ? "Não foi possível criar a conta local. Se ela já existir, entre com sua senha."
       : "Não foi possível entrar. Confira o e-mail e a senha.");
   }
-  const { idToken } = (await resposta.json()) as { idToken: string };
   return iniciarSessao(idToken);
 }
 
 const ERROS_CADASTRO: Record<string, string> = {
-  EMAIL_EXISTS: "Já existe uma conta com este e-mail. Volte e entre com a sua senha.",
-  INVALID_EMAIL: "E-mail inválido.",
-  WEAK_PASSWORD: "Senha fraca. Use pelo menos 8 caracteres, com letras e números.",
-  OPERATION_NOT_ALLOWED: "O cadastro por e-mail e senha não está habilitado no Firebase.",
-  TOO_MANY_ATTEMPTS_TRY_LATER: "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+  "auth/email-already-in-use": "Já existe uma conta com este e-mail. Volte e entre com a sua senha.",
+  "auth/invalid-email": "E-mail inválido.",
+  "auth/weak-password": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.",
+  "auth/operation-not-allowed": "O cadastro por e-mail e senha não está habilitado no Firebase.",
+  "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
 };
 
 /** Cria a conta no Firebase (e-mail e senha), grava o nome e valida a sessão na API. */
 export async function cadastrarComSenha(nome: string, email: string, senha: string): Promise<Perfil> {
   if (!firebaseConfigurado) throw new Error("O acesso por Firebase precisa ser configurado.");
-  const base = `${EMULADOR_FIREBASE ? `${EMULADOR_FIREBASE}/identitytoolkit.googleapis.com` : "https://identitytoolkit.googleapis.com"}/v1/accounts`;
-  const chave = encodeURIComponent(CHAVE_FIREBASE || "emulator");
-  const chamar = async (operacao: string, corpo: object, exigeToken = true) => {
-    const resposta = await fetch(`${base}:${operacao}?key=${chave}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...corpo, returnSecureToken: true }),
-    });
-    const dados = (await resposta.json().catch(() => ({}))) as { idToken?: string; error?: { message?: string } };
-    if (!resposta.ok || (exigeToken && !dados.idToken)) {
-      const codigo = (dados.error?.message ?? "").split(" ")[0].split(":")[0];
-      throw new Error(ERROS_CADASTRO[codigo] ?? "Não foi possível criar a conta. Tente novamente.");
-    }
-    return dados.idToken ?? "";
-  };
-  const tokenInicial = await chamar("signUp", { email, password: senha });
-  // O nome vai para o perfil do Firebase. A atualização nem sempre devolve token novo,
-  // então entra de novo para receber um token que já traz o nome para a API.
-  await chamar("update", { idToken: tokenInicial, displayName: nome }, false);
-  const idToken = await chamar("signInWithPassword", { email, password: senha });
+  const auth = await obterAuth();
+  const { createUserWithEmailAndPassword, updateProfile } = await import("firebase/auth");
+  let idToken: string;
+  try {
+    const { user } = await createUserWithEmailAndPassword(auth, email, senha);
+    await updateProfile(user, { displayName: nome });
+    // Token novo, que já traz o nome para a API.
+    idToken = await user.getIdToken(true);
+  } catch (erro) {
+    const codigo = (erro as { code?: string }).code ?? "";
+    throw new Error(ERROS_CADASTRO[codigo] ?? "Não foi possível criar a conta. Tente novamente.");
+  }
   return iniciarSessao(idToken);
 }
 
@@ -129,14 +155,26 @@ let cadastroPendente: CadastroPendente | null = null;
 
 async function iniciarSessao(idToken: string): Promise<Perfil> {
   const perfil = await api<Perfil>("/auth/me", {}, idToken);
-  idTokenSessao = idToken;
+  sessaoIniciada = true;
   limparCadastroPendente();
   return perfil;
 }
 
+/** Retoma a sessão guardada pelo Firebase (ex.: depois de recarregar a página). */
+export async function restaurarSessao(): Promise<Perfil | null> {
+  if (!firebaseConfigurado || !URL_API) return null;
+  const auth = await obterAuth();
+  await auth.authStateReady();
+  if (!auth.currentUser) return null;
+  return iniciarSessao(await auth.currentUser.getIdToken());
+}
+
 export function encerrarSessao() {
-  idTokenSessao = null;
+  sessaoIniciada = false;
   limparCadastroPendente();
+  if (authFirebase) {
+    void Promise.all([authFirebase, import("firebase/auth")]).then(([auth, { signOut }]) => signOut(auth));
+  }
 }
 
 /** Quem entrou mas ainda não tem empresa vai completar o cadastro em /cadastro. */
@@ -145,7 +183,7 @@ export function guardarCadastroPendente(dados: CadastroPendente) {
 }
 
 export function lerCadastroPendente(): CadastroPendente | null {
-  return idTokenSessao ? cadastroPendente : null;
+  return sessaoIniciada ? cadastroPendente : null;
 }
 
 export function limparCadastroPendente() {
@@ -154,26 +192,12 @@ export function limparCadastroPendente() {
 
 export type Provedor = "google" | "microsoft";
 
-const PROJETO_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-const DOMINIO_AUTH_FIREBASE =
-  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
-
 export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil> {
   if (!CHAVE_FIREBASE || !DOMINIO_AUTH_FIREBASE) {
     throw new Error("O acesso por Google ou Microsoft precisa ser configurado.");
   }
-  const { getApps, initializeApp } = await import("firebase/app");
-  const {
-    GoogleAuthProvider, OAuthProvider, browserPopupRedirectResolver, connectAuthEmulator,
-    inMemoryPersistence, initializeAuth, signInWithPopup, signOut,
-  } = await import("firebase/auth");
-
-  const app = getApps()[0] ?? initializeApp({ apiKey: CHAVE_FIREBASE, authDomain: DOMINIO_AUTH_FIREBASE, projectId: PROJETO_FIREBASE });
-  const auth = initializeAuth(app, {
-    persistence: inMemoryPersistence,
-    popupRedirectResolver: browserPopupRedirectResolver,
-  });
-  if (EMULADOR_FIREBASE && !auth.emulatorConfig) connectAuthEmulator(auth, EMULADOR_FIREBASE, { disableWarnings: true });
+  const auth = await obterAuth();
+  const { GoogleAuthProvider, OAuthProvider, signInWithPopup } = await import("firebase/auth");
 
   let idToken: string;
   try {
@@ -182,7 +206,6 @@ export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil>
       provedor === "google" ? new GoogleAuthProvider() : new OAuthProvider("microsoft.com"),
     );
     idToken = await credencial.user.getIdToken();
-    await signOut(auth);
   } catch (erro) {
     const codigo = (erro as { code?: string }).code ?? "";
     if (codigo === "auth/popup-closed-by-user" || codigo === "auth/cancelled-popup-request") {

@@ -29,10 +29,11 @@ import {
 } from "@/lib/servico";
 import type { ChavesPedido, ItemOrcamento, ObraSemelhante, ResultadoPlanejamento } from "@/lib/tipos";
 
+// Exemplos com tipologias que existem no acervo hoje (o ranking só compara a mesma tipologia).
 const EXEMPLOS = [
-  "Armazém graneleiro de 4.900 m², 122 x 40 x 14 m, capacidade de 61 mil toneladas, em Lucas do Rio Verde/MT, fundação em estaca hélice contínua.",
-  "Novo armazém em Goiás com 3.500 m2 e 42.000 t, fundação por estaca hélice.",
-  "Armazém graneleiro pequeno, 1.600 m², estaca pré-moldada, no Rio Grande do Sul.",
+  "Unidade de beneficiamento de grãos em Lucas do Rio Verde/MT, com 5.000 m² e capacidade de 60 mil toneladas.",
+  "Barracão industrial de 2.200 m² no Mato Grosso do Sul.",
+  "Galpão de classificação com 4.000 m² no Paraná, fundação em sapata isolada.",
 ];
 
 /** Diferença acima deste limite pede validação da engenharia (provisório, pendência 4 do plano). */
