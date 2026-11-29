@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArmazensDaObra, PlanilhaOrcamento, PropostasDaObra } from "@/components/historico/AbasDaObra";
 import { Arquivos } from "@/components/historico/Arquivos";
 import {
   AvisoPendentes,
@@ -11,34 +12,99 @@ import {
   SeloRevisao,
   casasPara,
 } from "@/components/historico/comum";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { consultarAcervo } from "@/lib/api";
-import { ROTULO_FONTE, type HistoricoObra, type Indicador, type PaginaQuantitativos } from "@/lib/historico";
+import { ROTULO_FONTE, type ContagensObra, type HistoricoObra, type Indicador, type PaginaQuantitativos } from "@/lib/historico";
 
 const POR_PAGINA = 50;
 
-/** Seções do histórico da obra vindas das planilhas de gestão, mais os arquivos vinculados. */
+type Aba = {
+  valor: string;
+  rotulo: string;
+  quantidade: number | null;
+  conteudo: ReactNode;
+};
+
+/**
+ * Ficha da obra em abas, uma por planilha de origem (só aparecem as que têm dado vinculado):
+ * propostas, indicadores históricos, custos por centro de custo, armazéns, quantitativos do COP,
+ * planilha orçamentária (Orçamento, MC TOTAL, Custo Sienge) e arquivos.
+ */
 export function HistoricoDaObra({ empresa, obraId }: { empresa: string; obraId: number }) {
   const consulta = useConsultaAcervo<HistoricoObra>(empresa, `/obras/${obraId}/historico`);
+  const [aba, setAba] = useState<string | null>(null);
+
+  if (!consulta) return <Carregando rotulo="Carregando dados das planilhas…" />;
+  if ("erro" in consulta) {
+    return (
+      <Alerta tom="danger" titulo="Dados das planilhas indisponíveis">
+        {consulta.erro}
+      </Alerta>
+    );
+  }
+  // API anterior (sem contagens/armazéns): mostra o que vier, sem quebrar a ficha.
+  const h = { ...consulta.dados, armazens: consulta.dados.armazens ?? [] };
+  const c: ContagensObra = h.contagens ?? {
+    propostas: 0,
+    indicadores: h.indicadores.length,
+    custos: h.custos.length,
+    armazens: h.armazens.length,
+    quantitativos: 1, // a aba consulta e some sozinha se não houver
+    orcamento: 0,
+    mc_total: 0,
+    custo_sienge: 0,
+  };
+  const abas: Aba[] = [
+    { valor: "propostas", rotulo: "Propostas", quantidade: c.propostas,
+      conteudo: <PropostasDaObra empresa={empresa} obraId={obraId} /> },
+    { valor: "orcamento", rotulo: "Orçamento", quantidade: c.orcamento,
+      conteudo: <PlanilhaOrcamento empresa={empresa} obraId={obraId} fonte="orcamento" /> },
+    { valor: "mc_total", rotulo: "MC Total", quantidade: c.mc_total,
+      conteudo: <PlanilhaOrcamento empresa={empresa} obraId={obraId} fonte="mc_total" /> },
+    { valor: "custo_sienge", rotulo: "Custo Sienge", quantidade: c.custo_sienge,
+      conteudo: <PlanilhaOrcamento empresa={empresa} obraId={obraId} fonte="custo_sienge" /> },
+    { valor: "quantitativos", rotulo: "Quantitativos (COP)", quantidade: c.quantitativos,
+      conteudo: <Quantitativos empresa={empresa} obraId={obraId} /> },
+    { valor: "indicadores", rotulo: "Histórico", quantidade: c.indicadores,
+      conteudo: <Indicadores indicadores={h.indicadores} /> },
+    { valor: "custos", rotulo: "Custos por CC", quantidade: h.pode_ver_precos ? c.custos : 0,
+      conteudo: <Custos historico={h} /> },
+    { valor: "armazens", rotulo: "Armazéns", quantidade: c.armazens,
+      conteudo: <ArmazensDaObra armazens={h.armazens} /> },
+    { valor: "arquivos", rotulo: "Arquivos", quantidade: null,
+      conteudo: <Arquivos empresa={empresa} entidade="obra" entidadeId={String(obraId)} titulo="Arquivos da obra" /> },
+  ].filter((a) => a.quantidade === null || a.quantidade > 0);  // fmt: skip
+  const ativa = aba && abas.some((a) => a.valor === aba) ? aba : abas[0].valor;
 
   return (
-    <div className="no-print flex flex-col gap-8">
-      {!consulta ? (
-        <Carregando rotulo="Carregando histórico da obra…" />
-      ) : "erro" in consulta ? (
-        <Alerta tom="danger" titulo="Histórico indisponível">
-          {consulta.erro}
-        </Alerta>
-      ) : (
-        <>
-          <Indicadores indicadores={consulta.dados.indicadores} />
-          {consulta.dados.pode_ver_precos ? <Custos historico={consulta.dados} /> : null}
-        </>
-      )}
-      <Quantitativos empresa={empresa} obraId={obraId} />
-      <Arquivos empresa={empresa} entidade="obra" entidadeId={String(obraId)} titulo="Arquivos da obra" />
-    </div>
+    <section aria-labelledby="titulo-planilhas" className="no-print flex flex-col gap-3">
+      <div>
+        <h2 id="titulo-planilhas" className="text-xl font-semibold">Dados das planilhas</h2>
+        <p className="text-sm text-muted">
+          Uma aba por planilha de origem, como na planilha, com a linha de cada valor. Só aparecem as planilhas com
+          dado desta obra.
+        </p>
+      </div>
+      <Tabs value={ativa} onValueChange={setAba}>
+        <TabsList className="h-auto flex-wrap justify-start">
+          {abas.map((a) => (
+            <TabsTrigger key={a.valor} value={a.valor} className="flex-none">
+              {a.rotulo}
+              {a.quantidade !== null ? (
+                <span className="ml-1 text-xs text-muted tabular-nums">{a.quantidade.toLocaleString("pt-BR")}</span>
+              ) : null}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {abas.map((a) => (
+          <TabsContent key={a.valor} value={a.valor} className="pt-3">
+            {a.conteudo}
+          </TabsContent>
+        ))}
+      </Tabs>
+    </section>
   );
 }
 

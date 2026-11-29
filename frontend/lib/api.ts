@@ -90,7 +90,15 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
     throw new Error("Não foi possível conectar à API do Traço.");
   }
   if (resposta.status === 401) throw new Error("Sessão expirada. Saia e entre novamente.");
-  if (resposta.status === 403) throw new Error("Você não tem acesso a esta empresa ou acervo.");
+  if (resposta.status === 403) {
+    const gravacao = (opcoes.method ?? "GET").toUpperCase() !== "GET";
+    throw new ApiErro(
+      403,
+      gravacao
+        ? "Seu perfil não tem permissão para esta ação. Peça a um administrador da empresa."
+        : "Você não tem acesso a esta empresa ou acervo.",
+    );
+  }
   if (resposta.status === 404) throw new ApiErro(404, "Registro não encontrado nesta empresa.");
   if (resposta.status === 503) throw new ApiErro(503, "Busca temporariamente indisponível.");
   if ([400, 409, 422].includes(resposta.status)) {

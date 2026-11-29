@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AvisoPendentes, Cabecalho, Carregando, Moeda, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
+import { PainelPreco } from "@/components/historico/PainelPreco";
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData } from "@/lib/formato";
-import type { PaginaPrecos } from "@/lib/historico";
+import type { PaginaPrecos, PrecoDetalhe } from "@/lib/historico";
 
 const POR_PAGINA = 50;
 
@@ -14,6 +15,8 @@ const CATEGORIAS: Record<string, string> = {
   material: "Material",
   mao_de_obra: "Mão de obra",
   equipamento: "Equipamento",
+  verba: "Verba",
+  eletromecanica: "Eletromecânica",
 };
 
 export default function Precos() {
@@ -24,6 +27,23 @@ export default function Precos() {
   const [pagina, setPagina] = useState(0);
   const [dados, setDados] = useState<PaginaPrecos | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<number | null>(null);
+
+  function aoRevisar(revisado: PrecoDetalhe) {
+    setDados((d) =>
+      d
+        ? {
+            ...d,
+            itens: d.itens.map((p) =>
+              p.id === revisado.id
+                ? { ...p, status: revisado.status, descricao: revisado.descricao, unidade: revisado.unidade,
+                    preco_unitario: revisado.preco_unitario, centro_custo_codigo: revisado.centro_custo_codigo }
+                : p,
+            ),
+          }
+        : d,
+    );
+  }
 
   useEffect(() => {
     if (!empresa) return;
@@ -127,7 +147,17 @@ export default function Precos() {
                 {dados.itens.map((p, i) => (
                   <tr key={`${p.fonte}-${p.origem?.linha ?? i}-${p.descricao}-${p.vigente_desde ?? ""}`} className="border-t border-border align-top">
                     <td className="px-3 py-1.5">
-                      {p.descricao}
+                      {p.id !== null ? (
+                        <button
+                          type="button"
+                          onClick={() => setAberto(p.id)}
+                          className="text-left font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
+                          {p.descricao}
+                        </button>
+                      ) : (
+                        p.descricao
+                      )}
                       {p.unidade ? <span className="text-muted"> ({p.unidade})</span> : null}
                     </td>
                     <td className="px-3 py-1.5"><Texto valor={p.categoria ? (CATEGORIAS[p.categoria] ?? p.categoria) : null} /></td>
@@ -153,6 +183,10 @@ export default function Precos() {
               </tbody>
             </table>
           </div>
+          <p className="text-xs text-muted">
+            Clique no item da planilha para ver a linha de origem e revisar (aprovar, corrigir ou rejeitar). Preços de
+            fornecedor são cadastro e não passam por revisão.
+          </p>
           {paginas > 1 ? (
             <nav aria-label="Páginas da tabela de preços" className="flex items-center gap-2">
               <button type="button" className={botao.pequeno} disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)}>
@@ -168,6 +202,9 @@ export default function Precos() {
           ) : null}
         </>
       )}
+      {empresa ? (
+        <PainelPreco empresa={empresa.id} precoId={aberto} aoFechar={() => setAberto(null)} aoRevisar={aoRevisar} />
+      ) : null}
     </>
   );
 }

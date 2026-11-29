@@ -83,10 +83,96 @@ class CustoCentro(BaseModel):
     origem: Origem
 
 
+class ContagensObra(BaseModel):
+    """Quanto de cada planilha está vinculado à obra (a ficha só mostra as abas com dado)."""
+
+    propostas: int
+    indicadores: int
+    custos: int
+    armazens: int
+    quantitativos: int
+    orcamento: int
+    mc_total: int
+    custo_sienge: int
+
+
 class HistoricoObra(BaseModel):
     obra_id: int
     indicadores: list[Indicador]
     custos: list[CustoCentro]  # vazio sem preco:ver
+    armazens: list[ArmazemResumo]
+    contagens: ContagensObra
+    pode_ver_precos: bool
+
+
+class PropostaDaObra(BaseModel):
+    """Linha do Controle de Orçamentos vinculada à obra. Valores só com preco:ver."""
+
+    id: int
+    ano: int | None
+    numero: str | None
+    codificacao: str | None
+    cliente: str | None
+    descricao: str | None
+    municipio: str | None
+    uf: str | None
+    solicitacao: date | None
+    entrega: date | None
+    data_fechamento: date | None
+    status_orcamento: str | None
+    revisao: str | None
+    categoria: str | None
+    segmento: str | None
+    tipo: str | None
+    prazo_contratado: str | None
+    orcamentista: str | None
+    area_m2: Decimal | None
+    aco_civil_kg: Decimal | None
+    aco_ca_kg: Decimal | None
+    concreto_m3: Decimal | None
+    pre_moldado_m3: Decimal | None
+    isopainel_m2: Decimal | None
+    venda: Decimal | None
+    custo_direto: Decimal | None
+    observacao: str | None
+    status: StatusRevisao
+    origem: Origem
+
+
+FonteOrcamento = Literal["orcamento", "mc_total", "custo_sienge"]
+
+
+class LinhaOrcamento(BaseModel):
+    """Linha da planilha orçamentária. Custos e venda só com preco:ver."""
+
+    id: int
+    nivel: str | None
+    item: str | None
+    codigo_gc: str | None
+    descricao: str
+    unidade: str | None
+    quantidade: Decimal | None
+    custo_unitario: Decimal | None
+    custo_total: Decimal | None
+    material: Decimal | None
+    mao_de_obra: Decimal | None
+    equipamento: Decimal | None
+    verbas: Decimal | None
+    eletromecanica: Decimal | None
+    venda_unitaria: Decimal | None
+    venda_total: Decimal | None
+    memorial_parametro: str | None
+    memorial_unidade: str | None
+    memorial_valor: Decimal | None
+    memorial_texto: str | None
+    status: StatusRevisao
+    origem: Origem
+
+
+class PaginaOrcamento(BaseModel):
+    fonte: FonteOrcamento
+    total: int
+    itens: list[LinhaOrcamento]
     pode_ver_precos: bool
 
 
@@ -147,6 +233,7 @@ class FornecedorDetalhe(FornecedorResumo):
 
 
 class PrecoReferencia(BaseModel):
+    id: int | None  # preço da planilha (revisável); nulo no preço de fornecedor (cadastro)
     fonte: Literal["planilha", "fornecedor"]
     categoria: str | None
     centro_custo_codigo: str | None
@@ -198,3 +285,72 @@ class ArquivoCriado(BaseModel):
 class UrlArquivo(BaseModel):
     url: str
     expira_em_segundos: int
+
+
+class CelulaOrigem(BaseModel):
+    """Uma célula da linha de origem na planilha: o cabeçalho da coluna e o valor como está."""
+
+    coluna: int  # 1 = coluna A
+    cabecalho: str | None
+    valor: str | float | int | bool | None
+
+
+class RevisaoRegistrada(BaseModel):
+    acao: str
+    usuario: str | None
+    em: datetime
+    justificativa: str | None
+    antes: dict | None
+    depois: dict | None
+
+
+class PrecoDetalhe(PrecoReferencia):
+    revisado_por: str | None
+    revisado_em: datetime | None
+    linha_planilha: list[CelulaOrigem]
+    revisoes: list[RevisaoRegistrada]
+
+
+def _texto(maximo: int, minimo: int = 0):
+    return Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=minimo, max_length=maximo)
+    ]
+
+
+Justificativa = _texto(500, 5)
+Email = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+]
+
+
+class CorrecaoPreco(BaseModel):
+    descricao: _texto(2000, 1) | None = None
+    unidade: _texto(20) | None = None
+    preco_unitario: Decimal | None = Field(default=None, ge=0, lt=10**13)
+    centro_custo_codigo: _texto(20) | None = None
+
+
+class RevisaoPreco(BaseModel):
+    """Revisão humana de um preço da planilha. Corrigir e rejeitar exigem justificativa."""
+
+    acao: Literal["aprovar", "corrigir", "rejeitar"]
+    justificativa: Justificativa | None = None
+    correcao: CorrecaoPreco | None = None
+
+
+UFS = Literal[
+    "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB",
+    "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+]  # fmt: skip
+
+
+class NovoFornecedor(BaseModel):
+    razao_social: _texto(200, 2)
+    nome_fantasia: _texto(200) | None = None
+    cnpj: _texto(18) | None = None  # com ou sem pontuação; os dígitos verificadores são checados
+    contato: _texto(120) | None = None
+    email: Email | None = None
+    telefone: _texto(30) | None = None
+    cidade: _texto(120) | None = None
+    uf: UFS | None = None

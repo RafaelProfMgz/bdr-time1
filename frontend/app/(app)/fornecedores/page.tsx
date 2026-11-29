@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CadastroFornecedor } from "@/components/historico/CadastroFornecedor";
 import { Cabecalho, Carregando } from "@/components/historico/comum";
 import { Alerta, campo, card, NaoIdentificado, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
@@ -26,7 +27,11 @@ export default function Fornecedores() {
   return (
     <>
       <title>Fornecedores | Traço</title>
-      <Cabecalho titulo="Fornecedores" descricao="Fornecedores da empresa, os insumos que fornecem e os arquivos vinculados (propostas, catálogos, contratos)." />
+      <Cabecalho
+        titulo="Fornecedores"
+        descricao="Fornecedores da empresa, os insumos que fornecem e os arquivos vinculados (propostas, catálogos, contratos)."
+        acoes={empresa ? <CadastroFornecedor empresa={empresa.id} /> : null}
+      />
 
       {!empresa ? null : !consulta ? (
         <Carregando rotulo="Carregando fornecedores…" />

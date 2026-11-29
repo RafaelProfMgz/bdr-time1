@@ -39,6 +39,38 @@ ABAS = {
         (9, ("GALPÃO", None, "1.1", "FUNDAÇÕES", None, None, None)),
         (10, ("GALPÃO", "Fundações", "1.1.1.1.1", "Concreto fck 30", 501, "m³", 12.0)),
     ],
+    "Orçamento": [
+        (
+            1,
+            (
+                "Memorial de Cálculo",
+                None,
+                10,
+                0,
+                "Item",
+                "Descrição",
+                "Qtde",
+                "un",
+                "Custo unit insumo",
+                "Material",
+            ),
+        ),  # fmt: skip
+        (
+            2,
+            (
+                "Área do galpão",
+                "m²",
+                2000,
+                4,
+                "1.1.1.1",
+                "Concreto fck 30",
+                12.0,
+                "m³",
+                600.0,
+                7200.0,
+            ),
+        ),  # fmt: skip
+    ],
     "Armazéns Graneleiros": [
         (1, ("ARMAZENS", None, None, None, None, "ESTACAS")),
         (2, ("Ano", "Obra", "Vão", "Comp", "Área", "Tipo de Estaca")),
@@ -139,3 +171,20 @@ def test_aprovar_libera_para_sklearn_e_ia_sem_dinheiro(cenario):
             {"e": e},
         ).scalar_one()
         assert revisor == u
+
+
+def test_abas_da_obra_contagens_orcamento_e_preco(cenario):
+    e, obra = cenario["empresa"], cenario["obras"]["910"]
+    with Session(cenario["dono"]) as db:
+        fixar_contexto(db, empresa_id=e)
+        h = historico.historico_da_obra(db, e, obra, pode_ver_precos=False)
+        assert h.contagens.orcamento == 1 and h.contagens.quantitativos == 2
+        assert h.contagens.armazens == 1 and len(h.armazens) == 1
+        com = historico.orcamento_da_obra(db, e, obra, "orcamento", True, None, 10, 0)
+        (linha,) = com.itens
+        assert linha.memorial_parametro == "Área do galpão" and linha.memorial_unidade == "m²"
+        assert linha.custo_unitario == 600 and linha.material == 7200
+        sem = historico.orcamento_da_obra(db, e, obra, "orcamento", False, None, 10, 0)
+        assert sem.itens[0].quantidade == 12 and sem.itens[0].custo_unitario is None
+        assert sem.itens[0].material is None and sem.pode_ver_precos is False
+        assert historico.orcamento_da_obra(db, e, obra, "orcamento", True, "aço", 10, 0).total == 0

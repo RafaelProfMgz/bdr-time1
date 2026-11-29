@@ -3,15 +3,22 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { FichaObra } from "@/components/FichaObra";
+import { HistoricoDaObra } from "@/components/historico/HistoricoDaObra";
 import { botao } from "@/components/ui";
 import type { ObraSemelhante } from "@/lib/tipos";
 
-/** Dialog de detalhes do projeto (M10), com a origem de cada valor. */
+/**
+ * Dialog de detalhes do projeto (M10), com a origem de cada valor: campos de projeto, itens de
+ * planilha e, abaixo, todos os dados das planilhas da obra (propostas, histórico, custos,
+ * armazéns, orçamento), as mesmas abas da ficha completa.
+ */
 export function DialogObra({
   item,
+  empresa,
   aoFechar,
 }: {
   item: ObraSemelhante | null;
+  empresa: string | undefined;
   aoFechar: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -43,15 +50,16 @@ export function DialogObra({
             </div>
             <div className="flex gap-2">
               <Link href={`/obras/${item.obra.id}`} target="_blank" className={botao.pequeno}>
-                Exportar PDF ↗
+                Ficha completa e PDF ↗
               </Link>
               <button type="button" onClick={aoFechar} className={botao.pequeno}>
                 Fechar
               </button>
             </div>
           </div>
-          <div className="p-4">
+          <div className="flex flex-col gap-8 p-4">
             <FichaObra obra={item.obra} semelhante={item} />
+            {empresa ? <HistoricoDaObra key={item.obra.id} empresa={empresa} obraId={Number(item.obra.id)} /> : null}
           </div>
         </div>
       ) : null}
