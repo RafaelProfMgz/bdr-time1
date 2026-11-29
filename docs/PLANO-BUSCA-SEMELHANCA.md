@@ -11,8 +11,8 @@ Cada fase termina com testes. A próxima só começa depois que a anterior foi c
 | 1 | Comando de seed + indexação completa | concluída (aguardando conferência) |
 | 2 | Índices de obras e orçamentos; orçamento salvo é indexado | concluída (aguardando conferência) |
 | 3 | Teste da busca relacional no front (Playwright) | pendente |
-| 4 | Semelhança com scikit-learn no backend | pendente |
-| 5 | Front usando o ranking do backend + teste de ponta a ponta | pendente |
+| 4 | Semelhança com scikit-learn no backend | concluída (aguardando conferência) |
+| 5 | Front usando o ranking do backend + teste de ponta a ponta | em andamento (falta o Playwright) |
 
 ## Fase 1: comando de seed e indexação completa
 
@@ -56,14 +56,33 @@ texto, 26 obras, 55 orçamentos). 94 testes no backend.
 - Meilisearch pré-filtra no índice de obras (empresa + tipologia) e devolve só os ids.
 - O backend carrega as obras (campos revisados) e o scikit-learn calcula:
   `StandardScaler` ajustado nos candidatos, pesos por campo e `nan_euclidean_distances`, que
-  ignora campos vazios sem imputar lacunas (mesmo desenho do `lib/ranking.ts` de hoje).
+  ignora campos vazios sem imputar lacunas (mesmo desenho do antigo `lib/ranking.ts`).
 - Resposta: obras ranqueadas com similaridade (0–100), campos comparados e ausentes, e a matriz
   de similaridade entre as obras retornadas.
 - Testes: mesmo resultado do ranking atual do front para os mesmos dados.
 
+**Resultado (29/11/2026):** `POST /planejamento/semelhantes` (permissão `obra:ver`) em
+`app/services/semelhanca.py`, com o scikit-learn na mesma imagem do backend. Ajustes em relação
+ao desenho acima:
+- Fluxo: Meilisearch (`<índice>_obras`, filtro empresa + tipologia, devolve só `id`) →
+  Postgres com RLS confere empresa e tipologia e traz os campos revisados → scikit-learn
+  ranqueia. Meilisearch fora do ar dá 503.
+- Os pesos entram repetindo colunas no `nan_euclidean_distances` (peso × 2 colunas), para manter
+  o ajuste por campos presentes ponderado pelo peso, como no front.
+- A matriz de similaridade entre as obras retornadas ficou de fora (o front não usa).
+Teste comparando com uma tradução literal do `lib/ranking.ts` em 30 acervos sorteados, mais a
+rota no Postgres (só campos revisados, isolamento entre empresas, 422). 128 testes no backend.
+
 ## Fase 5: front usando o backend
 
 - `lib/servico.ts` chama o endpoint em vez de ranquear no navegador.
+
+**Andamento (29/11/2026):** o Planejar chama `POST /planejamento/semelhantes` e o
+`lib/ranking.ts` foi removido; o front não baixa mais o acervo inteiro para ranquear. Typecheck,
+lint e build ok. O Playwright ainda não está instalado no front: o teste de ponta a ponta fica
+junto com a Fase 3. Teste local rodando o próprio `lib/servico.ts` no Node contra a API: o
+pedido digitado vira chaves no front, a API consulta o índice de obras (só ids) e devolve as obras
+ranqueadas com os itens carregados.
 - Playwright de ponta a ponta no Planejar.
 
 ## Regras que valem em todas as fases

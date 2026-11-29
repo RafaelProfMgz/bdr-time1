@@ -296,10 +296,20 @@ def _numero(valor: str | None) -> Decimal | None:
     return numero if numero.is_finite() and numero > 0 else None
 
 
-def _referencias(db: Session, empresa_id: UUID, obra_id: int | None) -> list[ObraReferencia]:
+def _referencias(
+    db: Session,
+    empresa_id: UUID,
+    obra_id: int | None,
+    tipologia: str | None = None,
+    ids: list[int] | None = None,
+) -> list[ObraReferencia]:
     filtro = [Obra.empresa_id == empresa_id]
     if obra_id is not None:
         filtro.append(Obra.id == obra_id)
+    if tipologia is not None:
+        filtro.append(Obra.tipologia == tipologia)
+    if ids is not None:
+        filtro.append(Obra.id.in_(ids))
     obras = (
         db.execute(
             select(*_CAMPOS_OBRA).where(*filtro).order_by(Obra.ano.desc().nulls_last(), Obra.id)
@@ -352,8 +362,10 @@ def _referencias(db: Session, empresa_id: UUID, obra_id: int | None) -> list[Obr
     return referencias
 
 
-def listar_referencias(db: Session, empresa_id: UUID) -> list[ObraReferencia]:
-    return _referencias(db, empresa_id, None)
+def listar_referencias(
+    db: Session, empresa_id: UUID, tipologia: str | None = None, ids: list[int] | None = None
+) -> list[ObraReferencia]:
+    return _referencias(db, empresa_id, None, tipologia, ids)
 
 
 def detalhar_referencia(

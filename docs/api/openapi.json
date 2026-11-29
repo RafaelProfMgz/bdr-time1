@@ -31,6 +31,150 @@
         "title": "Body_transcrever_pedidos_transcricao_post",
         "type": "object"
       },
+      "CampoComparado": {
+        "properties": {
+          "campo": {
+            "title": "Campo",
+            "type": "string"
+          },
+          "diferenca_pct": {
+            "description": "(valor da obra − valor do pedido) / pedido × 100",
+            "title": "Diferenca Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "campo",
+          "diferenca_pct"
+        ],
+        "title": "CampoComparado",
+        "type": "object"
+      },
+      "ChavesDoPedido": {
+        "description": "Chaves extraídas do pedido. Nulo = não informado (nunca é preenchido com estimativa).",
+        "properties": {
+          "altura": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em metros",
+            "title": "Altura"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Área construída em m²",
+            "title": "Area"
+          },
+          "capacidade": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacidade"
+          },
+          "comprimento": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em metros",
+            "title": "Comprimento"
+          },
+          "fundacao": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fundacao"
+          },
+          "largura": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em metros",
+            "title": "Largura"
+          },
+          "tipologia": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Tipologia",
+            "type": "string"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          }
+        },
+        "required": [
+          "tipologia"
+        ],
+        "title": "ChavesDoPedido",
+        "type": "object"
+      },
       "DocumentoResumo": {
         "properties": {
           "disciplina": {
@@ -1363,6 +1507,58 @@
           "status"
         ],
         "title": "ObraResumo",
+        "type": "object"
+      },
+      "ObraSemelhante": {
+        "properties": {
+          "ausentes": {
+            "description": "Campos do pedido sem valor na obra",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ausentes",
+            "type": "array"
+          },
+          "comparados": {
+            "items": {
+              "$ref": "#/components/schemas/CampoComparado"
+            },
+            "title": "Comparados",
+            "type": "array"
+          },
+          "obra": {
+            "$ref": "#/components/schemas/ObraReferencia"
+          },
+          "similaridade": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Similaridade",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "obra",
+          "similaridade",
+          "comparados",
+          "ausentes"
+        ],
+        "title": "ObraSemelhante",
+        "type": "object"
+      },
+      "ObrasSemelhantes": {
+        "properties": {
+          "semelhantes": {
+            "items": {
+              "$ref": "#/components/schemas/ObraSemelhante"
+            },
+            "title": "Semelhantes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "semelhantes"
+        ],
+        "title": "ObrasSemelhantes",
         "type": "object"
       },
       "OrcamentoCriado": {
@@ -3772,6 +3968,115 @@
         "x-permissao": "orcamento:criar"
       }
     },
+    "/planejamento/semelhantes": {
+      "post": {
+        "description": "**Permissão:** `obra:ver`\n\nObras da mesma tipologia ordenadas por semelhança ao pedido.\n\nO Meilisearch pré-filtra (empresa + tipologia) e devolve só os ids; os campos revisados vêm\ndo Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e\nna obra; campo ausente vai em `ausentes` e não entra na distância.",
+        "operationId": "obras_semelhantes_planejamento_semelhantes_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChavesDoPedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObrasSemelhantes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Obras Semelhantes",
+        "tags": [
+          "Planejamento"
+        ],
+        "x-permissao": "obra:ver"
+      }
+    },
     "/propostas": {
       "get": {
         "description": "**Permissão:** `orcamento:ver`\n\nOrçamentos da empresa ativa no formato do painel comercial (dashboard).",
@@ -4123,6 +4428,10 @@
     {
       "description": "Leitura do arquivo do pedido (PDF, XLSX, CSV, TXT, MD) e transcrição do áudio, feitas no próprio backend. Nada é guardado.",
       "name": "Pedido"
+    },
+    {
+      "description": "Obras semelhantes ao pedido, ranqueadas com scikit-learn só sobre os campos revisados. Campo ausente nunca vira valor estimado.",
+      "name": "Planejamento"
     }
   ]
 }

@@ -230,3 +230,33 @@ def buscar_orcamentos(
         return []
     # Confere no Postgres: só o que existe e é da empresa ativa, na ordem do ranking.
     return listar_orcamentos(db, empresa_id, pode_ver_precos, limite, ids=ids)
+
+
+LIMITE_CANDIDATAS = 1000
+
+
+def _texto_do_filtro(valor: str) -> str:
+    return '"' + valor.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def ids_de_obras_candidatas(empresa_id: uuid.UUID, tipologia: str) -> list[int]:
+    """Pré-filtro do ranking: ids das obras da empresa com a tipologia, só os ids (Meilisearch)."""
+    settings = get_settings()
+    meili = Meili(settings.meili_url, settings.meili_search_key, settings.meili_index_obras)
+    resposta = meili.requisicao(
+        "POST",
+        f"{meili.caminho_indice}/search",
+        {
+            "q": "",
+            "filter": [
+                f'empresa_id = "{empresa_id}"',
+                f"tipologia = {_texto_do_filtro(tipologia)}",
+            ],
+            "attributesToRetrieve": ["id"],
+            "limit": LIMITE_CANDIDATAS,
+        },
+    )
+    try:
+        return [int(hit["id"]) for hit in resposta["hits"]]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise MeiliErro("Resultados inválidos do Meilisearch") from exc
