@@ -54,12 +54,12 @@ export function DetalheOrcamento() {
         )}
       </section>
 
-      <section aria-labelledby="itens-orcamento" className="flex flex-col gap-3">
+      <section aria-labelledby="itens-orcamento" className="itens-orcamento flex flex-col gap-3">
         <h2 id="itens-orcamento" className="text-xl font-semibold">Itens ({orcamento.itens.length})</h2>
         {!orcamento.itens.length ? <p className="text-muted">Nenhum item cadastrado.</p> : (
           <>
             <AvisoHistorico />
-            <div className={`${card} overflow-x-auto`}>
+            <div className={`${card} tabela-orcamento overflow-x-auto`}>
               <table className="w-full text-left text-sm">
                 <thead className="bg-surface-muted">
                   <tr>

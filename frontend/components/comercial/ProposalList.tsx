@@ -67,7 +67,7 @@ export function ProposalList({ titulo, lista, ano, onClose }: {
               {filtradas.slice(inicio, inicio + TAMANHO).map((p) => (
                 <tr key={p.id} className="border-t border-border align-top hover:bg-surface-muted">
                   <td className="px-3 py-3 font-mono whitespace-nowrap">{p.numero ?? "Não informado"}</td>
-                  <td className="min-w-56 max-w-80 px-3 py-3 break-words"><span className="font-medium">{p.cliente}</span><p className="mt-1 text-xs text-muted">{p.obra ?? "Obra não informada"}</p></td>
+                  <td className="min-w-56 max-w-80 px-3 py-3 break-words"><span className="font-medium">{p.cliente ?? "Não informado"}</span><p className="mt-1 text-xs text-muted">{p.obra ?? "Obra não informada"}</p></td>
                   <td className="px-3 py-3">{ROTULO_STATUS[p.status] ?? p.status}</td>
                   <td className="px-3 py-3">{p.categoria ?? "Não informado"}<p className="mt-1 text-xs text-muted">{p.segmento ?? "Não informado"}</p></td>
                   <td className="px-3 py-3">{[p.municipio, p.estado].filter(Boolean).join(" / ") || "Não informado"}</td>

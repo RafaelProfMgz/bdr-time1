@@ -16,7 +16,7 @@ function Moda({ r, unidade, casas }: { r: ResumoEstatistico; unidade?: string; c
 }
 
 /** Histórico de materiais dos semelhantes (M11) com estatísticas (M12). */
-export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Material[]; comAviso?: boolean }) {
+export function QuadroMateriais({ materiais, referenciasSelecionadas, comAviso = true }: { materiais: Material[]; referenciasSelecionadas: number; comAviso?: boolean }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const [todosNoCelular, setTodosNoCelular] = useState(false);
   const VISIVEIS_NO_CELULAR = 6;
@@ -25,7 +25,9 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
     return (
       <div className={`${card} p-4`}>
         <p className="font-semibold">Nenhum material para mostrar</p>
-        <p className="mt-1 text-muted">Marque pelo menos uma obra como referência na lista acima.</p>
+        <p className="mt-1 text-muted">{referenciasSelecionadas === 0
+          ? "Marque pelo menos uma obra como referência na lista acima."
+          : "As obras selecionadas não têm materiais consultáveis para este orçamento. Selecione outra referência ou confira as planilhas revisadas e suas permissões de acesso."}</p>
       </div>
     );
   }

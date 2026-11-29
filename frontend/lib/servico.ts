@@ -168,7 +168,7 @@ function deSemelhanteDaApi(s: SemelhanteDaApi): ObraSemelhante {
   };
 }
 
-/** IA (Bedrock) entende o pedido, monta as chaves, busca e comenta (POST /planejamento/assistente). */
+/** IA (Bedrock) extrai chaves; a API busca e resume as referências históricas (POST /planejamento/assistente). */
 async function perguntarAoAssistente(
   empresa: string,
   pedido: string,

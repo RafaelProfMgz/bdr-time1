@@ -37,15 +37,15 @@ def obras_semelhantes(db: Db, ctx: PodeVerObras, chaves: ChavesDoPedido) -> Obra
 def perguntar_ao_assistente(
     db: Db, ctx: PodeVerObras, corpo: PerguntaAoAssistente
 ) -> RespostaDoAssistente:
-    """Pedido em texto livre → IA (Bedrock) monta as chaves → busca + ranking → IA comenta.
+    """Pedido em texto livre → IA extrai as chaves → busca + ranking → resumo histórico.
 
-    Devolve o entendimento, as chaves, a lista de obras semelhantes (a mesma de
-    `/planejamento/semelhantes`) e um texto com referências e dicas. O que não veio da base vem
-    marcado como (estimativa).
+    Devolve o pedido original, as chaves, a lista de obras semelhantes (a mesma de
+    `/planejamento/semelhantes`) e um resumo dos registros, sem estimativas ou recomendações
+    de engenharia.
     """
     assert ctx.empresa is not None
     try:
-        return assistente.responder(db, ctx.empresa.id, set(ctx.permissoes), corpo.pergunta)
+        return assistente.responder(db, ctx.empresa.id, corpo.pergunta)
     except ia.IaErro:
         raise HTTPException(503, "Assistente temporariamente indisponível") from None
     except MeiliErro:

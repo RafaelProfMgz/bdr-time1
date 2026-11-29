@@ -211,8 +211,8 @@ export default function Projetar() {
                   <section aria-label="Análise do assistente" className="rounded-md bg-surface-muted p-3">
                     <TextoDaIa texto={resultado.respostaIa} />
                     <p className="mt-3 text-xs text-muted">
-                      Texto gerado por IA a partir das obras da base. Valores marcados como (estimativa) não
-                      vêm da base: confira antes de usar.
+                      Resumo das referências históricas encontradas. Confira os dados e suas origens
+                      antes de usar no orçamento.
                     </p>
                   </section>
                 ) : resultado.entendimento === null ? (
@@ -394,7 +394,7 @@ export default function Projetar() {
                 {referencias.length} obras marcadas. Clique no material para ver o valor de cada obra e a origem.
               </p>
             </div>
-            <QuadroMateriais materiais={materiais} comAviso={false} />
+            <QuadroMateriais materiais={materiais} referenciasSelecionadas={referencias.length} comAviso={false} />
           </section>
 
           {/* Sugestão de orçamento (M13) e salvar (M14) */}

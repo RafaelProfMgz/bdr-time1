@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { taxaConversao, prazoMedioDias, contarPor, conversaoPor, volumeInformado, GANHAS, PERDIDAS, ABERTAS } from "@/lib/comercial/metrics";
+import { contarClientes, taxaConversao, prazoMedioDias, contarPor, conversaoPor, volumeInformado, GANHAS, PERDIDAS, ABERTAS } from "@/lib/comercial/metrics";
 import { daApi, filtrarPropostas, type FiltroPropostas, type PropostaDaApi, type PropostaDetalhada } from "@/lib/comercial/proposal-details";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
@@ -64,7 +64,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
       abertas: lista.filter((p) => ABERTAS.includes(p.status)).length,
       conv: taxaConversao(lista),
       prazo: prazoMedioDias(lista),
-      clientes: new Set(lista.map((p) => p.cliente)).size,
+      clientes: contarClientes(lista),
       area: volumeInformado(ganhas, "area"),
       concreto: volumeInformado(ganhas, "concreto"),
       aco: volumeInformado(ganhas, "aco"),
@@ -103,7 +103,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
         </header>
 
         <section className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          <Kpi titulo="Propostas" valor={fmt(d.total)} sub={`${fmt(d.clientes)} clientes diferentes`} onVer={() => setConsulta({ titulo: "Todas as propostas", filtro: {} })} />
+          <Kpi titulo="Propostas" valor={fmt(d.total)} sub={d.clientes ? `${fmt(d.clientes)} ${d.clientes === 1 ? "cliente identificado" : "clientes identificados"}` : "Nenhum cliente identificado"} onVer={() => setConsulta({ titulo: "Todas as propostas", filtro: {} })} />
           <Kpi titulo="Taxa de conversão" valor={pct(d.conv)} sub="ganhas ÷ (ganhas + perdidas)" destaque />
           <Kpi titulo="Propostas ganhas" valor={fmt(d.ganhas)} sub={`${fmt(d.abertas)} ainda em aberto`} onVer={() => abrirResultado("Ganhas")} />
           <Kpi titulo="Prazo médio de entrega" valor={d.prazo === null ? "Não identificado" : `${fmt(d.prazo)} dias`} sub="da solicitação à validação" />

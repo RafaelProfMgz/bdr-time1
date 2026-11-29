@@ -37,7 +37,7 @@ const numero = (v: string | number | null) => (v === null ? null : Number(v));
 export function daApi(p: PropostaDaApi): PropostaDetalhada {
   return {
     id: p.id, ano: p.ano, numero: p.numero, obra: p.obra, municipio: p.municipio,
-    cliente: p.cliente ?? "Não informado", estado: p.estado, status: p.status,
+    cliente: p.cliente?.trim() || null, estado: p.estado, status: p.status,
     categoria: p.categoria, segmento: null, tipo: null,
     orcamentista: p.orcamentista ?? "Não informado",
     solicitacao: p.solicitacao, entrega: p.entrega,

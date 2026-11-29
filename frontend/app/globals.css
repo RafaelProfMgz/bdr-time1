@@ -167,6 +167,30 @@ dialog::backdrop {
   body {
     font-size: 11px;
   }
+  /* Flex e overflow de tela impedem a fragmentação da tabela entre folhas. */
+  html, body, .app-shell, [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar-inset"], .app-conteudo, .itens-orcamento {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .app-conteudo {
+    padding: 0 !important;
+    max-width: none;
+  }
+  .app-conteudo > *, .itens-orcamento > * {
+    margin-bottom: 1rem;
+  }
+  .tabela-orcamento {
+    overflow: visible !important;
+  }
+  .tabela-orcamento th, .tabela-orcamento td {
+    overflow-wrap: anywhere;
+  }
+  thead {
+    display: table-header-group;
+  }
   table {
     break-inside: auto;
   }

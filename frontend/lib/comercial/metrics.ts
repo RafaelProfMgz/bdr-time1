@@ -2,7 +2,7 @@
 
 export type Proposta = {
   ano: number;
-  cliente: string;
+  cliente: string | null;
   estado: string | null;
   status: string;
   categoria: string | null;
@@ -71,4 +71,9 @@ export function conversaoPor(list: Proposta[], key: (p: Proposta) => string | nu
     .map(([nome, ps]) => ({ nome, total: ps.length, ganhas: ps.filter((p) => GANHAS.includes(p.status)).length, taxa: taxaConversao(ps) }))
     .sort((a, b) => b.total - a.total)
     .slice(0, top);
+}
+
+/** Clientes identificados; null e campos em branco não são um cliente. */
+export function contarClientes(list: Pick<Proposta, "cliente">[]): number {
+  return new Set(list.map((p) => p.cliente?.trim()).filter(Boolean)).size;
 }

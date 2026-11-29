@@ -40,3 +40,12 @@ ou sem os erros documentados.
 - `backend/app/core/openapi.py`: descrição geral, tags, opções do Swagger UI e a pós-geração que
   documenta automaticamente permissão, erros e o header `X-Empresa-Id` de cada rota.
 - Exemplos dos corpos: `model_config` dos schemas em `backend/app/schemas/`.
+
+### Resumo do assistente de planejamento
+
+`POST /planejamento/assistente` usa a IA para extrair as chaves explícitas do pedido e
+executa a busca e o ranking. `entendimento` preserva o pedido original (com linhas de
+preços removidas); `resposta` resume até cinco referências usando somente os registros
+retornados. Medidas ausentes são identificadas como ausentes, sem estimativas físicas ou
+recomendações de engenharia. A semelhança continua sendo um cálculo aproximado.
+A indisponibilidade da IA na interpretação mantém o erro 503 e o fallback do cliente.

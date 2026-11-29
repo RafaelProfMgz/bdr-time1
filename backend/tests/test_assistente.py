@@ -52,7 +52,7 @@ def _empresa_com_obras(client, tokens):  # noqa: F811
     return headers, empresa_id
 
 
-def test_fluxo_completo(client, tokens, banco, monkeypatch):  # noqa: F811
+def test_resumo_usa_so_registros_sem_estimar_medidas(client, tokens, banco, monkeypatch):  # noqa: F811
     dono, _ = banco
     headers, empresa_id = _empresa_com_obras(client, tokens)
     ids = {}
@@ -73,7 +73,7 @@ def test_fluxo_completo(client, tokens, banco, monkeypatch):  # noqa: F811
         _uso(
             "montar_busca",
             {
-                "entendimento": "Barracão de 5 mil m² em MT.",
+                "entendimento": "Barracão com altura típica de 8 m (estimativa).",
                 "tipologia": "Barracao industrial",
                 "area": 5000,
                 "uf": "mt",  # normalizado
@@ -95,26 +95,25 @@ def test_fluxo_completo(client, tokens, banco, monkeypatch):  # noqa: F811
     )
     assert resp.status_code == 200, resp.text
     corpo = resp.json()
-    assert corpo["entendimento"] == "Barracão de 5 mil m² em MT."
+    assert corpo["entendimento"] == "barracão 5 mil m2 MT"
     assert corpo["chaves"] == {
         "tipologia": "Barracao industrial", "area": "5000", "uf": "MT", "capacidade": None,
         "comprimento": None, "largura": None, "altura": None, "fundacao": None,
     }  # fmt: skip
     nomes = [s["obra"]["nome"] for s in corpo["semelhantes"]]
     assert nomes[0] == "Barracão A" and set(nomes) == set(ids)  # busca livre: o Silo também entra
-    assert "R$" not in corpo["resposta"] and "altura ≈ 8 m (estimativa)" in corpo["resposta"]
-
-    primeira, segunda, terceira = bedrock.chamadas
+    resumo = corpo["resposta"]
+    assert "Barracão A" in resumo and "5100" in resumo and "m²" in resumo
+    assert "altura" in resumo and "Não identificado nesta obra" in resumo
+    assert "R$" not in resumo and "8 m" not in resumo and "estimativa" not in resumo
+    assert len(bedrock.chamadas) == 1  # Não há etapa de comentário livre sobre lacunas.
+    primeira = bedrock.chamadas[0]
     assert primeira["forcar"] == "montar_busca"
-    assert "Barracão industrial" in primeira["sistema"]  # tipologias da empresa no contexto
+    assert "Barracão industrial" in primeira["sistema"]
     assert "HABILIDADES" in primeira["sistema"]
-    assert "Barracão A" in segunda["mensagens"][0]["content"][0]["text"]
-    resultado_da_tool = terceira["mensagens"][-1]["content"][0]["toolResult"]
-    assert resultado_da_tool["toolUseId"] == "t2"
-    assert "itens" in resultado_da_tool["content"][0]["json"]
 
 
-def test_falha_na_descricao_mantem_a_lista(client, tokens, monkeypatch):  # noqa: F811
+def test_base_sem_referencias_nao_produz_estimativas(client, tokens, monkeypatch):  # noqa: F811
     headers, _ = _empresa_com_obras(client, tokens)
     monkeypatch.setattr(Meili, "requisicao", lambda *a, **k: {"hits": []})
     monkeypatch.setattr(
@@ -126,7 +125,8 @@ def test_falha_na_descricao_mantem_a_lista(client, tokens, monkeypatch):  # noqa
     )
     resp = client.post("/planejamento/assistente", json={"pergunta": "um silo"}, headers=headers)
     assert resp.status_code == 200
-    assert resp.json()["resposta"] is None and resp.json()["semelhantes"] == []
+    assert resp.json()["resposta"] == "Nenhuma obra semelhante encontrada na base para este pedido."
+    assert resp.json()["semelhantes"] == []
 
 
 def test_bedrock_fora_do_ar_e_entrada_invalida(client, tokens, monkeypatch):  # noqa: F811

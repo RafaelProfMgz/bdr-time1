@@ -48,12 +48,14 @@ class PerguntaAoAssistente(BaseModel):
 
 
 class RespostaDoAssistente(ObrasSemelhantes):
-    entendimento: str = Field(description="O que a IA entendeu do pedido, em uma ou duas frases")
+    entendimento: str = Field(
+        description="Pedido original, com eventuais linhas de preços removidas"
+    )
     chaves: ChavesDoPedido = Field(description="Chaves que a IA montou para a busca")
     resposta: str | None = Field(
         description=(
-            "Descrição e dicas em markdown. Valores fora da base vêm marcados como (estimativa). "
-            "Nulo se a IA falhou nesta etapa (a lista continua válida)."
+            "Resumo em markdown dos registros retornados, sem estimativas ou recomendações de "
+            "engenharia. Mantém nulo como opção para compatibilidade com clientes anteriores."
         )
     )
     modelo: str
