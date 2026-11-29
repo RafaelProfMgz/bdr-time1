@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Alerta, AvisoHistorico, botao, card, NaoIdentificado, Valor } from "@/components/ui";
+import { Carregando } from "@/components/Carregando";
+import { ErroComRetentativa } from "@/components/ErroComRetentativa";
+import { Skeleton } from "@/components/shadcn/skeleton";
+import { AvisoHistorico, botao, card, NaoIdentificado, Valor } from "@/components/ui";
 import { rotuloStatus, useConsultaAcervo, type FichaDoOrcamento } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda, formatarPct } from "@/lib/formato";
@@ -13,13 +16,14 @@ export function DetalheOrcamento() {
   const consulta = useConsultaAcervo<FichaDoOrcamento>(empresa?.id, `/orcamentos/${encodeURIComponent(id)}`);
 
   if (!empresa) return <Link href="/projetar" className={botao.secundario}>Criar empresa</Link>;
-  if (!consulta) return <p role="status" className="text-muted">Carregando orçamento…</p>;
+  if (!consulta) return <CarregandoDetalheOrcamento />;
   if ("erro" in consulta) {
     return (
-      <Alerta tom="danger" titulo={consulta.ausente ? "Orçamento não encontrado" : "Erro ao consultar o orçamento"}>
-        <p>{consulta.erro}</p>
-        <Link href="/dashboard" className="font-medium underline">Voltar ao dashboard</Link>
-      </Alerta>
+      <ErroComRetentativa
+        titulo={consulta.ausente ? "Orçamento não encontrado" : "Erro ao consultar o orçamento"}
+        mensagem={consulta.erro}
+        aoTentarNovamente={consulta.recarregar}
+      />
     );
   }
 
@@ -29,7 +33,7 @@ export function DetalheOrcamento() {
       <title>{`${orcamento.titulo} | Traço`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/dashboard" className="no-print text-xs text-primary hover:underline">Dashboard</Link>
+          <Link href="/orcamentos" className="no-print text-xs text-primary hover:underline">Orçamentos</Link>
           <h1 className="text-3xl font-semibold tracking-tight">{orcamento.titulo}</h1>
           <p className="mt-1 text-muted">{orcamento.codigo} · {rotuloStatus(orcamento.status)} · {formatarData(orcamento.criado_em)}</p>
         </div>
@@ -108,5 +112,37 @@ export function DetalheOrcamento() {
         ) : null}
       </section>
     </>
+  );
+}
+
+export function CarregandoDetalheOrcamento() {
+  return (
+    <Carregando rotulo="Carregando orçamento…" className="flex flex-col gap-6">
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex-1 space-y-3">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-9 w-80 max-w-full" />
+          <Skeleton className="h-4 w-64 max-w-full" />
+        </div>
+        <Skeleton className="h-10 w-32" />
+      </div>
+      <section className={`${card} space-y-4 p-4`}>
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-5 w-40" />
+        <div className="flex gap-2">
+          <Skeleton className="h-7 w-32 rounded-full" />
+          <Skeleton className="h-7 w-40 rounded-full" />
+        </div>
+      </section>
+      <section className="space-y-3">
+        <Skeleton className="h-6 w-28" />
+        <div className={`${card} space-y-3 p-4`}>
+          {Array.from({ length: 5 }, (_, indice) => (
+            <Skeleton key={indice} className="h-10 w-full" />
+          ))}
+        </div>
+      </section>
+    </Carregando>
   );
 }

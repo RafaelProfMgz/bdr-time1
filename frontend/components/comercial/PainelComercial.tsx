@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Carregando } from "@/components/Carregando";
+import { ErroComRetentativa } from "@/components/ErroComRetentativa";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { taxaConversao, prazoMedioDias, contarPor, conversaoPor, volumeInformado, GANHAS, PERDIDAS, ABERTAS } from "@/lib/comercial/metrics";
 import { daApi, filtrarPropostas, type FiltroPropostas, type PropostaDaApi, type PropostaDetalhada } from "@/lib/comercial/proposal-details";
 import { useConsultaAcervo } from "@/lib/acervo";
@@ -23,18 +26,54 @@ export function PainelComercial() {
   const propostas = useMemo(() => (consulta && "dados" in consulta ? consulta.dados.map(daApi) : null), [consulta]);
 
   if (!empresa) return <Estado>Entre numa empresa para ver o painel.</Estado>;
-  if (!consulta) return <Estado>Carregando painel comercial…</Estado>;
-  if ("erro" in consulta) return <Estado erro>{consulta.erro}</Estado>;
+  if (!consulta) return <Estado carregando />;
+  if ("erro" in consulta) {
+    return (
+      <Estado erro={consulta.erro} aoTentarNovamente={consulta.recarregar} />
+    );
+  }
   if (!propostas?.length) return <Estado>Nenhum orçamento cadastrado nesta empresa ainda.</Estado>;
   return <Painel propostas={propostas} />;
 }
 
-function Estado({ children, erro }: { children: ReactNode; erro?: boolean }) {
+function Estado({
+  children,
+  carregando = false,
+  erro,
+  aoTentarNovamente,
+}: {
+  children?: ReactNode;
+  carregando?: boolean;
+  erro?: string;
+  aoTentarNovamente?: () => void;
+}) {
   return (
     <div data-painel-comercial className="text-foreground">
-      <div>
-        <p role={erro ? "alert" : "status"} className={erro ? "text-danger" : "text-muted"}>{children}</p>
-      </div>
+      {carregando ? (
+        <Carregando rotulo="Carregando painel comercial…" className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, indice) => (
+              <div key={indice} className="space-y-3 rounded-lg border border-border bg-surface p-4">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-8 w-20" />
+                <Skeleton className="h-3 w-32 max-w-full" />
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Skeleton className="h-72 w-full" />
+            <Skeleton className="h-72 w-full" />
+          </div>
+        </Carregando>
+      ) : erro && aoTentarNovamente ? (
+        <ErroComRetentativa
+          titulo="Painel comercial indisponível"
+          mensagem={erro}
+          aoTentarNovamente={aoTentarNovamente}
+        />
+      ) : (
+        <p role="status" className="text-muted">{children}</p>
+      )}
     </div>
   );
 }

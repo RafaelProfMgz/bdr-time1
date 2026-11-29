@@ -1,15 +1,9 @@
 import { Suspense } from "react";
-import { DetalheObra } from "./DetalheObra";
+import { CarregandoDetalheObra, DetalheObra } from "./DetalheObra";
 
 export default function PaginaObra() {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="text-muted">
-          Carregando…
-        </p>
-      }
-    >
+    <Suspense fallback={<CarregandoDetalheObra />}>
       <DetalheObra />
     </Suspense>
   );

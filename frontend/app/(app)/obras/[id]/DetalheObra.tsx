@@ -1,16 +1,24 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Carregando } from "@/components/Carregando";
+import { ErroComRetentativa } from "@/components/ErroComRetentativa";
 import { FichaObra } from "@/components/FichaObra";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { botao, card } from "@/components/ui";
 import { ApiErro } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
+import {
+  respostaPertenceAConsultaAtual,
+  type IdentidadeConsulta,
+} from "@/lib/estado-consulta";
 import { obterObra } from "@/lib/servico";
 import type { Obra } from "@/lib/tipos";
 
-type Consulta = { chave: string; obra: Obra | null; erro?: string };
+type Consulta =
+  | { identidade: IdentidadeConsulta; obra: Obra }
+  | { identidade: IdentidadeConsulta; obra: null; erro: string; ausente: boolean };
 
 /** Ficha do projeto, imprimível como PDF (M15). */
 export function DetalheObra() {
@@ -18,51 +26,69 @@ export function DetalheObra() {
   const empresa = empresaAtiva(useSessao());
   const empresaId = empresa?.id;
   const chave = `${empresaId ?? ""}:${id}`;
+  const contadorVersao = useRef(0);
+  const execucaoAtual = useRef<IdentidadeConsulta>({ chave, versao: 0 });
+  const [versao, setVersao] = useState(0);
   const [consulta, setConsulta] = useState<Consulta | null>(null);
 
+  const recarregar = useCallback(() => {
+    const proximaVersao = contadorVersao.current + 1;
+    contadorVersao.current = proximaVersao;
+    execucaoAtual.current = { chave, versao: proximaVersao };
+    setConsulta(null);
+    setVersao(proximaVersao);
+  }, [chave]);
+
   useEffect(() => {
+    const identidade = { chave, versao };
+    execucaoAtual.current = identidade;
     if (!empresaId) return;
-    let ativo = true;
-    obterObra(empresaId, id)
+
+    const abortar = new AbortController();
+    obterObra(empresaId, id, abortar.signal)
       .then((obra) => {
-        if (ativo) setConsulta({ chave, obra });
+        if (
+          abortar.signal.aborted
+          || !respostaPertenceAConsultaAtual(identidade, execucaoAtual.current)
+        ) return;
+        setConsulta({ identidade, obra });
       })
-      .catch((e: unknown) => {
-        if (!ativo) return;
-        const ausente = e instanceof ApiErro && e.status === 404;
+      .catch((causa: unknown) => {
+        if (
+          abortar.signal.aborted
+          || !respostaPertenceAConsultaAtual(identidade, execucaoAtual.current)
+        ) return;
+        const ausente = causa instanceof ApiErro && causa.status === 404;
         setConsulta({
-          chave,
+          identidade,
           obra: null,
-          erro: ausente ? undefined : e instanceof Error ? e.message : "Erro ao carregar a obra.",
+          erro: causa instanceof Error ? causa.message : "Erro ao carregar a obra.",
+          ausente,
         });
       });
-    return () => {
-      ativo = false;
-    };
-  }, [empresaId, id, chave]);
 
-  const atual = consulta?.chave === chave ? consulta : null;
-  if (!empresaId || !atual) {
+    return () => abortar.abort();
+  }, [chave, empresaId, id, versao]);
+
+  const identidadeRenderizada = { chave, versao };
+  const atual = consulta
+    && respostaPertenceAConsultaAtual(consulta.identidade, identidadeRenderizada)
+    ? consulta
+    : null;
+
+  if (!empresaId || !atual) return <CarregandoDetalheObra />;
+
+  if (!atual.obra) {
     return (
-      <p role="status" className="text-muted">
-        Carregando…
-      </p>
+      <ErroComRetentativa
+        titulo={atual.ausente ? "Obra não encontrada" : "Não foi possível carregar a obra"}
+        mensagem={atual.erro}
+        aoTentarNovamente={recarregar}
+      />
     );
   }
 
   const obra = atual.obra;
-  if (!obra) {
-    return (
-      <div className={`${card} max-w-2xl p-4`}>
-        <p className="font-semibold">{atual.erro ? "Não foi possível carregar a obra" : "Obra não encontrada"}</p>
-        {atual.erro ? <p className="mt-1 text-muted">{atual.erro}</p> : null}
-        <Link href="/dashboard" className={`${botao.secundario} mt-3`}>
-          Ir ao dashboard
-        </Link>
-      </div>
-    );
-  }
-
   return (
     <>
       <title>{`${obra.nome} | Traço`}</title>
@@ -77,5 +103,32 @@ export function DetalheObra() {
       </div>
       <FichaObra obra={obra} />
     </>
+  );
+}
+
+export function CarregandoDetalheObra() {
+  return (
+    <Carregando rotulo="Carregando obra…" className="flex flex-col gap-6">
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex-1 space-y-3">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-9 w-80 max-w-full" />
+        </div>
+        <Skeleton className="h-10 w-32" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {Array.from({ length: 4 }, (_, bloco) => (
+          <section key={bloco} className={`${card} space-y-3 p-4`}>
+            <Skeleton className="h-5 w-36" />
+            {Array.from({ length: 4 }, (_, linha) => (
+              <div key={linha} className="grid grid-cols-2 gap-3">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    </Carregando>
   );
 }

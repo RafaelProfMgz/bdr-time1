@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiErro, consultarAcervo } from "@/lib/api";
+import {
+  respostaPertenceAConsultaAtual,
+  type IdentidadeConsulta,
+} from "@/lib/estado-consulta";
 
 export type ObraDoAcervo = {
   id: number;
@@ -70,31 +74,83 @@ export type FichaDoOrcamento = OrcamentoDoAcervo & {
   pode_ver_precos: boolean;
 };
 
-type Consulta<T> = { chave: string; dados: T } | { chave: string; erro: string; ausente: boolean };
+export type ConsultaAcervo<T> =
+  | { chave: string; dados: T; recarregar: () => void }
+  | { chave: string; erro: string; ausente: boolean; recarregar: () => void };
 
-export function useConsultaAcervo<T>(empresa: string | undefined, caminho: string) {
+type ResultadoConsulta<T> =
+  | { dados: T }
+  | { erro: string; ausente: boolean };
+
+type EstadoConsulta<T> = {
+  identidade: IdentidadeConsulta;
+  resultado: ResultadoConsulta<T>;
+};
+
+export function useConsultaAcervo<T>(
+  empresa: string | undefined,
+  caminho: string,
+): ConsultaAcervo<T> | null {
   const chave = `${empresa ?? ""}:${caminho}`;
-  const [consulta, setConsulta] = useState<Consulta<T> | null>(null);
+  const contadorVersao = useRef(0);
+  const execucaoAtual = useRef<IdentidadeConsulta>({ chave, versao: 0 });
+  const [versao, setVersao] = useState(0);
+  const [consulta, setConsulta] = useState<EstadoConsulta<T> | null>(null);
+
+  const recarregar = useCallback(() => {
+    const proximaVersao = contadorVersao.current + 1;
+    contadorVersao.current = proximaVersao;
+    execucaoAtual.current = { chave, versao: proximaVersao };
+    setConsulta(null);
+    setVersao(proximaVersao);
+  }, [chave]);
 
   useEffect(() => {
+    const identidade = { chave, versao };
+    execucaoAtual.current = identidade;
     if (!empresa) return;
+
     const abortar = new AbortController();
     consultarAcervo<T>(empresa, caminho, abortar.signal)
       .then((dados) => {
-        if (!abortar.signal.aborted) setConsulta({ chave, dados });
+        if (
+          abortar.signal.aborted
+          || !respostaPertenceAConsultaAtual(identidade, execucaoAtual.current)
+        ) return;
+        setConsulta({ identidade, resultado: { dados } });
       })
       .catch((causa: unknown) => {
-        if (abortar.signal.aborted) return;
+        if (
+          abortar.signal.aborted
+          || !respostaPertenceAConsultaAtual(identidade, execucaoAtual.current)
+        ) return;
         setConsulta({
-          chave,
-          erro: causa instanceof Error ? causa.message : "Não foi possível consultar os dados.",
-          ausente: causa instanceof ApiErro && causa.status === 404,
+          identidade,
+          resultado: {
+            erro: causa instanceof Error ? causa.message : "Não foi possível consultar os dados.",
+            ausente: causa instanceof ApiErro && causa.status === 404,
+          },
         });
       });
-    return () => abortar.abort();
-  }, [chave, empresa, caminho]);
 
-  return consulta?.chave === chave ? consulta : null;
+    return () => abortar.abort();
+  }, [chave, empresa, caminho, versao]);
+
+  const identidadeRenderizada = { chave, versao };
+  if (
+    !consulta
+    || !respostaPertenceAConsultaAtual(consulta.identidade, identidadeRenderizada)
+  ) return null;
+
+  if ("dados" in consulta.resultado) {
+    return { chave, dados: consulta.resultado.dados, recarregar };
+  }
+  return {
+    chave,
+    erro: consulta.resultado.erro,
+    ausente: consulta.resultado.ausente,
+    recarregar,
+  };
 }
 
 const STATUS: Record<string, string> = {

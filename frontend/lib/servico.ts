@@ -114,8 +114,8 @@ async function buscarSemelhantes(empresa: string, chaves: ChavesPedido): Promise
   return semelhantes.map(deSemelhanteDaApi);
 }
 
-async function detalhar(empresa: string, id: string): Promise<Obra> {
-  const d = await consultarAcervo<DetalheDaApi>(empresa, `/referencias/${encodeURIComponent(id)}`);
+async function detalhar(empresa: string, id: string, signal?: AbortSignal): Promise<Obra> {
+  const d = await consultarAcervo<DetalheDaApi>(empresa, `/referencias/${encodeURIComponent(id)}`, signal);
   return obraDaApi(d, itensDaApi(d));
 }
 
@@ -249,8 +249,8 @@ export async function planejar(empresa: string, pedido: string): Promise<Resulta
   };
 }
 
-export function obterObra(empresa: string, id: string): Promise<Obra> {
-  return detalhar(empresa, id);
+export function obterObra(empresa: string, id: string, signal?: AbortSignal): Promise<Obra> {
+  return detalhar(empresa, id, signal);
 }
 
 export type OrcamentoParaSalvar = {

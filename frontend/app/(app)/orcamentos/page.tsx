@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Alerta, botao, campo, card, SeloSituacao, Texto, Valor } from "@/components/ui";
+import { Carregando } from "@/components/Carregando";
+import { ErroComRetentativa } from "@/components/ErroComRetentativa";
+import { Skeleton } from "@/components/shadcn/skeleton";
+import { botao, campo, card, SeloSituacao, Texto, Valor } from "@/components/ui";
 import {
   rotuloStatus,
   useConsultaAcervo,
@@ -66,9 +69,13 @@ export default function Orcamentos() {
       </header>
 
       {!empresa ? null : !orcamentos ? (
-        <p role="status" className="text-muted">Carregando orçamentos…</p>
+        <CarregamentoOrcamentos />
       ) : "erro" in orcamentos ? (
-        <Alerta tom="danger" titulo="Orçamentos indisponíveis">{orcamentos.erro}</Alerta>
+        <ErroComRetentativa
+          titulo="Orçamentos indisponíveis"
+          mensagem={orcamentos.erro}
+          aoTentarNovamente={orcamentos.recarregar}
+        />
       ) : orcamentos.dados.orcamentos.length === 0 ? (
         <section className={`${card} flex flex-col items-start gap-3 p-6`}>
           <h2 className="text-base font-semibold">Nenhum orçamento ainda</h2>
@@ -89,9 +96,13 @@ export default function Orcamentos() {
             <p className="text-xs text-muted">Referências revisadas que o Planejar usa na comparação.</p>
           </div>
           {!referencias ? (
-            <p role="status" className="text-muted">Carregando obras…</p>
+            <CarregamentoObras />
           ) : "erro" in referencias ? (
-            <Alerta tom="danger" titulo="Obras indisponíveis">{referencias.erro}</Alerta>
+            <ErroComRetentativa
+              titulo="Obras indisponíveis"
+              mensagem={referencias.erro}
+              aoTentarNovamente={referencias.recarregar}
+            />
           ) : referencias.dados.length === 0 ? (
             <p className="text-muted">Nenhuma obra cadastrada nesta empresa.</p>
           ) : (
@@ -119,6 +130,64 @@ export default function Orcamentos() {
         </section>
       ) : null}
     </>
+  );
+}
+
+function CarregamentoOrcamentos() {
+  return (
+    <Carregando rotulo="Carregando orçamentos…" className="flex flex-col gap-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, indice) => (
+          <div key={indice} className={`${card} space-y-3 p-4`}>
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-8 w-16" />
+            <Skeleton className="h-3 w-32 max-w-full" />
+          </div>
+        ))}
+      </section>
+      <div className={`${card} hidden overflow-hidden md:block`}>
+        <div className="grid grid-cols-6 gap-4 border-b border-border bg-surface-muted px-4 py-3">
+          {Array.from({ length: 6 }, (_, indice) => <Skeleton key={indice} className="h-3 w-full" />)}
+        </div>
+        {Array.from({ length: 5 }, (_, linha) => (
+          <div key={linha} className="grid grid-cols-6 gap-4 border-t border-border px-4 py-4 first:border-t-0">
+            {Array.from({ length: 6 }, (_, coluna) => (
+              <Skeleton key={coluna} className={coluna === 0 ? "h-5 w-full" : "h-4 w-3/4"} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <ul className="flex flex-col gap-3 md:hidden">
+        {Array.from({ length: 3 }, (_, indice) => (
+          <li key={indice} className={`${card} space-y-3 p-4`}>
+            <div className="flex justify-between gap-3">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-16 w-full" />
+          </li>
+        ))}
+      </ul>
+    </Carregando>
+  );
+}
+
+function CarregamentoObras() {
+  return (
+    <Carregando rotulo="Carregando obras…">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, indice) => (
+          <li key={indice} className={`${card} space-y-3 p-4`}>
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-3 w-2/3" />
+            <div className="grid grid-cols-2 gap-2">
+              {Array.from({ length: 6 }, (_, linha) => <Skeleton key={linha} className="h-4 w-full" />)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Carregando>
   );
 }
 
