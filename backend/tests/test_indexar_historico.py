@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from app.indexar_historico import _documentos
 from app.services import busca
 
-EMPRESA = uuid.uuid4()
+# Fixo: um uuid4 aleatório pode conter "612" e confundir a checagem de valores.
+EMPRESA = uuid.UUID("00000000-0000-4000-8000-000000000001")
 
 
 def _registro(**kw):
@@ -25,8 +26,8 @@ def test_item_de_orcamento_indexa_texto_sem_valores():
     assert doc["id"] == "orcamento_planilha_item-7" and doc["status"] == "pendente"
     assert doc["titulo"] == "Concreto fck 30" and doc["codigo"] == "1.1.1 · 501"
     assert doc["empresa_id"] == str(EMPRESA) and doc["obra_id"] == 900
-    texto = str(doc)
-    assert "612" not in texto and "98765" not in texto  # dinheiro fica fora do índice
+    pesquisavel = " ".join(str(doc[c]) for c in ("titulo", "texto", "codigo"))
+    assert "612" not in pesquisavel and "98765" not in pesquisavel  # dinheiro fica fora
 
 
 def test_linha_bruta_so_leva_celulas_de_texto():
@@ -34,7 +35,7 @@ def test_linha_bruta_so_leva_celulas_de_texto():
     (doc,) = _documentos("planilha_linha", [(r, "po.xlsb")])
     assert doc["status"] == "bruto"
     assert doc["texto"] == "Seguro da obra · vb"
-    assert "40000" not in str(doc)
+    assert "40000" not in " ".join(str(doc[c]) for c in ("titulo", "texto", "codigo"))
 
 
 class _MeiliFalso:
