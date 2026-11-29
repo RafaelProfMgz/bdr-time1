@@ -426,7 +426,7 @@ export default function Projetar() {
         </>
       ) : null}
 
-      <DialogObra item={aberta} aoFechar={() => setAberta(null)} />
+      <DialogObra item={aberta} empresa={empresa?.id} aoFechar={() => setAberta(null)} />
     </>
   );
 }
