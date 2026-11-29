@@ -227,15 +227,15 @@ function Quantitativos({ empresa, obraId }: { empresa: string; obraId: number })
                   <tr key={q.id} className="border-t border-border align-top">
                     <td className="px-3 py-1.5 font-mono text-xs">{q.item ?? ""}</td>
                     <td className="px-3 py-1.5">
-                      <span className={q.nivel === "4" ? "" : "font-semibold"}>{q.descricao}</span>
+                      <span className={q.quantidade_orcada !== null ? "" : "font-semibold"}>{q.descricao}</span>
                       {q.unidade_construtiva ? <span className="block text-xs text-muted">{[q.unidade_construtiva, q.etapa, q.subetapa].filter(Boolean).join(" › ")}</span> : null}
                     </td>
                     <td className="px-3 py-1.5 font-mono text-xs">{q.codigo_gc ?? ""}</td>
                     <td className="px-3 py-1.5 text-right">
-                      {q.quantidade_orcada !== null || q.nivel === "4" ? <Numero valor={q.quantidade_orcada} casas={casasPara(q.quantidade_orcada)} unidade={q.unidade ?? undefined} /> : null}
+                      {q.quantidade_orcada !== null ? <Numero valor={q.quantidade_orcada} casas={casasPara(q.quantidade_orcada)} unidade={q.unidade ?? undefined} /> : null}
                     </td>
                     <td className="px-3 py-1.5 text-right">
-                      {q.quantidade_projeto !== null || q.nivel === "4" ? <Numero valor={q.quantidade_projeto} casas={casasPara(q.quantidade_projeto)} unidade={q.unidade ?? undefined} /> : null}
+                      {q.quantidade_orcada !== null ? <Numero valor={q.quantidade_projeto} casas={casasPara(q.quantidade_projeto)} unidade={q.unidade ?? undefined} /> : null}
                     </td>
                     {dados.pode_ver_precos ? (
                       <>
@@ -252,7 +252,7 @@ function Quantitativos({ empresa, obraId }: { empresa: string; obraId: number })
           {dados.itens[0] ? (
             <p className="text-xs text-muted">
               Origem: <span className="font-mono">{dados.itens[0].origem.nome_arquivo}</span> · aba {dados.itens[0].origem.aba}.
-              Linhas de título (níveis 1 a 3) aparecem em negrito e não têm quantidade; nos serviços, valor ausente aparece como não identificado.
+              Linhas de título (etapas, sem quantidade) aparecem em negrito; nos serviços, valor ausente aparece como não identificado.
             </p>
           ) : null}
           {paginas > 1 ? (

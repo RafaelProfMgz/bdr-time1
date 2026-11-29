@@ -78,6 +78,10 @@ LINHAS_VAZIAS_MAX = 500
 LOTE = 1000
 LIMITE_NUMERO = Decimal(10) ** 13  # cabe em todas as colunas numéricas
 
+# Erros de fórmula como o pyxlsb devolve (.xlsb): #NULL!, #DIV/0!, #VALUE!, #REF!, #NAME?,
+# #NUM!, #N/A. No .xlsx/.xlsm eles chegam como texto começando por "#".
+ERROS_XLSB = {"0x0", "0x7", "0xf", "0x17", "0x1d", "0x24", "0x2a"}
+
 Linha = tuple[int, tuple]  # (número da linha na planilha, valores)
 Registro = dict[str, Any]
 
@@ -96,8 +100,8 @@ def texto(valor: Any, tamanho: int | None = None) -> str | None:
     if isinstance(valor, dt.datetime | dt.date):
         valor = valor.isoformat()[:10]
     t = re.sub(r"\s+", " ", str(valor)).strip()
-    if not t or t.startswith("#") or t in {"-", "–", "—"}:  # #REF!, #N/D; "-" = sem dado
-        return None
+    if not t or t.startswith("#") or t in {"-", "–", "—"} or t in ERROS_XLSB:
+        return None  # #REF!, #N/D (e os mesmos erros no .xlsb); "-" = sem dado
     return t[:tamanho] if tamanho else t
 
 
@@ -540,9 +544,16 @@ def extrair_insumos(aba: str, linhas: list[Linha], ext: Extraido) -> bool:
     pos, mapa = achado
     # Descrição: o cabeçalho é o próprio nome da categoria (às vezes truncado); é a 2ª coluna.
     i_desc = next((mapa[normalizar(n)] for n in desc_nomes if normalizar(n) in mapa), 1)
+    cabecalho_desc = normalizar(texto(linhas[pos][1][i_desc]) or "")
     for n, v in linhas[pos + 1 :]:
         desc = texto(v[i_desc]) if i_desc < len(v) else None
-        if not desc:
+        cc_bruto = texto(celula(v, mapa, "Centro de Custo"))
+        if (
+            not desc
+            or normalizar(desc) == cabecalho_desc  # cabeçalho repetido
+            or (cc_bruto and normalizar(cc_bruto) == "centro de custo")  # subcabeçalho de seção
+            or normalizar(desc).startswith("custo total")  # linha de total (soma), não é preço
+        ):
             continue
         ext.registros["custo_insumo_referencia"].append(
             _base(aba, n)

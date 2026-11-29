@@ -17,7 +17,8 @@ promover (tudo nasce `pendente`; rodar de novo não duplica)
     estiver vazia).
   Obra com valores diferentes entre armazéns não recebe o campo: não escolhemos um por ela.
   Valor zero ou negativo não vira medida de projeto.
-- Itens de planilha (`item_planilha`): serviços de nível 4 do controle de quantitativos (COP),
+- Itens de planilha (`item_planilha`): linhas de serviço (com quantidade orçada) do controle de
+  quantitativos (COP),
   que alimentam o quadro de materiais, o montador, o Meilisearch e a busca da IA.
 
 aprovar
@@ -206,7 +207,9 @@ def promover(db: Session, empresa_id: uuid.UUID) -> dict[str, int]:
         select(q).where(
             q.empresa_id == empresa_id,
             q.obra_id.is_not(None),
-            q.nivel == "4",
+            # Linha de serviço: a que tem quantidade orçada. Títulos de etapa não têm. (O COP
+            # 728 marca isso como Nível 4; o 729 não tem a coluna Nível e usa um código a mais.)
+            q.quantidade_orcada.is_not(None),
             q.documento_id.in_(_docs_gestao(db, empresa_id)),
         )
     ).all()

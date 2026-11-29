@@ -21,6 +21,24 @@ ABAS = {
         (1, ("Nº OBRA", "OBRA ", "STATUS", "CONCRETO M³ ORÇ", "CUSTO ORÇADO")),
         (2, (910, "910 - OBRA FICTA", "Encerrada", 1500.0, 9_000_000.0)),
     ],
+    # COP sem a coluna Nível (como o 729): serviço = linha com quantidade orçada.
+    "Relatório R01": [
+        (4, ("Obra", "910 OBRA FICTA")),
+        (
+            8,
+            (
+                "Unidade Construtiva",
+                "Etapa",
+                "Item",
+                "Descrição Serviço",
+                "Código GC",
+                "Un.",
+                "Qtd Orçado",
+            ),
+        ),  # fmt: skip
+        (9, ("GALPÃO", None, "1.1", "FUNDAÇÕES", None, None, None)),
+        (10, ("GALPÃO", "Fundações", "1.1.1.1.1", "Concreto fck 30", 501, "m³", 12.0)),
+    ],
     "Armazéns Graneleiros": [
         (1, ("ARMAZENS", None, None, None, None, "ESTACAS")),
         (2, ("Ano", "Obra", "Vão", "Comp", "Área", "Tipo de Estaca")),
@@ -69,7 +87,9 @@ def test_promover_so_o_que_e_coerente_e_sem_duplicar(cenario):
     e = cenario["empresa"]
     with Session(cenario["dono"]) as db:
         fixar_contexto(db, empresa_id=e)
-        assert promover(db, e)["campo_extraido"] > 0
+        contagem = promover(db, e)
+        assert contagem["campo_extraido"] > 0
+        assert contagem["item_planilha"] == 1  # só a linha com quantidade, não o título
         db.commit()
         assert promover(db, e)["campo_extraido"] == 0  # idempotente
         db.commit()
