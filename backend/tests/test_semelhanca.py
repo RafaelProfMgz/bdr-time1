@@ -373,3 +373,13 @@ def test_sem_medida_nao_filtra_faixa(monkeypatch):
     monkeypatch.setattr(Meili, "requisicao", _meili_com_medidas({1: {}}, chamadas))
     assert ids_de_obras_candidatas(uuid.uuid4(), TIPOLOGIA, {}) == ([1], None)
     assert chamadas == [[], []]  # tipologia (menos de 5) e depois a empresa inteira, sem faixa
+
+
+def test_fundacao_compara_por_palavras():
+    from app.services.semelhanca import mesma_categoria
+
+    assert mesma_categoria("fundacao", "Hélice Contínua", "Estaca hélice contínua")
+    assert mesma_categoria("fundacao", "estaca HELICE continua", "Estaca hélice contínua")
+    assert not mesma_categoria("fundacao", "Trado Mecânico", "Estaca hélice contínua")
+    assert not mesma_categoria("fundacao", "Sapata isolada", "Radier")
+    assert mesma_categoria("uf", "MT", "MT") and not mesma_categoria("uf", "MT", "mt")

@@ -1,6 +1,510 @@
 {
   "components": {
     "schemas": {
+      "ArmazemDetalhe": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "capacidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacidade"
+          },
+          "comprimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comprimento"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "obra_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obra Id"
+          },
+          "obra_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obra Nome"
+          },
+          "obra_referencia": {
+            "title": "Obra Referencia",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/Origem"
+          },
+          "parametros": {
+            "items": {
+              "$ref": "#/components/schemas/Parametro"
+            },
+            "title": "Parametros",
+            "type": "array"
+          },
+          "parede": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parede"
+          },
+          "peso_aco_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Aco Total"
+          },
+          "produto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Produto"
+          },
+          "projeto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projeto"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "taxa_aco_m2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa Aco M2"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "tipo_estaca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Estaca"
+          },
+          "vao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vao"
+          }
+        },
+        "required": [
+          "id",
+          "obra_id",
+          "obra_nome",
+          "obra_referencia",
+          "ano",
+          "parede",
+          "vao",
+          "comprimento",
+          "projeto",
+          "tipo",
+          "produto",
+          "area",
+          "capacidade",
+          "tipo_estaca",
+          "peso_aco_total",
+          "taxa_aco_m2",
+          "status",
+          "origem",
+          "parametros"
+        ],
+        "title": "ArmazemDetalhe",
+        "type": "object"
+      },
+      "ArmazemResumo": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "capacidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacidade"
+          },
+          "comprimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comprimento"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "obra_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obra Id"
+          },
+          "obra_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obra Nome"
+          },
+          "obra_referencia": {
+            "title": "Obra Referencia",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/Origem"
+          },
+          "parede": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parede"
+          },
+          "peso_aco_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Aco Total"
+          },
+          "produto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Produto"
+          },
+          "projeto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projeto"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "taxa_aco_m2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa Aco M2"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "tipo_estaca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Estaca"
+          },
+          "vao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vao"
+          }
+        },
+        "required": [
+          "id",
+          "obra_id",
+          "obra_nome",
+          "obra_referencia",
+          "ano",
+          "parede",
+          "vao",
+          "comprimento",
+          "projeto",
+          "tipo",
+          "produto",
+          "area",
+          "capacidade",
+          "tipo_estaca",
+          "peso_aco_total",
+          "taxa_aco_m2",
+          "status",
+          "origem"
+        ],
+        "title": "ArmazemResumo",
+        "type": "object"
+      },
+      "Arquivo": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "disciplina": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disciplina"
+          },
+          "extensao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extensao"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nome_arquivo": {
+            "title": "Nome Arquivo",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tamanho_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho Bytes"
+          }
+        },
+        "required": [
+          "id",
+          "nome_arquivo",
+          "extensao",
+          "tamanho_bytes",
+          "disciplina",
+          "status",
+          "criado_em"
+        ],
+        "title": "Arquivo",
+        "type": "object"
+      },
+      "ArquivoCriado": {
+        "properties": {
+          "arquivo": {
+            "$ref": "#/components/schemas/Arquivo"
+          },
+          "ja_existia": {
+            "title": "Ja Existia",
+            "type": "boolean"
+          },
+          "upload_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Url"
+          }
+        },
+        "required": [
+          "arquivo",
+          "upload_url",
+          "ja_existia"
+        ],
+        "title": "ArquivoCriado",
+        "type": "object"
+      },
       "Body_ler_arquivo_pedidos_arquivo_post": {
         "properties": {
           "arquivo": {
@@ -273,6 +777,125 @@
           "tipologia"
         ],
         "title": "ChavesDoPedido",
+        "type": "object"
+      },
+      "CustoCentro": {
+        "properties": {
+          "ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ano"
+          },
+          "centro_custo_codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centro Custo Codigo"
+          },
+          "centro_custo_descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centro Custo Descricao"
+          },
+          "comprometido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comprometido"
+          },
+          "familia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Familia"
+          },
+          "familia_codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Familia Codigo"
+          },
+          "orcado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcado"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/Origem"
+          },
+          "realizado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realizado"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ano",
+          "familia_codigo",
+          "familia",
+          "centro_custo_codigo",
+          "centro_custo_descricao",
+          "orcado",
+          "realizado",
+          "comprometido",
+          "status",
+          "origem"
+        ],
+        "title": "CustoCentro",
         "type": "object"
       },
       "DocumentoResumo": {
@@ -656,6 +1279,219 @@
         "title": "Erro",
         "type": "object"
       },
+      "FornecedorDetalhe": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "cidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cidade"
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "contato": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contato"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n_arquivos": {
+            "title": "N Arquivos",
+            "type": "integer"
+          },
+          "n_insumos": {
+            "title": "N Insumos",
+            "type": "integer"
+          },
+          "nome_fantasia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Fantasia"
+          },
+          "pode_ver_precos": {
+            "title": "Pode Ver Precos",
+            "type": "boolean"
+          },
+          "precos": {
+            "items": {
+              "$ref": "#/components/schemas/PrecoFornecedor"
+            },
+            "title": "Precos",
+            "type": "array"
+          },
+          "razao_social": {
+            "title": "Razao Social",
+            "type": "string"
+          },
+          "telefone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefone"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          }
+        },
+        "required": [
+          "id",
+          "razao_social",
+          "nome_fantasia",
+          "cnpj",
+          "cidade",
+          "uf",
+          "ativo",
+          "n_insumos",
+          "n_arquivos",
+          "contato",
+          "email",
+          "telefone",
+          "precos",
+          "pode_ver_precos"
+        ],
+        "title": "FornecedorDetalhe",
+        "type": "object"
+      },
+      "FornecedorResumo": {
+        "properties": {
+          "ativo": {
+            "title": "Ativo",
+            "type": "boolean"
+          },
+          "cidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cidade"
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n_arquivos": {
+            "title": "N Arquivos",
+            "type": "integer"
+          },
+          "n_insumos": {
+            "title": "N Insumos",
+            "type": "integer"
+          },
+          "nome_fantasia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Fantasia"
+          },
+          "razao_social": {
+            "title": "Razao Social",
+            "type": "string"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          }
+        },
+        "required": [
+          "id",
+          "razao_social",
+          "nome_fantasia",
+          "cnpj",
+          "cidade",
+          "uf",
+          "ativo",
+          "n_insumos",
+          "n_arquivos"
+        ],
+        "title": "FornecedorResumo",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -667,6 +1503,114 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoricoObra": {
+        "properties": {
+          "custos": {
+            "items": {
+              "$ref": "#/components/schemas/CustoCentro"
+            },
+            "title": "Custos",
+            "type": "array"
+          },
+          "indicadores": {
+            "items": {
+              "$ref": "#/components/schemas/Indicador"
+            },
+            "title": "Indicadores",
+            "type": "array"
+          },
+          "obra_id": {
+            "title": "Obra Id",
+            "type": "integer"
+          },
+          "pode_ver_precos": {
+            "title": "Pode Ver Precos",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "obra_id",
+          "indicadores",
+          "custos",
+          "pode_ver_precos"
+        ],
+        "title": "HistoricoObra",
+        "type": "object"
+      },
+      "Indicador": {
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "fonte": {
+            "title": "Fonte",
+            "type": "string"
+          },
+          "grupo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo"
+          },
+          "indicador": {
+            "title": "Indicador",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/Origem"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          },
+          "valor_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Texto"
+          }
+        },
+        "required": [
+          "fonte",
+          "grupo",
+          "indicador",
+          "chave",
+          "valor",
+          "valor_texto",
+          "status",
+          "origem"
+        ],
+        "title": "Indicador",
         "type": "object"
       },
       "ItemEncontrado": {
@@ -1112,6 +2056,77 @@
           "ativo"
         ],
         "title": "MembroOut",
+        "type": "object"
+      },
+      "NovoArquivo": {
+        "properties": {
+          "content_type": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type"
+          },
+          "disciplina": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disciplina"
+          },
+          "entidade": {
+            "enum": [
+              "obra",
+              "fornecedor",
+              "orcamento",
+              "controle_proposta",
+              "armazem_graneleiro"
+            ],
+            "title": "Entidade",
+            "type": "string"
+          },
+          "entidade_id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Entidade Id",
+            "type": "string"
+          },
+          "nome_arquivo": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Nome Arquivo",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "tamanho_bytes": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 524288000.0,
+            "title": "Tamanho Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nome_arquivo",
+          "tamanho_bytes",
+          "sha256",
+          "entidade",
+          "entidade_id"
+        ],
+        "title": "NovoArquivo",
         "type": "object"
       },
       "ObraDetalhe": {
@@ -2005,6 +3020,162 @@
         "title": "OrcamentosRecentes",
         "type": "object"
       },
+      "Origem": {
+        "properties": {
+          "aba": {
+            "title": "Aba",
+            "type": "string"
+          },
+          "coluna": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coluna"
+          },
+          "documento_id": {
+            "title": "Documento Id",
+            "type": "integer"
+          },
+          "linha": {
+            "title": "Linha",
+            "type": "integer"
+          },
+          "nome_arquivo": {
+            "title": "Nome Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "documento_id",
+          "nome_arquivo",
+          "aba",
+          "linha"
+        ],
+        "title": "Origem",
+        "type": "object"
+      },
+      "PaginaPrecos": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/PrecoReferencia"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "itens"
+        ],
+        "title": "PaginaPrecos",
+        "type": "object"
+      },
+      "PaginaQuantitativos": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/Quantitativo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "pode_ver_precos": {
+            "title": "Pode Ver Precos",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "itens",
+          "pode_ver_precos"
+        ],
+        "title": "PaginaQuantitativos",
+        "type": "object"
+      },
+      "Parametro": {
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "coluna": {
+            "title": "Coluna",
+            "type": "integer"
+          },
+          "grupo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo"
+          },
+          "indicador": {
+            "title": "Indicador",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          },
+          "valor_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Texto"
+          }
+        },
+        "required": [
+          "grupo",
+          "indicador",
+          "chave",
+          "valor",
+          "valor_texto",
+          "status",
+          "coluna"
+        ],
+        "title": "Parametro",
+        "type": "object"
+      },
       "PerguntaAoAssistente": {
         "properties": {
           "pergunta": {
@@ -2019,6 +3190,208 @@
           "pergunta"
         ],
         "title": "PerguntaAoAssistente",
+        "type": "object"
+      },
+      "PrecoFornecedor": {
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "codigo_no_fornecedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo No Fornecedor"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "insumo_id": {
+            "format": "uuid",
+            "title": "Insumo Id",
+            "type": "string"
+          },
+          "preco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco"
+          },
+          "unidade": {
+            "title": "Unidade",
+            "type": "string"
+          },
+          "vigente_desde": {
+            "format": "date",
+            "title": "Vigente Desde",
+            "type": "string"
+          }
+        },
+        "required": [
+          "insumo_id",
+          "codigo",
+          "descricao",
+          "unidade",
+          "codigo_no_fornecedor",
+          "preco",
+          "vigente_desde"
+        ],
+        "title": "PrecoFornecedor",
+        "type": "object"
+      },
+      "PrecoReferencia": {
+        "properties": {
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "centro_custo_codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centro Custo Codigo"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "fonte": {
+            "enum": [
+              "planilha",
+              "fornecedor"
+            ],
+            "title": "Fonte",
+            "type": "string"
+          },
+          "fornecedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fornecedor"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Origem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preco_unitario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Unitario"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pendente",
+                  "aprovado",
+                  "corrigido",
+                  "rejeitado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          },
+          "vigente_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vigente Desde"
+          }
+        },
+        "required": [
+          "fonte",
+          "categoria",
+          "centro_custo_codigo",
+          "descricao",
+          "unidade",
+          "preco_unitario",
+          "quantidade",
+          "fornecedor",
+          "vigente_desde",
+          "status",
+          "origem"
+        ],
+        "title": "PrecoReferencia",
         "type": "object"
       },
       "PropostaComercial": {
@@ -2178,6 +3551,195 @@
         "title": "PropostaComercial",
         "type": "object"
       },
+      "Quantitativo": {
+        "properties": {
+          "codigo_gc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Gc"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "etapa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etapa"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "nivel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nivel"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/Origem"
+          },
+          "preco_unitario_orcado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Unitario Orcado"
+          },
+          "quantidade_orcada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade Orcada"
+          },
+          "quantidade_projeto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade Projeto"
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subetapa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subetapa"
+          },
+          "tipo_desvio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Desvio"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          },
+          "unidade_construtiva": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade Construtiva"
+          },
+          "valor_orcado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Orcado"
+          },
+          "valor_projeto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Projeto"
+          }
+        },
+        "required": [
+          "id",
+          "unidade_construtiva",
+          "etapa",
+          "subetapa",
+          "nivel",
+          "item",
+          "descricao",
+          "codigo_gc",
+          "unidade",
+          "quantidade_orcada",
+          "quantidade_projeto",
+          "preco_unitario_orcado",
+          "valor_orcado",
+          "valor_projeto",
+          "tipo_desvio",
+          "status",
+          "origem"
+        ],
+        "title": "Quantitativo",
+        "type": "object"
+      },
       "ReferenciaDoOrcamento": {
         "properties": {
           "obra_id": {
@@ -2237,6 +3799,91 @@
         "title": "ReferenciaNova",
         "type": "object"
       },
+      "RegistroHistorico": {
+        "description": "Referência a um registro do histórico das planilhas. Sem valores em dinheiro: o detalhe\nsai das rotas do histórico, com as permissões de cada um.",
+        "properties": {
+          "aba": {
+            "title": "Aba",
+            "type": "string"
+          },
+          "arquivo": {
+            "title": "Arquivo",
+            "type": "string"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "documento_id": {
+            "title": "Documento Id",
+            "type": "integer"
+          },
+          "linha": {
+            "title": "Linha",
+            "type": "integer"
+          },
+          "obra_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obra Id"
+          },
+          "registro_id": {
+            "title": "Registro Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "controle_proposta",
+              "custo_centro_obra",
+              "centro_custo",
+              "centro_custo_descricao",
+              "quantitativo_servico",
+              "custo_insumo_referencia",
+              "obra_indicador",
+              "armazem_graneleiro",
+              "orcamento_planilha_item",
+              "planilha_linha"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "registro_id",
+          "titulo",
+          "codigo",
+          "obra_id",
+          "status",
+          "documento_id",
+          "arquivo",
+          "aba",
+          "linha"
+        ],
+        "title": "RegistroHistorico",
+        "type": "object"
+      },
       "RespostaDoAssistente": {
         "properties": {
           "chaves": {
@@ -2292,6 +3939,27 @@
           "modelo"
         ],
         "title": "RespostaDoAssistente",
+        "type": "object"
+      },
+      "ResultadoBuscaHistorico": {
+        "properties": {
+          "registros": {
+            "items": {
+              "$ref": "#/components/schemas/RegistroHistorico"
+            },
+            "title": "Registros",
+            "type": "array"
+          },
+          "total_estimado": {
+            "title": "Total Estimado",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_estimado",
+          "registros"
+        ],
+        "title": "ResultadoBuscaHistorico",
         "type": "object"
       },
       "ResultadoBuscaItens": {
@@ -2479,6 +4147,24 @@
         "title": "TextoEncontrado",
         "type": "object"
       },
+      "UrlArquivo": {
+        "properties": {
+          "expira_em_segundos": {
+            "title": "Expira Em Segundos",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expira_em_segundos"
+        ],
+        "title": "UrlArquivo",
+        "type": "object"
+      },
       "UsuarioOut": {
         "properties": {
           "email": {
@@ -2566,6 +4252,706 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/armazens": {
+      "get": {
+        "description": "**Permissão:** `obra:ver`\n\nArmazéns graneleiros do histórico técnico, com origem e status de revisão.",
+        "operationId": "listar_armazens_armazens_get",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArmazemResumo"
+                  },
+                  "title": "Response Listar Armazens Armazens Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar Armazens",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "obra:ver"
+      }
+    },
+    "/armazens/{armazem_id}": {
+      "get": {
+        "description": "**Permissão:** `obra:ver`\n\nArmazém com todos os parâmetros da planilha (estacas, blocos, pilares, placas...).",
+        "operationId": "detalhar_armazem_armazens__armazem_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "armazem_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Armazem Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArmazemDetalhe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalhar Armazem",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "obra:ver"
+      }
+    },
+    "/arquivos": {
+      "get": {
+        "description": "**Permissão:** `projeto:ver`\n\nArquivos vinculados a uma obra, fornecedor, orçamento, proposta ou armazém.",
+        "operationId": "listar_arquivos_arquivos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "entidade",
+            "required": true,
+            "schema": {
+              "enum": [
+                "obra",
+                "fornecedor",
+                "orcamento",
+                "controle_proposta",
+                "armazem_graneleiro"
+              ],
+              "title": "Entidade",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entidade_id",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "minLength": 1,
+              "title": "Entidade Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Arquivo"
+                  },
+                  "title": "Response Listar Arquivos Arquivos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar Arquivos",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "projeto:ver"
+      },
+      "post": {
+        "description": "**Permissão:** `projeto:importar`\n\nRegistra um arquivo para uma entidade e devolve a URL assinada de envio ao S3.",
+        "operationId": "registrar_arquivo_arquivos_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoArquivo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoCriado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar Arquivo",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "projeto:importar"
+      }
+    },
+    "/arquivos/{documento_id}/confirmar": {
+      "post": {
+        "description": "**Permissão:** `projeto:importar`\n\nConfere no S3 que o envio terminou e libera o arquivo para leitura.",
+        "operationId": "confirmar_arquivo_arquivos__documento_id__confirmar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documento_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Documento Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Arquivo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirmar Arquivo",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "projeto:importar"
+      }
+    },
+    "/arquivos/{documento_id}/url": {
+      "get": {
+        "description": "**Permissão:** `projeto:ver`\n\nURL assinada e temporária para abrir o arquivo (o bucket é privado).",
+        "operationId": "url_do_arquivo_arquivos__documento_id__url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documento_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Documento Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlArquivo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Url Do Arquivo",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "projeto:ver"
+      }
+    },
     "/auth/me": {
       "get": {
         "description": "**Permissão:** qualquer usuário autenticado\n\nQuem está logado e em quais empresas. O front chama logo após o login no Firebase.\n\nSem empresas: mostrar a tela \"Criar empresa\". Login, logout e senha são só do Firebase.",
@@ -2611,6 +4997,200 @@
         "tags": [
           "auth"
         ]
+      }
+    },
+    "/busca/historico": {
+      "get": {
+        "description": "**Permissão:** `projeto:ver`\n\nBusca rápida (Meilisearch) em todas as planilhas de gestão importadas: propostas, custos\npor centro de custo, quantitativos, orçamentos, preços, indicadores, armazéns e linhas brutas.\nPor padrão só devolve o que passou pela revisão humana.",
+        "operationId": "buscar_historico_busca_historico_get",
+        "parameters": [
+          {
+            "description": "Texto para buscar no histórico das planilhas",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Texto para buscar no histórico das planilhas",
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "controle_proposta",
+                    "custo_centro_obra",
+                    "centro_custo",
+                    "centro_custo_descricao",
+                    "quantitativo_servico",
+                    "custo_insumo_referencia",
+                    "obra_indicador",
+                    "armazem_graneleiro",
+                    "orcamento_planilha_item",
+                    "planilha_linha"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "obra_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obra Id"
+            }
+          },
+          {
+            "description": "Inclui o que ainda não foi revisado (exige projeto:importar)",
+            "in": "query",
+            "name": "incluir_pendentes",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Inclui o que ainda não foi revisado (exige projeto:importar)",
+              "title": "Incluir Pendentes",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "exclusiveMaximum": 1000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoBuscaHistorico"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Buscar Historico",
+        "tags": [
+          "Busca"
+        ],
+        "x-permissao": "projeto:ver"
       }
     },
     "/busca/itens": {
@@ -3271,6 +5851,228 @@
         ]
       }
     },
+    "/fornecedores": {
+      "get": {
+        "description": "**Permissão:** `fornecedor:ver`",
+        "operationId": "listar_fornecedores_fornecedores_get",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FornecedorResumo"
+                  },
+                  "title": "Response Listar Fornecedores Fornecedores Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar Fornecedores",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:ver"
+      }
+    },
+    "/fornecedores/{fornecedor_id}": {
+      "get": {
+        "description": "**Permissão:** `fornecedor:ver`\n\nFornecedor com os insumos que fornece; preço só com `preco:ver`.",
+        "operationId": "detalhar_fornecedor_fornecedores__fornecedor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fornecedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fornecedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FornecedorDetalhe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalhar Fornecedor",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:ver"
+      }
+    },
     "/health": {
       "get": {
         "description": "Liveness: usado pelo HEALTHCHECK do Docker e pelo ALB. Não depende do banco.",
@@ -3659,6 +6461,287 @@
         "summary": "Detalhar Obra",
         "tags": [
           "Acervo"
+        ],
+        "x-permissao": "obra:ver"
+      }
+    },
+    "/obras/{obra_id}/historico": {
+      "get": {
+        "description": "**Permissão:** `obra:ver`\n\nIndicadores históricos da obra e, com `preco:ver`, custos por centro de custo.",
+        "operationId": "historico_da_obra_obras__obra_id__historico_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obra_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647,
+              "title": "Obra Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricoObra"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Historico Da Obra",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "obra:ver"
+      }
+    },
+    "/obras/{obra_id}/quantitativos": {
+      "get": {
+        "description": "**Permissão:** `obra:ver`\n\nQuantitativos orçado x projeto da obra (paginado). Valores em R$ só com `preco:ver`.",
+        "operationId": "quantitativos_da_obra_obras__obra_id__quantitativos_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obra_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 2147483647,
+              "title": "Obra Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "busca",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Busca"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deslocamento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Deslocamento",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaQuantitativos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quantitativos Da Obra",
+        "tags": [
+          "Histórico"
         ],
         "x-permissao": "obra:ver"
       }
@@ -4438,6 +7521,163 @@
         "x-permissao": "obra:ver"
       }
     },
+    "/precos": {
+      "get": {
+        "description": "**Permissão:** `preco:ver`\n\nTabela de preços: referências das planilhas (com origem) e preços por fornecedor.",
+        "operationId": "listar_precos_precos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "busca",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Busca"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deslocamento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Deslocamento",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaPrecos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar Precos",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "preco:ver"
+      }
+    },
     "/propostas": {
       "get": {
         "description": "**Permissão:** `orcamento:ver`\n\nOrçamentos da empresa ativa no formato do painel comercial (dashboard).",
@@ -4785,6 +8025,10 @@
     {
       "description": "Obras, referências, orçamentos e propostas do painel da empresa ativa.",
       "name": "Acervo"
+    },
+    {
+      "description": "Armazéns graneleiros, indicadores, custos por centro de custo e quantitativos das obras; fornecedores, tabela de preços e arquivos vinculados (envio direto ao S3 por URL assinada). Preço só com `preco:ver`.",
+      "name": "Histórico"
     },
     {
       "description": "Leitura do arquivo do pedido (PDF, XLSX, CSV, TXT, MD) e transcrição do áudio, feitas no próprio backend. Nada é guardado.",

@@ -28,6 +28,7 @@ x-backend-env: &backend-env
   AWS_SECRET_ACCESS_KEY: minio_local_secret
   S3_BUCKET: traco-documentos
   S3_ENDPOINT_URL: http://minio:9000
+  S3_ENDPOINT_PUBLICO: http://localhost:9000  # URLs assinadas abertas pelo navegador
   SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
   SQS_ENDPOINT_URL: http://elasticmq:9324
   JWT_SECRET: troque-isto-em-ambiente-local

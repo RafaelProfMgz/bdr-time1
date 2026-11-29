@@ -148,11 +148,14 @@ class PlanilhaLinha(EmpresaMixin, TimestampMixin, Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
-    obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id", ondelete="CASCADE"))
+    # Nulo: planilha da empresa inteira (gestão), sem obra específica.
+    obra_id: Mapped[int | None] = mapped_column(ForeignKey("obra.id", ondelete="CASCADE"))
     documento_id: Mapped[int] = mapped_column(ForeignKey("documento.id", ondelete="CASCADE"))
     aba: Mapped[str] = mapped_column(String(120))
     linha: Mapped[int]
     valores: Mapped[list] = mapped_column(JSONB)  # uma entrada por coluna; nulo = célula vazia
+    # Busca (Meilisearch): reindexa quando nulo ou anterior a `atualizado_em`.
+    indexado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PropostaObra(EmpresaMixin, TimestampMixin, Base):
