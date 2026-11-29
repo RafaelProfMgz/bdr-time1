@@ -8,7 +8,7 @@ import { botao, campo, card } from "@/components/ui";
 import { autenticar, autenticarComProvedor, guardarCadastroPendente, type Provedor } from "@/lib/api";
 import { entrar, useSessao } from "@/lib/armazenamento";
 
-// Login pelo Firebase Auth: e-mail/senha, Google e Microsoft. O backend valida o ID token em /auth/me.
+// Login pelo Firebase Auth: e-mail/senha e Google (Microsoft comentado, futura implementação). O backend valida o ID token em /auth/me.
 
 type Perfil = Awaited<ReturnType<typeof autenticar>>;
 
@@ -135,6 +135,9 @@ export default function Login() {
             </svg>
             Entrar com Google
           </button>
+          {/*
+            Futura implementação: login com Microsoft. Reativar quando o provedor
+            "microsoft.com" estiver habilitado no Firebase (lib/api.ts já trata o fluxo).
           <button
             type="button"
             disabled={enviando}
@@ -149,6 +152,7 @@ export default function Login() {
             </svg>
             Entrar com Microsoft
           </button>
+          */}
         </div>
 
         <p className="mt-6 text-center text-sm text-muted">
