@@ -33,7 +33,13 @@ export function DetalheOrcamento() {
       <title>{`${orcamento.titulo} | Traço`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/orcamentos" className="no-print text-xs text-primary hover:underline">Orçamentos</Link>
+          <Link
+            href="/orcamentos"
+            transitionTypes={["nav-back"]}
+            className="no-print text-xs text-primary hover:underline"
+          >
+            Orçamentos
+          </Link>
           <h1 className="text-3xl font-semibold tracking-tight">{orcamento.titulo}</h1>
           <p className="mt-1 text-muted">{orcamento.codigo} · {rotuloStatus(orcamento.status)} · {formatarData(orcamento.criado_em)}</p>
         </div>

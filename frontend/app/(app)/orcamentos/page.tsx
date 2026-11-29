@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, ViewTransition } from "react";
 import { Carregando } from "@/components/Carregando";
 import { ErroComRetentativa } from "@/components/ErroComRetentativa";
 import { Skeleton } from "@/components/shadcn/skeleton";
@@ -51,7 +51,20 @@ export default function Orcamentos() {
   const referencias = useConsultaAcervo<ObraDeReferenciaDoAcervo[]>(empresa?.id, "/referencias");
 
   return (
-    <>
+    <ViewTransition
+      enter={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "none",
+      }}
+      exit={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "none",
+      }}
+      default="none"
+    >
+      <>
       <title>Orçamentos | Traço</title>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -129,7 +142,8 @@ export default function Orcamentos() {
           )}
         </section>
       ) : null}
-    </>
+      </>
+    </ViewTransition>
   );
 }
 
@@ -313,7 +327,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
                   {visiveis.map((o) => (
                     <tr key={o.id} className="relative border-t border-border first:border-t-0 hover:bg-surface-muted focus-within:bg-surface-muted">
                       <td className="max-w-80 px-4 py-3">
-                        <Link href={`/orcamentos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+                        <Link href={`/orcamentos/${o.id}`} transitionTypes={["nav-forward"]} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
                           {o.titulo}
                         </Link>
                         <p className="mt-0.5 font-mono text-xs text-muted">
@@ -346,7 +360,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
               {visiveis.map((o) => (
                 <li key={o.id} className={`${card} relative flex flex-col gap-2 p-4 focus-within:ring-2 focus-within:ring-ring`}>
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/orcamentos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+                    <Link href={`/orcamentos/${o.id}`} transitionTypes={["nav-forward"]} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
                       {o.titulo}
                     </Link>
                     <SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} />

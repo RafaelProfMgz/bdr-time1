@@ -280,6 +280,59 @@ dialog[open]::backdrop {
   animation: progresso-planejar 1.2s ease-out infinite;
 }
 
+/* Navegação entre a lista e o detalhe de orçamentos. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.nav-forward) {
+  --view-transition-offset: -24px;
+  animation:
+    view-transition-fade 150ms ease-in 0ms 1 reverse both,
+    view-transition-slide 250ms ease-in 0ms 1 reverse both;
+}
+
+::view-transition-new(.nav-forward) {
+  --view-transition-offset: 24px;
+  animation:
+    view-transition-fade 210ms ease-out 150ms 1 normal both,
+    view-transition-slide 250ms ease-out 0ms 1 normal both;
+}
+
+::view-transition-old(.nav-back) {
+  --view-transition-offset: 24px;
+  animation:
+    view-transition-fade 150ms ease-in 0ms 1 reverse both,
+    view-transition-slide 250ms ease-in 0ms 1 reverse both;
+}
+
+::view-transition-new(.nav-back) {
+  --view-transition-offset: -24px;
+  animation:
+    view-transition-fade 210ms ease-out 150ms 1 normal both,
+    view-transition-slide 250ms ease-out 0ms 1 normal both;
+}
+
+@keyframes view-transition-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes view-transition-slide {
+  from {
+    translate: var(--view-transition-offset) 0;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
 /* Acessibilidade: respeita "reduzir movimento" do sistema. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -289,6 +342,13 @@ dialog[open]::backdrop {
     animation-delay: 0s !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    animation-delay: 0s !important;
   }
 
   .logo-barras-animadas > span {
