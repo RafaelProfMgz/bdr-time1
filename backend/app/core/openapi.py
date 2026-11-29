@@ -89,6 +89,11 @@ TAGS = [
         "description": "Leitura do arquivo do pedido (PDF, XLSX, CSV, TXT, MD) e transcrição do "
         "áudio, feitas no próprio backend. Nada é guardado.",
     },
+    {
+        "name": "Planejamento",
+        "description": "Obras semelhantes ao pedido, ranqueadas com scikit-learn só sobre os "
+        "campos revisados. Campo ausente nunca vira valor estimado.",
+    },
 ]
 
 SWAGGER_UI = {

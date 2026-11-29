@@ -11,7 +11,7 @@ Cada fase termina com testes. A próxima só começa depois que a anterior foi c
 | 1 | Comando de seed + indexação completa | concluída (aguardando conferência) |
 | 2 | Índices de obras e orçamentos; orçamento salvo é indexado | concluída (aguardando conferência) |
 | 3 | Teste da busca relacional no front (Playwright) | pendente |
-| 4 | Semelhança com scikit-learn no backend | pendente |
+| 4 | Semelhança com scikit-learn no backend | concluída (aguardando conferência) |
 | 5 | Front usando o ranking do backend + teste de ponta a ponta | pendente |
 
 ## Fase 1: comando de seed e indexação completa
@@ -60,6 +60,17 @@ texto, 26 obras, 55 orçamentos). 94 testes no backend.
 - Resposta: obras ranqueadas com similaridade (0–100), campos comparados e ausentes, e a matriz
   de similaridade entre as obras retornadas.
 - Testes: mesmo resultado do ranking atual do front para os mesmos dados.
+
+**Resultado (29/11/2026):** `POST /planejamento/semelhantes` (permissão `obra:ver`) em
+`app/services/semelhanca.py`, com o scikit-learn na mesma imagem do backend. Ajustes em relação
+ao desenho acima:
+- O pré-filtro por empresa + tipologia é feito no Postgres (com RLS), não no Meilisearch: os
+  campos revisados já vêm do banco, então a ida ao Meilisearch só para pegar ids não trazia ganho.
+- Os pesos entram repetindo colunas no `nan_euclidean_distances` (peso × 2 colunas), para manter
+  o ajuste por campos presentes ponderado pelo peso, como no front.
+- A matriz de similaridade entre as obras retornadas ficou de fora (o front não usa).
+Teste comparando com uma tradução literal do `lib/ranking.ts` em 30 acervos sorteados, mais a
+rota no Postgres (só campos revisados, isolamento entre empresas, 422). 128 testes no backend.
 
 ## Fase 5: front usando o backend
 

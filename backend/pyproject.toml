@@ -24,6 +24,7 @@ dependencies = [
     "av>=16,<17",
     "xlrd>=2.0.2",
     "defusedxml>=0.7.1",
+    "scikit-learn>=1.5",
 ]
 
 [dependency-groups]
