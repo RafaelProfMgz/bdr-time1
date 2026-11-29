@@ -21,6 +21,8 @@ from app.models.planilha import StatusRevisao
 from app.schemas.acervo import OrcamentoResumo
 from app.schemas.busca import (
     ItemEncontrado,
+    RegistroHistorico,
+    ResultadoBuscaHistorico,
     ResultadoBuscaItens,
     ResultadoBuscaTextos,
     TextoEncontrado,
@@ -396,3 +398,40 @@ def ids_de_obras_candidatas(
         if len(ids) >= MINIMO_CANDIDATAS:
             break
     return ids, fator
+
+
+STATUS_CONSULTAVEIS_HISTORICO = ("aprovado", "corrigido")
+
+
+def buscar_historico(
+    empresa_id: uuid.UUID,
+    q: str,
+    *,
+    tipo: str | None,
+    obra_id: int | None,
+    incluir_pendentes: bool,
+    limite: int,
+    offset: int,
+) -> ResultadoBuscaHistorico:
+    """Busca no histórico das planilhas (índice `_historico`). Sem `incluir_pendentes`, só o
+    que passou pela revisão humana (aprovado ou corrigido)."""
+    settings = get_settings()
+    meili = Meili(settings.meili_url, settings.meili_search_key, settings.meili_index_historico)
+    filtros = [f'empresa_id = "{empresa_id}"']
+    if not incluir_pendentes:
+        filtros.append(f"status IN [{', '.join(STATUS_CONSULTAVEIS_HISTORICO)}]")
+    if tipo:
+        filtros.append(f'tipo = "{tipo}"')
+    if obra_id is not None:
+        filtros.append(f"obra_id = {int(obra_id)}")
+    resposta = meili.requisicao(
+        "POST",
+        f"{meili.caminho_indice}/search",
+        {"q": q, "filter": filtros, "limit": limite, "offset": offset},
+    )
+    try:
+        registros = [RegistroHistorico.model_validate(h) for h in resposta["hits"]]
+        total = int(resposta.get("estimatedTotalHits") or len(registros))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise MeiliErro("Resultados inválidos do Meilisearch") from exc
+    return ResultadoBuscaHistorico(total_estimado=total, registros=registros)

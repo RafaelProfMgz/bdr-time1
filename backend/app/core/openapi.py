@@ -85,6 +85,14 @@ TAGS = [
         "description": "Obras, referências, orçamentos e propostas do painel da empresa ativa.",
     },
     {
+        "name": "Histórico",
+        "description": (
+            "Armazéns graneleiros, indicadores, custos por centro de custo e quantitativos das"
+            " obras; fornecedores, tabela de preços e arquivos vinculados (envio direto ao S3"
+            " por URL assinada). Preço só com `preco:ver`."
+        ),
+    },
+    {
         "name": "Pedido",
         "description": "Leitura do arquivo do pedido (PDF, XLSX, CSV, TXT, MD) e transcrição do "
         "áudio, feitas no próprio backend. Nada é guardado.",

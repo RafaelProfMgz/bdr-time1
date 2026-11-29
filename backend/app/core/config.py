@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     s3_bucket: str = "traco-documentos"
     s3_endpoint_url: str | None = None  # MinIO no ambiente local; vazio na AWS
+    # Endpoint usado nas URLs assinadas que o navegador abre. Local: a API fala com
+    # http://minio:9000 (rede do Docker), mas o navegador só alcança http://localhost:9000.
+    s3_endpoint_publico: str | None = None
     sqs_queue_url: str = ""
     sqs_endpoint_url: str | None = None  # ElasticMQ no ambiente local; vazio na AWS
 
@@ -76,6 +79,11 @@ class Settings(BaseSettings):
     @property
     def meili_index_orcamentos(self) -> str:
         return f"{self.meili_index}_orcamentos"
+
+    @property
+    def meili_index_historico(self) -> str:
+        """Histórico das planilhas de gestão (ver `app/indexar_historico.py`)."""
+        return f"{self.meili_index}_historico"
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -35,6 +35,16 @@ PADRAO: tuple[str, ...] = (
     "orcamento_item",
     "orcamento_referencia",
     "orcamento_item_origem",
+    "centro_custo",
+    "centro_custo_descricao",
+    "controle_proposta",
+    "custo_centro_obra",
+    "quantitativo_servico",
+    "custo_insumo_referencia",
+    "obra_indicador",
+    "armazem_graneleiro",
+    "documento_vinculo",
+    "orcamento_planilha_item",
 )
 
 # Têm política própria (ver migração 0004): acesso, onboarding e logs.

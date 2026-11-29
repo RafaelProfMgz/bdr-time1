@@ -17,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.core.logging import setup_logging
+from app.indexar_historico import CONFIG_INDICE_HISTORICO, indexar_historico_lote
 from app.models import (
     CampoExtraido,
     Documento,
@@ -327,6 +328,7 @@ def main() -> None:
     orcamentos = Meili(
         settings.meili_url, settings.meili_index_key, settings.meili_index_orcamentos
     )
+    historico = Meili(settings.meili_url, settings.meili_index_key, settings.meili_index_historico)
     engine = create_engine(settings.migration_url, pool_pre_ping=True)
     while True:
         try:
@@ -334,6 +336,7 @@ def main() -> None:
             preparar_indice_textos(textos)
             preparar_indice_simples(obras, CONFIG_INDICE_OBRAS)
             preparar_indice_simples(orcamentos, CONFIG_INDICE_ORCAMENTOS)
+            preparar_indice_simples(historico, CONFIG_INDICE_HISTORICO)
             logger.info("Índices de busca configurados")
             while True:
                 trabalhou = (
@@ -341,6 +344,7 @@ def main() -> None:
                     + indexar_alterados(engine, obras, "obra")
                     + indexar_lote(engine, meili)
                     + indexar_textos_lote(engine, textos)
+                    + indexar_historico_lote(engine, historico)
                 )
                 if not trabalhou:
                     sleep(2)

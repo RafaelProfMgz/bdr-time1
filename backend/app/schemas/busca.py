@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -52,3 +53,38 @@ class ResultadoBuscaTextos(BaseModel):
     textos: list[TextoEncontrado]
     proximo_offset: int | None
     revisado: bool = False  # texto lido do arquivo, não passou por revisão humana
+
+
+TipoHistorico = Literal[
+    "controle_proposta",
+    "custo_centro_obra",
+    "centro_custo",
+    "centro_custo_descricao",
+    "quantitativo_servico",
+    "custo_insumo_referencia",
+    "obra_indicador",
+    "armazem_graneleiro",
+    "orcamento_planilha_item",
+    "planilha_linha",
+]
+
+
+class RegistroHistorico(BaseModel):
+    """Referência a um registro do histórico das planilhas. Sem valores em dinheiro: o detalhe
+    sai das rotas do histórico, com as permissões de cada um."""
+
+    tipo: TipoHistorico
+    registro_id: int
+    titulo: str
+    codigo: str | None
+    obra_id: int | None
+    status: str  # pendente, aprovado, corrigido, rejeitado ou bruto (linha de planilha)
+    documento_id: int
+    arquivo: str
+    aba: str
+    linha: int
+
+
+class ResultadoBuscaHistorico(BaseModel):
+    total_estimado: int
+    registros: list[RegistroHistorico]

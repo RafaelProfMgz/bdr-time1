@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import Obra
 from app.schemas.planejamento import ChavesDoPedido, ObrasSemelhantes, RespostaDoAssistente
-from app.services import busca, ia, planejamento
+from app.services import busca, historico, ia, planejamento
 from app.services.meili import MeiliErro
 
 logger = logging.getLogger(__name__)
@@ -140,14 +140,20 @@ def _texto(mensagem: dict) -> str:
     return "\n".join(b["text"] for b in mensagem.get("content", []) if "text" in b).strip()
 
 
-def _resumo_das_obras(resultado: ObrasSemelhantes) -> list[dict]:
+def _resumo_das_obras(
+    resultado: ObrasSemelhantes, tecnico: dict[int, dict] | None = None
+) -> list[dict]:
+    """Obras semelhantes para a IA. `tecnico`: indicadores e armazéns aprovados das planilhas de
+    gestão (sem dinheiro), com a origem de cada valor."""
     campos = ("nome", "tipologia", "cidade", "uf", "ano", "area_m2", "capacidade",
               "comprimento", "largura", "altura", "fundacao")  # fmt: skip
+    tecnico = tecnico or {}
     return [
         {
             **{c: v for c, v in s.obra.model_dump(mode="json").items() if c in campos},
             "similaridade_pct": s.similaridade,
             "campos_sem_dado": s.ausentes,
+            **({"historico_tecnico": tecnico[s.obra.id]} if s.obra.id in tecnico else {}),
         }
         for s in resultado.semelhantes
     ]
@@ -226,7 +232,10 @@ def responder(
         "pedido": pergunta,
         "chaves_da_busca": chaves.model_dump(mode="json", exclude_none=True),
         "faixa_usada": resultado.fator_faixa,
-        "obras_semelhantes": _resumo_das_obras(resultado),
+        "obras_semelhantes": _resumo_das_obras(
+            resultado,
+            historico.contexto_tecnico(db, empresa_id, [s.obra.id for s in resultado.semelhantes]),
+        ),
     }
     mensagens = [
         {

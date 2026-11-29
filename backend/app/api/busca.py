@@ -6,7 +6,12 @@ from pydantic import StringConstraints
 
 from app.api.deps import Db, exigir_permissao
 from app.schemas.acervo import OrcamentoResumo
-from app.schemas.busca import ResultadoBuscaItens, ResultadoBuscaTextos
+from app.schemas.busca import (
+    ResultadoBuscaHistorico,
+    ResultadoBuscaItens,
+    ResultadoBuscaTextos,
+    TipoHistorico,
+)
 from app.services import busca
 from app.services.acesso_service import Contexto
 from app.services.meili import MeiliErro
@@ -96,6 +101,39 @@ def buscar_orcamentos(
             q,
             pode_ver_precos="preco:ver" in ctx.permissoes,
             limite=limite,
+        )
+    except MeiliErro:
+        raise HTTPException(503, "Busca temporariamente indisponível") from None
+
+
+@router.get("/historico")
+def buscar_historico(
+    ctx: Annotated[Contexto, Depends(exigir_permissao("projeto:ver"))],
+    q: Annotated[Consulta, Query(description="Texto para buscar no histórico das planilhas")],
+    tipo: TipoHistorico | None = None,
+    obra_id: Annotated[int | None, Query(gt=0, le=2**31 - 1)] = None,
+    incluir_pendentes: Annotated[
+        bool,
+        Query(description="Inclui o que ainda não foi revisado (exige projeto:importar)"),
+    ] = False,
+    limite: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0, lt=1000)] = 0,
+) -> ResultadoBuscaHistorico:
+    """Busca rápida (Meilisearch) em todas as planilhas de gestão importadas: propostas, custos
+    por centro de custo, quantitativos, orçamentos, preços, indicadores, armazéns e linhas brutas.
+    Por padrão só devolve o que passou pela revisão humana."""
+    assert ctx.empresa is not None
+    if incluir_pendentes and "projeto:importar" not in ctx.permissoes:
+        raise HTTPException(403, "Sem permissão para ver dados ainda não revisados")
+    try:
+        return busca.buscar_historico(
+            ctx.empresa.id,
+            q,
+            tipo=tipo,
+            obra_id=obra_id,
+            incluir_pendentes=incluir_pendentes,
+            limite=limite,
+            offset=offset,
         )
     except MeiliErro:
         raise HTTPException(503, "Busca temporariamente indisponível") from None

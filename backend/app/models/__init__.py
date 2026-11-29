@@ -1,11 +1,22 @@
 from app.models.acesso import Empresa, Grupo, Membro, Permissao, Plano, Usuario, grupo_permissao
-from app.models.documento import Documento, DocumentoTexto, StatusDocumento
+from app.models.documento import Documento, DocumentoTexto, DocumentoVinculo, StatusDocumento
 from app.models.estoque import (
     Deposito,
     EstoqueMovimento,
     EstoqueSaldo,
     Insumo,
     InsumoFornecedor,
+)
+from app.models.historico import (
+    ArmazemGraneleiro,
+    CentroCusto,
+    CentroCustoDescricao,
+    ControleProposta,
+    CustoCentroObra,
+    CustoInsumoReferencia,
+    ObraIndicador,
+    OrcamentoPlanilhaItem,
+    QuantitativoServico,
 )
 from app.models.log import LogAcesso, LogAuditoria
 from app.models.obra import Obra, ObraFuncionario
@@ -25,6 +36,16 @@ from app.models.planilha import (
 )
 
 __all__ = [
+    "OrcamentoPlanilhaItem",
+    "ArmazemGraneleiro",
+    "DocumentoVinculo",
+    "CentroCusto",
+    "CentroCustoDescricao",
+    "ControleProposta",
+    "CustoCentroObra",
+    "CustoInsumoReferencia",
+    "ObraIndicador",
+    "QuantitativoServico",
     "CampoExtraido",
     "Cargo",
     "Cliente",

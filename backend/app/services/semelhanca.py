@@ -7,7 +7,8 @@ Desenho aproximado (a busca é livre; o ranking ordena):
 - `StandardScaler` ajustado nos candidatos, por campo numérico;
 - `nan_euclidean_distances`, que compara só os campos preenchidos nos dois lados e nunca imputa
   lacuna (campo ausente não vira média, zero nem estimativa);
-- pesos por campo; fundação e UF contam 0 (igual) ou 1 (diferente);
+- pesos por campo; fundação e UF contam 0 (igual) ou 1 (diferente); a fundação é igual quando
+  uma descrição contém a outra ("Hélice Contínua" = "Estaca hélice contínua");
 - campo pedido que a obra não tem não entra na distância, mas reduz a nota (cobertura): a
   obra sem dado nunca passa à frente de uma parecida que tem o dado.
 
@@ -101,6 +102,20 @@ def distancia_tipologia(a: str, b: str) -> float:
     return 1 - len(pa & pb) / len(pa | pb)
 
 
+_GENERICAS_FUNDACAO = {"estaca", "estacas", "fundacao", "tipo"}
+
+
+def mesma_categoria(campo: str, a: str, b: str) -> bool:
+    """UF: igual. Fundação: a descrição mais curta está contida na outra, sem acento, caixa e
+    palavras genéricas ("Hélice Contínua" = "Estaca hélice contínua"; "Sapata" ≠ "Radier")."""
+    if campo != "fundacao":
+        return a == b
+    pa, pb = _palavras(a) - _GENERICAS_FUNDACAO, _palavras(b) - _GENERICAS_FUNDACAO
+    if not pa or not pb:
+        return a.strip().casefold() == b.strip().casefold()
+    return pa <= pb or pb <= pa
+
+
 def _valor(obra: ObraReferencia, campo: str) -> float | None:
     bruto: Decimal | None = obra.area_m2 if campo == "area" else getattr(obra, campo)
     return None if bruto is None else float(bruto)
@@ -151,7 +166,7 @@ def ranquear(chaves: Chaves, acervo: list[ObraReferencia]) -> list[Semelhante]:
         for i, obra in enumerate(candidatos):
             valor = getattr(obra, campo)
             if valor is not None:
-                obras[i, k] = 0.0 if valor == getattr(chaves, campo) else 1.0
+                obras[i, k] = 0.0 if mesma_categoria(campo, valor, getattr(chaves, campo)) else 1.0
 
     # Tipologia: toda obra tem; a distância vai de 0 a 1 pelas palavras em comum.
     t = len(campos) - 1
