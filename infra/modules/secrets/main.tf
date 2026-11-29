@@ -61,8 +61,8 @@ resource "aws_secretsmanager_secret" "meili_keys" {
 
 # Valor provisório só para o ECS conseguir iniciar as tarefas; a meili-init grava o real.
 resource "aws_secretsmanager_secret_version" "meili_keys" {
-  for_each      = aws_secretsmanager_secret.meili_keys
-  secret_id     = each.value.id
+  for_each      = toset(["search", "index"])
+  secret_id     = aws_secretsmanager_secret.meili_keys[each.key].id
   secret_string = "pendente-meili-init"
 
   lifecycle {

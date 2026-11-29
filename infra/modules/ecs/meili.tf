@@ -32,7 +32,6 @@ resource "aws_service_discovery_service" "meili" {
 resource "aws_efs_file_system" "meili" {
   creation_token = "${var.name}-meili"
   encrypted      = true
-  tags           = { Name = "${var.name}-meili" }
 
   lifecycle {
     prevent_destroy = true
@@ -40,7 +39,7 @@ resource "aws_efs_file_system" "meili" {
 }
 
 resource "aws_efs_mount_target" "meili" {
-  count           = length(var.private_subnet_ids)
+  count           = 2 # o módulo network cria sempre 2 subnets privadas
   file_system_id  = aws_efs_file_system.meili.id
   subnet_id       = var.private_subnet_ids[count.index]
   security_groups = [var.efs_sg_id]

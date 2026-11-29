@@ -11,12 +11,15 @@ module "network" {
 module "ecr" {
   source = "../../modules/ecr"
   name   = "${local.name}-backend"
+  # O usuário de deploy não tem ecr:PutLifecyclePolicy; limpar imagens antigas à mão.
+  lifecycle_policy = false
 }
 
 # Espelho da imagem oficial do Meilisearch (evita o limite de pulls anônimos do Docker Hub).
 module "ecr_meili" {
-  source = "../../modules/ecr"
-  name   = "${local.name}-meilisearch"
+  source           = "../../modules/ecr"
+  name             = "${local.name}-meilisearch"
+  lifecycle_policy = false
 }
 
 module "rds" {
