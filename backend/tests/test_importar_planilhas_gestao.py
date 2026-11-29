@@ -21,6 +21,7 @@ def test_texto_ignora_erros_e_tira_ponto_zero():
     assert texto("#REF!") is None
     assert texto("") is None
     assert texto(None) is None
+    assert texto("0x7") is None  # #DIV/0! como o pyxlsb devolve (.xlsb)
 
 
 def test_numero_so_aceita_numero_de_verdade():
@@ -266,3 +267,23 @@ def test_orcamento_com_memorial_e_custo_sienge():
     assert sienge["fonte"] == "custo_sienge" and sienge["item"] == "01.001.001.001"
     assert sienge["codigo_gc"] == "385" and sienge["custo_total"] == Decimal("500.0")
     assert len(ext.registros["planilha_linha"]) == 5  # e todas as linhas brutas
+
+
+def test_insumos_ignoram_cabecalho_repetido():
+    cab = ("Centro de Custo", "Materiais", "R$/un", "un", "Qtd.", "Custo Orçado", "FD",
+           "Referência")  # fmt: skip
+    ext = extrair(
+        {
+            "Materiais": [
+                (1, cab),
+                (2, (601, "Aço CA-50", 6.5, "kg", 100.0, 650.0, "x", "PROPOSTA")),
+                (90, cab),  # a planilha repete o cabeçalho no meio
+                (106, (None, "CUSTO TOTAL ORÇADO MATERIAIS", None, None, None, 650.0)),
+                (108, ("Centro de Custo", "Materiais Mobilização", "R$/un", "un", "Qtd.")),
+                (109, (207, "Licença prévia", None, "vb", 1.0, None)),
+            ]
+        }
+    )
+    item, licenca = ext.registros["custo_insumo_referencia"]  # total e subcabeçalho ficam fora
+    assert item["descricao"] == "Aço CA-50" and item["referencia"] == "PROPOSTA"
+    assert licenca["preco_unitario"] is None  # item real sem preço na planilha: fica sem preço
