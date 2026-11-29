@@ -11,7 +11,18 @@ from sqlalchemy.orm import Session
 from app.core.erros import NaoAutenticado
 from app.db.session import get_db
 from app.main import app
+from app.models import (
+    Documento,
+    ItemPlanilha,
+    Obra,
+    Orcamento,
+    OrcamentoItem,
+    OrcamentoItemOrigem,
+    OrcamentoReferencia,
+    StatusDocumento,
+)
 from app.services import firebase
+from app.services.meili import Meili, MeiliErro
 
 _seq = itertools.count()
 AUTH_TIME = 1_800_000_000
@@ -73,6 +84,126 @@ def test_sem_token_e_token_invalido_dao_401(client, tokens):
     resp = client.get("/auth/me", headers={"Authorization": "Bearer lixo"})
     assert resp.status_code == 401
     assert resp.headers["www-authenticate"] == "Bearer"
+
+
+def test_busca_valida_entrada_e_exige_empresa_ativa(client, tokens, monkeypatch):
+    assert client.get("/busca/itens?q=concreto").status_code == 401
+    headers, _ = novo_usuario(tokens)
+    assert client.get("/busca/itens?q=concreto", headers=headers).status_code == 403
+    criar_empresa(client, headers)
+    assert client.get("/busca/itens?q=%20%20", headers=headers).status_code == 422
+
+    monkeypatch.setattr(Meili, "requisicao", lambda *args: {"hits": []})
+    resp = client.get("/busca/itens?q=concreto", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json() == {"itens": [], "proximo_offset": None}
+
+    def indisponivel(*args, **kwargs):
+        raise MeiliErro("indisponível")
+
+    monkeypatch.setattr(Meili, "requisicao", indisponivel)
+    assert client.get("/busca/itens?q=concreto", headers=headers).status_code == 503
+
+
+def test_acervo_consulta_obras_e_orcamentos_da_empresa_e_respeita_permissao(client, tokens, banco):
+    dono, _ = banco
+    admin, _ = novo_usuario(tokens)
+    empresa_id = uuid.UUID(criar_empresa(client, admin))
+    outra_empresa, _ = novo_usuario(tokens)
+    criar_empresa(client, outra_empresa, "Outra empresa")
+    assert client.get("/obras", headers=outra_empresa).json() == []
+    assert client.get("/orcamentos", headers=outra_empresa).json()["orcamentos"] == []
+    engenheiro, uid = novo_usuario(tokens)
+    assert client.get("/auth/me", headers=engenheiro).status_code == 200
+
+    with Session(dono, expire_on_commit=False) as db, db.begin():
+        db.execute(
+            text(
+                "INSERT INTO membro (empresa_id, usuario_id, grupo_id) "
+                "SELECT :empresa, u.id, g.id FROM usuario u, grupo g "
+                "WHERE u.firebase_uid = :uid AND g.codigo = 'engenheiro' AND g.empresa_id IS NULL"
+            ),
+            {"empresa": empresa_id, "uid": uid},
+        )
+        obra = Obra(empresa_id=empresa_id, nome="Obra do acervo", tipologia="Galpão")
+        db.add(obra)
+        db.flush()
+        documento = Documento(
+            empresa_id=empresa_id,
+            obra_id=obra.id,
+            nome_arquivo="materiais.xlsx",
+            s3_key=empresa_id.hex,
+            sha256=empresa_id.hex,
+            status=StatusDocumento.CONCLUIDO,
+        )
+        orcamento = Orcamento(
+            empresa_id=empresa_id, titulo="Orçamento da obra", codigo="ORC-1", total=100
+        )
+        db.add_all([documento, orcamento])
+        db.flush()
+        aprovado = ItemPlanilha(
+            empresa_id=empresa_id,
+            obra_id=obra.id,
+            documento_id=documento.id,
+            aba="Materiais",
+            linha=1,
+            descricao="Argamassa",
+            custo_unitario=50,
+            status="aprovado",
+        )
+        pendente = ItemPlanilha(
+            empresa_id=empresa_id,
+            obra_id=obra.id,
+            documento_id=documento.id,
+            aba="Materiais",
+            linha=2,
+            descricao="Pendente",
+            status="pendente",
+        )
+        item_orcado = OrcamentoItem(
+            empresa_id=empresa_id,
+            orcamento_id=orcamento.id,
+            descricao="Argamassa",
+            unidade="kg",
+            quantidade=2,
+            custo_unitario=50,
+            ordem=1,
+        )
+        db.add_all([aprovado, pendente, item_orcado])
+        db.flush()
+        db.add_all(
+            [
+                OrcamentoItemOrigem(
+                    empresa_id=empresa_id,
+                    orcamento_item_id=item_orcado.id,
+                    item_planilha_id=aprovado.id,
+                ),
+                OrcamentoReferencia(
+                    empresa_id=empresa_id, orcamento_id=orcamento.id, obra_id=obra.id
+                ),
+            ]
+        )
+
+    assert client.get("/obras").status_code == 401
+    assert client.get("/obras/0", headers=admin).status_code == 422
+    assert client.get("/orcamentos/invalido", headers=admin).status_code == 422
+    assert client.get("/obras", headers=admin).json()[0]["nome"] == obra.nome
+    assert client.get(f"/obras/{obra.id}", headers=outra_empresa).status_code == 404
+    assert client.get(f"/orcamentos/{orcamento.id}", headers=outra_empresa).status_code == 404
+
+    ficha_obra = client.get(f"/obras/{obra.id}", headers=engenheiro).json()
+    assert ficha_obra["documentos"][0]["nome_arquivo"] == documento.nome_arquivo
+    assert [item["descricao"] for item in ficha_obra["itens"]] == ["Argamassa"]
+    assert ficha_obra["itens"][0]["quantidade"] is None
+    assert ficha_obra["itens"][0]["custo_unitario"] is None
+    lista = client.get("/orcamentos", headers=engenheiro).json()
+    assert lista["pode_ver_precos"] is False
+    assert lista["orcamentos"][0]["total"] is None
+    ficha_orcamento = client.get(f"/orcamentos/{orcamento.id}", headers=admin).json()
+    assert ficha_orcamento["total"] == "100.00"
+    assert ficha_orcamento["referencias"][0]["obra_nome"] == obra.nome
+    assert ficha_orcamento["itens"][0]["custo_unitario"] == "50.0000"
+    assert ficha_orcamento["itens"][0]["origens"][0]["linha"] == 1
 
 
 def test_primeiro_acesso_cria_usuario_sem_empresa(client, tokens):

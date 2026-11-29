@@ -7,7 +7,7 @@ import type { Material, ResumoEstatistico } from "@/lib/tipos";
 
 function Moeda({ valor }: { valor: number | null | undefined }) {
   if (valor === null || valor === undefined) return <NaoIdentificado />;
-  return <span className="font-mono tabular-nums">{formatarMoeda(valor)}</span>;
+  return <span className="tabular-nums">{formatarMoeda(valor)}</span>;
 }
 
 function Moda({ r, unidade, casas }: { r: ResumoEstatistico; unidade?: string; casas: number }) {
@@ -16,8 +16,10 @@ function Moda({ r, unidade, casas }: { r: ResumoEstatistico; unidade?: string; c
 }
 
 /** Histórico de materiais dos semelhantes (M11) com estatísticas (M12). */
-export function QuadroMateriais({ materiais }: { materiais: Material[] }) {
+export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Material[]; comAviso?: boolean }) {
   const [aberto, setAberto] = useState<string | null>(null);
+  const [todosNoCelular, setTodosNoCelular] = useState(false);
+  const VISIVEIS_NO_CELULAR = 6;
 
   if (materiais.length === 0) {
     return (
@@ -30,8 +32,84 @@ export function QuadroMateriais({ materiais }: { materiais: Material[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <AvisoHistorico />
-      <div className={`${card} overflow-x-auto`}>
+      {comAviso ? <AvisoHistorico /> : null}
+
+      {/* Celular: um cartão por material; tocar abre o valor de cada obra com a origem. */}
+      <ul className="flex flex-col gap-2 md:hidden">
+        {(todosNoCelular ? materiais : materiais.slice(0, VISIVEIS_NO_CELULAR)).map((m) => {
+          const casas = casasDaUnidade(m.unidade);
+          const expandido = aberto === m.chave;
+          const idDetalhe = `detalhe-${m.chave.replace(/[^a-z0-9]/gi, "")}`;
+          return (
+            <li key={m.chave} className={`${card} overflow-hidden`}>
+              <button
+                type="button"
+                aria-expanded={expandido}
+                aria-controls={idDetalhe}
+                onClick={() => setAberto(expandido ? null : m.chave)}
+                className="flex min-h-11 w-full items-start justify-between gap-3 p-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium text-primary">{m.descricao}</span>
+                  <span className="block text-xs text-muted">
+                    {m.unidade} · {m.quantidade.n} {m.quantidade.n === 1 ? "obra" : "obras"}
+                    {m.quantidade.n === 1 ? <span className="text-warning"> · sem base estatística</span> : null}
+                  </span>
+                </span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`mt-0.5 size-5 shrink-0 text-muted transition-transform ${expandido ? "rotate-180" : ""}`}>
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border px-3 py-2 text-sm">
+                <dt className="text-muted">Qtd. mediana</dt>
+                <dd className="text-right"><Valor valor={m.quantidade.mediana} unidade={m.unidade} casas={casas} /></dd>
+                <dt className="text-muted">Média · moda</dt>
+                <dd className="text-right">
+                  <Valor valor={m.quantidade.media} casas={casas} /> · <Moda r={m.quantidade} casas={casas} />
+                </dd>
+                <dt className="text-muted">Taxa/m²</dt>
+                <dd className="text-right">
+                  {m.taxaM2 ? <Valor valor={m.taxaM2.mediana} unidade={`${m.unidade}/m²`} casas={casas === 0 ? 2 : 3} /> : <NaoIdentificado />}
+                </dd>
+                <dt className="text-muted">Custo (mediana)</dt>
+                <dd className="text-right">{m.custo ? <Moeda valor={m.custo.mediana} /> : <NaoIdentificado />}</dd>
+              </dl>
+              {expandido ? (
+                <ul id={idDetalhe} aria-label={`Uso de ${m.descricao} em cada obra`} className="divide-y divide-border border-t border-border bg-background">
+                  {m.usos.map((u) => (
+                    <li key={`${u.obraId}-${u.origem.linha}`} className="flex flex-col gap-1 px-3 py-2 text-sm">
+                      <p className="font-medium">{u.obraNome}</p>
+                      <p className="text-xs text-muted">
+                        {u.descricaoOriginal} ({u.unidadeOriginal}{u.unidadeOriginal !== m.unidade ? ` → ${m.unidade}` : ""})
+                      </p>
+                      <p className="flex flex-wrap justify-between gap-x-3">
+                        <Valor valor={u.quantidade} unidade={m.unidade} casas={casas} />
+                        <span>
+                          <Moeda valor={u.custoUnitario} />
+                          {u.custoUnitario !== null && u.ano !== null ? <span className="text-xs text-muted"> ({u.ano})</span> : null}
+                        </span>
+                      </p>
+                      <Fonte {...u.origem} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      {!todosNoCelular && materiais.length > VISIVEIS_NO_CELULAR ? (
+        <button
+          type="button"
+          onClick={() => setTodosNoCelular(true)}
+          className="min-h-11 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden"
+        >
+          Mostrar todos os {materiais.length} materiais
+        </button>
+      ) : null}
+
+      <div className={`${card} hidden overflow-x-auto md:block`}>
         <table className="w-full min-w-[60rem] text-left">
           <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
             <tr>
@@ -57,7 +135,7 @@ export function QuadroMateriais({ materiais }: { materiais: Material[] }) {
                         type="button"
                         aria-expanded={expandido}
                         onClick={() => setAberto(expandido ? null : m.chave)}
-                        className="flex items-center gap-2 text-left font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="flex min-h-6 items-center gap-2 text-left font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         <span aria-hidden="true" className="w-3 font-mono">
                           {expandido ? "−" : "+"}
@@ -69,7 +147,7 @@ export function QuadroMateriais({ materiais }: { materiais: Material[] }) {
                         <span className="ml-5 text-xs text-warning">n = 1: sem base estatística</span>
                       ) : null}
                     </td>
-                    <td className="h-10 px-3 text-right font-mono tabular-nums">{m.quantidade.n}</td>
+                    <td className="h-10 px-3 text-right tabular-nums">{m.quantidade.n}</td>
                     <td className="h-10 px-3 text-right">
                       <Valor valor={m.quantidade.media} unidade={m.unidade} casas={casas} />
                     </td>
@@ -145,7 +223,7 @@ export function QuadroMateriais({ materiais }: { materiais: Material[] }) {
                                 </td>
                                 <td className="px-2 py-1.5 text-right">
                                   <Moeda valor={u.custoUnitario} />
-                                  {u.custoUnitario !== null ? (
+                                  {u.custoUnitario !== null && u.ano !== null ? (
                                     <span className="text-xs text-muted"> ({u.ano})</span>
                                   ) : null}
                                 </td>

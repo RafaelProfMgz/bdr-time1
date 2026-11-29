@@ -22,6 +22,9 @@ class _SemCredencial(credentials.Base):
         return AnonymousCredentials()
 
 
+TOLERANCIA_RELOGIO_S = 10
+
+
 @lru_cache
 def _app() -> firebase_admin.App:
     cfg = get_settings()
@@ -42,7 +45,11 @@ def verificar_token(token: str) -> dict[str, Any]:
     cfg = get_settings()
     checar = cfg.firebase_check_revoked and bool(cfg.firebase_credentials_json)
     try:
-        return auth.verify_id_token(token, app=_app(), check_revoked=checar)
+        # Tolerância de relógio: o front chama a API logo após receber o token e, se o relógio do
+        # servidor estiver um pouco atrás do Google, o token ainda "não vale" ("used too early").
+        return auth.verify_id_token(
+            token, app=_app(), check_revoked=checar, clock_skew_seconds=TOLERANCIA_RELOGIO_S
+        )
     except auth.ExpiredIdTokenError as exc:
         raise NaoAutenticado("Sessão expirada") from exc
     except (auth.RevokedIdTokenError, auth.UserDisabledError) as exc:

@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -36,6 +37,11 @@ class Settings(BaseSettings):
 
     jwt_secret: str = Field(default="", repr=False)
 
+    meili_url: str = ""
+    meili_search_key: str = Field(default="", repr=False)
+    meili_index_key: str = Field(default="", repr=False)
+    meili_index: str = Field(default="traco_itens", pattern=r"^[A-Za-z0-9_-]+$")
+
     # Firebase Authentication: o backend só valida o ID token. Login, senha e sessão ficam lá.
     firebase_project_id: str = ""
     # JSON da service account (conteúdo, não caminho). Na AWS vem do Secrets Manager.
@@ -43,6 +49,24 @@ class Settings(BaseSettings):
     firebase_credentials_json: str = Field(default="", repr=False)
     # Recusa token revogado ou de conta desativada (faz 1 chamada ao Firebase por requisição).
     firebase_check_revoked: bool = True
+
+    # Transcrição do áudio do pedido com faster-whisper no próprio backend (o áudio não sai daqui).
+    # Modelos: tiny, base, small, medium. Os pesos são baixados na primeira transcrição.
+    whisper_model: str = "base"
+    whisper_dir: str | None = None  # pasta dos pesos; vazio = cache padrão do Hugging Face
+
+    @property
+    def meili_index_textos(self) -> str:
+        """Índice do texto dos documentos, ao lado do de itens (as chaves cobrem os dois)."""
+        return f"{self.meili_index}_textos"
+
+    @property
+    def meili_index_obras(self) -> str:
+        return f"{self.meili_index}_obras"
+
+    @property
+    def meili_index_orcamentos(self) -> str:
+        return f"{self.meili_index}_orcamentos"
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -73,4 +97,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    diretorio_chaves = Path("/run/traco-meili")
+    return Settings(_secrets_dir=diretorio_chaves if diretorio_chaves.is_dir() else None)

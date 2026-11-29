@@ -1,10 +1,10 @@
 import enum
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import (
@@ -45,6 +45,7 @@ class Obra(EmpresaMixin, TimestampMixin, Base):
         ForeignKey("cliente.id", ondelete="SET NULL"), index=True
     )
     nome: Mapped[str] = mapped_column(String(200))
+    codigo: Mapped[str | None] = mapped_column(String(30))  # número interno da obra, ex.: 723
     tipologia: Mapped[str] = mapped_column(String(80), index=True)
     cidade: Mapped[str | None] = mapped_column(String(120))
     uf: Mapped[str | None] = mapped_column(String(2))
@@ -56,6 +57,8 @@ class Obra(EmpresaMixin, TimestampMixin, Base):
     )
     inicio: Mapped[date | None]
     fim: Mapped[date | None]
+    # Última indexação no Meilisearch; nulo ou anterior a `atualizado_em` = pendente.
+    indexado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     documentos: Mapped[list["Documento"]] = relationship(
         back_populates="obra", foreign_keys="Documento.obra_id"

@@ -97,15 +97,21 @@ As faixas de similaridade são provisórias até a BDR definir os limites (pend�
 
 ## 3. Tipografia
 
+Família: **Inter** (Google Fonts, licença OFL), fonte corporativa moderna feita para tela. Números usam a própria Inter com `tabular-nums` (alinham em coluna). **JetBrains Mono** só para códigos, versões e nomes de arquivo. As duas são servidas pelo `next/font` junto com o app.
+
+A escala é redefinida em `app/globals.css` (`--text-*`): nada abaixo de 13 px e títulos contidos.
+
 | Uso | Fonte | Tamanho / peso | Tailwind |
 |---|---|---|---|
-| Título da página | Geist Sans | 30 px / 600, `tracking-tight` | `text-3xl font-semibold tracking-tight` |
-| Título de seção | Geist Sans | 20 px / 600 | `text-xl font-semibold` |
-| Título de card | Geist Sans | 16 px / 600 | `text-base font-semibold` |
-| Texto | Geist Sans | 14 px / 400 | `text-sm` |
-| Legenda, fonte, unidade | Geist Sans | 12 px / 400, `muted` | `text-xs text-muted` |
-| **Números e quantitativos** | **Geist Mono** | herda o tamanho, `tabular-nums` | `font-mono tabular-nums` |
-| Nome de arquivo, código | Geist Mono | 12–14 px | `font-mono text-xs` |
+| Título da landing | Inter | 44 px / 600 | `text-6xl font-semibold` |
+| Título da página | Inter | 26 px / 600, `tracking-tight` | `text-3xl font-semibold tracking-tight` |
+| Título de seção | Inter | 20 px / 600 | `text-xl font-semibold` |
+| Título de card | Inter | 16 px / 600 | `text-base font-semibold` |
+| Texto (padrão do `body`) | Inter | 15 px / 400 | `text-sm` |
+| Legenda, fonte, unidade | Inter | 13 px / 400, `muted` | `text-xs text-muted` |
+| **Números e quantitativos** | **Inter** | herda o tamanho | `tabular-nums` |
+| KPI | Inter | 26 px / 600 | `text-3xl font-semibold tabular-nums` |
+| Nome de arquivo, código | JetBrains Mono | 13–15 px | `font-mono text-xs` |
 
 Regras:
 - Números: padrão brasileiro (`1.234,50`) com `Intl.NumberFormat("pt-BR")` e **casas decimais fixas por grandeza** (ex.: m³ e t com 2, unidades inteiras com 0). Em tabelas, alinhar à direita.
@@ -205,3 +211,37 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 - [ ] Foco visível no teclado; status com texto, não só cor
 - [ ] Estados de vazio, carregando e erro tratados
 - [ ] Funciona em 375 px de largura e no modo escuro
+
+## 11. Painel do acervo
+
+`/dashboard` usa o layout do painel comercial (`dudanespolo44-nesp/painel-comercial`):
+KPIs, gráficos e filtro por ano. O layout fica em `app/(app)/dashboard/painel.css` e o
+componente em `components/painel/PainelAcervo.tsx`.
+
+Os números vêm de `GET /painel`, calculados no banco da empresa ativa; não há snapshot
+de planilha no front. Taxa sem orçamento decidido e soma sem nenhum dado informado
+aparecem como *não identificado*, nunca como zero. Valores em reais só aparecem com a
+permissão `preco:ver`.
+
+## 12. Paleta institucional da área interna
+
+Dashboard, orçamentos e planejamento usam `app/(app)/tema.css`, com tokens
+restritos a `.app-shell`. Esta paleta prevalece sobre a seção 2 nessas telas.
+O login mantém sua apresentação anterior, inclusive os ícones dos provedores.
+O modo claro/escuro acompanha `prefers-color-scheme`.
+
+| Aplicação | Light | Dark |
+|---|---|---|
+| Background | `#F4F4F3` | `#18191B` |
+| Surface | `#FFFFFF` | `#25272A` |
+| Primary | `#A51F2B` | `#D64C58` |
+| Secondary | `#414141` | `#A5A5A5` |
+| Accent | `#B77943` | `#D9A16F` |
+| Text | `#252525` | `#F2F2F2` |
+| Border | `#DDDDDA` | `#3D4043` |
+
+Personalidade robusta, elegante, industrial e institucional. Gráficos usam
+vermelho, grafite e cobre, com rótulos que identificam cada série. Superfícies
+secundárias e hovers derivam desses tokens. No escuro, `primary-text` clareia o
+vermelho para textos pequenos; o preenchimento `primary` mantém o valor exato da
+paleta. O texto sobre o preenchimento vermelho usa neutro escuro de alto contraste.

@@ -1,22 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useState } from "react";
+import { CampoPedido } from "@/components/CampoPedido";
 import { DialogObra } from "@/components/DialogObra";
 import { MontadorOrcamento } from "@/components/MontadorOrcamento";
 import { QuadroMateriais } from "@/components/QuadroMateriais";
 import {
   Alerta,
   AvisoHistorico,
-  botao,
-  campo,
   card,
   NaoIdentificado,
   Similaridade,
   Texto,
   Valor,
 } from "@/components/ui";
-import { useSessao } from "@/lib/armazenamento";
+import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { ROTULOS, UNIDADES } from "@/lib/extracao";
 import { formatarNumero, formatarPct } from "@/lib/formato";
 import { agregarMateriais } from "@/lib/materiais";
@@ -26,6 +25,7 @@ import {
   lerArquivoDoPedido,
   planejar,
   salvarOrcamento,
+  TAMANHO_MAXIMO,
 } from "@/lib/servico";
 import type { ChavesPedido, ItemOrcamento, ObraSemelhante, ResultadoPlanejamento } from "@/lib/tipos";
 
@@ -54,7 +54,7 @@ function valorChave(chaves: ChavesPedido, k: keyof ChavesPedido) {
 
 export default function Projetar() {
   const router = useRouter();
-  const sessao = useSessao();
+  const empresa = empresaAtiva(useSessao());
   const [texto, setTexto] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erroArquivo, setErroArquivo] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function Projetar() {
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
   const [aberta, setAberta] = useState<ObraSemelhante | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const inputArquivo = useRef<HTMLInputElement>(null);
+  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
 
   const resultado = estado.tipo === "pronto" ? estado.resultado : null;
 
@@ -72,13 +72,12 @@ export default function Projetar() {
   );
   const materiais = useMemo(() => agregarMateriais(referencias.map((r) => r.obra)), [referencias]);
 
-  async function enviar(e?: FormEvent) {
-    e?.preventDefault();
-    if (estado.tipo === "processando") return;
+  async function enviar() {
+    if (estado.tipo === "processando" || !empresa) return;
     let pedido = texto.trim();
     if (arquivo) {
       try {
-        const conteudo = await lerArquivoDoPedido(arquivo);
+        const conteudo = await lerArquivoDoPedido(empresa.id, arquivo);
         pedido = pedido ? `${pedido}\n\n${conteudo}` : conteudo;
       } catch (err) {
         setErroArquivo(err instanceof Error ? err.message : "Não foi possível ler o arquivo.");
@@ -88,9 +87,11 @@ export default function Projetar() {
     setErroArquivo(null);
     setEstado({ tipo: "processando", pedido });
     try {
-      const r = await planejar(pedido);
+      const r = await planejar(empresa.id, pedido);
       setSelecionadas(new Set(r.semelhantes.slice(0, REFERENCIAS_PADRAO).map((s) => s.obra.id)));
       setEstado({ tipo: "pronto", resultado: r });
+      setTexto("");
+      setArquivo(null);
     } catch (err) {
       setEstado({
         tipo: "erro",
@@ -101,22 +102,17 @@ export default function Projetar() {
     }
   }
 
-  function aoTeclar(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void enviar();
-    }
-  }
-
   function escolherArquivo(f: File | null) {
     setArquivo(f);
     setErroArquivo(null);
     if (!f) return;
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
     if (!FORMATOS_ACEITOS.includes(ext)) {
-      setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, MD ou TXT.`);
+      setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, CSV, TXT ou MD.`);
       setArquivo(null);
-      if (inputArquivo.current) inputArquivo.current.value = "";
+    } else if (f.size > TAMANHO_MAXIMO) {
+      setErroArquivo("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.");
+      setArquivo(null);
     }
   }
 
@@ -130,23 +126,22 @@ export default function Projetar() {
   }
 
   async function salvar(nome: string, itens: ItemOrcamento[]) {
-    if (!resultado || !sessao) return;
+    if (!resultado || !empresa) return;
     setSalvando(true);
-    const salvo = await salvarOrcamento({
-      id: crypto.randomUUID(),
-      nome,
-      pedido: resultado.pedido,
-      chaves: resultado.chaves,
-      itens,
-      obrasReferencia: referencias.map((r) => ({
-        id: r.obra.id,
-        nome: r.obra.nome,
-        similaridade: r.similaridade,
-      })),
-      autor: sessao.nome,
-      criadoEm: new Date().toISOString(),
-    });
-    router.push(`/orcamentos/${salvo.id}`);
+    setErroSalvar(null);
+    try {
+      const id = await salvarOrcamento(empresa.id, {
+        nome,
+        pedido: resultado.pedido,
+        markdown: resultado.markdown,
+        itens,
+        obrasReferencia: referencias.map((r) => ({ id: r.obra.id, similaridade: r.similaridade })),
+      });
+      router.push(`/orcamentos/${id}`);
+    } catch (e) {
+      setErroSalvar(e instanceof Error ? e.message : "Não foi possível salvar o orçamento.");
+      setSalvando(false);
+    }
   }
 
   const pedidoAtual =
@@ -158,9 +153,11 @@ export default function Projetar() {
 
   return (
     <>
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Planejar orçamento</h1>
-        <p className="mt-1 max-w-prose text-muted">
+      <title>Planejar orçamento | Traço</title>
+      {/* Sem conversa: título e caixa de pedido na mesma coluna, centralizados na tela */}
+      <div className={pedidoAtual ? "" : "mx-auto flex w-full max-w-3xl flex-col pt-2 sm:items-center sm:pt-[8vh] sm:text-center"}>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
+        <p className={`mt-1 max-w-prose text-muted ${pedidoAtual ? "" : "mx-auto"}`}>
           Descreva o pedido do cliente ou anexe o arquivo. O Traço procura obras parecidas no acervo e
           mostra quanto de cada material foi usado nelas.
         </p>
@@ -190,7 +187,7 @@ export default function Projetar() {
               <div className="flex flex-col gap-3">
                 <p>
                   Encontrei <strong>{resultado.semelhantes.length}</strong> obras semelhantes em{" "}
-                  <span className="font-mono tabular-nums">{resultado.tempoMs} ms</span>. Usei as{" "}
+                  <span className="tabular-nums">{resultado.tempoMs} ms</span>. Usei as{" "}
                   {Math.min(REFERENCIAS_PADRAO, resultado.semelhantes.length)} mais parecidas como referência
                   para os materiais; você pode mudar a seleção.
                 </p>
@@ -221,83 +218,21 @@ export default function Projetar() {
         </section>
       ) : null}
 
-      {/* Entrada estilo chat (M6) */}
-      <form onSubmit={enviar} className={`${card} no-print flex flex-col gap-3 p-4`}>
-        <label htmlFor="pedido" className="font-medium">
-          {pedidoAtual ? "Novo pedido ou pedido refinado" : "Pedido do cliente"}
-        </label>
-        <textarea
-          id="pedido"
-          rows={3}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={aoTeclar}
-          placeholder="Ex.: armazém graneleiro de 4.800 m², 60 mil t, Sorriso/MT, estaca hélice contínua"
-          className={`${campo} resize-y py-2`}
-          aria-describedby="dica-pedido"
-        />
-        <p id="dica-pedido" className="text-xs text-muted">
-          Enter envia, Shift + Enter quebra a linha. Arquivos aceitos: PDF com texto selecionável, MD ou TXT
-          (até 5 MB).
-        </p>
-        {!pedidoAtual ? (
-          <div className="flex flex-wrap gap-2">
-            {EXEMPLOS.map((ex, i) => (
-              <button
-                key={ex}
-                type="button"
-                onClick={() => setTexto(ex)}
-                className="rounded-full bg-surface-muted px-3 py-1 text-left text-xs hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Exemplo {i + 1}: {ex.slice(0, 48)}…
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <input
-              ref={inputArquivo}
-              id="arquivo"
-              type="file"
-              accept={FORMATOS_ACEITOS.join(",")}
-              className="sr-only"
-              onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)}
-            />
-            <label htmlFor="arquivo" className={`${botao.pequeno} cursor-pointer`}>
-              Anexar arquivo
-            </label>
-            {arquivo ? (
-              <span className="flex items-center gap-1 text-xs">
-                <span className="font-mono">{arquivo.name}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setArquivo(null);
-                    if (inputArquivo.current) inputArquivo.current.value = "";
-                  }}
-                  className={botao.fantasma}
-                  aria-label={`Remover ${arquivo.name}`}
-                >
-                  Remover
-                </button>
-              </span>
-            ) : null}
-          </div>
-          <button
-            type="submit"
-            disabled={estado.tipo === "processando" || (!texto.trim() && !arquivo)}
-            className={botao.primario}
-          >
-            {estado.tipo === "processando" ? "Buscando…" : "Buscar obras semelhantes"}
-          </button>
-        </div>
-        {erroArquivo ? (
-          <p role="alert" className="text-xs text-danger">
-            {erroArquivo}
-          </p>
-        ) : null}
-      </form>
+      {/* Entrada estilo chat (M6): caixa grande no centro até o primeiro pedido */}
+      <div className={pedidoAtual ? "" : "mx-auto -mt-2 w-full max-w-3xl"}>
+      <CampoPedido
+        empresaId={empresa?.id}
+        texto={texto}
+        aoMudarTexto={setTexto}
+        arquivo={arquivo}
+        aoEscolherArquivo={escolherArquivo}
+        erro={erroArquivo}
+        ocupado={estado.tipo === "processando"}
+        centralizado={!pedidoAtual}
+        exemplos={EXEMPLOS}
+        aoEnviar={() => void enviar()}
+      />
+      </div>
 
       {resultado ? (
         <>
@@ -316,7 +251,54 @@ export default function Projetar() {
                 </p>
               </div>
             ) : (
-              <div className={`${card} overflow-x-auto`}>
+              <>
+              {/* Celular: cartões. Tocar no cartão marca a obra; o nome abre a ficha. */}
+              <ul className="flex flex-col gap-3 md:hidden">
+                {resultado.semelhantes.map((s) => {
+                  const grandes = s.comparados.filter((c) => Math.abs(c.diferencaPct) > LIMITE_VALIDACAO_PCT);
+                  const marcada = selecionadas.has(s.obra.id);
+                  return (
+                    <li key={s.obra.id} className={`${card} p-4 ${marcada ? "border-primary bg-primary-soft" : ""}`}>
+                      <button
+                        type="button"
+                        onClick={() => setAberta(s)}
+                        className="min-h-11 text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {s.obra.nome}
+                      </button>
+                      <div className="mb-2"><Similaridade valor={s.similaridade} /></div>
+                      <p className="text-xs text-muted">
+                        {s.obra.tipologia} · {s.obra.ano ?? "ano não identificado"}
+                        {s.obra.arquivo ? <> · <span className="font-mono">{s.obra.arquivo}</span></> : null}
+                      </p>
+                      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1">
+                        <dt className="text-muted">Área</dt>
+                        <dd className="text-right"><Valor valor={s.obra.area} unidade="m²" /></dd>
+                        <dt className="text-muted">Capacidade</dt>
+                        <dd className="text-right"><Valor valor={s.obra.capacidade} unidade="t" casas={0} /></dd>
+                        <dt className="text-muted">Fundação</dt>
+                        <dd className="text-right"><Texto valor={s.obra.fundacao} /></dd>
+                      </dl>
+                      {grandes.length ? (
+                        <p className="mt-2 text-xs font-medium text-warning">
+                          Requer validação da engenharia:{" "}
+                          {grandes.map((g) => `${g.campo} ${g.diferencaPct > 0 ? "+" : ""}${formatarPct(g.diferencaPct)}`).join(", ")}
+                        </p>
+                      ) : null}
+                      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border-input bg-surface px-3 font-medium">
+                        <input
+                          type="checkbox"
+                          checked={marcada}
+                          onChange={() => alternar(s.obra.id)}
+                          className="size-5 accent-[var(--primary)]"
+                        />
+                        Usar como referência
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className={`${card} hidden overflow-x-auto md:block`}>
                 <table className="w-full min-w-[52rem] text-left">
                   <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
                     <tr>
@@ -385,6 +367,7 @@ export default function Projetar() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
 
@@ -398,7 +381,7 @@ export default function Projetar() {
                 {referencias.length} obras marcadas. Clique no material para ver o valor de cada obra e a origem.
               </p>
             </div>
-            <QuadroMateriais materiais={materiais} />
+            <QuadroMateriais materiais={materiais} comAviso={false} />
           </section>
 
           {/* Sugestão de orçamento (M13) e salvar (M14) */}
@@ -420,6 +403,11 @@ export default function Projetar() {
                 salvando={salvando}
                 aoSalvar={(n, i) => void salvar(n, i)}
               />
+              {erroSalvar ? (
+                <Alerta tom="danger" titulo="Orçamento não salvo">
+                  {erroSalvar}
+                </Alerta>
+              ) : null}
             </section>
           ) : null}
         </>

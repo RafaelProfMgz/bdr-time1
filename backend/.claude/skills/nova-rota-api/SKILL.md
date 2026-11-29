@@ -21,6 +21,8 @@ description: Cria um endpoint novo no FastAPI do backend BDR (router, schemas Py
 - Schemas separados de modelos SQLAlchemy; nunca retorne o modelo direto.
 - Use `Annotated[..., Depends(...)]` (padrão de `app/api/health.py`).
 - Erros esperados viram `HTTPException` com status correto (404, 409, 422); não vaze stack trace.
+- Rota protegida usa `Depends(exigir_permissao("<recurso>:<acao>"))` de `app/api/deps.py` (dá usuário, empresa ativa e RLS).
+  Só `/health*` é pública; o `tests/test_openapi.py` falha se uma rota ficar sem permissão.
 - Campos restritos (cliente, preços) só para perfis autorizados (etapa 1.7 do plano).
 - Valores extraídos sempre com origem (obra, arquivo, página/linha). Ausência = `None`, nunca estimativa.
 - Upload/download de documento: a API gera URL assinada (`app/services/aws.py`), nunca trafega o arquivo pela rota.
@@ -33,13 +35,16 @@ description: Cria um endpoint novo no FastAPI do backend BDR (router, schemas Py
 - Recurso inexistente → 404 (quando aplicável).
 - Permissão negada → 403 (quando aplicável).
 
-Mocke S3/SQS; não chame AWS real. Para banco, use fixture com Postgres do `docker compose` ou sobrescreva `get_db`.
+Mocke S3/SQS/Meilisearch; não chame AWS real. Para banco, use fixture com Postgres do `docker compose` ou sobrescreva `get_db`.
 
 ## 4. Finalizar
 
 ```bash
 uv run ruff check --fix . && uv run ruff format .
+uv run python -m app.scripts.exportar_openapi   # regenera docs/api/openapi.json (contrato do front)
 uv run pytest -q
 ```
+
+Faça commit do `docs/api/openapi.json` junto: o teste de OpenAPI falha no CI se ele estiver desatualizado.
 
 Se a rota exige tabela nova ou alterada, use também a skill `nova-migracao`.

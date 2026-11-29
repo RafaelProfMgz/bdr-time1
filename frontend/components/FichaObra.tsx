@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AvisoHistorico, card, Fonte, Texto, Valor } from "@/components/ui";
+import { AvisoHistorico, card, Fonte, NaoIdentificado, Texto, Valor } from "@/components/ui";
 import { casasDaUnidade, formatarMoeda, formatarPct } from "@/lib/formato";
 import type { Obra, ObraSemelhante } from "@/lib/tipos";
 
@@ -8,7 +8,7 @@ export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraS
   const campos: { rotulo: string; valor: ReactNode }[] = [
     { rotulo: "Tipologia", valor: obra.tipologia },
     { rotulo: "Localização", valor: obra.cidade ? `${obra.cidade}/${obra.uf}` : <Texto valor={obra.uf} /> },
-    { rotulo: "Ano", valor: <span className="font-mono tabular-nums">{obra.ano}</span> },
+    { rotulo: "Ano", valor: obra.ano === null ? <NaoIdentificado /> : <span className="tabular-nums">{obra.ano}</span> },
     { rotulo: "Comprimento", valor: <Valor valor={obra.comprimento} unidade="m" /> },
     { rotulo: "Largura", valor: <Valor valor={obra.largura} unidade="m" /> },
     { rotulo: "Altura", valor: <Valor valor={obra.altura} unidade="m" /> },
@@ -57,7 +57,7 @@ export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraS
           ))}
         </dl>
         <p className="text-xs text-muted">
-          Fonte: {obra.nome} · <span className="font-mono">{obra.arquivo}</span>
+          Fonte: {obra.nome} · {obra.arquivo ? <span className="font-mono">{obra.arquivo}</span> : <NaoIdentificado />}
         </p>
       </section>
 
@@ -71,7 +71,7 @@ export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraS
               <tr>
                 <th className="h-10 px-3 font-medium">Descrição</th>
                 <th className="h-10 px-3 text-right font-medium">Quantidade</th>
-                <th className="h-10 px-3 text-right font-medium">Custo unit. ({obra.ano})</th>
+                <th className="h-10 px-3 text-right font-medium">Custo unit.{obra.ano === null ? "" : ` (${obra.ano})`}</th>
                 <th className="h-10 px-3 font-medium">Origem</th>
               </tr>
             </thead>
@@ -82,7 +82,7 @@ export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraS
                   <td className="h-10 px-3 text-right">
                     <Valor valor={i.quantidade} unidade={i.unidade} casas={i.unidade === "t" ? 3 : casasDaUnidade(i.unidade)} />
                   </td>
-                  <td className="h-10 px-3 text-right font-mono tabular-nums">
+                  <td className="h-10 px-3 text-right tabular-nums">
                     {i.custoUnitario === null ? <Texto valor={null} /> : formatarMoeda(i.custoUnitario)}
                   </td>
                   <td className="h-10 px-3">

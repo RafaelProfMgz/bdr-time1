@@ -18,7 +18,7 @@ O login acontece no Firebase (e-mail e senha, Google, Microsoft). O backend só 
 
 ## 2. Configurar o backend
 
-No arquivo `.env` da raiz (lido pelo `docker compose`) ou em `backend/.env`:
+Em `backend/.env` (lido pelo `docker compose` e pelo `uv run`). No front, a chave web vai em `frontend/.env.local` (`NEXT_PUBLIC_FIREBASE_API_KEY`) e, na Vercel, nas variáveis do projeto:
 
 ```bash
 FIREBASE_PROJECT_ID=traco-mvp
