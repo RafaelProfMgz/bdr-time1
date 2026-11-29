@@ -4,8 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    authInterrupts: true,
   },
   cacheComponents: true,
+  async redirects() {
+    return [{ source: "/orcamentos/:caminho*", destination: "/historicos/:caminho*", permanent: true }];
+  },
   // PWA: o service worker nunca pode ficar preso em cache, senão as atualizações não chegam.
   async headers() {
     return [

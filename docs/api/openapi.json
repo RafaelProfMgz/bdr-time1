@@ -1180,6 +1180,17 @@
             ],
             "title": "Logradouro"
           },
+          "max_usuarios": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Usuarios"
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -1198,6 +1209,10 @@
           "plano": {
             "title": "Plano",
             "type": "string"
+          },
+          "pode_gerenciar_membros": {
+            "title": "Pode Gerenciar Membros",
+            "type": "boolean"
           },
           "uf": {
             "anyOf": [
@@ -1223,7 +1238,9 @@
           "cidade",
           "uf",
           "plano",
-          "grupo"
+          "grupo",
+          "max_usuarios",
+          "pode_gerenciar_membros"
         ],
         "title": "EmpresaDetalhe",
         "type": "object"
@@ -1272,6 +1289,13 @@
             "maxLength": 200,
             "minLength": 2,
             "title": "Nome",
+            "type": "string"
+          },
+          "plano": {
+            "default": "free",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Plano",
             "type": "string"
           },
           "termos_versao": {
@@ -1981,7 +2005,6 @@
           },
           "unidade": {
             "maxLength": 20,
-            "minLength": 1,
             "title": "Unidade",
             "type": "string"
           }
@@ -2428,6 +2451,43 @@
           "empresas"
         ],
         "title": "MeOut",
+        "type": "object"
+      },
+      "MembroIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "grupo": {
+            "enum": [
+              "admin",
+              "comercial",
+              "engenheiro"
+            ],
+            "title": "Grupo",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "required": [
+          "email",
+          "grupo"
+        ],
+        "title": "MembroIn",
         "type": "object"
       },
       "MembroOut": {
@@ -3377,7 +3437,7 @@
             "items": {
               "$ref": "#/components/schemas/ItemNovo"
             },
-            "maxItems": 500,
+            "maxItems": 5000,
             "minItems": 1,
             "title": "Itens",
             "type": "array"
@@ -3778,6 +3838,36 @@
           "pergunta"
         ],
         "title": "PerguntaAoAssistente",
+        "type": "object"
+      },
+      "PlanoOut": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "max_usuarios": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Usuarios"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "nome",
+          "max_usuarios"
+        ],
+        "title": "PlanoOut",
         "type": "object"
       },
       "PrecoDetalhe": {
@@ -6932,7 +7022,7 @@
     },
     "/empresas": {
       "post": {
-        "description": "**Permissão:** qualquer usuário autenticado\n\nCria a empresa no plano free e torna quem criou administrador dela.",
+        "description": "**Permissão:** qualquer usuário autenticado\n\nCria a empresa no plano escolhido e torna quem criou administrador dela.",
         "operationId": "criar_empresa_empresas_post",
         "requestBody": {
           "content": {
@@ -7575,6 +7665,113 @@
           }
         ],
         "summary": "Listar Membros",
+        "tags": [
+          "empresas"
+        ],
+        "x-permissao": "membro:gerenciar"
+      },
+      "post": {
+        "description": "**Permissão:** `membro:gerenciar`\n\nAdiciona um usuário à empresa ativa, respeitando as vagas do plano contratado.",
+        "operationId": "adicionar_membro_membros_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembroIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembroOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Adicionar Membro",
         "tags": [
           "empresas"
         ],
@@ -9170,6 +9367,33 @@
           "Planejamento"
         ],
         "x-permissao": "obra:ver"
+      }
+    },
+    "/planos": {
+      "get": {
+        "description": "Planos disponíveis para cadastro.",
+        "operationId": "listar_planos_planos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanoOut"
+                  },
+                  "title": "Response Listar Planos Planos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Listar Planos",
+        "tags": [
+          "empresas"
+        ]
       }
     },
     "/precos": {

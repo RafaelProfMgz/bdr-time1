@@ -70,7 +70,7 @@ export function InstalarApp() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">
-        Instale o TRAÇO como app: abre em tela cheia, com ícone na tela inicial e atalhos para Planejar e Orçamentos.
+        Instale o TRAÇO como app: abre em tela cheia, com ícone na tela inicial e atalhos para Planejar e Históricos.
       </p>
       <button
         type="button"

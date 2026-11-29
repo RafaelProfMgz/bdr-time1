@@ -1,22 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { botao, card } from "@/components/ui";
-import { FORMATOS_ACEITOS, transcreverAudio } from "@/lib/servico";
+import { FORMATOS_ACEITOS } from "@/lib/servico";
+import { iniciarCapturaDeVoz, type CapturaDeVoz } from "@/lib/voz";
 
 const DURACAO_MAXIMA_S = 5 * 60;
 
 type Gravacao =
   | { tipo: "parado" }
+  | { tipo: "preparando" }
   | { tipo: "gravando"; segundos: number }
   | { tipo: "transcrevendo" };
-
-function formatoDoGravador(): string | undefined {
-  if (typeof MediaRecorder === "undefined") return undefined;
-  return ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((t) =>
-    MediaRecorder.isTypeSupported(t),
-  );
-}
 
 function tempo(segundos: number) {
   return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
@@ -47,17 +42,26 @@ export function CampoPedido({
   ocupado: boolean;
   centralizado: boolean;
   exemplos: string[];
-  aoEnviar: () => void;
+  aoEnviar: (pedido?: string) => void;
 }) {
   const inputArquivo = useRef<HTMLInputElement>(null);
   const areaTexto = useRef<HTMLTextAreaElement>(null);
-  const gravador = useRef<MediaRecorder | null>(null);
+  const captura = useRef<CapturaDeVoz | null>(null);
+  const solicitacao = useRef<AbortController | null>(null);
   const [gravacao, setGravacao] = useState<Gravacao>({ tipo: "parado" });
   const [erroAudio, setErroAudio] = useState<string | null>(null);
   const textoAtual = useRef(texto);
+  const enviarAtual = useRef(aoEnviar);
   useEffect(() => {
     textoAtual.current = texto;
-  }, [texto]);
+    enviarAtual.current = aoEnviar;
+  }, [texto, aoEnviar]);
+
+  const pararGravacao = useCallback(() => {
+    if (!captura.current) return;
+    setGravacao({ tipo: "transcrevendo" });
+    captura.current.parar();
+  }, []);
 
   // Conta o tempo e para sozinho no limite.
   useEffect(() => {
@@ -69,50 +73,53 @@ export function CampoPedido({
   }, [gravacao.tipo]);
 
   useEffect(() => {
-    if (gravacao.tipo === "gravando" && gravacao.segundos >= DURACAO_MAXIMA_S) gravador.current?.stop();
-  }, [gravacao]);
+    if (gravacao.tipo === "gravando" && gravacao.segundos >= DURACAO_MAXIMA_S) pararGravacao();
+  }, [gravacao, pararGravacao]);
 
-  // Solta o microfone se a tela for fechada no meio da gravação.
-  useEffect(() => () => gravador.current?.stream.getTracks().forEach((t) => t.stop()), []);
+  useEffect(() => () => solicitacao.current?.abort(), []);
 
   async function iniciarGravacao() {
+    if (!empresaId || ocupado || solicitacao.current) return;
+    const controle = new AbortController();
+    solicitacao.current = controle;
     setErroAudio(null);
-    if (!empresaId) return;
-    const formato = formatoDoGravador();
-    if (!navigator.mediaDevices?.getUserMedia || formato === undefined) {
-      setErroAudio("Este navegador não grava áudio. Use o Chrome, o Edge ou o Firefox atualizados.");
-      return;
+    setGravacao({ tipo: "preparando" });
+
+    function finalizar() {
+      captura.current = null;
+      solicitacao.current = null;
+      setGravacao({ tipo: "parado" });
     }
-    let stream: MediaStream;
+
+    function falhar(mensagem: string) {
+      if (controle.signal.aborted) return;
+      finalizar();
+      setErroAudio(mensagem);
+    }
+
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setErroAudio("Sem acesso ao microfone. Libere a permissão no navegador e tente de novo.");
-      return;
-    }
-    const partes: Blob[] = [];
-    const rec = new MediaRecorder(stream, { mimeType: formato });
-    rec.ondataavailable = (e) => {
-      if (e.data.size) partes.push(e.data);
-    };
-    rec.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      gravador.current = null;
-      setGravacao({ tipo: "transcrevendo" });
-      try {
-        const falado = await transcreverAudio(empresaId, new Blob(partes, { type: rec.mimeType }));
-        const atual = textoAtual.current.trim();
-        aoMudarTexto(atual ? `${atual}\n${falado}` : falado);
-        areaTexto.current?.focus();
-      } catch (e) {
-        setErroAudio(e instanceof Error ? e.message : "Não foi possível transcrever o áudio.");
-      } finally {
-        setGravacao({ tipo: "parado" });
+      const voz = await iniciarCapturaDeVoz(empresaId, controle.signal, {
+        aoTranscrever: () => setGravacao({ tipo: "transcrevendo" }),
+        aoFalhar: falhar,
+        aoConcluir: (falado) => {
+          if (controle.signal.aborted) return;
+          if (!falado.trim()) {
+            falhar("Nenhuma fala foi reconhecida. Grave novamente.");
+            return;
+          }
+          const pedido = [textoAtual.current.trim(), falado.trim()].filter(Boolean).join("\n");
+          finalizar();
+          aoMudarTexto(pedido);
+          enviarAtual.current(pedido);
+        },
+      });
+      if (voz && solicitacao.current === controle && !controle.signal.aborted) {
+        captura.current = voz;
+        setGravacao({ tipo: "gravando", segundos: 0 });
       }
-    };
-    gravador.current = rec;
-    rec.start();
-    setGravacao({ tipo: "gravando", segundos: 0 });
+    } catch (erro) {
+      falhar(erro instanceof Error ? erro.message : "Não foi possível iniciar a gravação.");
+    }
   }
 
   function enviar(e: FormEvent) {
@@ -135,6 +142,7 @@ export function CampoPedido({
 
   const gravando = gravacao.tipo === "gravando";
   const transcrevendo = gravacao.tipo === "transcrevendo";
+  const preparando = gravacao.tipo === "preparando";
   const podeEnviar = !ocupado && gravacao.tipo === "parado" && Boolean(texto.trim() || arquivo);
   const iconeBotao = "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -191,7 +199,7 @@ export function CampoPedido({
             <button
               type="button"
               onClick={() => inputArquivo.current?.click()}
-              disabled={ocupado || gravando || transcrevendo}
+              disabled={ocupado || gravando || transcrevendo || preparando}
               className={iconeBotao}
               aria-label="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
               title="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
@@ -203,9 +211,9 @@ export function CampoPedido({
             {gravando ? (
               <button
                 type="button"
-                onClick={() => gravador.current?.stop()}
+                onClick={pararGravacao}
                 className="inline-flex h-11 items-center gap-2 rounded-full border border-danger px-3 text-sm font-medium text-danger hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                aria-label="Parar gravação e transcrever"
+                aria-label="Parar gravação e enviar pedido"
               >
                 <span className="size-2.5 rounded-full motion-safe:animate-pulse bg-danger" aria-hidden="true" />
                 <span className="tabular-nums">{tempo(gravacao.segundos)}</span>
@@ -215,7 +223,7 @@ export function CampoPedido({
               <button
                 type="button"
                 onClick={() => void iniciarGravacao()}
-                disabled={ocupado || transcrevendo || !empresaId}
+                disabled={ocupado || transcrevendo || preparando || !empresaId}
                 className={iconeBotao}
                 aria-label="Gravar áudio e converter em texto"
                 title="Gravar áudio e converter em texto"
@@ -226,9 +234,9 @@ export function CampoPedido({
                 </svg>
               </button>
             )}
-            {transcrevendo ? (
+            {transcrevendo || preparando ? (
               <span role="status" className="text-xs text-muted">
-                Transcrevendo o áudio…
+                {preparando ? "Ativando o microfone…" : "Transcrevendo o áudio…"}
               </span>
             ) : null}
           </div>
@@ -245,8 +253,7 @@ export function CampoPedido({
 
       <p id="dica-pedido" className={`text-xs text-muted ${centralizado ? "sm:text-center" : ""}`}>
         <span className="hidden pointer-fine:inline">Enter envia, Shift + Enter quebra a linha. </span>
-        Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB) ou grave um áudio. Tudo é lido no
-        servidor do TRAÇO.
+        Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB). Ao parar a gravação, o TRAÇO transcreve e envia o pedido.
       </p>
       {erro || erroAudio ? (
         <p role="alert" className="text-xs text-danger">

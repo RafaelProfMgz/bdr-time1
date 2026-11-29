@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -63,6 +64,7 @@ class EmpresaIn(BaseModel):
     )
 
     nome: str = Field(min_length=2, max_length=200)
+    plano: str = Field(default="free", min_length=1, max_length=40)
     cnpj: str | None = Field(default=None, pattern=r"^[0-9]{14}$", description="Só dígitos")
     endereco: EnderecoEmpresa | None = None
     termos_versao: str | None = Field(
@@ -70,6 +72,14 @@ class EmpresaIn(BaseModel):
         max_length=20,
         description="Versão dos termos de uso aceita no cadastro (GET /termos no front)",
     )
+
+
+class PlanoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    codigo: str
+    nome: str
+    max_usuarios: int | None
 
 
 class EmpresaOut(BaseModel):
@@ -90,6 +100,24 @@ class EmpresaDetalhe(EmpresaOut):
     uf: str | None
     plano: str
     grupo: str  # papel de quem consulta (admin, comercial, engenheiro...)
+    max_usuarios: int | None
+    pode_gerenciar_membros: bool
+
+
+class MembroIn(BaseModel):
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    nome: str | None = Field(default=None, max_length=200)
+    grupo: Literal["admin", "comercial", "engenheiro"]
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalizar_email(cls, valor: object) -> object:
+        return valor.strip().lower() if isinstance(valor, str) else valor
+
+    @field_validator("nome")
+    @classmethod
+    def _normalizar_nome(cls, nome: str | None) -> str | None:
+        return (nome or "").strip() or None
 
 
 class MembroOut(BaseModel):

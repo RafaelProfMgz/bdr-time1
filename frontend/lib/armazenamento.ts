@@ -84,7 +84,7 @@ export function entrar(sessao: Sessao) {
 }
 
 export function sair() {
-  encerrarSessao();
+  void encerrarSessao().catch(() => undefined);
   guardarEmpresa(undefined);
   definir(null);
 }

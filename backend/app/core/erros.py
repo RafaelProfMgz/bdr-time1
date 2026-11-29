@@ -28,3 +28,8 @@ class NaoEncontrado(ErroDeNegocio):
 class Conflito(ErroDeNegocio):
     status_code = 409
     mensagem = "Conflito"
+
+
+class ServicoIndisponivel(ErroDeNegocio):
+    status_code = 503
+    mensagem = "Serviço temporariamente indisponível"
