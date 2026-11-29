@@ -2,20 +2,11 @@
 
 import { useState } from "react";
 import { botao, campo, card, NaoIdentificado } from "@/components/ui";
+import { AJUSTE_PADRAO, type AjusteMaterial, type MapaAjustes } from "@/lib/ajustes-orcamento";
 import { NOME_ESTATISTICA, valorDaEstatistica } from "@/lib/estatistica";
 import { casasDaUnidade, formatarMoeda } from "@/lib/formato";
 import type { Estatistica, ItemOrcamento, Material } from "@/lib/tipos";
 
-type Ajuste = {
-  incluir: boolean;
-  estQtd: Estatistica;
-  estCusto: Estatistica;
-  /** Texto digitado pelo orçamentista; undefined = usa o valor sugerido. */
-  qtdTexto?: string;
-  custoTexto?: string;
-};
-
-const PADRAO: Ajuste = { incluir: true, estQtd: "mediana", estCusto: "mediana" };
 const ESTATISTICAS: Estatistica[] = ["mediana", "media", "moda"];
 
 function lerDecimal(texto: string): number | null {
@@ -31,28 +22,37 @@ function paraTexto(v: number, casas: number) {
   return v.toFixed(casas).replace(".", ",");
 }
 
+type MontadorOrcamentoProps = {
+  materiais: Material[];
+  ajustes: MapaAjustes;
+  aoMudarAjustes: (ajustes: MapaAjustes) => void;
+  nome: string;
+  aoMudarNome: (nome: string) => void;
+  salvando: boolean;
+  aoSalvar: (nome: string, itens: ItemOrcamento[]) => void;
+};
+
 /** Sugestão de orçamento (M13): mediana por padrão; o orçamentista ajusta antes de salvar. */
 export function MontadorOrcamento({
   materiais,
-  nomeSugerido,
+  ajustes,
+  aoMudarAjustes,
+  nome,
+  aoMudarNome,
   salvando,
   aoSalvar,
-}: {
-  materiais: Material[];
-  nomeSugerido: string;
-  salvando: boolean;
-  aoSalvar: (nome: string, itens: ItemOrcamento[]) => void;
-}) {
-  const [ajustes, setAjustes] = useState<Record<string, Ajuste>>({});
-  const [nome, setNome] = useState(nomeSugerido);
+}: MontadorOrcamentoProps) {
   const [erro, setErro] = useState<string | null>(null);
 
-  function atualizar(chave: string, parcial: Partial<Ajuste>) {
-    setAjustes((a) => ({ ...a, [chave]: { ...PADRAO, ...a[chave], ...parcial } }));
+  function atualizar(chave: string, parcial: Partial<AjusteMaterial>) {
+    aoMudarAjustes({
+      ...ajustes,
+      [chave]: { ...AJUSTE_PADRAO, ...ajustes[chave], ...parcial },
+    });
   }
 
   const linhas = materiais.map((m) => {
-    const aj = { ...PADRAO, ...ajustes[m.chave] };
+    const aj = { ...AJUSTE_PADRAO, ...ajustes[m.chave] };
     const casas = casasDaUnidade(m.unidade);
     const qtdSugerida = valorDaEstatistica(m.quantidade, aj.estQtd);
     const custoSugerido = m.custo ? valorDaEstatistica(m.custo, aj.estCusto) : null;
@@ -102,7 +102,7 @@ export function MontadorOrcamento({
   const rotuloCampo = "text-xs font-medium text-muted md:sr-only";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className={`${card} overflow-hidden`}>
         {/* Cabeçalho das colunas: só no desktop (no celular cada campo tem rótulo próprio). */}
         <div aria-hidden="true" className={`hidden bg-surface-muted px-3 text-xs tracking-wide text-muted uppercase md:grid md:h-10 md:items-center md:gap-3 ${colunas}`}>
@@ -120,7 +120,7 @@ export function MontadorOrcamento({
                 key={m.chave}
                 className={`grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 gap-y-3 p-3 md:items-start md:gap-3 ${colunas} ${aj.incluir ? "" : "bg-surface-muted/50"}`}
               >
-                <label className="flex size-11 cursor-pointer items-center justify-center md:size-auto md:h-9 md:justify-start">
+                <label className="flex size-11 cursor-pointer items-center justify-center md:h-9 md:min-w-6 md:justify-start">
                   <input
                     type="checkbox"
                     checked={aj.incluir}
@@ -240,28 +240,32 @@ export function MontadorOrcamento({
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border bg-surface-muted px-3 py-3">
-          <p className="font-semibold">
-            Total ({incluidas.length} itens{semCusto ? `, ${semCusto} sem custo identificado` : ""})
-          </p>
-          <p className="font-mono text-lg font-semibold tabular-nums">{formatarMoeda(total)}</p>
-        </div>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex w-full max-w-md flex-col gap-1">
-          <label htmlFor="nome-orcamento" className="font-medium">
+      <div className={`${card} sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 p-2 md:bottom-0 md:flex-row md:items-end md:gap-3 md:p-3`}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1 md:max-w-md">
+          <label htmlFor="nome-orcamento" className="text-sm font-medium">
             Nome do orçamento
           </label>
           <input
             id="nome-orcamento"
             value={nome}
-            onChange={(e) => setNome(e.target.value)}
+            onChange={(e) => aoMudarNome(e.target.value)}
             aria-describedby={erro ? "erro-orcamento" : undefined}
             className={`${campo} h-11`}
           />
         </div>
-        <button type="button" onClick={salvar} disabled={salvando} className={`${botao.primario} h-11`}>
+        <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+          <p className="font-semibold tabular-nums">
+            {incluidas.length} itens · Total {formatarMoeda(total)}
+          </p>
+          {semCusto ? (
+            <p className="text-xs text-muted">
+              {semCusto} {semCusto === 1 ? "item sem custo identificado" : "itens sem custo identificado"}
+            </p>
+          ) : null}
+        </div>
+        <button type="button" onClick={salvar} disabled={salvando} className={`${botao.primario} h-11 shrink-0`}>
           {salvando ? "Salvando…" : "Salvar orçamento"}
         </button>
       </div>

@@ -20,6 +20,11 @@ import {
   Valor,
 } from "@/components/ui";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
+import {
+  diferencaMateriais,
+  temAlteracoesNaoSalvas,
+  type MapaAjustes,
+} from "@/lib/ajustes-orcamento";
 import { ROTULOS, UNIDADES } from "@/lib/extracao";
 import { formatarNumero, formatarPct } from "@/lib/formato";
 import { agregarMateriais } from "@/lib/materiais";
@@ -73,6 +78,15 @@ function valorChave(chaves: ChavesPedido, k: keyof ChavesPedido) {
   if (v === null) return <NaoIdentificado />;
   if (typeof v === "number") return <Valor valor={v} unidade={UNIDADES[k]} casas={k === "capacidade" ? 0 : 2} />;
   return <>{v}</>;
+}
+
+function nomeSugeridoPara(resultado: ResultadoPlanejamento): string {
+  const { chaves } = resultado;
+  return `${chaves.tipologia ?? "Obra"}${chaves.cidade ? ` ${chaves.cidade}` : ""}${chaves.uf ? `/${chaves.uf}` : ""}${chaves.area ? ` ${formatarNumero(chaves.area, 0)} m²` : ""}`;
+}
+
+function mensagemDeMateriais(novos: number, removidos: number): string {
+  return `Materiais atualizados: ${novos} ${novos === 1 ? "novo" : "novos"}, ${removidos} ${removidos === 1 ? "removido" : "removidos"}. Seus ajustes foram mantidos.`;
 }
 
 function detalheDoProgresso(progresso: ProgressoPlanejamento): string | null {
@@ -196,6 +210,11 @@ export default function Projetar() {
   const [aberta, setAberta] = useState<ObraSemelhante | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
+  const [ajustes, setAjustes] = useState<MapaAjustes>({});
+  const [nome, setNome] = useState("");
+  const [nomeInicial, setNomeInicial] = useState("");
+  const [anuncioMateriais, setAnuncioMateriais] = useState("");
+  const alteracoesNaoSalvasRef = useRef(false);
   const travaExecucao = useRef(false);
   const numeroExecucao = useRef(0);
   const execucaoAtual = useRef(0);
@@ -224,6 +243,22 @@ export default function Projetar() {
     [resultado, selecionadas],
   );
   const materiais = useMemo(() => agregarMateriais(referencias.map((r) => r.obra)), [referencias]);
+  const haAlteracoesNaoSalvas = resultado !== null
+    && temAlteracoesNaoSalvas(ajustes, nome, nomeInicial);
+
+  useEffect(() => {
+    alteracoesNaoSalvasRef.current = haAlteracoesNaoSalvas;
+    if (!haAlteracoesNaoSalvas) return;
+
+    function confirmarSaida(evento: BeforeUnloadEvent) {
+      if (!alteracoesNaoSalvasRef.current) return;
+      evento.preventDefault();
+      evento.returnValue = true;
+    }
+
+    window.addEventListener("beforeunload", confirmarSaida);
+    return () => window.removeEventListener("beforeunload", confirmarSaida);
+  }, [haAlteracoesNaoSalvas]);
 
   function execucaoContinuaAtiva(id: number, signal: AbortSignal): boolean {
     return execucaoAtual.current === id && !signal.aborted;
@@ -301,11 +336,16 @@ export default function Projetar() {
       });
       if (!execucaoContinuaAtiva(id, controlador.signal)) return;
 
+      const nomeDoNovoRascunho = nomeSugeridoPara(resultadoPlanejado);
       setSelecionadas(new Set(
         resultadoPlanejado.semelhantes
           .slice(0, REFERENCIAS_PADRAO)
           .map((semelhante) => semelhante.obra.id),
       ));
+      setAjustes({});
+      setNome(nomeDoNovoRascunho);
+      setNomeInicial(nomeDoNovoRascunho);
+      setAnuncioMateriais("");
       setEstado({ tipo: "pronto", resultado: resultadoPlanejado });
       setTexto("");
       setArquivo(null);
@@ -369,12 +409,18 @@ export default function Projetar() {
   }
 
   function alternar(id: string) {
-    setSelecionadas((s) => {
-      const nova = new Set(s);
-      if (nova.has(id)) nova.delete(id);
-      else nova.add(id);
-      return nova;
-    });
+    if (!resultado) return;
+
+    const novasSelecionadas = new Set(selecionadas);
+    if (novasSelecionadas.has(id)) novasSelecionadas.delete(id);
+    else novasSelecionadas.add(id);
+
+    const novasReferencias = resultado.semelhantes.filter((s) => novasSelecionadas.has(s.obra.id));
+    const materiaisAtuais = agregarMateriais(novasReferencias.map((r) => r.obra));
+    const diferenca = diferencaMateriais(materiais, materiaisAtuais);
+
+    setAnuncioMateriais(mensagemDeMateriais(diferenca.novos.length, diferenca.removidos.length));
+    setSelecionadas(novasSelecionadas);
   }
 
   async function salvar(nome: string, itens: ItemOrcamento[]) {
@@ -389,6 +435,7 @@ export default function Projetar() {
         itens,
         obrasReferencia: referencias.map((r) => ({ id: r.obra.id, similaridade: r.similaridade })),
       });
+      alteracoesNaoSalvasRef.current = false;
       router.push(`/orcamentos/${id}`);
     } catch (e) {
       setErroSalvar(e instanceof Error ? e.message : "Não foi possível salvar o orçamento.");
@@ -399,10 +446,6 @@ export default function Projetar() {
   const pedidoAtual =
     estado.tipo === "pronto" ? estado.resultado.pedido : estado.tipo === "vazio" ? null : estado.pedido;
   const emConversa = estadoOcupado !== null || Boolean(pedidoAtual);
-
-  const nomeSugerido = resultado
-    ? `${resultado.chaves.tipologia ?? "Obra"}${resultado.chaves.cidade ? ` ${resultado.chaves.cidade}` : ""}${resultado.chaves.uf ? `/${resultado.chaves.uf}` : ""}${resultado.chaves.area ? ` ${formatarNumero(resultado.chaves.area, 0)} m²` : ""}`
-    : "";
 
   return (
     <>
@@ -652,6 +695,10 @@ export default function Projetar() {
             <QuadroMateriais materiais={materiais} comAviso={false} />
           </section>
 
+          <p role="status" aria-atomic="true" className="sr-only">
+            {anuncioMateriais}
+          </p>
+
           {/* Sugestão de orçamento (M13) e salvar (M14) */}
           {materiais.length ? (
             <section aria-labelledby="titulo-sugestao" className="flex flex-col gap-3">
@@ -665,9 +712,11 @@ export default function Projetar() {
                 </p>
               </div>
               <MontadorOrcamento
-                key={[...selecionadas].sort().join(",")}
                 materiais={materiais}
-                nomeSugerido={nomeSugerido}
+                ajustes={ajustes}
+                aoMudarAjustes={setAjustes}
+                nome={nome}
+                aoMudarNome={setNome}
                 salvando={salvando}
                 aoSalvar={(n, i) => void salvar(n, i)}
               />
