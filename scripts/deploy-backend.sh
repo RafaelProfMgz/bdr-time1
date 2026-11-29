@@ -14,7 +14,8 @@ if [[ -n "$(git -C "$ROOT" status --porcelain backend)" ]]; then
   exit 1
 fi
 
-if ! tf output -raw ecr_url >/dev/null 2>&1 || ! tf output -raw ecr_meili_url >/dev/null 2>&1; then
+# Com o state vazio, "terraform output -raw" sai com código 0 e saída vazia: testar o valor.
+if [[ -z "$(tf output -raw ecr_url 2>/dev/null)" || -z "$(tf output -raw ecr_meili_url 2>/dev/null)" ]]; then
   echo "==> Primeira vez: criando os repositórios do ECR"
   tf apply -target=module.ecr -target=module.ecr_meili
 fi
