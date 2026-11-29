@@ -1,11 +1,12 @@
 "use client";
 
-import { FileText, Home, MessageSquareText, Pin, PinOff, UserRound, type LucideIcon } from "lucide-react";
+import { FileText, Home, MessageSquareText, Pin, PinOff, Search, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { iniciais, PainelConta } from "@/components/app/PainelConta";
 import { Logo } from "@/components/Logo";
+import { PaletaComandos } from "@/components/PaletaComandos";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
 import {
   Sidebar,
@@ -77,6 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const fixado = useFixado();
   const [espiando, setEspiando] = useState(false);
+  const [paletaAberta, setPaletaAberta] = useState(false);
 
   useEffect(() => {
     if (sessao === null) router.replace("/login");
@@ -113,8 +115,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           Pular para o conteúdo
         </a>
 
-        <Suspense fallback={<MenuLateral caminho="" fixado={fixado} aoEspiar={setEspiando} />}>
-          <MenuLateralAtual fixado={fixado} aoEspiar={setEspiando} />
+        <Suspense fallback={(
+          <MenuLateral
+            caminho=""
+            fixado={fixado}
+            aoEspiar={setEspiando}
+            paletaAberta={paletaAberta}
+            aoAbrirPaleta={() => setPaletaAberta(true)}
+          />
+        )}>
+          <MenuLateralAtual
+            fixado={fixado}
+            aoEspiar={setEspiando}
+            paletaAberta={paletaAberta}
+            aoAbrirPaleta={() => setPaletaAberta(true)}
+          />
         </Suspense>
 
         <SidebarInset
@@ -131,19 +146,36 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Suspense fallback={<BarraDeAbas caminho="" />}>
           <BarraDeAbasAtual />
         </Suspense>
+
+        <PaletaComandos
+          aberta={paletaAberta}
+          aoMudarAberta={setPaletaAberta}
+          empresaId={empresa?.id}
+        />
       </SidebarProvider>
     </div>
   );
 }
 
-type PropsMenu = { fixado: boolean; aoEspiar: (v: boolean) => void };
+type PropsMenu = {
+  fixado: boolean;
+  aoEspiar: (v: boolean) => void;
+  paletaAberta: boolean;
+  aoAbrirPaleta: () => void;
+};
 
 function MenuLateralAtual(props: PropsMenu) {
   return <MenuLateral caminho={usePathname()} {...props} />;
 }
 
 /** Sidebar do desktop: abre ao passar o mouse (ou com foco do teclado) e pode ser fixado. */
-function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: string }) {
+function MenuLateral({
+  caminho,
+  fixado,
+  aoEspiar,
+  paletaAberta,
+  aoAbrirPaleta,
+}: PropsMenu & { caminho: string }) {
   const sessao = useSessao();
   const { state } = useSidebar();
   const recolhido = state === "collapsed";
@@ -215,6 +247,19 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
             <SidebarGroupContent>
               <nav aria-label="Principal">
                 <SidebarMenu className="gap-1">
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      type="button"
+                      onClick={aoAbrirPaleta}
+                      tooltip="Buscar (Ctrl + K)"
+                      aria-haspopup="dialog"
+                      aria-expanded={paletaAberta}
+                      className="h-10 text-sm"
+                    >
+                      <Search aria-hidden="true" />
+                      <span>Buscar</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                   {LINKS.map((l) => {
                     const ativo = caminho.startsWith(l.href);
                     return (
