@@ -130,6 +130,9 @@ def test_indexador_repete_lote_e_remove_item_quando_documento_e_superado(banco):
                 "descricao": "Concreto estrutural",
                 "descricao_normalizada": None,
                 "unidade": None,
+                "insumo_id": None,
+                "insumo_codigo": None,
+                "insumo_nome": None,
             }
         ],
     )

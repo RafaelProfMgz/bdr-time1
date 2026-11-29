@@ -8,16 +8,21 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.core.logging import setup_logging
-from app.models import ItemBuscaPendente, ItemPlanilha
-from app.services.busca import LIMITE_PAGINACAO, itens_consultaveis
+from app.models import Insumo, ItemBuscaPendente, ItemPlanilha
+from app.services.busca import (
+    CAMPOS_BUSCA_ITEM,
+    LIMITE_PAGINACAO,
+    itens_consultaveis,
+    juntar_insumo,
+)
 from app.services.meili import Meili, MeiliErro
 
 logger = logging.getLogger(__name__)
 TAMANHO_LOTE = 200
 _BLOQUEIO_INDICE = text("SELECT pg_advisory_xact_lock(761131914)")
 CONFIG_INDICE = {
-    "searchableAttributes": ["descricao", "descricao_normalizada", "unidade"],
-    "filterableAttributes": ["empresa_id", "obra_id"],
+    "searchableAttributes": [*CAMPOS_BUSCA_ITEM, "insumo_codigo", "insumo_nome"],
+    "filterableAttributes": ["empresa_id", "obra_id", "insumo_id"],
     "displayedAttributes": ["id"],
     "pagination": {"maxTotalHits": LIMITE_PAGINACAO},
 }
@@ -66,10 +71,18 @@ def indexar_lote(engine: Engine, meili: Meili) -> int:
             ItemPlanilha.descricao,
             ItemPlanilha.descricao_normalizada,
             ItemPlanilha.unidade,
+            Insumo.id.label("insumo_id"),
+            Insumo.codigo.label("insumo_codigo"),
+            Insumo.descricao.label("insumo_nome"),
         ).where(ItemPlanilha.id.in_(ids))
         documentos = [
-            dict(row) | {"id": str(row["id"]), "empresa_id": str(row["empresa_id"])}
-            for row in conn.execute(stmt).mappings()
+            dict(row)
+            | {
+                "id": str(row["id"]),
+                "empresa_id": str(row["empresa_id"]),
+                "insumo_id": str(row["insumo_id"]) if row["insumo_id"] is not None else None,
+            }
+            for row in conn.execute(juntar_insumo(stmt)).mappings()
         ]
         caminho = f"{meili.caminho_indice}/documents"
         if documentos:

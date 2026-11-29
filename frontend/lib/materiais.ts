@@ -1,8 +1,7 @@
 import { resumir } from "@/lib/estatistica";
 import type { Material, Obra, UsoMaterial } from "@/lib/tipos";
 
-// Agrupamento dos itens de planilha por material (M11). Hoje roda no front com o acervo de
-// demonstração; quando a rota de planejamento da API existir, este cálculo passa para o backend.
+// Agrupamento dos itens de planilha por material (M11).
 
 type Regra = { padrao: RegExp; chave: string; descricao: string };
 

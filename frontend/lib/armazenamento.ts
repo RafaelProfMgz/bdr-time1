@@ -1,14 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Orcamento, Sessao } from "@/lib/tipos";
-
-// Persistência local da demonstração (sessão e orçamentos salvos) no localStorage.
-// Na integração, a sessão vem do Firebase Auth e os orçamentos da API (M14).
+import { TOKEN_SESSAO } from "@/lib/api";
+import type { Sessao } from "@/lib/tipos";
 
 const CHAVE_SESSAO = "traco:sessao";
-const CHAVE_ORCAMENTOS = "traco:orcamentos";
 const EVENTO = "traco:armazenamento";
+let brutoEmCache: string | null = null;
+let sessaoEmCache: Sessao | null = null;
 
 function assinar(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -19,60 +18,38 @@ function assinar(callback: () => void) {
   };
 }
 
-function gravar(chave: string, valor: unknown) {
-  if (valor === null) localStorage.removeItem(chave);
-  else localStorage.setItem(chave, JSON.stringify(valor));
-  window.dispatchEvent(new Event(EVENTO));
-}
-
-// useSyncExternalStore exige o mesmo objeto enquanto o texto salvo não muda.
-const cache = new Map<string, { bruto: string | null; valor: unknown }>();
-
-function ler<T>(chave: string, padrao: T): T {
-  const bruto = localStorage.getItem(chave);
-  const anterior = cache.get(chave);
-  if (anterior && anterior.bruto === bruto) return anterior.valor as T;
-  let valor: T = padrao;
+function lerSessao(): Sessao | null {
+  if (!sessionStorage.getItem(TOKEN_SESSAO)) return null;
+  const bruto = localStorage.getItem(CHAVE_SESSAO);
+  if (bruto === brutoEmCache) return sessaoEmCache;
+  brutoEmCache = bruto;
+  sessaoEmCache = null;
   if (bruto) {
     try {
-      valor = JSON.parse(bruto) as T;
+      const sessao = JSON.parse(bruto) as Sessao | null;
+      if (Array.isArray(sessao?.empresas)) sessaoEmCache = sessao;
     } catch {
-      valor = padrao;
+      // Uma sessão inválida será refeita pelo login.
     }
   }
-  cache.set(chave, { bruto, valor });
-  return valor;
+  return sessaoEmCache;
 }
 
-const SEM_ORCAMENTOS: Orcamento[] = [];
-
-/** undefined = ainda no servidor/hidratando; null = sem sessão. */
 export function useSessao(): Sessao | null | undefined {
-  return useSyncExternalStore<Sessao | null | undefined>(
-    assinar,
-    () => ler<Sessao | null>(CHAVE_SESSAO, null),
-    () => undefined,
-  );
+  return useSyncExternalStore(assinar, lerSessao, () => undefined);
+}
+
+export function empresaAtiva(sessao: Sessao | null | undefined) {
+  return sessao?.empresas.find((empresa) => empresa.id === sessao.empresaId) ?? sessao?.empresas[0];
 }
 
 export function entrar(sessao: Sessao) {
-  gravar(CHAVE_SESSAO, sessao);
+  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
+  window.dispatchEvent(new Event(EVENTO));
 }
 
 export function sair() {
-  gravar(CHAVE_SESSAO, null);
-}
-
-/** undefined = ainda hidratando. */
-export function useOrcamentos(): Orcamento[] | undefined {
-  return useSyncExternalStore<Orcamento[] | undefined>(
-    assinar,
-    () => ler<Orcamento[]>(CHAVE_ORCAMENTOS, SEM_ORCAMENTOS),
-    () => undefined,
-  );
-}
-
-export function salvarOrcamentoLocal(orcamento: Orcamento) {
-  const atuais = ler<Orcamento[]>(CHAVE_ORCAMENTOS, SEM_ORCAMENTOS);
-  gravar(CHAVE_ORCAMENTOS, [orcamento, ...atuais.filter((o) => o.id !== orcamento.id)]);
+  sessionStorage.removeItem(TOKEN_SESSAO);
+  localStorage.removeItem(CHAVE_SESSAO);
+  window.dispatchEvent(new Event(EVENTO));
 }

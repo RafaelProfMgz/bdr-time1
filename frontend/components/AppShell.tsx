@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
-import { botao } from "@/components/ui";
-import { sair, useSessao } from "@/lib/armazenamento";
+import { botao, campo } from "@/components/ui";
+import { empresaAtiva, entrar, sair, useSessao } from "@/lib/armazenamento";
 
 const LINKS = [
   { href: "/dashboard", rotulo: "Dashboard" },
+  { href: "/orcamentos", rotulo: "Orçamentos" },
   { href: "/projetar", rotulo: "Planejar" },
 ] as const;
 
@@ -31,11 +32,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const empresa = empresaAtiva(sessao);
+
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="app-shell flex flex-1 flex-col">
       <header className="no-print border-b border-border bg-surface">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3">
             <Link href="/dashboard" aria-label="Traço, ir para o dashboard">
               <Logo />
             </Link>
@@ -46,20 +49,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <span className="hidden text-right leading-tight sm:block">
               <span className="block font-medium">{sessao.nome}</span>
-              <span className="block text-xs text-muted">{sessao.empresa}</span>
+              {sessao.empresas.length <= 1 && empresa ? (
+                <span className="block text-xs text-muted">{empresa.nome}</span>
+              ) : null}
             </span>
+            {sessao.empresas.length > 1 ? (
+              <select aria-label="Empresa ativa" value={empresa?.id} className={`${campo} max-w-40`}
+                onChange={(evento) => entrar({ ...sessao, empresaId: evento.target.value })}>
+                {sessao.empresas.map((opcao) => (
+                  <option key={opcao.id} value={opcao.id}>{opcao.nome}</option>
+                ))}
+              </select>
+            ) : null}
             <button type="button" onClick={sair} className={botao.pequeno}>
               Sair
             </button>
           </div>
         </div>
       </header>
-      <div className="no-print border-b border-border bg-warning-bg">
-        <p className="mx-auto max-w-7xl px-4 py-1.5 text-xs text-warning">
-          Ambiente de demonstração com acervo fictício. Nenhum dado real de obra ou cliente.
-        </p>
-      </div>
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-8">{children}</main>
+      <main key={`${sessao.email}:${empresa?.id ?? ""}`} className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-8">
+        {children}
+      </main>
     </div>
   );
 }
@@ -70,7 +80,7 @@ function NavegacaoAtual() {
 
 function Navegacao({ caminho }: { caminho: string }) {
   return (
-    <nav aria-label="Principal" className="flex gap-1">
+    <nav aria-label="Principal" className="flex flex-wrap gap-1">
       {LINKS.map((l) => {
         const ativo = caminho.startsWith(l.href);
         return (

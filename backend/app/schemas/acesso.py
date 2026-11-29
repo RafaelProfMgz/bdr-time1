@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class EmpresaResumo(BaseModel):
@@ -22,6 +22,12 @@ class MeOut(BaseModel):
 
 
 class EmpresaIn(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"nome": "Construtora Exemplo Ltda", "cnpj": "12345678000190"}]
+        }
+    )
+
     nome: str = Field(min_length=2, max_length=200)
     cnpj: str | None = Field(default=None, pattern=r"^[0-9]{14}$", description="Só dígitos")
 

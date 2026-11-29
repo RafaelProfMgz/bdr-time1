@@ -1,99 +1,82 @@
-import type { ReactNode } from "react";
-import { AvisoHistorico, card, Fonte, Texto, Valor } from "@/components/ui";
-import { casasDaUnidade, formatarMoeda, formatarPct } from "@/lib/formato";
-import type { Obra, ObraSemelhante } from "@/lib/tipos";
+import { AvisoHistorico, card, NaoIdentificado, Texto, Valor } from "@/components/ui";
+import { rotuloStatus, type FichaDaObra } from "@/lib/acervo";
+import { formatarMoeda } from "@/lib/formato";
 
-/** Dados da obra e itens de planilha com origem. Usada no dialog e na página imprimível. */
-export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraSemelhante }) {
-  const campos: { rotulo: string; valor: ReactNode }[] = [
-    { rotulo: "Tipologia", valor: obra.tipologia },
-    { rotulo: "Localização", valor: obra.cidade ? `${obra.cidade}/${obra.uf}` : <Texto valor={obra.uf} /> },
-    { rotulo: "Ano", valor: <span className="font-mono tabular-nums">{obra.ano}</span> },
-    { rotulo: "Comprimento", valor: <Valor valor={obra.comprimento} unidade="m" /> },
-    { rotulo: "Largura", valor: <Valor valor={obra.largura} unidade="m" /> },
-    { rotulo: "Altura", valor: <Valor valor={obra.altura} unidade="m" /> },
-    { rotulo: "Área construída", valor: <Valor valor={obra.area} unidade="m²" /> },
-    { rotulo: "Capacidade", valor: <Valor valor={obra.capacidade} unidade="t" casas={0} /> },
-    { rotulo: "Fundação", valor: <Texto valor={obra.fundacao} /> },
-  ];
-
+export function FichaObra({ obra }: { obra: FichaDaObra }) {
+  const local = [obra.cidade, obra.uf].filter(Boolean).join(" / ") || null;
   return (
-    <div className="flex flex-col gap-6">
-      <AvisoHistorico />
+    <>
+      <dl className={`${card} grid gap-4 p-4 sm:grid-cols-4`}>
+        <div><dt className="text-muted">Localização</dt><dd><Texto valor={local} /></dd></div>
+        <div><dt className="text-muted">Ano</dt><dd><Texto valor={obra.ano?.toString() ?? null} /></dd></div>
+        <div>
+          <dt className="text-muted">Área</dt>
+          <dd><Valor valor={obra.area_m2 === null ? null : Number(obra.area_m2)} unidade="m²" /></dd>
+        </div>
+        <div><dt className="text-muted">Situação</dt><dd>{rotuloStatus(obra.status)}</dd></div>
+      </dl>
 
-      {semelhante ? (
-        <section aria-labelledby="por-que" className="flex flex-col gap-2">
-          <h3 id="por-que" className="text-base font-semibold">
-            Por que esta obra?
-          </h3>
-          <ul className="flex flex-wrap gap-2">
-            {semelhante.comparados.map((c) => (
-              <li key={c.campo} className="rounded-full bg-surface-muted px-3 py-1 text-xs">
-                {c.campo}: {c.diferencaPct === 0 ? "igual" : `${c.diferencaPct > 0 ? "+" : ""}${formatarPct(c.diferencaPct)}`}
-              </li>
-            ))}
-            {semelhante.ausentes.map((a) => (
-              <li
-                key={a}
-                className="rounded-full border border-dashed border-border-input px-3 py-1 text-xs text-muted italic"
-              >
-                {a}: não identificado na obra
+      <section aria-labelledby="documentos-obra" className="flex flex-col gap-3">
+        <h2 id="documentos-obra" className="text-xl font-semibold">Documentos recentes</h2>
+        {!obra.documentos.length ? <p className="text-muted">Nenhum documento disponível.</p> : (
+          <ul className={`${card} divide-y divide-border`}>
+            {obra.documentos.map((documento) => (
+              <li key={documento.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
+                <span className="font-mono text-xs">{documento.nome_arquivo}</span>
+                <span className="text-xs text-muted">
+                  {[documento.disciplina, documento.revisao && `rev. ${documento.revisao}`, rotuloStatus(documento.status)]
+                    .filter(Boolean).join(" · ")}
+                </span>
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        )}
+      </section>
 
-      <section aria-labelledby="dados-obra" className="flex flex-col gap-2">
-        <h3 id="dados-obra" className="text-base font-semibold">
-          Dados do projeto
-        </h3>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-3">
-          {campos.map((c) => (
-            <div key={c.rotulo} className="flex justify-between gap-3 border-b border-border py-1">
-              <dt className="text-muted">{c.rotulo}</dt>
-              <dd className="text-right">{c.valor}</dd>
+      <section aria-labelledby="itens-obra" className="flex flex-col gap-3">
+        <h2 id="itens-obra" className="text-xl font-semibold">Itens revisados</h2>
+        {!obra.itens.length ? <p className="text-muted">Nenhum item revisado disponível.</p> : (
+          <>
+            <AvisoHistorico />
+            <div className={`${card} overflow-x-auto`}>
+              <table className="w-full text-left text-sm">
+                <thead className="bg-surface-muted">
+                  <tr>
+                    <th scope="col" className="px-3 py-2">Descrição</th>
+                    <th scope="col" className="px-3 py-2 text-right">Quantidade</th>
+                    {obra.pode_ver_precos ? <th scope="col" className="px-3 py-2 text-right">Custo unitário</th> : null}
+                    <th scope="col" className="px-3 py-2">Origem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {obra.itens.map((item) => (
+                    <tr key={item.id} className="border-t border-border">
+                      <td className="px-3 py-2">{item.descricao}</td>
+                      <td className="px-3 py-2 text-right">
+                        {item.quantidade === null ? <NaoIdentificado /> : (
+                          <>
+                            <Valor valor={Number(item.quantidade)} unidade={item.unidade ?? ""} casas={4} />
+                            {item.unidade === null ? <span className="block text-xs text-muted">Unidade não identificada</span> : null}
+                          </>
+                        )}
+                      </td>
+                      {obra.pode_ver_precos ? (
+                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                          {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
+                        </td>
+                      ) : null}
+                      <td className="px-3 py-2">
+                        <span className="block font-mono text-xs">{item.nome_arquivo}{item.revisao ? ` · rev. ${item.revisao}` : ""}</span>
+                        <span className="text-xs text-muted">{item.aba} · linha {item.linha}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </dl>
-        <p className="text-xs text-muted">
-          Fonte: {obra.nome} · <span className="font-mono">{obra.arquivo}</span>
-        </p>
+          </>
+        )}
       </section>
-
-      <section aria-labelledby="itens-obra" className="flex flex-col gap-2">
-        <h3 id="itens-obra" className="text-base font-semibold">
-          Itens da planilha ({obra.itens.length})
-        </h3>
-        <div className={`${card} overflow-x-auto`}>
-          <table className="w-full text-left">
-            <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
-              <tr>
-                <th className="h-10 px-3 font-medium">Descrição</th>
-                <th className="h-10 px-3 text-right font-medium">Quantidade</th>
-                <th className="h-10 px-3 text-right font-medium">Custo unit. ({obra.ano})</th>
-                <th className="h-10 px-3 font-medium">Origem</th>
-              </tr>
-            </thead>
-            <tbody>
-              {obra.itens.map((i) => (
-                <tr key={i.id} className="border-t border-border">
-                  <td className="h-10 px-3">{i.descricao}</td>
-                  <td className="h-10 px-3 text-right">
-                    <Valor valor={i.quantidade} unidade={i.unidade} casas={i.unidade === "t" ? 3 : casasDaUnidade(i.unidade)} />
-                  </td>
-                  <td className="h-10 px-3 text-right font-mono tabular-nums">
-                    {i.custoUnitario === null ? <Texto valor={null} /> : formatarMoeda(i.custoUnitario)}
-                  </td>
-                  <td className="h-10 px-3">
-                    <Fonte {...i.origem} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }

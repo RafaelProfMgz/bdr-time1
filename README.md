@@ -146,24 +146,33 @@ npm install                          # raiz: instala os hooks do Git (Husky). Ob
 
 ### 5. Rodar localmente
 
+Se o Docker retornar `permission denied` no socket, abra uma sessão com o grupo `docker`.
+No Linux, `newgrp docker` ativa o grupo quando o usuário já foi adicionado. Se ainda não
+estiver cadastrado, siga a configuração do Docker Engine e entre de novo na sessão.
+[Acesso ao Docker Engine no Linux](https://docs.docker.com/engine/install/linux-postinstall/)
+
+Na raiz do repositório, execute:
+
 ```bash
-docker compose up --build            # Postgres, MinIO (S3), ElasticMQ (SQS), migração, API e worker
+docker compose up
 ```
+
+O Compose sobe o frontend, a API, o PostgreSQL, o Meilisearch, o indexador e os serviços
+locais de autenticação, armazenamento e fila. Ele também aplica as migrações e cria o índice.
 
 | Serviço | Endereço |
 |---|---|
+| Frontend | http://localhost:3000 |
 | API (Swagger) | http://localhost:8000/docs |
 | Health | http://localhost:8000/health e `/health/ready` (com banco) |
+| Meilisearch | http://localhost:7700 |
 | MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
 | Postgres | `localhost:5432`, banco/usuário `traco`, senha `traco_local` |
 
-Essas credenciais valem só para o ambiente local.
-
-Em outro terminal:
-
-```bash
-cd frontend && npm run dev           # http://localhost:3000
-```
+No primeiro acesso, preencha e-mail e senha e clique em **Criar conta local**. A conta usa
+o Firebase Auth Emulator. Depois, selecione ou crie uma empresa e abra **Planejar** (`/projetar`).
+Uma empresa nova vê resultados quando tem itens de planilha aprovados ou corrigidos.
+O dashboard e as fichas consultam obras e orçamentos cadastrados para a empresa ativa.
 
 Para rodar a API fora do Docker com hot reload, mantendo o resto no compose:
 
@@ -176,37 +185,20 @@ uv run uvicorn app.main:app --reload
 
 #### Busca com Meilisearch
 
-O serviço `meilisearch` do Compose usa uma imagem versionada, modo de produção e volume
-persistente. A porta `7700` fica acessível no host pelo loopback. A integração cobre a busca
-textual nos itens de planilha prevista na etapa 4.4 do MVP.
+O Compose gera a chave mestra e chaves com permissões separadas para a API e o indexador.
+Os dados do Meilisearch e as chaves ficam em volumes persistentes. O indexador carrega os
+itens de planilha existentes e consome a fila gravada com as alterações no Postgres.
 
-1. Gere uma chave mestra com `openssl rand -hex 32` e salve como `MEILI_MASTER_KEY` no `.env`
-   da raiz. Carregue o mesmo valor no terminal usado para criar as chaves abaixo.
-2. Inicie o serviço com `docker compose --profile busca up -d meilisearch`.
-3. Gere duas chaves limitadas ao índice `traco_itens` e salve-as como `MEILI_SEARCH_KEY` e
-   `MEILI_INDEX_KEY` no `.env` da raiz. Se configurar outro `MEILI_INDEX`, ajuste o nome nos
-   dois pedidos.
+Em **Planejar**, busque um item pela descrição ou pelo nome e código do insumo vinculado
+quando seu perfil tiver `insumo:ver`. A API usa `GET /busca/itens` e exige `projeto:ver`.
+O Swagger permite filtrar por `obra_id` e `insumo_id` usando um ID token do Firebase e o
+header `X-Empresa-Id` quando houver mais de uma empresa. Cada resultado inclui a origem na
+planilha. A migração `0007` atualiza os vínculos já existentes.
 
-```bash
-# MEILI_SEARCH_KEY
-curl -fsS http://127.0.0.1:7700/keys \
-  -H "Authorization: Bearer $MEILI_MASTER_KEY" -H 'Content-Type: application/json' \
-  -d '{"actions":["search"],"indexes":["traco_itens"],"expiresAt":null}'
-
-# MEILI_INDEX_KEY
-curl -fsS http://127.0.0.1:7700/keys \
-  -H "Authorization: Bearer $MEILI_MASTER_KEY" -H 'Content-Type: application/json' \
-  -d '{"actions":["indexes.get","indexes.create","settings.get","settings.update","tasks.get","documents.add","documents.delete"],"indexes":["traco_itens"],"expiresAt":null}'
-```
-
-O campo `key` de cada resposta contém a chave correspondente. Com as duas no `.env`, rode
-`docker compose --profile busca up --build`. O indexador cria o índice, carrega os itens de
-planilha existentes e consome a fila gravada junto com as alterações no Postgres. Use o Swagger
-da API para chamar `GET /busca/itens?q=concreto`, com ID token do Firebase e `X-Empresa-Id`
-quando houver mais de uma empresa. A busca exige `projeto:ver`, aceita `obra_id`, `limite` e
-`offset`, e retorna a referência de arquivo, revisão, aba e linha. Se uma página vier vazia
-com `proximo_offset`, use esse valor para avançar. Isso pode ocorrer enquanto o Meilisearch
-processa remoções que a API já conferiu no Postgres.
+Para usar um projeto Firebase real com o Compose, defina `FIREBASE_PROJECT_ID` e
+`NEXT_PUBLIC_FIREBASE_API_KEY` no `.env` da raiz. Deixe `FIREBASE_AUTH_EMULATOR_HOST=` e
+`NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL=` vazios nesse mesmo arquivo. Execute
+`docker compose up --build` para incorporar as variáveis públicas ao frontend.
 
 Em outro host Docker, rode o serviço com a mesma imagem, chave mestra e volume persistente.
 Se a API e o indexador estiverem em outra máquina, disponibilize o Meilisearch em rede privada

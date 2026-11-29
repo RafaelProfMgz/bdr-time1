@@ -4,19 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Logo } from "@/components/Logo";
 import { botao, campo, card } from "@/components/ui";
+import { autenticar, firebaseConfigurado, firebaseLocal } from "@/lib/api";
 import { entrar, useSessao } from "@/lib/armazenamento";
-import type { Sessao } from "@/lib/tipos";
-
-// Login da demonstração (M1). A troca pelo Firebase Auth (e-mail/senha, Google e Microsoft)
-// mantém esta tela e só muda o que acontece em `entrarCom`.
-
-const EMPRESA_DEMO = "Construtora Demonstração";
-
-function nomeDoEmail(email: string) {
-  const local = email.split("@")[0] ?? "";
-  const nome = local.replace(/[._-]+/g, " ").trim();
-  return nome ? nome.replace(/\b\w/g, (c) => c.toUpperCase()) : "Orçamentista";
-}
 
 export default function Login() {
   const router = useRouter();
@@ -24,19 +13,16 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    if (sessao) router.replace("/dashboard");
+    if (sessao) router.replace("/projetar");
   }, [sessao, router]);
 
-  function entrarCom(metodo: Sessao["metodo"], emailUsado: string) {
-    entrar({ nome: nomeDoEmail(emailUsado), email: emailUsado, empresa: EMPRESA_DEMO, metodo });
-    router.replace("/dashboard");
-  }
-
-  function aoEnviar(e: FormEvent) {
+  async function aoEnviar(e: FormEvent) {
     e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (enviando || !firebaseConfigurado) return;
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setErro("Informe um e-mail válido.");
       return;
     }
@@ -45,7 +31,23 @@ export default function Login() {
       return;
     }
     setErro(null);
-    entrarCom("senha", email);
+
+    setEnviando(true);
+    try {
+      const submitter = (e.nativeEvent as SubmitEvent).submitter;
+      const criarContaLocal = submitter?.getAttribute("value") === "cadastro-local";
+      const perfil = await autenticar(email.trim(), senha, criarContaLocal);
+      entrar({
+        nome: perfil.usuario.nome ?? perfil.usuario.email,
+        email: perfil.usuario.email,
+        empresas: perfil.empresas,
+      });
+      router.replace("/projetar");
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível entrar.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -89,37 +91,19 @@ export default function Login() {
               {erro}
             </p>
           ) : null}
-          <button type="submit" className={botao.primario}>
-            Entrar
+          {!firebaseConfigurado ? (
+            <p role="alert" className="text-danger">Configure o Firebase para entrar na sua conta.</p>
+          ) : null}
+          <button type="submit" disabled={enviando || !firebaseConfigurado} className={botao.primario}>
+            {enviando ? "Entrando…" : "Entrar"}
           </button>
+          {firebaseLocal ? (
+            <button type="submit" value="cadastro-local" disabled={enviando} className={botao.secundario}>
+              Criar conta local
+            </button>
+          ) : null}
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-muted">
-          <span className="h-px flex-1 bg-border" />
-          ou
-          <span className="h-px flex-1 bg-border" />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            className={botao.secundario}
-            onClick={() => entrarCom("google", "orcamentista@demo.traco.app")}
-          >
-            Entrar com Google
-          </button>
-          <button
-            type="button"
-            className={botao.secundario}
-            onClick={() => entrarCom("microsoft", "orcamentista@demo.traco.app")}
-          >
-            Entrar com Microsoft
-          </button>
-        </div>
-
-        <p className="mt-6 text-xs text-muted">
-          Demonstração: qualquer e-mail e senha com 6 caracteres entram na empresa fictícia.
-        </p>
       </div>
     </main>
   );

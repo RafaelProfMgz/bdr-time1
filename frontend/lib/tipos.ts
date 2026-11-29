@@ -132,6 +132,6 @@ export type Orcamento = {
 export type Sessao = {
   nome: string;
   email: string;
-  empresa: string;
-  metodo: "senha" | "google" | "microsoft";
+  empresas: { id: string; nome: string }[];
+  empresaId?: string;
 };

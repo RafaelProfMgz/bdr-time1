@@ -17,6 +17,7 @@ from sqlalchemy import (
     Text,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import (
@@ -66,6 +67,7 @@ class ItemPlanilha(EmpresaMixin, TimestampMixin, Base):
     documento_id: Mapped[int] = mapped_column(ForeignKey("documento.id", ondelete="CASCADE"))
     aba: Mapped[str] = mapped_column(String(120))
     linha: Mapped[int]
+    codigo: Mapped[str | None] = mapped_column(String(40))  # item da EAP, ex.: 1.1.1.1
     descricao: Mapped[str] = mapped_column(Text)
     descricao_normalizada: Mapped[str | None] = mapped_column(Text)  # para agrupar e buscar
     unidade: Mapped[str | None] = mapped_column(String(20))
@@ -127,3 +129,27 @@ class CampoExtraido(EmpresaMixin, TimestampMixin, Base):
         ForeignKey("usuario.id", ondelete="SET NULL")
     )
     revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PlanilhaLinha(EmpresaMixin, TimestampMixin, Base):
+    """Linha de uma aba sem estrutura de itens reconhecida (cronogramas, listas de peças...).
+
+    Guarda os valores como estão na célula, com a origem (documento, aba, linha). Não é
+    consultável pela busca: serve de base para novas extrações e conferência.
+    """
+
+    __tablename__ = "planilha_linha"
+    __table_args__ = (
+        fk_mesma_empresa("planilha_linha", "obra_id", "obra"),
+        fk_mesma_empresa("planilha_linha", "documento_id", "documento"),
+        CheckConstraint("linha > 0", name="linha_positiva"),
+        Index("uq_planilha_linha_origem", "documento_id", "aba", "linha", unique=True),
+        Index("ix_planilha_linha_empresa_obra", "empresa_id", "obra_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id", ondelete="CASCADE"))
+    documento_id: Mapped[int] = mapped_column(ForeignKey("documento.id", ondelete="CASCADE"))
+    aba: Mapped[str] = mapped_column(String(120))
+    linha: Mapped[int]
+    valores: Mapped[list] = mapped_column(JSONB)  # uma entrada por coluna; nulo = célula vazia

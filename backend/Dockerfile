@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1
 
+FROM cgr.dev/chainguard/minio-client:latest AS minio-client
+FROM alpine:3.22 AS minio-init
+COPY --from=minio-client /usr/bin/mc /usr/bin/mc
+
 # ---------- build: instala dependências num .venv ----------
 FROM python:3.12-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv

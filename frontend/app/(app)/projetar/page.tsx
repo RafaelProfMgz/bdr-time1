@@ -1,431 +1,285 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { DialogObra } from "@/components/DialogObra";
-import { MontadorOrcamento } from "@/components/MontadorOrcamento";
-import { QuadroMateriais } from "@/components/QuadroMateriais";
-import {
-  Alerta,
-  AvisoHistorico,
-  botao,
-  campo,
-  card,
-  NaoIdentificado,
-  Similaridade,
-  Texto,
-  Valor,
-} from "@/components/ui";
-import { useSessao } from "@/lib/armazenamento";
-import { ROTULOS, UNIDADES } from "@/lib/extracao";
-import { formatarNumero, formatarPct } from "@/lib/formato";
-import { agregarMateriais } from "@/lib/materiais";
-import {
-  ErroPedido,
-  FORMATOS_ACEITOS,
-  lerArquivoDoPedido,
-  planejar,
-  salvarOrcamento,
-} from "@/lib/servico";
-import type { ChavesPedido, ItemOrcamento, ObraSemelhante, ResultadoPlanejamento } from "@/lib/tipos";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { Alerta, AvisoHistorico, botao, campo, card, NaoIdentificado, Valor } from "@/components/ui";
+import { useConsultaAcervo, type ObraDoAcervo } from "@/lib/acervo";
+import { buscarItens, criarEmpresa, type ResultadoDaBusca } from "@/lib/api";
+import { empresaAtiva, entrar, useSessao } from "@/lib/armazenamento";
 
-const EXEMPLOS = [
-  "Armazém graneleiro de 4.900 m², 122 x 40 x 14 m, capacidade de 61 mil toneladas, em Lucas do Rio Verde/MT, fundação em estaca hélice contínua.",
-  "Novo armazém em Goiás com 3.500 m2 e 42.000 t, fundação por estaca hélice.",
-  "Armazém graneleiro pequeno, 1.600 m², estaca pré-moldada, no Rio Grande do Sul.",
-];
+type Filtros = { empresa: string; termo: string; obra: string };
+type BuscaConcluida = { filtros: Filtros; resultado: ResultadoDaBusca };
 
-/** Diferença acima deste limite pede validação da engenharia (provisório, pendência 4 do plano). */
-const LIMITE_VALIDACAO_PCT = 30;
-const REFERENCIAS_PADRAO = 5;
+// Sugestões de termos para quem ainda não sabe por onde começar.
+const SUGESTOES = ["Concreto", "Aço CA-50", "Telha", "Estaca", "Cimento", "Locação"];
 
-type Estado =
-  | { tipo: "vazio" }
-  | { tipo: "processando"; pedido: string }
-  | { tipo: "erro"; pedido: string; mensagem: string; lacunas: string[] }
-  | { tipo: "pronto"; resultado: ResultadoPlanejamento };
+function escaparRegex(texto: string) {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-function valorChave(chaves: ChavesPedido, k: keyof ChavesPedido) {
-  const v = chaves[k];
-  if (v === null) return <NaoIdentificado />;
-  if (typeof v === "number") return <Valor valor={v} unidade={UNIDADES[k]} casas={k === "capacidade" ? 0 : 2} />;
-  return <>{v}</>;
+/** Destaca no texto as palavras buscadas (melhor esforço: a busca tolera erros de digitação). */
+function Destacar({ texto, termo }: { texto: string; termo: string }) {
+  const palavras = termo.split(/\s+/).filter((palavra) => palavra.length >= 2);
+  if (!palavras.length) return <>{texto}</>;
+  const partes = texto.split(new RegExp(`(${palavras.map(escaparRegex).join("|")})`, "gi"));
+  return (
+    <>
+      {partes.map((parte, indice) =>
+        indice % 2 === 1 ? (
+          <mark key={indice} className="rounded-sm bg-primary-soft px-0.5 text-foreground">{parte}</mark>
+        ) : (
+          parte
+        ),
+      )}
+    </>
+  );
+}
+
+function Esqueleto() {
+  return (
+    <div role="status" aria-live="polite" className={`${card} divide-y divide-border`}>
+      <span className="sr-only">Buscando no acervo…</span>
+      {Array.from({ length: 5 }, (_, indice) => (
+        <div key={indice} aria-hidden="true" className="flex items-center gap-4 px-3 py-3">
+          <div className="h-4 flex-1 animate-pulse rounded bg-surface-muted" />
+          <div className="hidden h-4 w-40 animate-pulse rounded bg-surface-muted sm:block" />
+          <div className="h-4 w-24 animate-pulse rounded bg-surface-muted" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function Projetar() {
-  const router = useRouter();
   const sessao = useSessao();
-  const [texto, setTexto] = useState("");
-  const [arquivo, setArquivo] = useState<File | null>(null);
-  const [erroArquivo, setErroArquivo] = useState<string | null>(null);
-  const [estado, setEstado] = useState<Estado>({ tipo: "vazio" });
-  const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
-  const [aberta, setAberta] = useState<ObraSemelhante | null>(null);
-  const [salvando, setSalvando] = useState(false);
-  const inputArquivo = useRef<HTMLInputElement>(null);
+  const empresa = empresaAtiva(sessao)?.id;
+  const consultaObras = useConsultaAcervo<ObraDoAcervo[]>(empresa, "/obras");
+  const [nomeEmpresa, setNomeEmpresa] = useState("");
+  const [termo, setTermo] = useState("");
+  const [obra, setObra] = useState("");
+  const [busca, setBusca] = useState<BuscaConcluida | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState("");
 
-  const resultado = estado.tipo === "pronto" ? estado.resultado : null;
+  if (!sessao) return null;
 
-  const referencias = useMemo(
-    () => (resultado ? resultado.semelhantes.filter((s) => selecionadas.has(s.obra.id)) : []),
-    [resultado, selecionadas],
-  );
-  const materiais = useMemo(() => agregarMateriais(referencias.map((r) => r.obra)), [referencias]);
+  const obras = consultaObras && "dados" in consultaObras ? consultaObras.dados : null;
+  const obraFiltrada = busca ? obras?.find((item) => String(item.id) === busca.filtros.obra) : undefined;
 
-  async function enviar(e?: FormEvent) {
-    e?.preventDefault();
-    if (estado.tipo === "processando") return;
-    let pedido = texto.trim();
-    if (arquivo) {
-      try {
-        const conteudo = await lerArquivoDoPedido(arquivo);
-        pedido = pedido ? `${pedido}\n\n${conteudo}` : conteudo;
-      } catch (err) {
-        setErroArquivo(err instanceof Error ? err.message : "Não foi possível ler o arquivo.");
-        return;
-      }
-    }
-    setErroArquivo(null);
-    setEstado({ tipo: "processando", pedido });
+  async function consultar(filtros: Filtros, offset = 0) {
+    setErro("");
+    setCarregando(true);
+    if (offset === 0) setBusca(null);
     try {
-      const r = await planejar(pedido);
-      setSelecionadas(new Set(r.semelhantes.slice(0, REFERENCIAS_PADRAO).map((s) => s.obra.id)));
-      setEstado({ tipo: "pronto", resultado: r });
-    } catch (err) {
-      setEstado({
-        tipo: "erro",
-        pedido,
-        mensagem: err instanceof Error ? err.message : "Erro inesperado ao processar o pedido.",
-        lacunas: err instanceof ErroPedido ? err.lacunas : [],
-      });
+      const resultado = await buscarItens(filtros.empresa, filtros.termo, filtros.obra, offset);
+      setBusca((anterior) => ({
+        filtros,
+        resultado: {
+          ...resultado,
+          itens: offset > 0 && anterior ? [...anterior.resultado.itens, ...resultado.itens] : resultado.itens,
+        },
+      }));
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível buscar os materiais.");
+    } finally {
+      setCarregando(false);
     }
   }
 
-  function aoTeclar(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void enviar();
+  function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (empresa && termo.trim() && !carregando) {
+      void consultar({ empresa, termo: termo.trim(), obra });
     }
   }
 
-  function escolherArquivo(f: File | null) {
-    setArquivo(f);
-    setErroArquivo(null);
-    if (!f) return;
-    const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!FORMATOS_ACEITOS.includes(ext)) {
-      setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, MD ou TXT.`);
-      setArquivo(null);
-      if (inputArquivo.current) inputArquivo.current.value = "";
+  function buscarSugestao(sugestao: string) {
+    setTermo(sugestao);
+    if (empresa && !carregando) void consultar({ empresa, termo: sugestao, obra });
+  }
+
+  function limpar() {
+    setTermo("");
+    setObra("");
+    setBusca(null);
+    setErro("");
+  }
+
+  async function cadastrarEmpresa(evento: FormEvent) {
+    evento.preventDefault();
+    if (carregando || !sessao) return;
+    setErro("");
+    setCarregando(true);
+    try {
+      const novaEmpresa = await criarEmpresa(nomeEmpresa.trim());
+      entrar({ ...sessao, empresaId: novaEmpresa.id, empresas: [novaEmpresa] });
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível criar a empresa.");
+    } finally {
+      setCarregando(false);
     }
   }
 
-  function alternar(id: string) {
-    setSelecionadas((s) => {
-      const nova = new Set(s);
-      if (nova.has(id)) nova.delete(id);
-      else nova.add(id);
-      return nova;
-    });
-  }
-
-  async function salvar(nome: string, itens: ItemOrcamento[]) {
-    if (!resultado || !sessao) return;
-    setSalvando(true);
-    const salvo = await salvarOrcamento({
-      id: crypto.randomUUID(),
-      nome,
-      pedido: resultado.pedido,
-      chaves: resultado.chaves,
-      itens,
-      obrasReferencia: referencias.map((r) => ({
-        id: r.obra.id,
-        nome: r.obra.nome,
-        similaridade: r.similaridade,
-      })),
-      autor: sessao.nome,
-      criadoEm: new Date().toISOString(),
-    });
-    router.push(`/orcamentos/${salvo.id}`);
-  }
-
-  const pedidoAtual =
-    estado.tipo === "pronto" ? estado.resultado.pedido : estado.tipo === "vazio" ? null : estado.pedido;
-
-  const nomeSugerido = resultado
-    ? `${resultado.chaves.tipologia ?? "Obra"}${resultado.chaves.cidade ? ` ${resultado.chaves.cidade}` : ""}${resultado.chaves.uf ? `/${resultado.chaves.uf}` : ""}${resultado.chaves.area ? ` ${formatarNumero(resultado.chaves.area, 0)} m²` : ""}`
-    : "";
+  const itens = busca?.resultado.itens ?? [];
 
   return (
     <>
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Planejar orçamento</h1>
         <p className="mt-1 max-w-prose text-muted">
-          Descreva o pedido do cliente ou anexe o arquivo. O Traço procura obras parecidas no acervo e
-          mostra quanto de cada material foi usado nelas.
+          Consulte materiais e serviços de planilhas revisadas pelo nome, descrição ou código do insumo.
+          Cada resultado mostra a obra, o arquivo e a linha de origem.
         </p>
       </div>
 
-      {/* Conversa: pedido do usuário e resposta do sistema */}
-      {pedidoAtual ? (
-        <section aria-label="Conversa" className="flex flex-col gap-3">
-          <div className="ml-auto max-w-2xl rounded-lg bg-primary px-4 py-3 whitespace-pre-wrap text-primary-foreground">
-            {pedidoAtual}
-          </div>
-          <div className={`${card} mr-auto w-full max-w-3xl p-4`}>
-            {estado.tipo === "processando" ? (
-              <p role="status" className="text-muted">
-                Lendo o pedido, buscando no acervo e comparando obras…
-              </p>
-            ) : estado.tipo === "erro" ? (
-              <div className="flex flex-col gap-2">
-                <Alerta tom="danger" titulo="Não consegui buscar com este pedido">
-                  {estado.mensagem}
-                </Alerta>
-                {estado.lacunas.length ? (
-                  <p className="text-xs text-muted">Faltam no pedido: {estado.lacunas.join(", ")}.</p>
-                ) : null}
-              </div>
-            ) : resultado ? (
-              <div className="flex flex-col gap-3">
-                <p>
-                  Encontrei <strong>{resultado.semelhantes.length}</strong> obras semelhantes em{" "}
-                  <span className="font-mono tabular-nums">{resultado.tempoMs} ms</span>. Usei as{" "}
-                  {Math.min(REFERENCIAS_PADRAO, resultado.semelhantes.length)} mais parecidas como referência
-                  para os materiais; você pode mudar a seleção.
-                </p>
-                <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-3">
-                  {(Object.keys(ROTULOS) as (keyof ChavesPedido)[]).map((k) => (
-                    <div key={k} className="flex justify-between gap-2 border-b border-border py-1">
-                      <dt className="text-muted">{ROTULOS[k]}</dt>
-                      <dd className="text-right">{valorChave(resultado.chaves, k)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {resultado.lacunas.length ? (
-                  <p className="text-xs text-muted">
-                    Para refinar a busca, complete no pedido: {resultado.lacunas.join(", ")}.
-                  </p>
-                ) : null}
-                <details>
-                  <summary className="cursor-pointer text-xs font-medium text-primary">
-                    Ver pedido convertido em MD
-                  </summary>
-                  <pre className="mt-2 overflow-x-auto rounded-md bg-surface-muted p-3 font-mono text-xs">
-                    {resultado.markdown}
-                  </pre>
-                </details>
-              </div>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+      {erro ? <Alerta tom="danger" titulo="Operação não concluída">{erro}</Alerta> : null}
 
-      {/* Entrada estilo chat (M6) */}
-      <form onSubmit={enviar} className={`${card} no-print flex flex-col gap-3 p-4`}>
-        <label htmlFor="pedido" className="font-medium">
-          {pedidoAtual ? "Novo pedido ou pedido refinado" : "Pedido do cliente"}
-        </label>
-        <textarea
-          id="pedido"
-          rows={3}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={aoTeclar}
-          placeholder="Ex.: armazém graneleiro de 4.800 m², 60 mil t, Sorriso/MT, estaca hélice contínua"
-          className={`${campo} resize-y py-2`}
-          aria-describedby="dica-pedido"
-        />
-        <p id="dica-pedido" className="text-xs text-muted">
-          Enter envia, Shift + Enter quebra a linha. Arquivos aceitos: PDF com texto selecionável, MD ou TXT
-          (até 5 MB).
-        </p>
-        {!pedidoAtual ? (
-          <div className="flex flex-wrap gap-2">
-            {EXEMPLOS.map((ex, i) => (
-              <button
-                key={ex}
-                type="button"
-                onClick={() => setTexto(ex)}
-                className="rounded-full bg-surface-muted px-3 py-1 text-left text-xs hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Exemplo {i + 1}: {ex.slice(0, 48)}…
-              </button>
-            ))}
+      {!empresa ? (
+        <form onSubmit={cadastrarEmpresa} className={`${card} flex max-w-2xl flex-col items-start gap-3 p-4`}>
+          <div>
+            <h2 className="text-base font-semibold">Crie sua empresa para começar</h2>
+            <p className="text-xs text-muted">O acervo de obras e orçamentos fica separado por empresa.</p>
           </div>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <input
-              ref={inputArquivo}
-              id="arquivo"
-              type="file"
-              accept={FORMATOS_ACEITOS.join(",")}
-              className="sr-only"
-              onChange={(e) => escolherArquivo(e.target.files?.[0] ?? null)}
-            />
-            <label htmlFor="arquivo" className={`${botao.pequeno} cursor-pointer`}>
-              Anexar arquivo
-            </label>
-            {arquivo ? (
-              <span className="flex items-center gap-1 text-xs">
-                <span className="font-mono">{arquivo.name}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setArquivo(null);
-                    if (inputArquivo.current) inputArquivo.current.value = "";
-                  }}
-                  className={botao.fantasma}
-                  aria-label={`Remover ${arquivo.name}`}
-                >
-                  Remover
-                </button>
-              </span>
-            ) : null}
-          </div>
-          <button
-            type="submit"
-            disabled={estado.tipo === "processando" || (!texto.trim() && !arquivo)}
-            className={botao.primario}
-          >
-            {estado.tipo === "processando" ? "Buscando…" : "Buscar obras semelhantes"}
+          <label htmlFor="nome-empresa" className="font-medium">Nome da empresa</label>
+          <input id="nome-empresa" required minLength={2} maxLength={200} className={`${campo} h-10 w-full`}
+            value={nomeEmpresa} onChange={(evento) => setNomeEmpresa(evento.target.value)} />
+          <button type="submit" className={botao.primario} disabled={carregando}>
+            {carregando ? "Criando…" : "Criar empresa"}
           </button>
-        </div>
-        {erroArquivo ? (
-          <p role="alert" className="text-xs text-danger">
-            {erroArquivo}
-          </p>
-        ) : null}
-      </form>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <form onSubmit={enviar} className={`${card} grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_14rem] lg:grid-cols-[minmax(0,1fr)_16rem_auto_auto] lg:items-end`}>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="termo-busca" className="font-medium">Material, serviço ou código</label>
+              <input id="termo-busca" required maxLength={200} placeholder="Ex.: concreto ou CA-50"
+                autoComplete="off" className={`${campo} h-10`} value={termo}
+                onChange={(evento) => setTermo(evento.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="obra-busca" className="font-medium">
+                {obras ? "Obra" : "ID da obra"} <span className="font-normal text-muted">(opcional)</span>
+              </label>
+              {obras ? (
+                <select id="obra-busca" className={`${campo} h-10`} value={obra}
+                  onChange={(evento) => setObra(evento.target.value)}>
+                  <option value="">Todas as obras</option>
+                  {obras.map((item) => (
+                    <option key={item.id} value={item.id}>{item.nome}</option>
+                  ))}
+                </select>
+              ) : (
+                <input id="obra-busca" type="number" min={1} max={2147483647} className={`${campo} h-10`}
+                  value={obra} onChange={(evento) => setObra(evento.target.value)} />
+              )}
+            </div>
+            <button type="submit" className={botao.primario} disabled={carregando || !termo.trim()}>
+              {carregando ? "Buscando…" : "Buscar no acervo"}
+            </button>
+            <button type="button" className={botao.secundario} onClick={limpar}
+              disabled={carregando || (!termo && !obra && !busca && !erro)}>
+              Limpar
+            </button>
+          </form>
 
-      {resultado ? (
-        <>
-          {/* Lista de resultados (M10) */}
-          <section aria-labelledby="titulo-semelhantes" className="flex flex-col gap-3">
-            <h2 id="titulo-semelhantes" className="text-xl font-semibold">
-              Obras semelhantes
+          {!busca && !carregando ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted">Experimente:</span>
+              {SUGESTOES.map((sugestao) => (
+                <button key={sugestao} type="button" onClick={() => buscarSugestao(sugestao)}
+                  className="inline-flex h-8 items-center rounded-full bg-surface-muted px-3 hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  {sugestao}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {carregando && !busca ? <Esqueleto /> : null}
+
+      {busca ? (
+        <section aria-labelledby="resultados-busca" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="resultados-busca" className="text-xl font-semibold">
+              Resultados para “{busca.filtros.termo}”
             </h2>
-            <AvisoHistorico />
-            {resultado.semelhantes.length === 0 ? (
-              <div className={`${card} p-4`}>
-                <p className="font-semibold">Nenhuma obra encontrada</p>
-                <p className="mt-1 text-muted">
-                  Não há obras de {resultado.chaves.tipologia} com dados comparáveis. Inclua área, capacidade ou
-                  dimensões no pedido.
-                </p>
-              </div>
-            ) : (
+            <p aria-live="polite" className="text-xs text-muted">
+              {itens.length
+                ? `${itens.length} ${itens.length === 1 ? "item carregado" : "itens carregados"}${busca.resultado.proximo_offset !== null ? ", há mais resultados" : ""}`
+                : "Nenhum item"}
+              {busca.filtros.obra ? (
+                <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-foreground">
+                  Obra: {obraFiltrada?.nome ?? `#${busca.filtros.obra}`}
+                </span>
+              ) : null}
+            </p>
+          </div>
+
+          {itens.length ? (
+            <>
+              <AvisoHistorico />
               <div className={`${card} overflow-x-auto`}>
-                <table className="w-full min-w-[52rem] text-left">
+                <table className="w-full min-w-[40rem] text-left text-sm">
                   <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
                     <tr>
-                      <th className="h-10 px-3 font-medium">Referência</th>
-                      <th className="h-10 px-3 font-medium">Obra</th>
-                      <th className="h-10 px-3 text-right font-medium">Área</th>
-                      <th className="h-10 px-3 text-right font-medium">Capacidade</th>
-                      <th className="h-10 px-3 font-medium">Fundação</th>
-                      <th className="h-10 px-3 font-medium">Similaridade</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Item da planilha</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Insumo do catálogo</th>
+                      <th scope="col" className="px-3 py-2 text-right font-medium">Quantidade</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Origem</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {resultado.semelhantes.map((s) => {
-                      const grandes = s.comparados.filter((c) => Math.abs(c.diferencaPct) > LIMITE_VALIDACAO_PCT);
-                      const marcada = selecionadas.has(s.obra.id);
-                      return (
-                        <tr
-                          key={s.obra.id}
-                          className={`border-t border-border hover:bg-surface-muted ${marcada ? "bg-primary-soft" : ""}`}
-                        >
-                          <td className="px-3 py-2">
-                            <input
-                              type="checkbox"
-                              checked={marcada}
-                              onChange={() => alternar(s.obra.id)}
-                              aria-label={`Usar ${s.obra.nome} como referência`}
-                              className="size-4 accent-[var(--primary)]"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <button
-                              type="button"
-                              onClick={() => setAberta(s)}
-                              className="text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                            >
-                              {s.obra.nome}
-                            </button>
-                            <p className="text-xs text-muted">
-                              {s.obra.tipologia} · {s.obra.ano} ·{" "}
-                              <span className="font-mono">{s.obra.arquivo}</span>
-                            </p>
-                            {grandes.length ? (
-                              <p className="mt-1 text-xs font-medium text-warning">
-                                Requer validação da engenharia:{" "}
-                                {grandes
-                                  .map((g) => `${g.campo} ${g.diferencaPct > 0 ? "+" : ""}${formatarPct(g.diferencaPct)}`)
-                                  .join(", ")}
-                              </p>
-                            ) : null}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <Valor valor={s.obra.area} unidade="m²" />
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <Valor valor={s.obra.capacidade} unidade="t" casas={0} />
-                          </td>
-                          <td className="px-3 py-2">
-                            <Texto valor={s.obra.fundacao} />
-                          </td>
-                          <td className="px-3 py-2">
-                            <Similaridade valor={s.similaridade} />
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {itens.map((item) => (
+                      <tr key={item.id} className="border-t border-border align-top hover:bg-surface-muted">
+                        <td className="px-3 py-2">
+                          <Destacar texto={item.descricao} termo={busca.filtros.termo} />
+                        </td>
+                        <td className="px-3 py-2">
+                          {item.insumo_nome ? <Destacar texto={item.insumo_nome} termo={busca.filtros.termo} /> : <NaoIdentificado />}
+                          {item.insumo_codigo ? <span className="block font-mono text-xs text-muted">{item.insumo_codigo}</span> : null}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          {item.quantidade === null ? <NaoIdentificado /> : (
+                            <>
+                              <Valor valor={Number(item.quantidade)} unidade={item.unidade ?? ""} casas={4} />
+                              {item.unidade === null ? <span className="block text-xs text-muted">Unidade não identificada</span> : null}
+                            </>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <Link href={`/obras/${item.obra_id}`} className="block font-medium text-primary hover:underline">
+                            {item.obra_nome} (#{item.obra_id})
+                          </Link>
+                          <span className="block font-mono text-xs">{item.nome_arquivo}{item.revisao ? ` · rev. ${item.revisao}` : ""}</span>
+                          <span className="block text-xs text-muted">aba {item.aba} · linha {item.linha}</span>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-            )}
-          </section>
-
-          {/* Histórico de materiais e estatísticas (M11, M12) */}
-          <section aria-labelledby="titulo-materiais" className="flex flex-col gap-3">
-            <div>
-              <h2 id="titulo-materiais" className="text-xl font-semibold">
-                Materiais usados nas obras de referência
-              </h2>
-              <p className="text-muted">
-                {referencias.length} obras marcadas. Clique no material para ver o valor de cada obra e a origem.
-              </p>
+            </>
+          ) : (
+            <div className={`${card} flex max-w-2xl flex-col gap-2 p-4`}>
+              <p className="font-semibold">Nenhum material encontrado para “{busca.filtros.termo}”.</p>
+              <ul className="list-disc pl-5 text-muted">
+                <li>Tente outro termo, só parte do nome ou o código do insumo.</li>
+                {busca.filtros.obra ? <li>Remova o filtro de obra para buscar em todo o acervo.</li> : null}
+                <li>A busca mostra só itens de planilhas já revisados (aprovados ou corrigidos).</li>
+              </ul>
             </div>
-            <QuadroMateriais materiais={materiais} />
-          </section>
+          )}
 
-          {/* Sugestão de orçamento (M13) e salvar (M14) */}
-          {materiais.length ? (
-            <section aria-labelledby="titulo-sugestao" className="flex flex-col gap-3">
-              <div>
-                <h2 id="titulo-sugestao" className="text-xl font-semibold">
-                  Sugestão de orçamento
-                </h2>
-                <p className="max-w-prose text-muted">
-                  Preenchida com a mediana das obras de referência. Troque para média ou moda, ajuste valores e
-                  desmarque o que não se aplica antes de salvar.
-                </p>
-              </div>
-              <MontadorOrcamento
-                key={[...selecionadas].sort().join(",")}
-                materiais={materiais}
-                nomeSugerido={nomeSugerido}
-                salvando={salvando}
-                aoSalvar={(n, i) => void salvar(n, i)}
-              />
-            </section>
+          {carregando ? <Esqueleto /> : null}
+          {busca.resultado.proximo_offset !== null ? (
+            <button type="button" className={`${botao.secundario} self-start`} disabled={carregando}
+              onClick={() => void consultar(busca.filtros, busca.resultado.proximo_offset ?? 0)}>
+              {carregando ? "Carregando…" : "Carregar mais"}
+            </button>
           ) : null}
-        </>
+        </section>
       ) : null}
-
-      <DialogObra item={aberta} aoFechar={() => setAberta(null)} />
     </>
   );
 }

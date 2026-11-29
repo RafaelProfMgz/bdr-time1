@@ -23,6 +23,7 @@ PADRAO: tuple[str, ...] = (
     "documento",
     "item_planilha",
     "campo_extraido",
+    "planilha_linha",
     "insumo",
     "insumo_fornecedor",
     "deposito",

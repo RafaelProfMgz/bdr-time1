@@ -56,7 +56,10 @@ def empresa_ativa(
     request: Request,
     db: Db,
     ctx: UsuarioLogado,
-    x_empresa_id: Annotated[uuid.UUID | None, Header()] = None,
+    x_empresa_id: Annotated[
+        uuid.UUID | None,
+        Header(description="Empresa ativa. Opcional se o usuário pertence a uma só empresa."),
+    ] = None,
 ) -> Contexto:
     if x_empresa_id is None:
         if not ctx.empresas:
@@ -91,4 +94,5 @@ def exigir_permissao(codigo: str) -> Callable[..., Contexto]:
             raise SemPermissao()
         return ctx
 
+    _checar.permissao = codigo  # type: ignore[attr-defined]  # lido pela documentação OpenAPI
     return _checar
