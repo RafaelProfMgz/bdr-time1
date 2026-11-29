@@ -118,9 +118,43 @@ resource "aws_security_group" "rds" {
   }
 }
 
+resource "aws_security_group" "meili" {
+  name        = "${var.name}-meili"
+  description = "Meilisearch: entrada apenas das tarefas ECS do backend"
+  vpc_id      = aws_vpc.this.id
+
+  ingress {
+    from_port       = 7700
+    to_port         = 7700
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ecs.id]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_security_group" "efs" {
+  name        = "${var.name}-efs"
+  description = "EFS dos dados do Meilisearch: NFS apenas do Meilisearch"
+  vpc_id      = aws_vpc.this.id
+
+  ingress {
+    from_port       = 2049
+    to_port         = 2049
+    protocol        = "tcp"
+    security_groups = [aws_security_group.meili.id]
+  }
+}
+
 output "vpc_id" { value = aws_vpc.this.id }
 output "public_subnet_ids" { value = aws_subnet.public[*].id }
 output "private_subnet_ids" { value = aws_subnet.private[*].id }
 output "alb_sg_id" { value = aws_security_group.alb.id }
 output "ecs_sg_id" { value = aws_security_group.ecs.id }
 output "rds_sg_id" { value = aws_security_group.rds.id }
+output "meili_sg_id" { value = aws_security_group.meili.id }
+output "efs_sg_id" { value = aws_security_group.efs.id }

@@ -174,8 +174,9 @@ Toda a infraestrutura da AWS é criada com Terraform, executado pela linha de co
 | `rds` | PostgreSQL em subnet privada, criptografado, backup automático ativado |
 | `s3` | Bucket dos documentos: privado, criptografado, versionado, CORS só para o domínio da Vercel |
 | `sqs` | Fila de extração + fila de mensagens com falha (DLQ) |
-| `secrets` | Secrets Manager para `DATABASE_URL` e `JWT_SECRET` (valores gerados pelo Terraform, fora do código) |
+| `secrets` | Secrets Manager para `JWT_SECRET`, senha do usuário do app (RLS), chave mestra e chaves restritas do Meilisearch (valores gerados pelo Terraform ou pela tarefa `meili-init`, fora do código) |
 | `ecs` | Cluster Fargate, serviços `api` e `worker`, definição de tarefa de migração, ALB com HTTPS (certificado ACM), logs no CloudWatch, roles IAM com permissão mínima (cada serviço acessa só o bucket, a fila e os segredos de que precisa) |
+| `ecs` (`meili.tf`) | Meilisearch em serviço próprio com dados no EFS e nome interno `meili.traco-hml.local` (Cloud Map), serviço `indexador` e tarefa única `meili-init`; imagem do Meilisearch espelhada no ECR |
 
 **Subir a infraestrutura:**
 
@@ -210,6 +211,8 @@ aws ecs run-task --cluster traco-hml --task-definition traco-hml-migrate --launc
   --network-configuration "$(terraform -chdir=infra/envs/hml output -raw migrate_network_config)"
 aws ecs wait services-stable --cluster traco-hml --services traco-hml-api traco-hml-worker
 ```
+
+**Front na Vercel sem domínio próprio:** sem certificado ACM o ALB fica só em HTTP. O navegador chama `/api-traco/*` na própria Vercel e o Next repassa ao ALB (`rewrites` em `next.config.ts`). Variáveis na Vercel: `NEXT_PUBLIC_API_URL=/api-traco` e `API_ORIGIN=http://<dns-do-alb>`.
 
 Cuidados:
 - Sempre revisar o `terraform plan` antes do `apply`, principalmente mudanças que destroem o RDS ou o bucket.

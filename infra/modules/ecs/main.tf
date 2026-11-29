@@ -1,5 +1,6 @@
 locals {
-  https = var.certificate_arn != ""
+  https     = var.certificate_arn != ""
+  meili_url = "http://meili.${var.service_discovery_namespace}:7700"
 
   environment = [
     { name = "APP_ENV", value = "aws" },
@@ -9,16 +10,38 @@ locals {
     { name = "DB_PORT", value = tostring(var.db_port) },
     { name = "DB_NAME", value = var.db_name },
     { name = "DB_USER", value = var.db_user },
+    { name = "DB_APP_USER", value = var.db_app_user },
     { name = "AWS_REGION", value = var.aws_region },
     { name = "S3_BUCKET", value = var.bucket_name },
     { name = "SQS_QUEUE_URL", value = var.queue_url },
+    { name = "MEILI_URL", value = local.meili_url },
+    { name = "MEILI_INDEX", value = var.meili_index },
+    { name = "FIREBASE_PROJECT_ID", value = var.firebase_project_id },
+    { name = "WHISPER_MODEL", value = var.whisper_model },
+    { name = "WHISPER_DIR", value = "/var/cache/whisper" },
   ]
 
   secrets = [
     # O segredo gerenciado pelo RDS é um JSON {"username","password"}; injeta só a senha.
     { name = "DB_PASSWORD", valueFrom = "${var.db_master_secret_arn}:password::" },
+    { name = "DB_APP_PASSWORD", valueFrom = var.db_app_password_arn },
     { name = "JWT_SECRET", valueFrom = var.jwt_secret_arn },
   ]
+
+  # Cada processo recebe só a chave de que precisa.
+  secrets_api = concat(
+    local.secrets,
+    [{ name = "MEILI_SEARCH_KEY", valueFrom = var.meili_search_key_arn }],
+    var.firebase_credentials_arn == "" ? [] : [
+      { name = "FIREBASE_CREDENTIALS_JSON", valueFrom = var.firebase_credentials_arn },
+    ],
+  )
+  secrets_indexador = concat(local.secrets, [
+    { name = "MEILI_INDEX_KEY", valueFrom = var.meili_index_key_arn },
+  ])
+  secrets_meili_init = concat(local.secrets, [
+    { name = "MEILI_MASTER_KEY", valueFrom = var.meili_master_key_arn },
+  ])
 
   log_options = {
     awslogs-group  = aws_cloudwatch_log_group.this.name
@@ -57,7 +80,7 @@ resource "aws_ecs_task_definition" "api" {
     essential    = true
     portMappings = [{ containerPort = 8000, protocol = "tcp" }]
     environment  = local.environment
-    secrets      = local.secrets
+    secrets      = local.secrets_api
     logConfiguration = {
       logDriver = "awslogs"
       options   = merge(local.log_options, { awslogs-stream-prefix = "api" })

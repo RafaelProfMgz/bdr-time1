@@ -1,0 +1,39 @@
+# Override para rodar o backend numa EC2 com o mesmo docker-compose do ambiente local.
+# Plano B enquanto o usuário de deploy não pode criar roles IAM (necessárias ao ECS).
+#
+# Uso na instância (ver scripts/deploy-ec2.sh):
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+#
+# Só a API fica exposta (porta 80); Postgres, MinIO, ElasticMQ e Meilisearch continuam
+# presos em 127.0.0.1 e na rede interna do Docker. O security group libera só 80 e SSH.
+# JWT_SECRET vem do arquivo .env da raiz, gerado na instância (fora do Git).
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-env-aws: &env-aws
+  APP_ENV: hml
+  JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env da instância}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+
+services:
+  postgres: *restart
+  minio: *restart
+  elasticmq: *restart
+  meilisearch: *restart
+
+  migrate:
+    environment: *env-aws
+  meili-init:
+    environment: *env-aws
+
+  api:
+    <<: *restart
+    environment: *env-aws
+    ports: ["80:8000"]
+
+  worker:
+    environment: *env-aws
+
+  indexador-busca:
+    environment: *env-aws

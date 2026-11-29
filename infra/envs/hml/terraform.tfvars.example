@@ -2,7 +2,14 @@
 aws_region            = "us-east-1"
 documents_bucket_name = "traco-hml-documentos-<id-da-conta>"
 cors_origins          = ["https://<projeto>.vercel.app", "http://localhost:3000"]
+firebase_project_id   = "<id-do-projeto-firebase>"
+# Opcional: segredo com o JSON da service account (ver variables.tf).
+# firebase_credentials_secret_arn = ""
 
 # Certificado ACM do domínio da API (ex.: api.traco.exemplo.com.br).
-# Sem certificado o ALB fica só em HTTP e o front na Vercel (HTTPS) não consegue chamá-lo.
+# Sem certificado o ALB fica só em HTTP; nesse caso o front na Vercel chama a API pelo
+# proxy do Next (rewrite /api-traco/* → ALB, variável API_ORIGIN), nunca direto do navegador.
 certificate_arn = ""
+
+# Cloud Map criada pela CLI (ver modules/ecs/meili.tf).
+meili_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
