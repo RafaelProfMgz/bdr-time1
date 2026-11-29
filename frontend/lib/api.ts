@@ -8,7 +8,7 @@ export const firebaseLocal = Boolean(EMULADOR_FIREBASE);
 
 export type EmpresaDaBusca = { id: string; nome: string };
 
-type Perfil = {
+export type Perfil = {
   usuario: { nome: string | null; email: string };
   empresas: EmpresaDaBusca[];
 };
@@ -53,6 +53,13 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   if (resposta.status === 403) throw new Error("Você não tem acesso a esta empresa ou acervo.");
   if (resposta.status === 404) throw new ApiErro(404, "Registro não encontrado nesta empresa.");
   if (resposta.status === 503) throw new Error("Busca temporariamente indisponível.");
+  if ([400, 409, 422].includes(resposta.status)) {
+    const corpo = (await resposta.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new ApiErro(
+      resposta.status,
+      typeof corpo?.detail === "string" ? corpo.detail : "Dados inválidos. Confira e tente de novo.",
+    );
+  }
   if (!resposta.ok) throw new Error("Não foi possível concluir a operação.");
   return (await resposta.json()) as T;
 }
@@ -84,12 +91,134 @@ export async function autenticar(email: string, senha: string, criarContaLocal =
   return perfil;
 }
 
-export function criarEmpresa(nome: string): Promise<EmpresaDaBusca> {
+const ERROS_CADASTRO: Record<string, string> = {
+  EMAIL_EXISTS: "Já existe uma conta com este e-mail. Volte e entre com a sua senha.",
+  INVALID_EMAIL: "E-mail inválido.",
+  WEAK_PASSWORD: "Senha fraca. Use pelo menos 8 caracteres, com letras e números.",
+  OPERATION_NOT_ALLOWED: "O cadastro por e-mail e senha não está habilitado no Firebase.",
+  TOO_MANY_ATTEMPTS_TRY_LATER: "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+};
+
+/** Cria a conta no Firebase (e-mail e senha), grava o nome e valida a sessão na API. */
+export async function cadastrarComSenha(nome: string, email: string, senha: string): Promise<Perfil> {
+  if (!firebaseConfigurado) throw new Error("O acesso por Firebase precisa ser configurado.");
+  const base = `${EMULADOR_FIREBASE ? `${EMULADOR_FIREBASE}/identitytoolkit.googleapis.com` : "https://identitytoolkit.googleapis.com"}/v1/accounts`;
+  const chave = encodeURIComponent(CHAVE_FIREBASE || "emulator");
+  const chamar = async (operacao: string, corpo: object, exigeToken = true) => {
+    const resposta = await fetch(`${base}:${operacao}?key=${chave}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...corpo, returnSecureToken: true }),
+    });
+    const dados = (await resposta.json().catch(() => ({}))) as { idToken?: string; error?: { message?: string } };
+    if (!resposta.ok || (exigeToken && !dados.idToken)) {
+      const codigo = (dados.error?.message ?? "").split(" ")[0].split(":")[0];
+      throw new Error(ERROS_CADASTRO[codigo] ?? "Não foi possível criar a conta. Tente novamente.");
+    }
+    return dados.idToken ?? "";
+  };
+  const tokenInicial = await chamar("signUp", { email, password: senha });
+  // O nome vai para o perfil do Firebase. A atualização nem sempre devolve token novo,
+  // então entra de novo para receber um token que já traz o nome para a API.
+  await chamar("update", { idToken: tokenInicial, displayName: nome }, false);
+  const idToken = await chamar("signInWithPassword", { email, password: senha });
+  const perfil = await api<Perfil>("/auth/me", {}, idToken);
+  sessionStorage.setItem(TOKEN_SESSAO, idToken);
+  return perfil;
+}
+
+const CHAVE_CADASTRO_PENDENTE = "traco:cadastro-pendente";
+export type CadastroPendente = { nome: string | null; email: string; via: "senha" | Provedor };
+
+/** Quem entrou mas ainda não tem empresa vai completar o cadastro em /cadastro. */
+export function guardarCadastroPendente(dados: CadastroPendente) {
+  sessionStorage.setItem(CHAVE_CADASTRO_PENDENTE, JSON.stringify(dados));
+}
+
+export function lerCadastroPendente(): CadastroPendente | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_CADASTRO_PENDENTE);
+    return bruto && sessionStorage.getItem(TOKEN_SESSAO) ? (JSON.parse(bruto) as CadastroPendente) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function limparCadastroPendente() {
+  sessionStorage.removeItem(CHAVE_CADASTRO_PENDENTE);
+}
+
+export type Provedor = "google" | "microsoft";
+
+const PROJETO_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+const DOMINIO_AUTH_FIREBASE =
+  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
+
+export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil> {
+  if (!CHAVE_FIREBASE || !DOMINIO_AUTH_FIREBASE) {
+    throw new Error("O acesso por Google ou Microsoft precisa ser configurado.");
+  }
+  const { getApps, initializeApp } = await import("firebase/app");
+  const { GoogleAuthProvider, OAuthProvider, connectAuthEmulator, getAuth, signInWithPopup } = await import("firebase/auth");
+
+  const app = getApps()[0] ?? initializeApp({ apiKey: CHAVE_FIREBASE, authDomain: DOMINIO_AUTH_FIREBASE, projectId: PROJETO_FIREBASE });
+  const auth = getAuth(app);
+  if (EMULADOR_FIREBASE && !auth.emulatorConfig) connectAuthEmulator(auth, EMULADOR_FIREBASE, { disableWarnings: true });
+
+  let idToken: string;
+  try {
+    const credencial = await signInWithPopup(
+      auth,
+      provedor === "google" ? new GoogleAuthProvider() : new OAuthProvider("microsoft.com"),
+    );
+    idToken = await credencial.user.getIdToken();
+  } catch (erro) {
+    const codigo = (erro as { code?: string }).code ?? "";
+    if (codigo === "auth/popup-closed-by-user" || codigo === "auth/cancelled-popup-request") {
+      throw new Error("Login cancelado.");
+    }
+    if (codigo === "auth/operation-not-allowed") {
+      throw new Error(`O login com ${provedor === "google" ? "Google" : "Microsoft"} não está habilitado no Firebase.`);
+    }
+    if (codigo === "auth/popup-blocked") throw new Error("O navegador bloqueou a janela de login. Permita pop-ups e tente de novo.");
+    throw new Error("Não foi possível entrar. Tente novamente.");
+  }
+  const perfil = await api<Perfil>("/auth/me", {}, idToken);
+  sessionStorage.setItem(TOKEN_SESSAO, idToken);
+  return perfil;
+}
+
+export type EnderecoDaEmpresa = {
+  cep: string;
+  logradouro: string;
+  numero: string;
+  complemento: string | null;
+  bairro: string;
+  cidade: string;
+  uf: string;
+};
+
+export type NovaEmpresa = { nome: string; cnpj?: string; endereco?: EnderecoDaEmpresa; termos_versao?: string };
+
+export function criarEmpresa(dados: NovaEmpresa | string): Promise<EmpresaDaBusca> {
+  const corpo = typeof dados === "string" ? { nome: dados } : dados;
   return api("/empresas", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nome }),
+    body: JSON.stringify(corpo),
   });
+}
+
+/** Chamada à API na empresa ativa: JSON (objeto) ou upload (FormData). */
+export function chamarApi<T>(empresa: string, caminho: string, metodo: "POST", corpo: object | FormData): Promise<T> {
+  const headers: Record<string, string> = { "X-Empresa-Id": empresa };
+  let body: BodyInit;
+  if (corpo instanceof FormData) body = corpo;
+  else {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(corpo);
+  }
+  return api(caminho, { method: metodo, headers, body });
 }
 
 export function consultarAcervo<T>(empresa: string, caminho: string, signal?: AbortSignal): Promise<T> {

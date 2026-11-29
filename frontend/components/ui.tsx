@@ -42,7 +42,7 @@ export function Valor({
   if (valor === null || valor === undefined) return <NaoIdentificado />;
   return (
     <span className="whitespace-nowrap">
-      <span className="font-mono tabular-nums">{formatarNumero(valor, casas)}</span>
+      <span className="tabular-nums">{formatarNumero(valor, casas)}</span>
       {unidade ? <span className="text-muted"> {unidade}</span> : null}
     </span>
   );
@@ -117,6 +117,26 @@ export function Fonte({
   return (
     <span className="text-xs text-muted">
       {obra} · <span className="font-mono">{arquivo}</span> · aba {aba} · linha {linha}
+    </span>
+  );
+}
+
+const TOM_SITUACAO: Record<string, string> = {
+  rascunho: "border border-border-input bg-transparent text-foreground",
+  validado: "bg-[color-mix(in_srgb,var(--foreground)_12%,var(--surface))] text-foreground",
+  enviado: "bg-accent/15 text-foreground",
+  aprovado: "bg-success/10 text-success",
+  recusado: "bg-danger/10 text-danger",
+};
+
+/** Situação do orçamento: cor e texto juntos (a cor nunca é o único sinal). */
+export function SeloSituacao({ status, rotulo }: { status: string; rotulo: string }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${TOM_SITUACAO[status] ?? "bg-surface-muted text-foreground"}`}
+    >
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {rotulo}
     </span>
   );
 }

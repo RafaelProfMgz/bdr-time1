@@ -97,15 +97,21 @@ As faixas de similaridade são provisórias até a BDR definir os limites (pend�
 
 ## 3. Tipografia
 
+Família: **Inter** (Google Fonts, licença OFL), fonte corporativa moderna feita para tela. Números usam a própria Inter com `tabular-nums` (alinham em coluna). **JetBrains Mono** só para códigos, versões e nomes de arquivo. As duas são servidas pelo `next/font` junto com o app.
+
+A escala é redefinida em `app/globals.css` (`--text-*`): nada abaixo de 13 px e títulos contidos.
+
 | Uso | Fonte | Tamanho / peso | Tailwind |
 |---|---|---|---|
-| Título da página | Geist Sans | 30 px / 600, `tracking-tight` | `text-3xl font-semibold tracking-tight` |
-| Título de seção | Geist Sans | 20 px / 600 | `text-xl font-semibold` |
-| Título de card | Geist Sans | 16 px / 600 | `text-base font-semibold` |
-| Texto | Geist Sans | 14 px / 400 | `text-sm` |
-| Legenda, fonte, unidade | Geist Sans | 12 px / 400, `muted` | `text-xs text-muted` |
-| **Números e quantitativos** | **Geist Mono** | herda o tamanho, `tabular-nums` | `font-mono tabular-nums` |
-| Nome de arquivo, código | Geist Mono | 12–14 px | `font-mono text-xs` |
+| Título da landing | Inter | 44 px / 600 | `text-6xl font-semibold` |
+| Título da página | Inter | 26 px / 600, `tracking-tight` | `text-3xl font-semibold tracking-tight` |
+| Título de seção | Inter | 20 px / 600 | `text-xl font-semibold` |
+| Título de card | Inter | 16 px / 600 | `text-base font-semibold` |
+| Texto (padrão do `body`) | Inter | 15 px / 400 | `text-sm` |
+| Legenda, fonte, unidade | Inter | 13 px / 400, `muted` | `text-xs text-muted` |
+| **Números e quantitativos** | **Inter** | herda o tamanho | `tabular-nums` |
+| KPI | Inter | 26 px / 600 | `text-3xl font-semibold tabular-nums` |
+| Nome de arquivo, código | JetBrains Mono | 13–15 px | `font-mono text-xs` |
 
 Regras:
 - Números: padrão brasileiro (`1.234,50`) com `Intl.NumberFormat("pt-BR")` e **casas decimais fixas por grandeza** (ex.: m³ e t com 2, unidades inteiras com 0). Em tabelas, alinhar à direita.

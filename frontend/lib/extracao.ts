@@ -78,6 +78,10 @@ export function extrairChaves(pedido: string): Extracao {
   const tipologias: [RegExp, Tipologia][] = [
     [/armaz[ée]m(?:\s+graneleiro)?|graneleiro/i, "Armazém graneleiro"],
     [/silos?(?:\s+met[aá]lico)?/i, "Silo metálico"],
+    [/barrac[ãa]o(?:\s+industrial)?|galp[ãa]o\s+industrial/i, "Barracão industrial"],
+    [/galp[ãa]o\s+de\s+classifica[çc][ãa]o/i, "Galpão de classificação"],
+    [/casa\s+de\s+m[áa]quinas/i, "Casa de máquinas"],
+    [/unidade\s+de\s+beneficiamento|beneficiamento\s+de\s+gr[ãa]os|\bUBG\b/i, "Unidade de beneficiamento de grãos"],
   ];
   let primeiro = Infinity;
   for (const [re, tipo] of tipologias) {

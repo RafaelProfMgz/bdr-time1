@@ -26,6 +26,7 @@ export function DetalheOrcamento() {
   const orcamento = consulta.dados;
   return (
     <>
+      <title>{`${orcamento.titulo} | Traço`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard" className="no-print text-xs text-primary hover:underline">Dashboard</Link>
@@ -76,7 +77,7 @@ export function DetalheOrcamento() {
                         <Valor valor={Number(item.quantidade)} unidade={item.unidade} casas={4} />
                       </td>
                       {orcamento.pode_ver_precos ? (
-                        <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2 text-right tabular-nums">
                           {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
                         </td>
                       ) : null}

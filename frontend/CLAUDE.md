@@ -3,6 +3,7 @@
 @AGENTS.md
 
 Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4, deploy na Vercel (`Root Directory = frontend`).
+Roda fora do Docker: o `docker compose` da raiz sobe só o backend. Variáveis em `.env.example` (copie para `.env.local`).
 Regras gerais e fluxo de Git: `../CLAUDE.md`.
 
 ## Antes de escrever código

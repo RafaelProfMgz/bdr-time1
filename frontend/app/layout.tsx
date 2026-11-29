@@ -1,29 +1,60 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import { RegistrarServiceWorker } from "@/components/app/RegistrarServiceWorker";
+import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Inter: fonte corporativa moderna, feita para tela, com números tabulares (alinham em coluna).
+// JetBrains Mono só para códigos e nomes de arquivo. O next/font serve os arquivos junto com o app.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const mono = JetBrains_Mono({
+  variable: "--font-codigo",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Traço",
   description: "O histórico da obra a serviço do próximo orçamento.",
+  applicationName: "Traço",
+  appleWebApp: { capable: true, title: "Traço", statusBarStyle: "default" },
+  icons: {
+    icon: [{ url: "/icons/icone-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#25272A" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${inter.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans text-sm">{children}</body>
+      <head>
+        {/* Aplica o tema escolhido antes da primeira pintura (sem piscar o tema errado). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
+      <body className="flex min-h-full flex-col font-sans text-sm">
+        {children}
+        <RegistrarServiceWorker />
+      </body>
     </html>
   );
 }

@@ -1,0 +1,17 @@
+/* Ajustes do painel; layout e paleta vêm do AppShell e do tema das telas autenticadas.
+   Não use :has() no .app-shell: o Next mantém a rota anterior montada (oculta), e a regra
+   vazaria para as outras telas. */
+
+[data-painel-comercial] :is(button, a, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+[data-painel-comercial] .recharts-tooltip-label,
+[data-painel-comercial] .recharts-default-tooltip {
+  color: var(--foreground);
+}
+
+[data-painel-comercial] dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}

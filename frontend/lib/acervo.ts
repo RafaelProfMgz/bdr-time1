@@ -36,6 +36,20 @@ export type OrcamentoDoAcervo = {
   status: string;
   criado_em: string;
   total: string | null;
+  autor: string | null;
+  n_itens: number;
+  itens_sem_custo: number;
+  cliente?: string | null;
+};
+
+/** Resposta de GET /referencias: obra com campos de projeto revisados; nulo = não identificado. */
+export type ObraDeReferenciaDoAcervo = ObraDoAcervo & {
+  comprimento: string | null;
+  largura: string | null;
+  altura: string | null;
+  capacidade: string | null;
+  fundacao: string | null;
+  arquivo: string | null;
 };
 
 export type OrcamentosRecentes = { orcamentos: OrcamentoDoAcervo[]; pode_ver_precos: boolean };
@@ -102,26 +116,3 @@ const STATUS: Record<string, string> = {
 export function rotuloStatus(status: string) {
   return STATUS[status] ?? status;
 }
-
-export type Contagem = { nome: string; total: number };
-export type VolumeInformado = { total: string | null; informadas: number };
-
-/** Resposta de GET /painel: tudo calculado no banco; ausências vêm como null. */
-export type PainelDoAcervo = {
-  anos: number[];
-  ano: number | null;
-  obras: {
-    total: number;
-    area: VolumeInformado;
-    por_tipologia: Contagem[];
-    por_uf: Contagem[];
-    por_status: Contagem[];
-  };
-  itens_revisados: number;
-  orcamentos: {
-    total: number;
-    por_status: Contagem[];
-    por_ano: { ano: number; total: number; aprovados: number; recusados: number }[];
-    valor_aprovado: VolumeInformado | null;
-  } | null;
-};

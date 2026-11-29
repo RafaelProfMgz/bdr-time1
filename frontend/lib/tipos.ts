@@ -1,6 +1,13 @@
 // Tipos do domínio usados pelo front. Espelham o contrato que a API vai publicar no /openapi.json.
 
-export type Tipologia = "Armazém graneleiro" | "Silo metálico";
+// Tipologias do acervo (mesmos nomes gravados em obra.tipologia no banco).
+export type Tipologia =
+  | "Armazém graneleiro"
+  | "Silo metálico"
+  | "Barracão industrial"
+  | "Galpão de classificação"
+  | "Casa de máquinas"
+  | "Unidade de beneficiamento de grãos";
 export type Fundacao = "Estaca hélice contínua" | "Estaca pré-moldada" | "Sapata isolada";
 
 /** De onde veio cada valor: obra, arquivo, aba e linha da planilha. */
@@ -9,6 +16,8 @@ export type Origem = {
   arquivo: string;
   aba: string;
   linha: number;
+  /** id do item de planilha na API; vai junto ao salvar o orçamento. */
+  itemId?: string;
 };
 
 export type ItemPlanilha = {
@@ -26,14 +35,14 @@ export type Obra = {
   tipologia: Tipologia;
   cidade: string | null;
   uf: string | null;
-  ano: number;
+  ano: number | null;
   comprimento: number | null; // m
   largura: number | null; // m
   altura: number | null; // m
   area: number | null; // m²
   capacidade: number | null; // t
   fundacao: Fundacao | null;
-  arquivo: string;
+  arquivo: string | null;
   itens: ItemPlanilha[];
 };
 
@@ -75,7 +84,7 @@ export type ResumoEstatistico = {
 export type UsoMaterial = {
   obraId: string;
   obraNome: string;
-  ano: number;
+  ano: number | null;
   quantidade: number;
   taxaM2: number | null;
   custoUnitario: number | null;
