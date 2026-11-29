@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiErro, consultarAcervo } from "@/lib/api";
+import { ApiErro, chamarApi, consultarAcervo } from "@/lib/api";
 
 export type ObraDoAcervo = {
   id: number;
@@ -58,6 +58,7 @@ type ObraDeReferencia = { obra_id: number; obra_nome: string };
 
 export type FichaDoOrcamento = OrcamentoDoAcervo & {
   pedido_texto: string | null;
+  observacao: string | null;
   referencias: (ObraDeReferencia & { similaridade: string | null })[];
   itens: {
     id: string;
@@ -65,6 +66,13 @@ export type FichaDoOrcamento = OrcamentoDoAcervo & {
     unidade: string;
     quantidade: string;
     custo_unitario: string | null;
+    /** Estatística usada na quantidade e no custo (media, mediana ou moda). */
+    estatistica: string;
+    estatistica_custo: string | null;
+    /** O orçamentista alterou o valor sugerido. */
+    ajustado: boolean;
+    /** Quantas obras de referência entraram no cálculo; nulo = não informado. */
+    n_obras: number | null;
     origens: (OrigemDoAcervo & ObraDeReferencia & { item_planilha_id: string })[];
   }[];
   pode_ver_precos: boolean;
@@ -115,4 +123,42 @@ const STATUS: Record<string, string> = {
 
 export function rotuloStatus(status: string) {
   return STATUS[status] ?? status;
+}
+
+export const SITUACOES_DO_ORCAMENTO = ["rascunho", "validado", "enviado", "aprovado", "recusado"] as const;
+export type SituacaoDoOrcamento = (typeof SITUACOES_DO_ORCAMENTO)[number];
+
+export type EdicaoDoOrcamento = Partial<{
+  titulo: string;
+  pedido_texto: string;
+  observacao: string;
+  status: SituacaoDoOrcamento;
+}>;
+
+/** `custo_unitario: null` apaga o custo (fica "não identificado"). */
+export type EdicaoDoItem = Partial<{
+  descricao: string;
+  unidade: string;
+  quantidade: string;
+  custo_unitario: string | null;
+}>;
+
+export type ItemManualDoOrcamento = { descricao: string; unidade: string; quantidade: string; custo_unitario?: string };
+
+const caminhoOrcamento = (id: string) => `/orcamentos/${encodeURIComponent(id)}`;
+
+export function editarOrcamento(empresa: string, id: string, dados: EdicaoDoOrcamento) {
+  return chamarApi<FichaDoOrcamento>(empresa, caminhoOrcamento(id), "PATCH", dados);
+}
+
+export function editarItemDoOrcamento(empresa: string, id: string, itemId: string, dados: EdicaoDoItem) {
+  return chamarApi<FichaDoOrcamento>(empresa, `${caminhoOrcamento(id)}/itens/${encodeURIComponent(itemId)}`, "PATCH", dados);
+}
+
+export function adicionarItemAoOrcamento(empresa: string, id: string, dados: ItemManualDoOrcamento) {
+  return chamarApi<FichaDoOrcamento>(empresa, `${caminhoOrcamento(id)}/itens`, "POST", dados);
+}
+
+export function removerItemDoOrcamento(empresa: string, id: string, itemId: string) {
+  return chamarApi<void>(empresa, `${caminhoOrcamento(id)}/itens/${encodeURIComponent(itemId)}`, "DELETE");
 }

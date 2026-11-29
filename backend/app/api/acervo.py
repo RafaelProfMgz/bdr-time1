@@ -1,16 +1,19 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.api.deps import Db, exigir_permissao
 from app.schemas.acervo import (
+    ItemEdicao,
+    ItemManual,
     ObraDetalhe,
     ObraReferencia,
     ObraReferenciaDetalhe,
     ObraResumo,
     OrcamentoCriado,
     OrcamentoDetalhe,
+    OrcamentoEdicao,
     OrcamentoNovo,
     OrcamentosRecentes,
     PropostaComercial,
@@ -21,6 +24,7 @@ from app.services.acesso_service import Contexto
 router = APIRouter(tags=["Acervo"])
 PodeVerObras = Annotated[Contexto, Depends(exigir_permissao("obra:ver"))]
 PodeVerOrcamentos = Annotated[Contexto, Depends(exigir_permissao("orcamento:ver"))]
+PodeEditarOrcamentos = Annotated[Contexto, Depends(exigir_permissao("orcamento:criar"))]
 
 
 @router.get("/propostas")
@@ -119,3 +123,65 @@ def criar_orcamento(
         dados,
         pode_ver_precos="preco:ver" in ctx.permissoes,
     )
+
+
+def _ficha(db: Db, ctx: Contexto, orcamento_id: UUID) -> OrcamentoDetalhe:
+    assert ctx.empresa is not None
+    return acervo.detalhar_orcamento(
+        db,
+        ctx.empresa.id,
+        orcamento_id,
+        pode_ver_precos="preco:ver" in ctx.permissoes,
+        pode_ver_projetos="projeto:ver" in ctx.permissoes,
+    )
+
+
+@router.patch("/orcamentos/{orcamento_id}")
+def editar_orcamento(
+    db: Db, ctx: PodeEditarOrcamentos, orcamento_id: UUID, dados: OrcamentoEdicao
+) -> OrcamentoDetalhe:
+    """Altera título, pedido, observação e situação (rascunho, validado, enviado, aprovado,
+    recusado). Sair do rascunho registra quem validou; voltar a ele limpa a validação."""
+    assert ctx.empresa is not None
+    acervo.editar_orcamento(db, ctx.empresa.id, ctx.usuario.id, orcamento_id, dados)
+    return _ficha(db, ctx, orcamento_id)
+
+
+@router.post("/orcamentos/{orcamento_id}/itens", status_code=201)
+def adicionar_item(
+    db: Db, ctx: PodeEditarOrcamentos, orcamento_id: UUID, dados: ItemManual
+) -> OrcamentoDetalhe:
+    """Adiciona um item manual (sem obra de origem) e recalcula o total."""
+    assert ctx.empresa is not None
+    acervo.adicionar_item(
+        db, ctx.empresa.id, orcamento_id, dados, pode_ver_precos="preco:ver" in ctx.permissoes
+    )
+    return _ficha(db, ctx, orcamento_id)
+
+
+@router.patch("/orcamentos/{orcamento_id}/itens/{item_id}")
+def editar_item(
+    db: Db, ctx: PodeEditarOrcamentos, orcamento_id: UUID, item_id: UUID, dados: ItemEdicao
+) -> OrcamentoDetalhe:
+    """Altera um item; mudar quantidade ou custo marca o item como ajustado e recalcula o total.
+    Alterar custo exige `preco:ver`."""
+    assert ctx.empresa is not None
+    acervo.editar_item(
+        db,
+        ctx.empresa.id,
+        orcamento_id,
+        item_id,
+        dados,
+        pode_ver_precos="preco:ver" in ctx.permissoes,
+    )
+    return _ficha(db, ctx, orcamento_id)
+
+
+@router.delete("/orcamentos/{orcamento_id}/itens/{item_id}", status_code=204)
+def remover_item(db: Db, ctx: PodeEditarOrcamentos, orcamento_id: UUID, item_id: UUID) -> Response:
+    """Remove um item e recalcula o total."""
+    assert ctx.empresa is not None
+    acervo.remover_item(
+        db, ctx.empresa.id, orcamento_id, item_id, pode_ver_precos="preco:ver" in ctx.permissoes
+    )
+    return Response(status_code=204)

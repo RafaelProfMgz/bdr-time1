@@ -116,6 +116,7 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
     );
   }
   if (!resposta.ok) throw new Error("Não foi possível concluir a operação.");
+  if (resposta.status === 204) return undefined as T;
   return (await resposta.json()) as T;
 }
 
@@ -299,11 +300,16 @@ export function criarEmpresa(dados: NovaEmpresa | string): Promise<EmpresaDaBusc
   });
 }
 
-/** Chamada à API na empresa ativa: JSON (objeto) ou upload (FormData). */
-export function chamarApi<T>(empresa: string, caminho: string, metodo: "POST", corpo: object | FormData): Promise<T> {
+/** Chamada à API na empresa ativa: JSON (objeto), upload (FormData) ou sem corpo (DELETE). */
+export function chamarApi<T>(
+  empresa: string,
+  caminho: string,
+  metodo: "POST" | "PATCH" | "DELETE",
+  corpo?: object | FormData,
+): Promise<T> {
   const headers: Record<string, string> = { "X-Empresa-Id": empresa };
-  let body: BodyInit;
-  if (corpo instanceof FormData) body = corpo;
+  let body: BodyInit | undefined;
+  if (corpo === undefined || corpo instanceof FormData) body = corpo;
   else {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(corpo);

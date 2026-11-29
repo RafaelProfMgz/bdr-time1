@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import Numeric, String, cast, extract, func, literal, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.erros import ErroDeNegocio, NaoEncontrado
+from app.core.erros import ErroDeNegocio, NaoEncontrado, SemPermissao
 from app.models import (
     CampoExtraido,
     Cliente,
@@ -21,6 +21,8 @@ from app.models import (
 )
 from app.schemas.acervo import (
     DocumentoResumo,
+    ItemEdicao,
+    ItemManual,
     LinhaDaObra,
     LinhaDoOrcamento,
     ObraDetalhe,
@@ -29,6 +31,7 @@ from app.schemas.acervo import (
     ObraResumo,
     OrcamentoCriado,
     OrcamentoDetalhe,
+    OrcamentoEdicao,
     OrcamentoNovo,
     OrcamentoOrigem,
     OrcamentoResumo,
@@ -195,9 +198,9 @@ def detalhar_orcamento(
     pode_ver_projetos: bool,
 ) -> OrcamentoDetalhe:
     total = Orcamento.total if pode_ver_precos else literal(None)
-    stmt = select(*_CAMPOS_ORCAMENTO, total.label("total"), Orcamento.pedido_texto).where(
-        Orcamento.empresa_id == empresa_id, Orcamento.id == orcamento_id
-    )
+    stmt = select(
+        *_CAMPOS_ORCAMENTO, total.label("total"), Orcamento.pedido_texto, Orcamento.observacao
+    ).where(Orcamento.empresa_id == empresa_id, Orcamento.id == orcamento_id)
     orcamento = db.execute(stmt).mappings().one_or_none()
     if orcamento is None:
         raise NaoEncontrado("Orçamento não encontrado")
@@ -564,3 +567,156 @@ def criar_orcamento(
     )
     db.commit()
     return OrcamentoCriado(id=orcamento.id, codigo=orcamento.codigo)
+
+
+def _orcamento_da_empresa(db: Session, empresa_id: UUID, orcamento_id: UUID) -> Orcamento:
+    orcamento = db.scalars(
+        select(Orcamento)
+        .where(Orcamento.empresa_id == empresa_id, Orcamento.id == orcamento_id)
+        .with_for_update()
+    ).one_or_none()
+    if orcamento is None:
+        raise NaoEncontrado("Orçamento não encontrado")
+    return orcamento
+
+
+def _item_do_orcamento(db: Session, orcamento: Orcamento, item_id: UUID) -> OrcamentoItem:
+    item = db.scalars(
+        select(OrcamentoItem).where(
+            OrcamentoItem.empresa_id == orcamento.empresa_id,
+            OrcamentoItem.orcamento_id == orcamento.id,
+            OrcamentoItem.id == item_id,
+        )
+    ).one_or_none()
+    if item is None:
+        raise NaoEncontrado("Item não encontrado neste orçamento")
+    return item
+
+
+def _recalcular_total(db: Session, orcamento: Orcamento) -> None:
+    """Soma quantidade × custo dos itens com custo; sem nenhum custo, o total fica nulo."""
+    db.flush()
+    soma, com_custo = db.execute(
+        select(
+            func.sum(OrcamentoItem.quantidade * OrcamentoItem.custo_unitario),
+            func.count(OrcamentoItem.custo_unitario),
+        ).where(
+            OrcamentoItem.empresa_id == orcamento.empresa_id,
+            OrcamentoItem.orcamento_id == orcamento.id,
+        )
+    ).one()
+    orcamento.total = Decimal(soma).quantize(Decimal("0.01")) if com_custo else None
+
+
+def editar_orcamento(
+    db: Session,
+    empresa_id: UUID,
+    usuario_id: UUID,
+    orcamento_id: UUID,
+    dados: OrcamentoEdicao,
+) -> None:
+    """Altera título, pedido, observação e situação. Sair do rascunho registra quem validou."""
+    orcamento = _orcamento_da_empresa(db, empresa_id, orcamento_id)
+    campos = dados.model_dump(exclude_unset=True)
+    if "titulo" in campos and campos["titulo"] is None:
+        raise ErroDeNegocio("O título não pode ficar vazio")
+    if "titulo" in campos:
+        orcamento.titulo = campos["titulo"]
+    for nome in ("pedido_texto", "observacao"):
+        if nome in campos:
+            # Texto em branco vira nulo: aparece como "não identificado", nunca como vazio.
+            setattr(orcamento, nome, (campos[nome] or "").strip() or None)
+    status = campos.get("status")
+    if status is not None and status != orcamento.status:
+        if status == "rascunho":
+            orcamento.validado_por = None
+            orcamento.validado_em = None
+        elif orcamento.validado_por is None:
+            orcamento.validado_por = usuario_id
+            orcamento.validado_em = datetime.now(UTC)
+        orcamento.status = status
+    db.commit()
+
+
+def editar_item(
+    db: Session,
+    empresa_id: UUID,
+    orcamento_id: UUID,
+    item_id: UUID,
+    dados: ItemEdicao,
+    *,
+    pode_ver_precos: bool,
+) -> None:
+    """Altera um item. Mudar quantidade ou custo marca o item como ajustado."""
+    orcamento = _orcamento_da_empresa(db, empresa_id, orcamento_id)
+    item = _item_do_orcamento(db, orcamento, item_id)
+    campos = dados.model_dump(exclude_unset=True)
+    if "custo_unitario" in campos and not pode_ver_precos:
+        raise SemPermissao("Sem permissão para alterar custos")
+    if "descricao" in campos and campos["descricao"] is None:
+        raise ErroDeNegocio("A descrição não pode ficar vazia")
+    for nome in ("descricao", "unidade"):
+        if campos.get(nome) is not None:
+            setattr(item, nome, campos[nome])
+    if campos.get("quantidade") is not None and campos["quantidade"] != item.quantidade:
+        item.quantidade = campos["quantidade"]
+        item.ajustado = True
+    if "custo_unitario" in campos and campos["custo_unitario"] != item.custo_unitario:
+        item.custo_unitario = campos["custo_unitario"]
+        if item.custo_unitario is None:
+            item.estatistica_custo = None
+        item.ajustado = True
+    if "justificativa" in campos:
+        item.justificativa_ajuste = campos["justificativa"] or None
+    _recalcular_total(db, orcamento)
+    db.commit()
+
+
+def adicionar_item(
+    db: Session,
+    empresa_id: UUID,
+    orcamento_id: UUID,
+    dados: ItemManual,
+    *,
+    pode_ver_precos: bool,
+) -> None:
+    """Item manual: sem obra de origem, estatística `manual`."""
+    orcamento = _orcamento_da_empresa(db, empresa_id, orcamento_id)
+    if dados.custo_unitario is not None and not pode_ver_precos:
+        raise SemPermissao("Sem permissão para informar custos")
+    ultima = db.scalar(
+        select(func.coalesce(func.max(OrcamentoItem.ordem), 0)).where(
+            OrcamentoItem.empresa_id == empresa_id, OrcamentoItem.orcamento_id == orcamento.id
+        )
+    )
+    db.add(
+        OrcamentoItem(
+            empresa_id=empresa_id,
+            orcamento_id=orcamento.id,
+            ordem=ultima + 1,
+            descricao=dados.descricao,
+            unidade=dados.unidade,
+            quantidade=dados.quantidade,
+            custo_unitario=dados.custo_unitario,
+            estatistica="manual",
+            estatistica_custo="manual" if dados.custo_unitario is not None else None,
+            ajustado=False,
+            n_obras=None,
+        )
+    )
+    _recalcular_total(db, orcamento)
+    db.commit()
+
+
+def remover_item(
+    db: Session,
+    empresa_id: UUID,
+    orcamento_id: UUID,
+    item_id: UUID,
+    *,
+    pode_ver_precos: bool,
+) -> None:
+    orcamento = _orcamento_da_empresa(db, empresa_id, orcamento_id)
+    db.delete(_item_do_orcamento(db, orcamento, item_id))
+    _recalcular_total(db, orcamento)
+    db.commit()

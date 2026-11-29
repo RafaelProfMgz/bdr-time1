@@ -1,0 +1,135 @@
+/* PDF do orçamento (Exportar PDF = imprimir). Só vale na impressão e só nesta página. */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm 16mm;
+
+    @bottom-left {
+      content: "TRAÇO · Referência histórica: a validação é do profissional habilitado.";
+      font: 8px/1.2 Inter, system-ui, sans-serif;
+      color: #6b6b6b;
+    }
+    @bottom-right {
+      content: "Página " counter(page) " de " counter(pages);
+      font: 8px/1.2 Inter, system-ui, sans-serif;
+      color: #6b6b6b;
+    }
+  }
+
+  /* A moldura do app some: o documento ocupa a folha inteira. */
+  .app-shell main,
+  .app-shell [data-slot="sidebar-inset"] > div {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .documento-orcamento {
+    gap: 14px !important;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: #252525;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .documento-orcamento h1 {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .documento-orcamento h2 {
+    font-size: 13px;
+  }
+
+  /* Cartões viram blocos com fio fino, sem sombra, e não partem no meio da página. */
+  .documento-orcamento [class*="shadow"] {
+    box-shadow: none !important;
+  }
+  .documento-orcamento section,
+  .documento-orcamento dl {
+    break-inside: avoid;
+  }
+  .documento-orcamento .secao-itens {
+    break-inside: auto;
+  }
+
+  .documento-orcamento dl > div {
+    padding: 8px 10px;
+  }
+  .documento-orcamento dl dd {
+    font-size: 11.5px;
+  }
+
+  /* Links sem cara de link: no papel não se clica. */
+  .documento-orcamento a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  /* Tabela: largura da folha, cabeçalho repetido em cada página, linha inteira por página. */
+  .documento-orcamento [role="region"] {
+    overflow: visible !important;
+    border-radius: 0;
+    scrollbar-width: none;
+  }
+  .documento-orcamento table {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  /* Um só tamanho de letra na tabela: os tamanhos da tela (text-xs etc.) não valem no papel. */
+  .documento-orcamento table,
+  .documento-orcamento table * {
+    font-size: 8.5px !important;
+    line-height: 1.35 !important;
+  }
+  .documento-orcamento thead th {
+    font-size: 7.5px !important;
+    letter-spacing: 0.02em;
+    overflow-wrap: normal !important;
+    word-break: keep-all;
+  }
+  /* Nada de reticências nem largura máxima da tela: no papel o texto quebra a linha. */
+  .documento-orcamento table .truncate {
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+  }
+  .documento-orcamento table [class*="max-w-"] {
+    max-width: none !important;
+  }
+  .documento-orcamento td,
+  .documento-orcamento th {
+    overflow-wrap: anywhere;
+  }
+  .documento-orcamento table .font-mono {
+    font-family: inherit !important;
+  }
+  /* Descrição e fonte dividem o espaço; as colunas de número ficam justas. */
+  .documento-orcamento thead th:nth-child(1) {
+    width: 5%;
+    white-space: nowrap;
+  }
+  .documento-orcamento thead th:nth-child(2) {
+    width: 30%;
+  }
+  .documento-orcamento thead {
+    display: table-header-group;
+  }
+  .documento-orcamento tfoot {
+    display: table-row-group;
+  }
+  .documento-orcamento tr {
+    break-inside: avoid;
+  }
+  .documento-orcamento th,
+  .documento-orcamento td {
+    padding: 5px 6px !important;
+  }
+  .documento-orcamento tbody tr:nth-child(even) {
+    background: #f6f6f5;
+  }
+  .documento-orcamento .sticky {
+    position: static !important;
+  }
+}
