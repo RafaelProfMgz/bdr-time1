@@ -1,5 +1,11 @@
 variable "name" { type = string }
 
+variable "lifecycle_policy" {
+  description = "Limpar imagens antigas (exige ecr:PutLifecyclePolicy)"
+  type        = bool
+  default     = true
+}
+
 resource "aws_ecr_repository" "this" {
   name                 = var.name
   image_tag_mutability = "IMMUTABLE" # tag = commit; cada versão é única
@@ -14,6 +20,7 @@ resource "aws_ecr_repository" "this" {
 }
 
 resource "aws_ecr_lifecycle_policy" "this" {
+  count      = var.lifecycle_policy ? 1 : 0
   repository = aws_ecr_repository.this.name
   policy = jsonencode({
     rules = [{

@@ -14,11 +14,6 @@ terraform {
 provider "aws" {
   region = var.aws_region
 
-  default_tags {
-    tags = {
-      Projeto  = "traco"
-      Ambiente = var.environment
-      Gerencia = "terraform"
-    }
-  }
+  # Sem default_tags: o usuário de deploy (conta compartilhada) não tem permissão de tag em
+  # vários serviços (ex.: ecr:TagResource). Os recursos se identificam pelo prefixo traco-hml-.
 }

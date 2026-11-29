@@ -1,5 +1,6 @@
-# Segredos da aplicação. O valor do JWT é gerado aqui e fica no state (bucket criptografado
-# e privado). A senha do banco é gerenciada pelo RDS e não passa por este módulo.
+# Segredos da aplicação. Valores gerados aqui (JWT, senha do usuário do app, chave mestra do
+# Meilisearch) ficam no state (bucket criptografado e privado). A senha do dono do banco é
+# gerenciada pelo RDS e não passa por este módulo.
 
 variable "name" { type = string }
 
@@ -18,4 +19,59 @@ resource "aws_secretsmanager_secret_version" "jwt" {
   secret_string = random_password.jwt.result
 }
 
+# ---------- Usuário do app no Postgres (sujeito ao RLS, criado pela migração) ----------
+resource "random_password" "db_app" {
+  length  = 40
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "db_app" {
+  name                    = "${var.name}/db-app-password"
+  recovery_window_in_days = 7
+}
+
+resource "aws_secretsmanager_secret_version" "db_app" {
+  secret_id     = aws_secretsmanager_secret.db_app.id
+  secret_string = random_password.db_app.result
+}
+
+# ---------- Meilisearch ----------
+# A chave mestra fica só com o Meilisearch e com a tarefa meili-init. A API e o indexador
+# recebem chaves restritas, criadas pela meili-init e gravadas nos dois segredos abaixo.
+resource "random_password" "meili_master" {
+  length  = 48
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "meili_master" {
+  name                    = "${var.name}/meili-master-key"
+  recovery_window_in_days = 7
+}
+
+resource "aws_secretsmanager_secret_version" "meili_master" {
+  secret_id     = aws_secretsmanager_secret.meili_master.id
+  secret_string = random_password.meili_master.result
+}
+
+resource "aws_secretsmanager_secret" "meili_keys" {
+  for_each                = toset(["search", "index"])
+  name                    = "${var.name}/meili-${each.key}-key"
+  recovery_window_in_days = 7
+}
+
+# Valor provisório só para o ECS conseguir iniciar as tarefas; a meili-init grava o real.
+resource "aws_secretsmanager_secret_version" "meili_keys" {
+  for_each      = toset(["search", "index"])
+  secret_id     = aws_secretsmanager_secret.meili_keys[each.key].id
+  secret_string = "pendente-meili-init"
+
+  lifecycle {
+    ignore_changes = [secret_string, version_stages]
+  }
+}
+
 output "jwt_secret_arn" { value = aws_secretsmanager_secret.jwt.arn }
+output "db_app_password_arn" { value = aws_secretsmanager_secret.db_app.arn }
+output "meili_master_key_arn" { value = aws_secretsmanager_secret.meili_master.arn }
+output "meili_search_key_arn" { value = aws_secretsmanager_secret.meili_keys["search"].arn }
+output "meili_index_key_arn" { value = aws_secretsmanager_secret.meili_keys["index"].arn }
