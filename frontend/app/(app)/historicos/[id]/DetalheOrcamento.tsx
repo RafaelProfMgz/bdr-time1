@@ -18,7 +18,7 @@ export function DetalheOrcamento() {
     return (
       <Alerta tom="danger" titulo={consulta.ausente ? "Orçamento não encontrado" : "Erro ao consultar o orçamento"}>
         <p>{consulta.erro}</p>
-        <Link href="/dashboard" className="font-medium underline">Voltar ao dashboard</Link>
+        <Link href="/historicos" className="font-medium underline">Voltar aos históricos</Link>
       </Alerta>
     );
   }
@@ -29,7 +29,7 @@ export function DetalheOrcamento() {
       <title>{`${orcamento.titulo} | TRAÇO`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/dashboard" className="no-print text-xs text-primary hover:underline">Dashboard</Link>
+          <Link href="/historicos" className="no-print text-xs text-primary hover:underline">Históricos</Link>
           <h1 className="text-3xl font-semibold tracking-tight">{orcamento.titulo}</h1>
           <p className="mt-1 text-muted">{orcamento.codigo} · {rotuloStatus(orcamento.status)} · {formatarData(orcamento.criado_em)}</p>
         </div>

@@ -1,25 +1,13 @@
 "use client";
 
-import { TextoDaIa } from "@/components/TextoDaIa";
+import { LoaderCircle, MessageSquarePlus, PanelRightOpen, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { CampoPedido } from "@/components/CampoPedido";
-import { DialogObra } from "@/components/DialogObra";
-import { MontadorOrcamento } from "@/components/MontadorOrcamento";
-import { QuadroMateriais } from "@/components/QuadroMateriais";
-import {
-  Alerta,
-  AvisoHistorico,
-  card,
-  NaoIdentificado,
-  Similaridade,
-  Texto,
-  Valor,
-} from "@/components/ui";
+import { TextoDaIa } from "@/components/TextoDaIa";
+import { Alerta, botao } from "@/components/ui";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
-import { ROTULOS, UNIDADES } from "@/lib/extracao";
-import { formatarNumero, formatarPct } from "@/lib/formato";
-import { agregarMateriais } from "@/lib/materiais";
+import { formatarNumero } from "@/lib/formato";
 import {
   ErroPedido,
   FORMATOS_ACEITOS,
@@ -28,79 +16,104 @@ import {
   salvarOrcamento,
   TAMANHO_MAXIMO,
 } from "@/lib/servico";
-import type { ChavesPedido, ItemOrcamento, ObraSemelhante, ResultadoPlanejamento } from "@/lib/tipos";
+import type { ItemOrcamento, ResultadoPlanejamento } from "@/lib/tipos";
+import { PainelDoProjeto, REFERENCIAS_PADRAO, type DadosDoProjeto } from "./PainelDoProjeto";
 
-// Exemplos com tipologias que existem no acervo hoje (o ranking só compara a mesma tipologia).
 const EXEMPLOS = [
   "Unidade de beneficiamento de grãos em Lucas do Rio Verde/MT, com 5.000 m² e capacidade de 60 mil toneladas.",
   "Barracão industrial de 2.200 m² no Mato Grosso do Sul.",
   "Galpão de classificação com 4.000 m² no Paraná, fundação em sapata isolada.",
 ];
 
-/** Diferença acima deste limite pede validação da engenharia (provisório, pendência 4 do plano). */
-const LIMITE_VALIDACAO_PCT = 30;
-const REFERENCIAS_PADRAO = 5;
+type Turno = { pedido: string; anexo?: string } & (
+  | { tipo: "processando" }
+  | { tipo: "erro"; mensagem: string; lacunas: string[] }
+  | ({ tipo: "pronto" } & DadosDoProjeto)
+);
 
-type Estado =
-  | { tipo: "vazio" }
-  | { tipo: "processando"; pedido: string }
-  | { tipo: "erro"; pedido: string; mensagem: string; lacunas: string[] }
-  | { tipo: "pronto"; resultado: ResultadoPlanejamento };
-
-function valorChave(chaves: ChavesPedido, k: keyof ChavesPedido) {
-  const v = chaves[k];
-  if (v === null) return <NaoIdentificado />;
-  if (typeof v === "number") return <Valor valor={v} unidade={UNIDADES[k]} casas={k === "capacidade" ? 0 : 2} />;
-  return <>{v}</>;
+function rascunhoInicial({ chaves }: ResultadoPlanejamento) {
+  const nome = `${chaves.tipologia ?? "Obra"}${chaves.cidade ? ` ${chaves.cidade}` : ""}${chaves.uf ? `/${chaves.uf}` : ""}${chaves.area ? ` ${formatarNumero(chaves.area, 0)} m²` : ""}`;
+  return { nome, ajustes: {} };
 }
 
 export default function Projetar() {
+  const [chat, setChat] = useState(0);
+
+  return (
+    <ConversaDoProjeto
+      key={chat}
+      focarPedido={chat > 0}
+      aoCriarChat={() => setChat((atual) => atual + 1)}
+    />
+  );
+}
+
+function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
+  focarPedido: boolean;
+  aoCriarChat: () => void;
+}) {
   const router = useRouter();
   const empresa = empresaAtiva(useSessao());
   const [texto, setTexto] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erroArquivo, setErroArquivo] = useState<string | null>(null);
-  const [estado, setEstado] = useState<Estado>({ tipo: "vazio" });
-  const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
-  const [aberta, setAberta] = useState<ObraSemelhante | null>(null);
+  const [turnos, setTurnos] = useState<Turno[]>([]);
+  const [painel, setPainel] = useState<{ indice: number; aberto: boolean } | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
+  const conversa = useRef<HTMLDivElement>(null);
+  const botaoDoPainel = useRef<HTMLButtonElement>(null);
 
-  const resultado = estado.tipo === "pronto" ? estado.resultado : null;
-
-  const referencias = useMemo(
-    () => (resultado ? resultado.semelhantes.filter((s) => selecionadas.has(s.obra.id)) : []),
-    [resultado, selecionadas],
+  const ultimoTurno = turnos.at(-1);
+  const ocupado = ultimoTurno?.tipo === "processando";
+  const ultimoProjeto = turnos.reduce(
+    (ultimo, turno, indice) => turno.tipo === "pronto" ? indice : ultimo,
+    -1,
   );
-  const materiais = useMemo(() => agregarMateriais(referencias.map((r) => r.obra)), [referencias]);
+  const projeto = painel ? turnos[painel.indice] : null;
 
-  async function enviar() {
-    if (estado.tipo === "processando" || !empresa) return;
-    let pedido = texto.trim();
-    if (arquivo) {
-      try {
-        const conteudo = await lerArquivoDoPedido(empresa.id, arquivo);
-        pedido = pedido ? `${pedido}\n\n${conteudo}` : conteudo;
-      } catch (err) {
-        setErroArquivo(err instanceof Error ? err.message : "Não foi possível ler o arquivo.");
-        return;
-      }
-    }
+  useEffect(() => {
+    if (conversa.current) conversa.current.scrollTop = conversa.current.scrollHeight;
+  }, [turnos.length, ultimoTurno?.tipo]);
+
+  useEffect(() => {
+    if (focarPedido) document.getElementById("pedido")?.focus();
+  }, [focarPedido]);
+
+  function atualizarTurno(indice: number, atualizar: (turno: Turno) => Turno) {
+    setTurnos((atuais) => atuais.map((turno, posicao) => posicao === indice ? atualizar(turno) : turno));
+  }
+
+  async function enviar(textoDoPedido = texto) {
+    const pedido = textoDoPedido.trim();
+    if (ocupado || !empresa || (!pedido && !arquivo)) return;
+
+    const indice = turnos.length;
+    const mensagem = { pedido, anexo: arquivo?.name };
+    setTurnos((atuais) => [...atuais, { ...mensagem, tipo: "processando" }]);
+    setTexto("");
+    setArquivo(null);
     setErroArquivo(null);
-    setEstado({ tipo: "processando", pedido });
     try {
-      const r = await planejar(empresa.id, pedido);
-      setSelecionadas(new Set(r.semelhantes.slice(0, REFERENCIAS_PADRAO).map((s) => s.obra.id)));
-      setEstado({ tipo: "pronto", resultado: r });
-      setTexto("");
-      setArquivo(null);
+      const conteudo = arquivo ? await lerArquivoDoPedido(empresa.id, arquivo) : "";
+      const resultado = await planejar(empresa.id, [pedido, conteudo].filter(Boolean).join("\n\n"));
+      const selecionadas = new Set(resultado.semelhantes.slice(0, REFERENCIAS_PADRAO).map((s) => s.obra.id));
+      atualizarTurno(indice, () => ({
+        ...mensagem,
+        tipo: "pronto",
+        resultado,
+        selecionadas,
+        rascunho: rascunhoInicial(resultado),
+        erroSalvar: null,
+      }));
     } catch (err) {
-      setEstado({
+      atualizarTurno(indice, () => ({
+        ...mensagem,
         tipo: "erro",
-        pedido,
         mensagem: err instanceof Error ? err.message : "Erro inesperado ao processar o pedido.",
         lacunas: err instanceof ErroPedido ? err.lacunas : [],
-      });
+      }));
+      setTexto((atual) => atual || textoDoPedido);
+      setArquivo((atual) => atual ?? arquivo);
     }
   }
 
@@ -118,315 +131,176 @@ export default function Projetar() {
     }
   }
 
-  function alternar(id: string) {
-    setSelecionadas((s) => {
-      const nova = new Set(s);
-      if (nova.has(id)) nova.delete(id);
-      else nova.add(id);
-      return nova;
+  function abrirPainel(e: MouseEvent<HTMLButtonElement>, indice: number) {
+    botaoDoPainel.current = e.currentTarget;
+    setPainel({ indice, aberto: true });
+  }
+
+  function atualizarProjeto(indice: number, atualizar: (dados: DadosDoProjeto) => DadosDoProjeto) {
+    atualizarTurno(indice, (turno) => turno.tipo === "pronto" ? { ...turno, ...atualizar(turno) } : turno);
+  }
+
+  function alternarReferencia(indice: number, id: string) {
+    atualizarProjeto(indice, (dados) => {
+      const selecionadas = new Set(dados.selecionadas);
+      if (selecionadas.has(id)) selecionadas.delete(id);
+      else selecionadas.add(id);
+      return { ...dados, selecionadas, rascunho: rascunhoInicial(dados.resultado), erroSalvar: null };
     });
   }
 
-  async function salvar(nome: string, itens: ItemOrcamento[]) {
-    if (!resultado || !empresa) return;
+  async function salvar(indice: number, itens: ItemOrcamento[]) {
+    const turno = turnos[indice];
+    if (turno.tipo !== "pronto" || !empresa || salvando) return;
     setSalvando(true);
-    setErroSalvar(null);
+    atualizarProjeto(indice, (dados) => ({ ...dados, erroSalvar: null }));
+    const { resultado, selecionadas, rascunho } = turno;
     try {
       const id = await salvarOrcamento(empresa.id, {
-        nome,
+        nome: rascunho.nome.trim(),
         pedido: resultado.pedido,
         markdown: resultado.markdown,
         itens,
-        obrasReferencia: referencias.map((r) => ({ id: r.obra.id, similaridade: r.similaridade })),
+        obrasReferencia: resultado.semelhantes
+          .filter((s) => selecionadas.has(s.obra.id))
+          .map((s) => ({ id: s.obra.id, similaridade: s.similaridade })),
       });
-      router.push(`/orcamentos/${id}`);
+      setPainel(null);
+      router.push(`/historicos/${encodeURIComponent(id)}`);
     } catch (e) {
-      setErroSalvar(e instanceof Error ? e.message : "Não foi possível salvar o orçamento.");
+      atualizarProjeto(indice, (dados) => ({
+        ...dados,
+        erroSalvar: e instanceof Error ? e.message : "Não foi possível salvar o orçamento.",
+      }));
+    } finally {
       setSalvando(false);
     }
   }
 
-  const pedidoAtual =
-    estado.tipo === "pronto" ? estado.resultado.pedido : estado.tipo === "vazio" ? null : estado.pedido;
-
-  const nomeSugerido = resultado
-    ? `${resultado.chaves.tipologia ?? "Obra"}${resultado.chaves.cidade ? ` ${resultado.chaves.cidade}` : ""}${resultado.chaves.uf ? `/${resultado.chaves.uf}` : ""}${resultado.chaves.area ? ` ${formatarNumero(resultado.chaves.area, 0)} m²` : ""}`
-    : "";
-
   return (
     <>
       <title>Planejar orçamento | TRAÇO</title>
-      {/* Sem conversa: título e caixa de pedido na mesma coluna, centralizados na tela */}
-      <div className={pedidoAtual ? "" : "mx-auto flex w-full max-w-3xl flex-col pt-2 sm:items-center sm:pt-[8vh] sm:text-center"}>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
-        <p className={`mt-1 max-w-prose text-muted ${pedidoAtual ? "" : "mx-auto"}`}>
-          Descreva o pedido do cliente ou anexe o arquivo. O TRAÇO procura obras parecidas no acervo e
-          mostra quanto de cada material foi usado nelas.
-        </p>
-      </div>
-
-      {/* Conversa: pedido do usuário e resposta do sistema */}
-      {pedidoAtual ? (
-        <section aria-label="Conversa" className="flex flex-col gap-3">
-          <div className="ml-auto max-w-2xl rounded-lg bg-primary px-4 py-3 whitespace-pre-wrap text-primary-foreground">
-            {pedidoAtual}
-          </div>
-          <div className={`${card} mr-auto w-full max-w-3xl p-4`}>
-            {estado.tipo === "processando" ? (
-              <p role="status" className="text-muted">
-                Lendo o pedido, buscando no acervo e comparando obras…
-              </p>
-            ) : estado.tipo === "erro" ? (
-              <div className="flex flex-col gap-2">
-                <Alerta tom="danger" titulo="Não consegui buscar com este pedido">
-                  {estado.mensagem}
-                </Alerta>
-                {estado.lacunas.length ? (
-                  <p className="text-xs text-muted">Faltam no pedido: {estado.lacunas.join(", ")}.</p>
-                ) : null}
-              </div>
-            ) : resultado ? (
-              <div className="flex flex-col gap-3">
-                {resultado.entendimento ? <p className="font-medium">{resultado.entendimento}</p> : null}
-                <p>
-                  Encontrei <strong>{resultado.semelhantes.length}</strong> obras semelhantes em{" "}
-                  <span className="tabular-nums">{resultado.tempoMs} ms</span>. Usei as{" "}
-                  {Math.min(REFERENCIAS_PADRAO, resultado.semelhantes.length)} mais parecidas como referência
-                  para os materiais; você pode mudar a seleção.
-                </p>
-                <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-3">
-                  {(Object.keys(ROTULOS) as (keyof ChavesPedido)[]).map((k) => (
-                    <div key={k} className="flex justify-between gap-2 border-b border-border py-1">
-                      <dt className="text-muted">{ROTULOS[k]}</dt>
-                      <dd className="text-right">{valorChave(resultado.chaves, k)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {resultado.lacunas.length ? (
-                  <p className="text-xs text-muted">
-                    Para refinar a busca, complete no pedido: {resultado.lacunas.join(", ")}.
-                  </p>
-                ) : null}
-                {resultado.respostaIa ? (
-                  <section aria-label="Análise do assistente" className="rounded-md bg-surface-muted p-3">
-                    <TextoDaIa texto={resultado.respostaIa} />
-                    <p className="mt-3 text-xs text-muted">
-                      Texto gerado por IA a partir das obras da base. Valores marcados como (estimativa) não
-                      vêm da base: confira antes de usar.
-                    </p>
-                  </section>
-                ) : resultado.entendimento === null ? (
-                  <p className="text-xs text-muted">Assistente indisponível: busca feita pela leitura automática do pedido.</p>
-                ) : null}
-                <details>
-                  <summary className="cursor-pointer text-xs font-medium text-primary">
-                    Ver pedido convertido em MD
-                  </summary>
-                  <pre className="mt-2 overflow-x-auto rounded-md bg-surface-muted p-3 font-mono text-xs">
-                    {resultado.markdown}
-                  </pre>
-                </details>
-              </div>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {/* Entrada estilo chat (M6): caixa grande no centro até o primeiro pedido */}
-      <div className={pedidoAtual ? "" : "mx-auto -mt-2 w-full max-w-3xl"}>
-      <CampoPedido
-        empresaId={empresa?.id}
-        texto={texto}
-        aoMudarTexto={setTexto}
-        arquivo={arquivo}
-        aoEscolherArquivo={escolherArquivo}
-        erro={erroArquivo}
-        ocupado={estado.tipo === "processando"}
-        centralizado={!pedidoAtual}
-        exemplos={EXEMPLOS}
-        aoEnviar={() => void enviar()}
-      />
-      </div>
-
-      {resultado ? (
-        <>
-          {/* Lista de resultados (M10) */}
-          <section aria-labelledby="titulo-semelhantes" className="flex flex-col gap-3">
-            <h2 id="titulo-semelhantes" className="text-xl font-semibold">
-              Obras semelhantes
-            </h2>
-            <AvisoHistorico />
-            {resultado.semelhantes.length === 0 ? (
-              <div className={`${card} p-4`}>
-                <p className="font-semibold">Nenhuma obra encontrada</p>
-                <p className="mt-1 text-muted">
-                  A base desta empresa ainda não tem obras para comparar com este pedido.
-                </p>
-              </div>
-            ) : (
-              <>
-              {/* Celular: cartões. Tocar no cartão marca a obra; o nome abre a ficha. */}
-              <ul className="flex flex-col gap-3 md:hidden">
-                {resultado.semelhantes.map((s) => {
-                  const grandes = s.comparados.filter((c) => Math.abs(c.diferencaPct) > LIMITE_VALIDACAO_PCT);
-                  const marcada = selecionadas.has(s.obra.id);
-                  return (
-                    <li key={s.obra.id} className={`${card} p-4 ${marcada ? "border-primary bg-primary-soft" : ""}`}>
-                      <button
-                        type="button"
-                        onClick={() => setAberta(s)}
-                        className="min-h-11 text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        {s.obra.nome}
-                      </button>
-                      <div className="mb-2"><Similaridade valor={s.similaridade} /></div>
-                      <p className="text-xs text-muted">
-                        {s.obra.tipologia} · {s.obra.ano ?? "ano não identificado"}
-                        {s.obra.arquivo ? <> · <span className="font-mono">{s.obra.arquivo}</span></> : null}
-                      </p>
-                      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1">
-                        <dt className="text-muted">Área</dt>
-                        <dd className="text-right"><Valor valor={s.obra.area} unidade="m²" /></dd>
-                        <dt className="text-muted">Capacidade</dt>
-                        <dd className="text-right"><Valor valor={s.obra.capacidade} unidade="t" casas={0} /></dd>
-                        <dt className="text-muted">Fundação</dt>
-                        <dd className="text-right"><Texto valor={s.obra.fundacao} /></dd>
-                      </dl>
-                      {grandes.length ? (
-                        <p className="mt-2 text-xs font-medium text-warning">
-                          Requer validação da engenharia:{" "}
-                          {grandes.map((g) => `${g.campo} ${g.diferencaPct > 0 ? "+" : ""}${formatarPct(g.diferencaPct)}`).join(", ")}
-                        </p>
-                      ) : null}
-                      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border-input bg-surface px-3 font-medium">
-                        <input
-                          type="checkbox"
-                          checked={marcada}
-                          onChange={() => alternar(s.obra.id)}
-                          className="size-5 accent-[var(--primary)]"
-                        />
-                        Usar como referência
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className={`${card} hidden overflow-x-auto md:block`}>
-                <table className="w-full min-w-[52rem] text-left">
-                  <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
-                    <tr>
-                      <th className="h-10 px-3 font-medium">Referência</th>
-                      <th className="h-10 px-3 font-medium">Obra</th>
-                      <th className="h-10 px-3 text-right font-medium">Área</th>
-                      <th className="h-10 px-3 text-right font-medium">Capacidade</th>
-                      <th className="h-10 px-3 font-medium">Fundação</th>
-                      <th className="h-10 px-3 font-medium">Similaridade</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {resultado.semelhantes.map((s) => {
-                      const grandes = s.comparados.filter((c) => Math.abs(c.diferencaPct) > LIMITE_VALIDACAO_PCT);
-                      const marcada = selecionadas.has(s.obra.id);
-                      return (
-                        <tr
-                          key={s.obra.id}
-                          className={`border-t border-border hover:bg-surface-muted ${marcada ? "bg-primary-soft" : ""}`}
-                        >
-                          <td className="px-3 py-2">
-                            <input
-                              type="checkbox"
-                              checked={marcada}
-                              onChange={() => alternar(s.obra.id)}
-                              aria-label={`Usar ${s.obra.nome} como referência`}
-                              className="size-4 accent-[var(--primary)]"
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <button
-                              type="button"
-                              onClick={() => setAberta(s)}
-                              className="text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                            >
-                              {s.obra.nome}
-                            </button>
-                            <p className="text-xs text-muted">
-                              {s.obra.tipologia} · {s.obra.ano} ·{" "}
-                              <span className="font-mono">{s.obra.arquivo}</span>
-                            </p>
-                            {grandes.length ? (
-                              <p className="mt-1 text-xs font-medium text-warning">
-                                Requer validação da engenharia:{" "}
-                                {grandes
-                                  .map((g) => `${g.campo} ${g.diferencaPct > 0 ? "+" : ""}${formatarPct(g.diferencaPct)}`)
-                                  .join(", ")}
-                              </p>
-                            ) : null}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <Valor valor={s.obra.area} unidade="m²" />
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <Valor valor={s.obra.capacidade} unidade="t" casas={0} />
-                          </td>
-                          <td className="px-3 py-2">
-                            <Texto valor={s.obra.fundacao} />
-                          </td>
-                          <td className="px-3 py-2">
-                            <Similaridade valor={s.similaridade} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              </>
-            )}
-          </section>
-
-          {/* Histórico de materiais e estatísticas (M11, M12) */}
-          <section aria-labelledby="titulo-materiais" className="flex flex-col gap-3">
-            <div>
-              <h2 id="titulo-materiais" className="text-xl font-semibold">
-                Materiais usados nas obras de referência
-              </h2>
-              <p className="text-muted">
-                {referencias.length} obras marcadas. Clique no material para ver o valor de cada obra e a origem.
-              </p>
+      <div className={`mx-auto flex w-full min-w-0 max-w-3xl flex-col ${ultimoTurno ? "h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[26rem] md:h-[calc(100dvh-4rem)]" : "gap-6 pt-2 sm:pt-[8vh]"}`}>
+        <header className={ultimoTurno ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-3" : "sm:text-center"}>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
+          {ultimoTurno ? (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={botao.secundario} disabled={salvando} onClick={aoCriarChat}>
+                <MessageSquarePlus aria-hidden="true" className="size-4" />
+                Novo chat
+              </button>
+              <button
+                type="button"
+                className={botao.secundario}
+                disabled={ultimoProjeto < 0}
+                aria-haspopup="dialog"
+                onClick={(e) => abrirPainel(e, ultimoProjeto)}
+              >
+                <PanelRightOpen aria-hidden="true" className="size-4" />
+                Dados do projeto
+              </button>
             </div>
-            <QuadroMateriais materiais={materiais} comAviso={false} />
-          </section>
+          ) : (
+            <p className="mx-auto mt-2 max-w-prose text-muted">
+              Descreva o pedido do cliente ou anexe um arquivo. O TRAÇO busca obras semelhantes no acervo para ajudar a montar o orçamento.
+            </p>
+          )}
+        </header>
 
-          {/* Sugestão de orçamento (M13) e salvar (M14) */}
-          {materiais.length ? (
-            <section aria-labelledby="titulo-sugestao" className="flex flex-col gap-3">
-              <div>
-                <h2 id="titulo-sugestao" className="text-xl font-semibold">
-                  Sugestão de orçamento
-                </h2>
-                <p className="max-w-prose text-muted">
-                  Preenchida com a mediana das obras de referência. Troque para média ou moda, ajuste valores e
-                  desmarque o que não se aplica antes de salvar.
-                </p>
-              </div>
-              <MontadorOrcamento
-                key={[...selecionadas].sort().join(",")}
-                materiais={materiais}
-                nomeSugerido={nomeSugerido}
-                salvando={salvando}
-                aoSalvar={(n, i) => void salvar(n, i)}
-              />
-              {erroSalvar ? (
-                <Alerta tom="danger" titulo="Orçamento não salvo">
-                  {erroSalvar}
-                </Alerta>
-              ) : null}
-            </section>
-          ) : null}
-        </>
+        {ultimoTurno ? (
+          <div ref={conversa} role="log" aria-label="Conversa com o TRAÇO" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-5">
+            <ol className="flex flex-col gap-7 px-1">
+              {turnos.map((turno, indice) => (
+                <li key={indice} className="flex min-w-0 flex-col gap-4">
+                  <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-primary-soft px-4 py-3 text-foreground">
+                    <span className="sr-only">Você</span>
+                    {turno.pedido ? <p className="whitespace-pre-wrap wrap-anywhere">{turno.pedido}</p> : null}
+                    {turno.anexo ? (
+                      <p className={`flex items-start gap-2 text-xs text-muted ${turno.pedido ? "mt-2" : ""}`}>
+                        <Paperclip className="size-4 shrink-0" aria-hidden="true" />
+                        <span className="wrap-anywhere">{turno.anexo}</span>
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <p className="text-xs font-semibold text-muted">TRAÇO</p>
+                    {turno.tipo === "processando" ? (
+                      <p role="status" className="flex items-center gap-2 text-muted">
+                        <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                        Analisando o pedido e buscando obras semelhantes…
+                      </p>
+                    ) : turno.tipo === "erro" ? (
+                      <Alerta tom="danger" titulo="Não consegui processar o pedido">
+                        <p>{turno.mensagem}</p>
+                        {turno.lacunas.length ? <p className="mt-1">Você pode incluir {turno.lacunas.join(", ")}.</p> : null}
+                      </Alerta>
+                    ) : (
+                      <div className="flex flex-col gap-3 wrap-anywhere">
+                        {turno.resultado.entendimento ? <p className="font-medium">{turno.resultado.entendimento}</p> : null}
+                        {turno.resultado.respostaIa ? (
+                          <>
+                            <TextoDaIa texto={turno.resultado.respostaIa} />
+                            <p className="text-xs text-muted">Confira os valores marcados como estimativa pela IA antes de usar.</p>
+                          </>
+                        ) : (
+                          <p>
+                            {turno.resultado.semelhantes.length
+                              ? `Encontrei ${turno.resultado.semelhantes.length} obras semelhantes no acervo.`
+                              : "Não encontrei obras semelhantes a este pedido."}
+                            {turno.resultado.entendimento === null ? " A busca foi feita pela leitura automática do pedido." : ""}
+                          </p>
+                        )}
+                        {turno.resultado.lacunas.length ? (
+                          <p className="text-sm text-muted">Para refinar a busca, inclua {turno.resultado.lacunas.join(", ")} com a descrição da obra.</p>
+                        ) : null}
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          onClick={(e) => abrirPainel(e, indice)}
+                          className={`${botao.secundario} self-start`}
+                        >
+                          <PanelRightOpen aria-hidden="true" className="size-4" />
+                          Ver dados do projeto
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+
+        <div className={ultimoTurno ? "shrink-0 border-t border-border pt-3" : ""}>
+          <CampoPedido
+            empresaId={empresa?.id}
+            texto={texto}
+            aoMudarTexto={setTexto}
+            arquivo={arquivo}
+            aoEscolherArquivo={escolherArquivo}
+            erro={erroArquivo}
+            ocupado={ocupado}
+            centralizado={!ultimoTurno}
+            exemplos={EXEMPLOS}
+            aoEnviar={(pedido) => void enviar(pedido)}
+          />
+        </div>
+      </div>
+
+      {painel && projeto?.tipo === "pronto" ? (
+        <PainelDoProjeto
+          key={painel.indice}
+          dados={projeto}
+          aberto={painel.aberto}
+          empresaId={empresa?.id}
+          salvando={salvando}
+          aoAlternarReferencia={(id) => alternarReferencia(painel.indice, id)}
+          aoMudarRascunho={(rascunho) => atualizarProjeto(painel.indice, (dados) => ({ ...dados, rascunho }))}
+          aoSalvar={(itens) => void salvar(painel.indice, itens)}
+          aoFechar={() => setPainel({ ...painel, aberto: false })}
+          aoRestaurarFoco={() => botaoDoPainel.current?.focus()}
+        />
       ) : null}
-
-      <DialogObra item={aberta} empresa={empresa?.id} aoFechar={() => setAberta(null)} />
     </>
   );
 }

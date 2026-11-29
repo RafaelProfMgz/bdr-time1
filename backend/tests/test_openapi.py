@@ -11,7 +11,7 @@ from openapi_spec_validator import validate
 from app.main import app, create_app
 from app.scripts.exportar_openapi import DESTINO, gerar_json
 
-PUBLICAS = {"/health", "/health/ready"}
+PUBLICAS = {"/health", "/health/ready", "/planos"}
 
 
 def _esquema() -> dict:

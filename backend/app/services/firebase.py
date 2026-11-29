@@ -2,15 +2,16 @@
 
 import json
 import logging
+import uuid
 from functools import lru_cache
 from typing import Any
 
 import firebase_admin
-from firebase_admin import auth, credentials
+from firebase_admin import auth, credentials, exceptions
 from google.auth.credentials import AnonymousCredentials
 
 from app.core.config import get_settings
-from app.core.erros import NaoAutenticado
+from app.core.erros import Conflito, ErroDeNegocio, NaoAutenticado, ServicoIndisponivel
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ class _SemCredencial(credentials.Base):
 
 
 TOLERANCIA_RELOGIO_S = 10
+PREFIXO_UID_PROVISIONADO = "traco-membro-"
 
 
 @lru_cache
@@ -60,3 +62,38 @@ def verificar_token(token: str) -> dict[str, Any]:
         # Não é culpa do usuário: sem as chaves do Google não dá para validar nenhum token.
         logger.error("Não foi possível obter as chaves públicas do Firebase")
         raise NaoAutenticado("Não foi possível validar a sessão. Tente novamente.") from exc
+
+
+def obter_ou_criar_conta(email: str, nome: str | None) -> auth.UserRecord:
+    """Vincula uma conta confirmada ou provisiona uma conta sem senha."""
+    try:
+        app = _app()
+        try:
+            conta = auth.get_user_by_email(email, app=app)
+        except auth.UserNotFoundError:
+            try:
+                return auth.create_user(
+                    uid=f"{PREFIXO_UID_PROVISIONADO}{uuid.uuid4().hex}",
+                    email=email,
+                    display_name=nome,
+                    app=app,
+                )
+            except auth.EmailAlreadyExistsError:
+                conta = auth.get_user_by_email(email, app=app)
+    except (exceptions.FirebaseError, RuntimeError) as exc:
+        logger.warning("Não foi possível provisionar a conta no Firebase: %s", type(exc).__name__)
+        raise ServicoIndisponivel(
+            "Não foi possível acessar o serviço de contas. Tente novamente."
+        ) from exc
+    except ValueError as exc:
+        raise ErroDeNegocio("O serviço de contas rejeitou os dados do usuário.") from exc
+
+    if conta.disabled:
+        raise Conflito("Esta conta está desativada no serviço de autenticação.")
+    # Uma conta criada pelo próprio TRAÇO começa sem senha. O prefixo permite repetir a
+    # operação se o vínculo falhar após a criação da conta, sem vincular cadastros não confirmados.
+    if not conta.email_verified and not conta.uid.startswith(PREFIXO_UID_PROVISIONADO):
+        raise Conflito(
+            "A pessoa precisa confirmar o e-mail da conta existente antes de ser adicionada."
+        )
+    return conta

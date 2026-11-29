@@ -1,33 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, type FormEvent, type KeyboardEvent } from "react";
 import { botao, card } from "@/components/ui";
-import { FORMATOS_ACEITOS, transcreverAudio } from "@/lib/servico";
-
-const DURACAO_MAXIMA_S = 5 * 60;
-
-type Gravacao =
-  | { tipo: "parado" }
-  | { tipo: "gravando"; segundos: number }
-  | { tipo: "transcrevendo" };
-
-function formatoDoGravador(): string | undefined {
-  if (typeof MediaRecorder === "undefined") return undefined;
-  return ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((t) =>
-    MediaRecorder.isTypeSupported(t),
-  );
-}
-
-function tempo(segundos: number) {
-  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
-}
+import { FORMATOS_ACEITOS } from "@/lib/servico";
 
 /**
  * Entrada do pedido no estilo conversa com IA (M6). Sem conversa, é uma caixa grande no centro;
  * depois do primeiro pedido, vira a caixa de refinamento abaixo da resposta.
  */
 export function CampoPedido({
-  empresaId,
   texto,
   aoMudarTexto,
   arquivo,
@@ -47,84 +28,21 @@ export function CampoPedido({
   ocupado: boolean;
   centralizado: boolean;
   exemplos: string[];
-  aoEnviar: () => void;
+  aoEnviar: (pedido?: string) => void;
 }) {
   const inputArquivo = useRef<HTMLInputElement>(null);
   const areaTexto = useRef<HTMLTextAreaElement>(null);
-  const gravador = useRef<MediaRecorder | null>(null);
-  const [gravacao, setGravacao] = useState<Gravacao>({ tipo: "parado" });
-  const [erroAudio, setErroAudio] = useState<string | null>(null);
-  const textoAtual = useRef(texto);
-  useEffect(() => {
-    textoAtual.current = texto;
-  }, [texto]);
-
-  // Conta o tempo e para sozinho no limite.
-  useEffect(() => {
-    if (gravacao.tipo !== "gravando") return;
-    const relogio = setInterval(() => {
-      setGravacao((g) => (g.tipo === "gravando" ? { tipo: "gravando", segundos: g.segundos + 1 } : g));
-    }, 1000);
-    return () => clearInterval(relogio);
-  }, [gravacao.tipo]);
-
-  useEffect(() => {
-    if (gravacao.tipo === "gravando" && gravacao.segundos >= DURACAO_MAXIMA_S) gravador.current?.stop();
-  }, [gravacao]);
-
-  // Solta o microfone se a tela for fechada no meio da gravação.
-  useEffect(() => () => gravador.current?.stream.getTracks().forEach((t) => t.stop()), []);
-
-  async function iniciarGravacao() {
-    setErroAudio(null);
-    if (!empresaId) return;
-    const formato = formatoDoGravador();
-    if (!navigator.mediaDevices?.getUserMedia || formato === undefined) {
-      setErroAudio("Este navegador não grava áudio. Use o Chrome, o Edge ou o Firefox atualizados.");
-      return;
-    }
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setErroAudio("Sem acesso ao microfone. Libere a permissão no navegador e tente de novo.");
-      return;
-    }
-    const partes: Blob[] = [];
-    const rec = new MediaRecorder(stream, { mimeType: formato });
-    rec.ondataavailable = (e) => {
-      if (e.data.size) partes.push(e.data);
-    };
-    rec.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      gravador.current = null;
-      setGravacao({ tipo: "transcrevendo" });
-      try {
-        const falado = await transcreverAudio(empresaId, new Blob(partes, { type: rec.mimeType }));
-        const atual = textoAtual.current.trim();
-        aoMudarTexto(atual ? `${atual}\n${falado}` : falado);
-        areaTexto.current?.focus();
-      } catch (e) {
-        setErroAudio(e instanceof Error ? e.message : "Não foi possível transcrever o áudio.");
-      } finally {
-        setGravacao({ tipo: "parado" });
-      }
-    };
-    gravador.current = rec;
-    rec.start();
-    setGravacao({ tipo: "gravando", segundos: 0 });
-  }
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    if (gravacao.tipo === "parado") aoEnviar();
+    aoEnviar();
   }
 
   function aoTeclar(e: KeyboardEvent<HTMLTextAreaElement>) {
     const toque = window.matchMedia("(pointer: coarse)").matches;
     if (e.key === "Enter" && !e.shiftKey && !toque) {
       e.preventDefault();
-      if (gravacao.tipo === "parado") aoEnviar();
+      aoEnviar();
     }
   }
 
@@ -133,9 +51,7 @@ export function CampoPedido({
     if (inputArquivo.current) inputArquivo.current.value = "";
   }
 
-  const gravando = gravacao.tipo === "gravando";
-  const transcrevendo = gravacao.tipo === "transcrevendo";
-  const podeEnviar = !ocupado && gravacao.tipo === "parado" && Boolean(texto.trim() || arquivo);
+  const podeEnviar = !ocupado && Boolean(texto.trim() || arquivo);
   const iconeBotao = "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
   const formulario = (
@@ -151,7 +67,6 @@ export function CampoPedido({
           value={texto}
           onChange={(e) => aoMudarTexto(e.target.value)}
           onKeyDown={aoTeclar}
-          disabled={transcrevendo}
           placeholder={
             centralizado
               ? "Descreva o pedido do cliente. Ex.: armazém graneleiro de 4.800 m², 60 mil t, Sorriso/MT, estaca hélice contínua"
@@ -191,7 +106,7 @@ export function CampoPedido({
             <button
               type="button"
               onClick={() => inputArquivo.current?.click()}
-              disabled={ocupado || gravando || transcrevendo}
+              disabled={ocupado}
               className={iconeBotao}
               aria-label="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
               title="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
@@ -200,37 +115,6 @@ export function CampoPedido({
                 <path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" />
               </svg>
             </button>
-            {gravando ? (
-              <button
-                type="button"
-                onClick={() => gravador.current?.stop()}
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-danger px-3 text-sm font-medium text-danger hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                aria-label="Parar gravação e transcrever"
-              >
-                <span className="size-2.5 rounded-full motion-safe:animate-pulse bg-danger" aria-hidden="true" />
-                <span className="tabular-nums">{tempo(gravacao.segundos)}</span>
-                Parar
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void iniciarGravacao()}
-                disabled={ocupado || transcrevendo || !empresaId}
-                className={iconeBotao}
-                aria-label="Gravar áudio e converter em texto"
-                title="Gravar áudio e converter em texto"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-5">
-                  <rect x="9" y="3" width="6" height="11" rx="3" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                </svg>
-              </button>
-            )}
-            {transcrevendo ? (
-              <span role="status" className="text-xs text-muted">
-                Transcrevendo o áudio…
-              </span>
-            ) : null}
           </div>
           <button type="submit" disabled={!podeEnviar} className={`${botao.primario} h-11`}>
             {ocupado ? "Buscando…" : (
@@ -245,12 +129,11 @@ export function CampoPedido({
 
       <p id="dica-pedido" className={`text-xs text-muted ${centralizado ? "sm:text-center" : ""}`}>
         <span className="hidden pointer-fine:inline">Enter envia, Shift + Enter quebra a linha. </span>
-        Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB) ou grave um áudio. Tudo é lido no
-        servidor do TRAÇO.
+        Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB).
       </p>
-      {erro || erroAudio ? (
+      {erro ? (
         <p role="alert" className="text-xs text-danger">
-          {erro ?? erroAudio}
+          {erro}
         </p>
       ) : null}
       {centralizado ? (

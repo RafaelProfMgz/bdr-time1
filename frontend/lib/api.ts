@@ -1,3 +1,5 @@
+import type { PlanoDaEmpresa } from "@/lib/empresa";
+
 const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const CHAVE_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 const EMULADOR_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.replace(/\/$/, "");
@@ -71,7 +73,7 @@ export type ItemDaBusca = {
 export type ResultadoDaBusca = { itens: ItemDaBusca[]; proximo_offset: number | null };
 
 export class ApiErro extends Error {
-  constructor(public readonly status: number, mensagem: string) {
+  constructor(public readonly status: number, mensagem: string, public readonly detalhe?: unknown) {
     super(mensagem);
   }
 }
@@ -89,7 +91,10 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   } catch {
     throw new Error("Não foi possível conectar à API do TRAÇO.");
   }
-  if (resposta.status === 401) throw new Error("Sessão expirada. Saia e entre novamente.");
+  if (resposta.status === 401) {
+    if (!token && sessaoIniciada) await redirecionarSessaoExpirada();
+    throw new ApiErro(401, "Sessão expirada. Entre novamente.");
+  }
   if (resposta.status === 403) {
     const gravacao = (opcoes.method ?? "GET").toUpperCase() !== "GET";
     throw new ApiErro(
@@ -100,12 +105,14 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
     );
   }
   if (resposta.status === 404) throw new ApiErro(404, "Registro não encontrado nesta empresa.");
-  if (resposta.status === 503) throw new ApiErro(503, "Busca temporariamente indisponível.");
-  if ([400, 409, 422].includes(resposta.status)) {
+  if ([400, 409, 422, 503].includes(resposta.status)) {
     const corpo = (await resposta.json().catch(() => null)) as { detail?: unknown } | null;
     throw new ApiErro(
       resposta.status,
-      typeof corpo?.detail === "string" ? corpo.detail : "Dados inválidos. Confira e tente de novo.",
+      typeof corpo?.detail === "string"
+        ? corpo.detail
+        : resposta.status === 503 ? "Serviço temporariamente indisponível." : "Dados inválidos. Confira e tente de novo.",
+      corpo?.detail,
     );
   }
   if (!resposta.ok) throw new Error("Não foi possível concluir a operação.");
@@ -129,6 +136,21 @@ export async function autenticar(email: string, senha: string, criarContaLocal =
       : "Não foi possível entrar. Confira o e-mail e a senha.");
   }
   return iniciarSessao(idToken);
+}
+
+export async function enviarRedefinicaoDeSenha(email: string): Promise<void> {
+  if (!firebaseConfigurado) throw new Error("O acesso por Firebase precisa ser configurado.");
+  const auth = await obterAuth();
+  const { sendPasswordResetEmail } = await import("firebase/auth");
+  try {
+    await sendPasswordResetEmail(auth, email);
+  } catch (erro) {
+    const codigo = (erro as { code?: string }).code;
+    // A confirmação é igual para contas existentes e desconhecidas.
+    if (codigo !== "auth/user-not-found" && codigo !== "auth/user-disabled") {
+      throw new Error("Não foi possível solicitar o link. Tente novamente em alguns instantes.");
+    }
+  }
 }
 
 const ERROS_CADASTRO: Record<string, string> = {
@@ -174,14 +196,29 @@ export async function restaurarSessao(): Promise<Perfil | null> {
   const auth = await obterAuth();
   await auth.authStateReady();
   if (!auth.currentUser) return null;
-  return iniciarSessao(await auth.currentUser.getIdToken());
+  try {
+    return await iniciarSessao(await auth.currentUser.getIdToken());
+  } catch (error) {
+    if (error instanceof ApiErro && error.status === 401) await redirecionarSessaoExpirada();
+    throw error;
+  }
 }
 
-export function encerrarSessao() {
+export async function encerrarSessao() {
   sessaoIniciada = false;
   limparCadastroPendente();
   if (authFirebase) {
-    void Promise.all([authFirebase, import("firebase/auth")]).then(([auth, { signOut }]) => signOut(auth));
+    const [auth, { signOut }] = await Promise.all([authFirebase, import("firebase/auth")]);
+    await signOut(auth);
+  }
+}
+
+async function redirecionarSessaoExpirada() {
+  if (typeof window === "undefined") return;
+  try {
+    await encerrarSessao();
+  } finally {
+    window.location.replace("/401");
   }
 }
 
@@ -238,7 +275,20 @@ export type EnderecoDaEmpresa = {
   uf: string;
 };
 
-export type NovaEmpresa = { nome: string; cnpj?: string; endereco?: EnderecoDaEmpresa; termos_versao?: string };
+export type NovaEmpresa = {
+  nome: string;
+  cnpj?: string;
+  endereco?: EnderecoDaEmpresa;
+  termos_versao?: string;
+  plano?: string;
+};
+
+export async function listarPlanos(signal: AbortSignal): Promise<PlanoDaEmpresa[]> {
+  if (!URL_API) throw new Error("O endereço da API do TRAÇO precisa ser configurado.");
+  const resposta = await fetch(`${URL_API}/planos`, { signal, cache: "no-store" });
+  if (!resposta.ok) throw new Error("Não foi possível carregar os planos.");
+  return resposta.json() as Promise<PlanoDaEmpresa[]>;
+}
 
 export function criarEmpresa(dados: NovaEmpresa | string): Promise<EmpresaDaBusca> {
   const corpo = typeof dados === "string" ? { nome: dados } : dados;

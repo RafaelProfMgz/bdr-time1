@@ -3,27 +3,37 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
-import { botao, campo, card } from "@/components/ui";
+import { botao, campo } from "@/components/ui";
 import {
   autenticarComProvedor,
   cadastrarComSenha,
   criarEmpresa,
   guardarCadastroPendente,
   lerCadastroPendente,
+  listarPlanos,
   limparCadastroPendente,
   type CadastroPendente,
   type Perfil,
   type Provedor,
 } from "@/lib/api";
 import { entrar, sair, useSessao } from "@/lib/armazenamento";
+import type { PlanoDaEmpresa } from "@/lib/empresa";
 import { TERMOS_VERSAO } from "@/lib/termos";
+import { SelecaoDePlano } from "./SelecaoDePlano";
 
 // Criação de conta em etapas. O Firebase cria o usuário; a API cria a empresa (com endereço e
 // aceite dos termos) e torna quem criou administrador.
 
-const ETAPAS = ["Empresa", "Usuário", "Endereço", "Termos"] as const;
-type Etapa = 0 | 1 | 2 | 3;
+const ETAPAS = [
+  { id: "empresa", rotulo: "Empresa", titulo: "Dados da empresa" },
+  { id: "plano", rotulo: "Plano", titulo: "Escolha o plano da empresa" },
+  { id: "usuario", rotulo: "Usuário", titulo: "Usuário administrador" },
+  { id: "endereco", rotulo: "Endereço", titulo: "Endereço da sede" },
+  { id: "termos", rotulo: "Termos", titulo: "Revisão e termos de uso" },
+] as const;
+type Etapa = (typeof ETAPAS)[number]["id"];
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 const ROTULO_VIA: Record<Provedor, string> = { google: "Google", microsoft: "Microsoft" };
@@ -31,6 +41,7 @@ const ROTULO_VIA: Record<Provedor, string> = { google: "Google", microsoft: "Mic
 type Dados = {
   empresa: string;
   cnpj: string;
+  plano: string;
   nome: string;
   email: string;
   senha: string;
@@ -48,7 +59,7 @@ type Campo = keyof Dados;
 type Erros = Partial<Record<Campo, string>>;
 
 const VAZIO: Dados = {
-  empresa: "", cnpj: "", nome: "", email: "", senha: "", confirmacao: "",
+  empresa: "", cnpj: "", plano: "", nome: "", email: "", senha: "", confirmacao: "",
   cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", aceite: false,
 };
 
@@ -80,17 +91,18 @@ function cnpjValido(cnpj: string) {
 
 function validarEtapa(etapa: Etapa, d: Dados, completar: boolean): Erros {
   const e: Erros = {};
-  if (etapa === 0) {
+  if (etapa === "empresa") {
     if (d.empresa.trim().length < 2) e.empresa = "Informe o nome da empresa.";
     if (soDigitos(d.cnpj) && !cnpjValido(soDigitos(d.cnpj))) e.cnpj = "CNPJ inválido. Confira os 14 dígitos ou deixe em branco.";
   }
-  if (etapa === 1 && !completar) {
+  if (etapa === "plano" && !d.plano) e.plano = "Selecione um plano para a empresa.";
+  if (etapa === "usuario" && !completar) {
     if (d.nome.trim().length < 2) e.nome = "Informe o seu nome.";
     if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) e.email = "Informe um e-mail válido.";
     if (d.senha.length < 8 || !/[A-Za-z]/.test(d.senha) || !/\d/.test(d.senha)) e.senha = "Use pelo menos 8 caracteres, com letras e números.";
     if (d.confirmacao !== d.senha) e.confirmacao = "As senhas não conferem.";
   }
-  if (etapa === 2) {
+  if (etapa === "endereco") {
     if (soDigitos(d.cep).length !== 8) e.cep = "Informe o CEP com 8 dígitos.";
     if (d.logradouro.trim().length < 2) e.logradouro = "Informe a rua ou avenida.";
     if (!d.numero.trim()) e.numero = "Informe o número (ou S/N).";
@@ -98,7 +110,7 @@ function validarEtapa(etapa: Etapa, d: Dados, completar: boolean): Erros {
     if (d.cidade.trim().length < 2) e.cidade = "Informe a cidade.";
     if (!UFS.includes(d.uf)) e.uf = "Selecione a UF.";
   }
-  if (etapa === 3 && !d.aceite) e.aceite = "Para criar a conta, aceite os Termos de Uso.";
+  if (etapa === "termos" && !d.aceite) e.aceite = "Para criar a conta, aceite os Termos de Uso.";
   return e;
 }
 
@@ -107,11 +119,13 @@ export default function Cadastro() {
   const sessao = useSessao();
   const tituloEtapa = useRef<HTMLHeadingElement>(null);
   const [pendente, setPendente] = useState<CadastroPendente | null | undefined>(undefined);
-  const [etapa, setEtapa] = useState<Etapa>(0);
+  const [etapa, setEtapa] = useState<Etapa>("empresa");
   const [dados, setDados] = useState<Dados>(VAZIO);
   const [erros, setErros] = useState<Erros>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [planos, setPlanos] = useState<PlanoDaEmpresa[] | "erro" | null>(null);
+  const [tentativaPlanos, setTentativaPlanos] = useState(0);
   const primeiraRenderizacao = useRef(true);
 
   // Lê a sessão do cadastro após a navegação no cliente.
@@ -133,14 +147,28 @@ export default function Cadastro() {
     tituloEtapa.current?.focus();
   }, [etapa]);
 
+  useEffect(() => {
+    const controle = new AbortController();
+    listarPlanos(controle.signal).then(
+      (lista) => { if (!controle.signal.aborted) setPlanos(lista.length ? lista : "erro"); },
+      () => { if (!controle.signal.aborted) setPlanos("erro"); },
+    );
+    return () => controle.abort();
+  }, [tentativaPlanos]);
+
+  const indiceEtapa = ETAPAS.findIndex(({ id }) => id === etapa);
+  const atual = ETAPAS[indiceEtapa];
+  const seguinte = ETAPAS[indiceEtapa + 1];
+  const anterior = ETAPAS[indiceEtapa - 1];
   const completar = Boolean(pendente);
+  const planoSelecionado = Array.isArray(planos) ? planos.find((plano) => plano.codigo === dados.plano) : undefined;
   const mudar = <K extends Campo>(campo: K, valor: Dados[K]) => {
     setDados((d) => ({ ...d, [campo]: valor }));
     setErros((e) => ({ ...e, [campo]: undefined }));
   };
 
   function conferir(alvo: Etapa): boolean {
-    const encontrados = validarEtapa(alvo, dados, completar);
+    const encontrados = validarEtapa(alvo, { ...dados, plano: planoSelecionado?.codigo ?? "" }, completar);
     setErros(encontrados);
     const primeiro = Object.keys(encontrados)[0];
     if (primeiro) {
@@ -154,23 +182,23 @@ export default function Cadastro() {
     evento.preventDefault();
     setErroGeral(null);
     if (!conferir(etapa)) return;
-    if (etapa < 3) setEtapa((etapa + 1) as Etapa);
+    if (seguinte) setEtapa(seguinte.id);
     else void criarConta();
   }
 
   function voltar() {
     setErros({});
     setErroGeral(null);
-    if (etapa > 0) setEtapa((etapa - 1) as Etapa);
+    if (anterior) setEtapa(anterior.id);
   }
 
   async function criarConta() {
     if (enviando) return;
     // Confere tudo de novo: o usuário pode ter voltado e mudado algo.
-    for (const e of [0, 1, 2, 3] as Etapa[]) {
-      const encontrados = validarEtapa(e, dados, completar);
+    for (const { id } of ETAPAS) {
+      const encontrados = validarEtapa(id, { ...dados, plano: planoSelecionado?.codigo ?? "" }, completar);
       if (Object.keys(encontrados).length) {
-        setEtapa(e);
+        setEtapa(id);
         setErros(encontrados);
         return;
       }
@@ -192,6 +220,7 @@ export default function Cadastro() {
       const nova = await criarEmpresa({
         nome: dados.empresa.trim(),
         cnpj: soDigitos(dados.cnpj) || undefined,
+        plano: dados.plano,
         endereco: {
           cep: soDigitos(dados.cep),
           logradouro: dados.logradouro.trim(),
@@ -239,7 +268,7 @@ export default function Cadastro() {
     limparCadastroPendente();
     sair();
     setPendente(null);
-    setEtapa(1);
+    setEtapa("usuario");
   }
 
   if (pendente === undefined) {
@@ -252,13 +281,22 @@ export default function Cadastro() {
 
   return (
     <>
-      <title>{`${ETAPAS[etapa]} · ${completar ? "Complete o cadastro" : "Criar conta"} | TRAÇO`}</title>
-      <main className="flex flex-1 items-start justify-center p-4 py-10 sm:items-center">
-        <div className={`${card} w-full max-w-lg p-6 sm:p-8`}>
-          <Link href="/" aria-label="TRAÇO, ir para a página inicial">
+      <title>{`${atual.rotulo} · ${completar ? "Complete o cadastro" : "Criar conta"} | TRAÇO`}</title>
+      <LayoutDeAcesso
+        titulo="Organize o planejamento da sua empresa."
+        descricao="Escolha o plano e prepare o espaço onde sua equipe vai consultar obras e montar orçamentos."
+        pontos={[
+          "O plano define quantas pessoas podem acessar a empresa.",
+          "Cada pessoa entra com a própria conta.",
+          "O administrador gerencia os perfis de acesso.",
+        ]}
+        amplo={etapa === "plano"}
+      >
+        <div className={`w-full min-w-0 ${etapa === "plano" ? "max-w-3xl" : "max-w-lg"}`}>
+          <Link href="/" aria-label="TRAÇO, ir para a página inicial" className="lg:hidden">
             <Logo />
           </Link>
-          <h1 className="mt-6 text-xl font-semibold">{completar ? "Complete o cadastro" : "Criar conta"}</h1>
+          <h1 id="titulo-formulario" className="mt-6 text-xl font-semibold lg:mt-0">{completar ? "Complete o cadastro" : "Criar conta"}</h1>
           <p className="mt-1 text-muted">
             {completar && pendente ? (
               <>
@@ -270,15 +308,15 @@ export default function Cadastro() {
             )}
           </p>
 
-          <Progresso atual={etapa} />
+          <Progresso atual={indiceEtapa} />
 
           <form onSubmit={avancar} noValidate className="mt-6 flex flex-col gap-5">
             <h2 ref={tituloEtapa} tabIndex={-1} className="text-base font-semibold outline-none">
-              <span className="sr-only">Etapa {etapa + 1} de {ETAPAS.length}: </span>
-              {["Dados da empresa", "Usuário administrador", "Endereço da sede", "Revisão e termos de uso"][etapa]}
+              <span className="sr-only">Etapa {indiceEtapa + 1} de {ETAPAS.length}: </span>
+              {atual.titulo}
             </h2>
 
-            {etapa === 0 ? (
+            {etapa === "empresa" ? (
               <>
                 <Entrada id="empresa" rotulo="Nome da empresa" erro={erros.empresa}>
                   {(p) => <input {...p} type="text" autoComplete="organization" maxLength={200} value={dados.empresa} onChange={(e) => mudar("empresa", e.target.value)} />}
@@ -289,7 +327,20 @@ export default function Cadastro() {
               </>
             ) : null}
 
-            {etapa === 1 ? (
+            {etapa === "plano" ? (
+              <SelecaoDePlano
+                planos={planos}
+                selecionado={dados.plano}
+                erro={erros.plano}
+                aoSelecionar={(codigo) => mudar("plano", codigo)}
+                aoTentarNovamente={() => {
+                  setPlanos(null);
+                  setTentativaPlanos((tentativa) => tentativa + 1);
+                }}
+              />
+            ) : null}
+
+            {etapa === "usuario" ? (
               completar && pendente ? (
                 <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-muted p-4">
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -338,7 +389,7 @@ export default function Cadastro() {
               )
             ) : null}
 
-            {etapa === 2 ? (
+            {etapa === "endereco" ? (
               <div className="grid gap-4 sm:grid-cols-6">
                 <Entrada id="cep" rotulo="CEP" erro={erros.cep} className="sm:col-span-2">
                   {(p) => <input {...p} type="text" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={dados.cep} onChange={(e) => mudar("cep", mascararCep(e.target.value))} />}
@@ -369,9 +420,9 @@ export default function Cadastro() {
               </div>
             ) : null}
 
-            {etapa === 3 ? (
+            {etapa === "termos" ? (
               <>
-                <Revisao dados={dados} pendente={pendente} irPara={(e) => { setErros({}); setEtapa(e); }} />
+                <Revisao dados={dados} nomePlano={planoSelecionado?.nome ?? dados.plano} pendente={pendente} irPara={(e) => { setErros({}); setEtapa(e); }} />
                 <div className="flex flex-col gap-1">
                   <div className="flex items-start gap-3">
                     <input
@@ -403,7 +454,7 @@ export default function Cadastro() {
             ) : null}
 
             <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">
-              {etapa > 0 ? (
+              {anterior ? (
                 <button type="button" onClick={voltar} disabled={enviando} className={botao.secundario}>
                   Voltar
                 </button>
@@ -411,29 +462,29 @@ export default function Cadastro() {
                 <Link href="/login" className={botao.fantasma}>Já tenho conta</Link>
               )}
               <button type="submit" disabled={enviando} className={botao.primario}>
-                {etapa < 3 ? `Continuar: ${ETAPAS[etapa + 1]}` : enviando ? "Criando conta…" : "Criar conta"}
+                {seguinte ? `Continuar: ${seguinte.rotulo}` : enviando ? "Criando conta…" : "Criar conta"}
               </button>
             </div>
           </form>
         </div>
-      </main>
+      </LayoutDeAcesso>
     </>
   );
 }
 
-function Progresso({ atual }: { atual: Etapa }) {
+function Progresso({ atual }: { atual: number }) {
   return (
     <nav aria-label="Etapas do cadastro" className="mt-6">
       <p className="mb-2 text-xs text-muted" aria-hidden="true">Etapa {atual + 1} de {ETAPAS.length}</p>
-      <ol className="grid grid-cols-4 gap-2">
-        {ETAPAS.map((nome, i) => {
+      <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
+        {ETAPAS.map(({ id, rotulo }, i) => {
           const feita = i < atual;
           const ativa = i === atual;
           return (
-            <li key={nome} aria-current={ativa ? "step" : undefined} className="flex flex-col gap-1.5">
+            <li key={id} aria-current={ativa ? "step" : undefined} className="flex flex-col gap-1.5">
               <span aria-hidden="true" className={`h-1.5 rounded-full ${feita || ativa ? "bg-primary" : "bg-border"}`} />
               <span className={`text-xs ${ativa ? "font-semibold text-foreground" : feita ? "text-foreground" : "text-muted"}`}>
-                {nome}
+                {rotulo}
                 <span className="sr-only">{feita ? " (concluída)" : ativa ? " (atual)" : " (pendente)"}</span>
               </span>
             </li>
@@ -444,7 +495,7 @@ function Progresso({ atual }: { atual: Etapa }) {
   );
 }
 
-function Revisao({ dados, pendente, irPara }: { dados: Dados; pendente: CadastroPendente | null; irPara: (e: Etapa) => void }) {
+function Revisao({ dados, nomePlano, pendente, irPara }: { dados: Dados; nomePlano: string; pendente: CadastroPendente | null; irPara: (e: Etapa) => void }) {
   const endereco = [
     `${dados.logradouro.trim()}, ${dados.numero.trim()}${dados.complemento.trim() ? ` – ${dados.complemento.trim()}` : ""}`,
     dados.bairro.trim(),
@@ -452,15 +503,16 @@ function Revisao({ dados, pendente, irPara }: { dados: Dados; pendente: Cadastro
     `CEP ${dados.cep}`,
   ].join(" · ");
   const blocos: { titulo: string; etapa: Etapa; linhas: [string, string][] }[] = [
-    { titulo: "Empresa", etapa: 0, linhas: [["Nome", dados.empresa.trim()], ["CNPJ", dados.cnpj || "não informado"]] },
+    { titulo: "Empresa", etapa: "empresa", linhas: [["Nome", dados.empresa.trim()], ["CNPJ", dados.cnpj || "não informado"]] },
+    { titulo: "Plano", etapa: "plano", linhas: [["Plano escolhido", `${nomePlano} · Sem custo nesta fase`]] },
     {
       titulo: "Usuário administrador",
-      etapa: 1,
+      etapa: "usuario",
       linhas: pendente
         ? [["Nome", pendente.nome ?? "não informado"], ["E-mail", pendente.email]]
         : [["Nome", dados.nome.trim()], ["E-mail", dados.email.trim()]],
     },
-    { titulo: "Endereço", etapa: 2, linhas: [["Sede", endereco]] },
+    { titulo: "Endereço", etapa: "endereco", linhas: [["Sede", endereco]] },
   ];
   return (
     <div className="flex flex-col divide-y divide-border rounded-lg border border-border">

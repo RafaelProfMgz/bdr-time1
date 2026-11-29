@@ -364,3 +364,68 @@ def test_cnpj_invalido_e_recusado(client, tokens):
     headers, _ = novo_usuario(tokens)
     resp = client.post("/empresas", json={"nome": "X", "cnpj": "12.345"}, headers=headers)
     assert resp.status_code == 422
+
+
+def test_salva_orcamento_com_868_itens_e_unidade_nao_identificada(client, tokens, banco):
+    admin, _ = novo_usuario(tokens)
+    empresa_id = uuid.UUID(criar_empresa(client, admin))
+    dono, _ = banco
+
+    with Session(dono, expire_on_commit=False) as db, db.begin():
+        obra = Obra(empresa_id=empresa_id, nome="Obra do orçamento de teste", tipologia="Galpão")
+        db.add(obra)
+        db.flush()
+        documento = Documento(
+            empresa_id=empresa_id,
+            obra_id=obra.id,
+            nome_arquivo="origem.xlsx",
+            s3_key=empresa_id.hex,
+            sha256=empresa_id.hex,
+            status=StatusDocumento.CONCLUIDO,
+        )
+        db.add(documento)
+        db.flush()
+        origem = ItemPlanilha(
+            empresa_id=empresa_id,
+            obra_id=obra.id,
+            documento_id=documento.id,
+            aba="Materiais",
+            linha=1,
+            descricao="Origem de teste",
+            quantidade=2,
+            status="aprovado",
+        )
+        db.add(origem)
+        db.flush()
+
+    itens = [
+        {
+            "descricao": f"Item de teste {i + 1}",
+            "unidade": "" if i == 0 else "un",
+            "quantidade": "2",
+            "custo_unitario": "10",
+            "estatistica_quantidade": "mediana",
+            "estatistica_custo": "mediana",
+            "n_obras": 1,
+            "origens": [origem.id, origem.id],
+        }
+        for i in range(868)
+    ]
+    criado = client.post(
+        "/orcamentos",
+        json={
+            "titulo": "Orçamento com muitas linhas",
+            "pedido_texto": "Galpão de teste",
+            "referencias": [{"obra_id": obra.id, "similaridade": 90}],
+            "itens": itens,
+        },
+        headers=admin,
+    )
+    assert criado.status_code == 201, criado.text
+    ficha = client.get(f"/orcamentos/{criado.json()['id']}", headers=admin).json()
+    assert ficha["total"] == "17360.00"
+    assert len(ficha["itens"]) == 868
+    assert ficha["itens"][0]["unidade"] == ""
+    assert ficha["itens"][-1]["descricao"] == "Item de teste 868"
+    assert len(ficha["itens"][867]["origens"]) == 1
+    assert ficha["referencias"][0]["obra_id"] == obra.id

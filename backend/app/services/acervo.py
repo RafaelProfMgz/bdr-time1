@@ -528,8 +528,8 @@ def criar_orcamento(
     )
     db.add(orcamento)
     db.flush()
-    for ordem, item in enumerate(dados.itens, start=1):
-        linha = OrcamentoItem(
+    linhas = [
+        OrcamentoItem(
             empresa_id=empresa_id,
             orcamento_id=orcamento.id,
             ordem=ordem,
@@ -542,14 +542,17 @@ def criar_orcamento(
             ajustado=item.ajustado,
             n_obras=item.n_obras,
         )
-        db.add(linha)
-        db.flush()
-        db.add_all(
-            OrcamentoItemOrigem(
-                empresa_id=empresa_id, orcamento_item_id=linha.id, item_planilha_id=origem
-            )
-            for origem in sorted(set(item.origens))
+        for ordem, item in enumerate(dados.itens, start=1)
+    ]
+    db.add_all(linhas)
+    db.flush()
+    db.add_all(
+        OrcamentoItemOrigem(
+            empresa_id=empresa_id, orcamento_item_id=linha.id, item_planilha_id=origem
         )
+        for linha, item in zip(linhas, dados.itens, strict=True)
+        for origem in sorted(set(item.origens))
+    )
     db.add_all(
         OrcamentoReferencia(
             empresa_id=empresa_id,

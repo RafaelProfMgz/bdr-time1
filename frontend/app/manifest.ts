@@ -22,7 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Planejar orçamento", short_name: "Planejar", url: "/projetar", icons: [{ src: "/icons/icone-192.png", sizes: "192x192" }] },
-      { name: "Orçamentos", url: "/orcamentos", icons: [{ src: "/icons/icone-192.png", sizes: "192x192" }] },
+      { name: "Históricos", url: "/historicos", icons: [{ src: "/icons/icone-192.png", sizes: "192x192" }] },
     ],
   };
 }

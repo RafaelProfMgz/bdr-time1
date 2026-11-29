@@ -9,32 +9,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/ta
 import { botao, NaoIdentificado } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, entrar, sair, useSessao } from "@/lib/armazenamento";
+import { formatarCnpj, GRUPOS_DA_EMPRESA, type EmpresaDetalhe } from "@/lib/empresa";
 import { escolherIdioma, IDIOMAS, useIdioma, type Idioma } from "@/lib/idioma";
-
-type EmpresaDetalhe = {
-  id: string;
-  nome: string;
-  cnpj: string | null;
-  cep: string | null;
-  logradouro: string | null;
-  numero: string | null;
-  complemento: string | null;
-  bairro: string | null;
-  cidade: string | null;
-  uf: string | null;
-  plano: string;
-  grupo: string;
-};
-
-const GRUPO: Record<string, string> = { admin: "Administrador", comercial: "Comercial", engenheiro: "Engenharia" };
 
 export function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/);
   return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase() || "?";
-}
-
-function formatarCnpj(c: string) {
-  return c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 }
 
 function Secao({ titulo, icone: Icone, children, tituloOculto = false }: { titulo: string; icone: LucideIcon; children: ReactNode; tituloOculto?: boolean }) {
@@ -124,12 +104,17 @@ export function PainelConta({ aoNavegar }: { aoNavegar?: () => void }) {
               <dt className="text-muted">Endereço</dt>
               <dd>{endereco ?? <NaoIdentificado />}</dd>
               <dt className="text-muted">Seu papel</dt>
-              <dd>{GRUPO[dados.grupo] ?? dados.grupo}</dd>
+              <dd>{GRUPOS_DA_EMPRESA[dados.grupo] ?? dados.grupo}</dd>
               <dt className="text-muted">Plano</dt>
               <dd>{dados.plano}</dd>
             </>
           ) : null}
         </dl>
+        {empresa ? (
+          <Link href="/empresa" onClick={aoNavegar} className={`${botao.secundario} self-start`}>
+            Abrir página da empresa
+          </Link>
+        ) : null}
       </Secao>
         </TabsContent>
         <TabsContent value="preferencias" className="flex min-h-60 flex-col gap-5 pt-2">

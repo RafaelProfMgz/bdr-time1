@@ -144,7 +144,8 @@ class ReferenciaNova(BaseModel):
 
 class ItemNovo(BaseModel):
     descricao: Annotated[Texto, StringConstraints(max_length=255)]
-    unidade: Annotated[Texto, StringConstraints(max_length=20)]
+    # A planilha de origem pode trazer quantidade sem identificar a unidade.
+    unidade: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]
     quantidade: Decimal = Field(ge=0, max_digits=16, decimal_places=4)
     custo_unitario: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=4)
     estatistica_quantidade: EstatisticaEscolhida
@@ -159,7 +160,7 @@ class OrcamentoNovo(BaseModel):
     pedido_texto: Annotated[str, StringConstraints(max_length=20_000)]
     pedido_md: Annotated[str, StringConstraints(max_length=20_000)] | None = None
     referencias: list[ReferenciaNova] = Field(default_factory=list, max_length=50)
-    itens: list[ItemNovo] = Field(min_length=1, max_length=500)
+    itens: list[ItemNovo] = Field(min_length=1, max_length=5_000)
 
 
 class OrcamentoCriado(BaseModel):

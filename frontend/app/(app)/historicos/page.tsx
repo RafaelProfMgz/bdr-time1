@@ -42,19 +42,19 @@ function ordenar(lista: OrcamentoDoAcervo[], ordem: Ordem) {
   return copia.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
 }
 
-export default function Orcamentos() {
+export default function Historicos() {
   const empresa = empresaAtiva(useSessao());
   const orcamentos = useConsultaAcervo<OrcamentosRecentes>(empresa?.id, "/orcamentos?limite=500");
   const referencias = useConsultaAcervo<ObraDeReferenciaDoAcervo[]>(empresa?.id, "/referencias");
 
   return (
     <>
-      <title>Orçamentos | TRAÇO</title>
+      <title>Históricos | TRAÇO</title>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Orçamentos</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Históricos</h1>
           <p className="mt-1 text-muted">
-            {empresa ? <>Orçamentos montados a partir do acervo de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Entre numa empresa para ver os orçamentos."}
+            {empresa ? <>Orçamentos salvos e obras de referência de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
           </p>
         </div>
         <Link href="/projetar" className={botao.primario}>
@@ -152,6 +152,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
 
   const visiveis = filtrados.slice(0, quantos);
   const filtrando = Boolean(busca.trim() || situacao);
+  const totalOrcamentos = `${formatarNumero(lista.length, 0)} ${lista.length === 1 ? "orçamento" : "orçamentos"}`;
 
   function limpar() {
     setBusca("");
@@ -212,8 +213,8 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status" aria-live="polite" className="text-sm text-muted">
             {filtrados.length === lista.length
-              ? `${formatarNumero(lista.length, 0)} orçamentos`
-              : `${formatarNumero(filtrados.length, 0)} de ${formatarNumero(lista.length, 0)} orçamentos`}
+              ? totalOrcamentos
+              : `${formatarNumero(filtrados.length, 0)} de ${totalOrcamentos}`}
           </p>
           {filtrando ? <button type="button" onClick={limpar} className={botao.fantasma}>Limpar filtros</button> : null}
         </div>
@@ -244,7 +245,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
                   {visiveis.map((o) => (
                     <tr key={o.id} className="relative border-t border-border first:border-t-0 hover:bg-surface-muted focus-within:bg-surface-muted">
                       <td className="max-w-80 px-4 py-3">
-                        <Link href={`/orcamentos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+                        <Link href={`/historicos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
                           {o.titulo}
                         </Link>
                         <p className="mt-0.5 font-mono text-xs text-muted">
@@ -277,7 +278,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
               {visiveis.map((o) => (
                 <li key={o.id} className={`${card} relative flex flex-col gap-2 p-4 focus-within:ring-2 focus-within:ring-ring`}>
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/orcamentos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+                    <Link href={`/historicos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
                       {o.titulo}
                     </Link>
                     <SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} />

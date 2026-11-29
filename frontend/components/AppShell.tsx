@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Home, MessageSquareText, Pin, PinOff, UserRound, type LucideIcon } from "lucide-react";
+import { Building2, ChevronRight, History, Home, MessageSquareText, Pin, PinOff, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -12,7 +12,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
@@ -21,21 +20,30 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from "@/components/shadcn/sidebar";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
-import { ACERVO, ACERVO_CELULAR } from "@/lib/navegacao";
+import { ACERVO, ACERVO_CELULAR, type ItemNavegacao } from "@/lib/navegacao";
 
-type Item = { href: string; rotulo: string; curto: string; icone: LucideIcon };
-
-const LINKS: Item[] = [
+const LINKS: ItemNavegacao[] = [
   { href: "/dashboard", rotulo: "Dashboard", curto: "Início", icone: Home },
-  { href: "/orcamentos", rotulo: "Orçamentos", curto: "Orçamentos", icone: FileText },
   { href: "/projetar", rotulo: "Planejar", curto: "Planejar", icone: MessageSquareText },
+  { href: "/historicos", rotulo: "Históricos", curto: "Históricos", icone: History },
 ];
-const CONTA: Item = { href: "/conta", rotulo: "Conta", curto: "Conta", icone: UserRound };
+const EMPRESA: ItemNavegacao = { href: "/empresa", rotulo: "Empresa", curto: "Empresa", icone: Building2 };
+const CONTA: ItemNavegacao = { href: "/conta", rotulo: "Conta", curto: "Conta", icone: UserRound };
 
-// Menu fixado (sempre aberto) ou recolhido que abre ao passar o mouse. Preferência do aparelho.
+const GRUPOS = [
+  { rotulo: "Área de trabalho", itens: [...LINKS, EMPRESA] },
+  { rotulo: "Acervo", itens: ACERVO },
+];
+
+function paginaAtiva(caminho: string, href: string) {
+  return caminho === href || caminho.startsWith(`${href}/`);
+}
+
+// Menu fixado por padrão. Quem recolhe o menu pode abrir ao passar o mouse.
 const CHAVE_FIXADO = "traco:menu-fixado";
 const EVENTO_FIXADO = "traco:menu-fixado";
 const ESPERA_ABRIR_MS = 120;
@@ -43,9 +51,9 @@ const ESPERA_FECHAR_MS = 280;
 
 function lerFixado() {
   try {
-    return localStorage.getItem(CHAVE_FIXADO) === "1";
+    return localStorage.getItem(CHAVE_FIXADO) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -122,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="conteudo"
           tabIndex={-1}
           key={`${sessao.email}:${empresa?.id ?? ""}`}
-          className="bg-background outline-none"
+          className="min-w-0 bg-background outline-none"
         >
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8">
             {children}
@@ -156,6 +164,7 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
   }, []);
 
   if (!sessao) return null;
+  const empresa = empresaAtiva(sessao);
 
   function agendar(valor: boolean) {
     if (fixado) return;
@@ -175,12 +184,12 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
       }}
     >
       <Sidebar collapsible="icon" className="no-print border-sidebar-border">
-        <SidebarHeader className="gap-3 pt-4">
-          <div className="flex h-8 items-center justify-between gap-2">
+        <SidebarHeader className="px-3 pt-5 pb-4 group-data-[collapsible=icon]:px-2">
+          <div className="flex h-9 items-center justify-between gap-2">
             <Link
               href="/dashboard"
               aria-label="TRAÇO, ir para o dashboard"
-              className="rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-9 items-center rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[collapsible=icon]:px-1"
             >
               {recolhido ? (
                 <span aria-hidden="true" className="flex flex-col gap-[3px] py-1">
@@ -210,64 +219,42 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
           </div>
         </SidebarHeader>
 
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel className="text-xs hidden">Navegação</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <nav aria-label="Principal">
-                <SidebarMenu className="gap-1">
-                  {LINKS.map((l) => {
-                    const ativo = caminho.startsWith(l.href);
-                    return (
-                      <SidebarMenuItem key={l.href}>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={ativo}
-                          tooltip={fixado ? undefined : l.rotulo}
-                          className="h-10 text-sm data-[active=true]:bg-primary-soft data-[active=true]:font-semibold data-[active=true]:text-[var(--primary-text)]"
-                        >
-                          <Link href={l.href} aria-current={ativo ? "page" : undefined}>
-                            <l.icone aria-hidden="true" />
-                            <span>{l.rotulo}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </nav>
-            </SidebarGroupContent>
-          </SidebarGroup>
-          <SidebarGroup>
-            <SidebarGroupLabel className="text-xs">Acervo</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <nav aria-label="Acervo">
-                <SidebarMenu className="gap-1">
-                  {ACERVO.map((l) => {
-                    const ativo = caminho.startsWith(l.href);
-                    return (
-                      <SidebarMenuItem key={l.href}>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={ativo}
-                          tooltip={fixado ? undefined : l.rotulo}
-                          className="h-10 text-sm data-[active=true]:bg-primary-soft data-[active=true]:font-semibold data-[active=true]:text-[var(--primary-text)]"
-                        >
-                          <Link href={l.href} aria-current={ativo ? "page" : undefined}>
-                            <l.icone aria-hidden="true" />
-                            <span>{l.rotulo}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </nav>
-            </SidebarGroupContent>
-          </SidebarGroup>
+        <SidebarContent className="min-w-0 gap-0 overflow-x-hidden py-1">
+          <nav aria-label="Navegação principal">
+            {GRUPOS.map(({ rotulo, itens }, indice) => (
+              <div key={rotulo}>
+                {indice > 0 ? <SidebarSeparator className="mx-4 my-3 data-[orientation=horizontal]:w-auto group-data-[collapsible=icon]:mx-2" /> : null}
+                <SidebarGroup aria-label={rotulo} role="group" className="px-3 py-0 group-data-[collapsible=icon]:px-2">
+                  <SidebarGroupLabel aria-hidden="true" className="mb-1.5 px-3 font-semibold text-muted group-data-[collapsible=icon]:mb-0">
+                    {rotulo}
+                  </SidebarGroupLabel>
+                  <SidebarMenu>
+                    {itens.map((item) => {
+                      const ativo = paginaAtiva(caminho, item.href);
+                      return (
+                        <SidebarMenuItem key={item.href}>
+                          <SidebarMenuButton
+                            asChild
+                            isActive={ativo}
+                            tooltip={item.rotulo}
+                            className="relative h-10 gap-3 px-3 data-[active=true]:bg-primary-soft data-[active=true]:font-semibold data-[active=true]:text-[var(--primary-text)] data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:left-0 data-[active=true]:before:w-0.5 data-[active=true]:before:rounded-full data-[active=true]:before:bg-primary"
+                          >
+                            <Link href={item.href} aria-current={ativo ? "page" : undefined}>
+                              <item.icone aria-hidden="true" strokeWidth={ativo ? 2 : 1.75} />
+                              <span>{item.rotulo}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroup>
+              </div>
+            ))}
+          </nav>
         </SidebarContent>
 
-        <SidebarFooter className="border-t border-sidebar-border pb-4">
+        <SidebarFooter className="border-t border-sidebar-border px-3 py-3 group-data-[collapsible=icon]:px-2">
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
@@ -275,16 +262,17 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
                 onClick={() => setContaAberta(true)}
                 aria-haspopup="dialog"
                 aria-expanded={contaAberta}
-                className="h-12"
+                className="h-12 gap-2.5 bg-surface-muted px-2 hover:bg-primary-soft"
               >
                 <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                   {iniciais(sessao.nome)}
                 </span>
-                <span className="flex min-w-0 flex-col text-left leading-tight">
+                <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
                   <span className="truncate font-medium">{sessao.nome}</span>
-                  <span className="truncate text-xs text-muted">{sessao.email}</span>
+                  <span className="truncate text-xs text-muted">{empresa?.nome ?? sessao.email}</span>
                 </span>
-                <span className="sr-only">: abrir conta, empresa e preferências</span>
+                <ChevronRight aria-hidden="true" className="text-muted group-data-[collapsible=icon]:hidden" />
+                <span className="sr-only">, abrir conta e preferências</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -319,8 +307,9 @@ function BarraDeAbas({ caminho }: { caminho: string }) {
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {[...LINKS, ACERVO_CELULAR, CONTA].map((l) => {
           const ativo =
-            caminho.startsWith(l.href) ||
-            (l === ACERVO_CELULAR && ACERVO.some((a) => caminho.startsWith(a.href)));
+            paginaAtiva(caminho, l.href) ||
+            (l === ACERVO_CELULAR && ACERVO.some((a) => paginaAtiva(caminho, a.href))) ||
+            (l === CONTA && paginaAtiva(caminho, EMPRESA.href));
           return (
             <li key={l.href}>
               <Link

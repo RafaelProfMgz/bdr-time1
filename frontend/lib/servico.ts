@@ -261,6 +261,21 @@ export type OrcamentoParaSalvar = {
   obrasReferencia: { id: string; similaridade: number }[];
 };
 
+function mensagemOrcamentoInvalido(detalhe: unknown) {
+  if (!Array.isArray(detalhe)) return null;
+  const erro = detalhe[0] as { loc?: (string | number)[]; ctx?: { max_length?: number } } | undefined;
+  const [, campo, indice] = erro?.loc ?? [];
+  if (campo === "itens" && typeof indice === "number") {
+    return `Revise os dados do item ${indice + 1} do orçamento.`;
+  }
+  if (campo === "itens" && typeof erro?.ctx?.max_length === "number") {
+    return `O orçamento pode ter até ${erro.ctx.max_length.toLocaleString("pt-BR")} itens.`;
+  }
+  if (campo === "titulo") return "Confira o nome do orçamento.";
+  if (campo === "pedido_texto" || campo === "pedido_md") return "O pedido é longo demais para ser salvo neste orçamento.";
+  return null;
+}
+
 /** Grava o rascunho na API (POST /orcamentos) e devolve o id criado. */
 export async function salvarOrcamento(empresa: string, o: OrcamentoParaSalvar): Promise<string> {
   const { id } = await chamarApi<{ id: string }>(empresa, "/orcamentos", "POST", {
@@ -279,6 +294,12 @@ export async function salvarOrcamento(empresa: string, o: OrcamentoParaSalvar): 
       n_obras: i.n,
       origens: [...new Set(i.origens.flatMap((og) => (og.itemId ? [Number(og.itemId)] : [])))],
     })),
+  }).catch((erro: unknown) => {
+    if (erro instanceof ApiErro && erro.status === 422) {
+      const mensagem = mensagemOrcamentoInvalido(erro.detalhe);
+      if (mensagem) throw new ApiErro(422, mensagem, erro.detalhe);
+    }
+    throw erro;
   });
   return id;
 }

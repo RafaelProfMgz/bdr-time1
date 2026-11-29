@@ -25,17 +25,17 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
     return (
       <div className={`${card} p-4`}>
         <p className="font-semibold">Nenhum material para mostrar</p>
-        <p className="mt-1 text-muted">Marque pelo menos uma obra como referência na lista acima.</p>
+        <p className="mt-1 text-muted">Selecione uma obra com materiais disponíveis na aba Ranking.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="@container flex flex-col gap-3">
       {comAviso ? <AvisoHistorico /> : null}
 
-      {/* Celular: um cartão por material; tocar abre o valor de cada obra com a origem. */}
-      <ul className="flex flex-col gap-2 md:hidden">
+      {/* Em espaços estreitos, cada material tem um cartão com dados e fontes por obra. */}
+      <ul className="flex flex-col gap-2 @3xl:hidden">
         {(todosNoCelular ? materiais : materiais.slice(0, VISIVEIS_NO_CELULAR)).map((m) => {
           const casas = casasDaUnidade(m.unidade);
           const expandido = aberto === m.chave;
@@ -73,6 +73,14 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                 </dd>
                 <dt className="text-muted">Custo (mediana)</dt>
                 <dd className="text-right">{m.custo ? <Moeda valor={m.custo.mediana} /> : <NaoIdentificado />}</dd>
+                {m.custo ? (
+                  <>
+                    <dt className="text-muted">Custo (moda)</dt>
+                    <dd className="text-right">{m.custo.moda === null ? "sem moda" : <Moeda valor={m.custo.moda} />}</dd>
+                    <dt className="text-muted">Custo mín.–máx.</dt>
+                    <dd className="text-right"><Moeda valor={m.custo.min} /> – <Moeda valor={m.custo.max} /></dd>
+                  </>
+                ) : null}
               </dl>
               {expandido ? (
                 <ul id={idDetalhe} aria-label={`Uso de ${m.descricao} em cada obra`} className="divide-y divide-border border-t border-border bg-background">
@@ -84,6 +92,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                       </p>
                       <p className="flex flex-wrap justify-between gap-x-3">
                         <Valor valor={u.quantidade} unidade={m.unidade} casas={casas} />
+                        <Valor valor={u.taxaM2} unidade={`${m.unidade}/m²`} casas={3} />
                         <span>
                           <Moeda valor={u.custoUnitario} />
                           {u.custoUnitario !== null && u.ano !== null ? <span className="text-xs text-muted"> ({u.ano})</span> : null}
@@ -103,13 +112,13 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
         <button
           type="button"
           onClick={() => setTodosNoCelular(true)}
-          className="min-h-11 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden"
+          className="min-h-11 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @3xl:hidden"
         >
           Mostrar todos os {materiais.length} materiais
         </button>
       ) : null}
 
-      <div className={`${card} hidden overflow-x-auto md:block`}>
+      <div className={`${card} hidden overflow-x-auto @3xl:block`}>
         <table className="w-full min-w-[60rem] text-left">
           <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
             <tr>
