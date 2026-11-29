@@ -30,7 +30,7 @@ type Item = { href: string; rotulo: string; curto: string; icone: LucideIcon };
 
 const LINKS: Item[] = [
   { href: "/dashboard", rotulo: "Dashboard", curto: "Início", icone: Home },
-  { href: "/orcamentos", rotulo: "Orçamentos", curto: "Orçamentos", icone: FileText },
+  { href: "/orcamentos", rotulo: "Histórico", curto: "Histórico", icone: FileText },
   { href: "/projetar", rotulo: "Planejar", curto: "Planejar", icone: MessageSquareText },
 ];
 const CONTA: Item = { href: "/conta", rotulo: "Conta", curto: "Conta", icone: UserRound };

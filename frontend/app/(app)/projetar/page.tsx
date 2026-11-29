@@ -141,7 +141,7 @@ export default function Projetar() {
       });
       router.push(`/orcamentos/${id}`);
     } catch (e) {
-      setErroSalvar(e instanceof Error ? e.message : "Não foi possível salvar o orçamento.");
+      setErroSalvar(e instanceof Error ? e.message : "Não foi possível salvar o histórico.");
       setSalvando(false);
     }
   }
@@ -155,10 +155,10 @@ export default function Projetar() {
 
   return (
     <>
-      <title>Planejar orçamento | TRAÇO</title>
+      <title>Planejar histórico | TRAÇO</title>
       {/* Sem conversa: título e caixa de pedido na mesma coluna, centralizados na tela */}
       <div className={pedidoAtual ? "" : "mx-auto flex w-full max-w-3xl flex-col pt-2 sm:items-center sm:pt-[8vh] sm:text-center"}>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar histórico</h1>
         <p className={`mt-1 max-w-prose text-muted ${pedidoAtual ? "" : "mx-auto"}`}>
           Descreva o pedido do cliente ou anexe o arquivo. O TRAÇO procura obras parecidas no acervo e
           mostra quanto de cada material foi usado nelas.
@@ -402,7 +402,7 @@ export default function Projetar() {
             <section aria-labelledby="titulo-sugestao" className="flex flex-col gap-3">
               <div>
                 <h2 id="titulo-sugestao" className="text-xl font-semibold">
-                  Sugestão de orçamento
+                  Sugestão de histórico
                 </h2>
                 <p className="max-w-prose text-muted">
                   Preenchida com a mediana das obras de referência. Troque para média ou moda, ajuste valores e
@@ -417,7 +417,7 @@ export default function Projetar() {
                 aoSalvar={(n, i) => void salvar(n, i)}
               />
               {erroSalvar ? (
-                <Alerta tom="danger" titulo="Orçamento não salvo">
+                <Alerta tom="danger" titulo="Histórico não salvo">
                   {erroSalvar}
                 </Alerta>
               ) : null}

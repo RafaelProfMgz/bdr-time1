@@ -225,7 +225,7 @@ permissão `preco:ver`.
 
 ## 12. Paleta institucional da área interna
 
-Dashboard, orçamentos e planejamento usam `app/(app)/tema.css`, com tokens
+Dashboard, Histórico e planejamento usam `app/(app)/tema.css`, com tokens
 restritos a `.app-shell`. Esta paleta prevalece sobre a seção 2 nessas telas.
 O login mantém sua apresentação anterior, inclusive os ícones dos provedores.
 O modo claro/escuro acompanha `prefers-color-scheme`.
@@ -245,3 +245,13 @@ vermelho, grafite e cobre, com rótulos que identificam cada série. Superfície
 secundárias e hovers derivam desses tokens. No escuro, `primary-text` clareia o
 vermelho para textos pequenos; o preenchimento `primary` mantém o valor exato da
 paleta. O texto sobre o preenchimento vermelho usa neutro escuro de alto contraste.
+
+## 13. Nomenclatura do Histórico
+
+A seção antes chamada Orçamentos aparece como **Histórico** em toda a interface,
+na navegação desktop/móvel, no painel, nos títulos, nas mensagens e nos atalhos do app.
+As ações usam **Novo histórico**, **Planejar histórico** e **Salvar histórico**.
+Contagens usam “registros no histórico”. URLs `/orcamentos`, contratos da API,
+permissões e identificadores internos mantêm os nomes atuais por compatibilidade.
+Nomes e conteúdos de arquivos de origem e registros já salvos são dados, não rótulos
+traduzíveis: devem continuar sendo apresentados como cadastrados.

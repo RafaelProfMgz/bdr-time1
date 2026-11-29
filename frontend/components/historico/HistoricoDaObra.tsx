@@ -59,7 +59,7 @@ export function HistoricoDaObra({ empresa, obraId }: { empresa: string; obraId: 
   const abas: Aba[] = [
     { valor: "propostas", rotulo: "Propostas", quantidade: c.propostas,
       conteudo: <PropostasDaObra empresa={empresa} obraId={obraId} /> },
-    { valor: "orcamento", rotulo: "Orçamento", quantidade: c.orcamento,
+    { valor: "orcamento", rotulo: "Histórico", quantidade: c.orcamento,
       conteudo: <PlanilhaOrcamento empresa={empresa} obraId={obraId} fonte="orcamento" /> },
     { valor: "mc_total", rotulo: "MC Total", quantidade: c.mc_total,
       conteudo: <PlanilhaOrcamento empresa={empresa} obraId={obraId} fonte="mc_total" /> },

@@ -173,7 +173,7 @@ function ConteudoPreco({
                     <dd className="font-mono"><Texto valor={preco.centro_custo_codigo} /></dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted">Qtd no orçamento</dt>
+                    <dt className="text-xs text-muted">Qtd no histórico</dt>
                     <dd><Numero valor={preco.quantidade} casas={casasPara(preco.quantidade)} /></dd>
                   </div>
                   <div className="col-span-2 flex flex-wrap items-center gap-2">

@@ -71,7 +71,7 @@ export default function Precos() {
       <title>Tabela de preços | TRAÇO</title>
       <Cabecalho
         titulo="Tabela de preços"
-        descricao="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
+        descricao="Preços unitários usados em históricos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
       />
 
       <form
@@ -138,7 +138,7 @@ export default function Precos() {
                   <th scope="col" className="h-10 px-3 font-medium">Categoria</th>
                   <th scope="col" className="h-10 px-3 font-medium">CC</th>
                   <th scope="col" className="h-10 px-3 text-right font-medium">Preço unitário</th>
-                  <th scope="col" className="h-10 px-3 text-right font-medium">Qtd no orçamento</th>
+                  <th scope="col" className="h-10 px-3 text-right font-medium">Qtd no histórico</th>
                   <th scope="col" className="h-10 px-3 font-medium">Fonte</th>
                   <th scope="col" className="h-10 px-3 font-medium">Revisão</th>
                 </tr>

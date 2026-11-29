@@ -25,7 +25,7 @@ export function PainelComercial() {
   if (!empresa) return <Estado>Entre numa empresa para ver o painel.</Estado>;
   if (!consulta) return <Estado>Carregando painel comercial…</Estado>;
   if ("erro" in consulta) return <Estado erro>{consulta.erro}</Estado>;
-  if (!propostas?.length) return <Estado>Nenhum orçamento cadastrado nesta empresa ainda.</Estado>;
+  if (!propostas?.length) return <Estado>Nenhum histórico cadastrado nesta empresa ainda.</Estado>;
   return <Painel propostas={propostas} />;
 }
 
@@ -93,7 +93,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
         <header className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary-text)]">Gestão Comercial</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Painel de Orçamentos</h1>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Painel do Histórico</h1>
             <p className="mt-1 text-sm text-muted">{fmt(d.total)} propostas {ano ? `em ${ano}` : `de ${ANOS[0]} a ${ANOS[ANOS.length - 1]}`}</p>
           </div>
           <nav className="flex flex-wrap gap-2" aria-label="Filtrar por ano">
@@ -201,7 +201,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
           <Painel2 titulo="Desempenho por orçamentista"><TabelaConv linhas={d.orc} onVer={(nome, ganhas) => abrirGrupo("orcamentista", nome, ganhas)} /></Painel2>
         </section>
 
-        <footer className="pt-4 text-xs text-muted">Fonte: orçamentos cadastrados no TRAÇO para esta empresa. Campos sem dado aparecem como “Não informado” ou “Não identificado”.</footer>
+        <footer className="pt-4 text-xs text-muted">Fonte: registros do histórico cadastrados no TRAÇO para esta empresa. Campos sem dado aparecem como “Não informado” ou “Não identificado”.</footer>
       </div>
       {consulta && <ProposalList key={`${ano ?? "todos"}-${consulta.titulo}`} titulo={consulta.titulo} lista={filtrarPropostas(lista, consulta.filtro)} ano={ano} onClose={() => setConsulta(null)} />}
     </div>

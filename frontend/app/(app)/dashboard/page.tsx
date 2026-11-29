@@ -4,7 +4,7 @@ import { PainelComercial } from "@/components/comercial/PainelComercial";
 import "./comercial.css";
 
 export const metadata: Metadata = {
-  title: "Painel de Orçamentos | TRAÇO",
+  title: "Painel do Histórico | TRAÇO",
   description: "Indicadores de propostas, conversão, segmentos e clientes da Gestão Comercial.",
 };
 

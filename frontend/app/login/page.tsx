@@ -73,7 +73,7 @@ export default function Login() {
       <div className={`${card} w-full max-w-sm p-6`}>
         <Logo />
         <h1 className="mt-6 text-xl font-semibold">Entrar</h1>
-        <p className="mt-1 text-muted">O histórico da obra a serviço do próximo orçamento.</p>
+        <p className="mt-1 text-muted">O histórico da obra a serviço do próximo projeto.</p>
 
         <form onSubmit={aoEnviar} noValidate className="mt-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1">

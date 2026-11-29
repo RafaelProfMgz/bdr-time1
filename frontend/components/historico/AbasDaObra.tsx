@@ -67,7 +67,7 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
         </table>
       </div>
       <p className="text-xs text-muted">
-        Quantitativos da proposta como estão no Controle de Orçamentos (unidades declaradas na própria planilha).
+        Quantitativos da proposta como estão no documento de controle de origem (unidades declaradas na própria planilha).
       </p>
     </div>
   );

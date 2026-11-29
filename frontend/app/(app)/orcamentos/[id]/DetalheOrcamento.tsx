@@ -13,10 +13,10 @@ export function DetalheOrcamento() {
   const consulta = useConsultaAcervo<FichaDoOrcamento>(empresa?.id, `/orcamentos/${encodeURIComponent(id)}`);
 
   if (!empresa) return <Link href="/projetar" className={botao.secundario}>Criar empresa</Link>;
-  if (!consulta) return <p role="status" className="text-muted">Carregando orçamento…</p>;
+  if (!consulta) return <p role="status" className="text-muted">Carregando histórico…</p>;
   if ("erro" in consulta) {
     return (
-      <Alerta tom="danger" titulo={consulta.ausente ? "Orçamento não encontrado" : "Erro ao consultar o orçamento"}>
+      <Alerta tom="danger" titulo={consulta.ausente ? "Histórico não encontrado" : "Erro ao consultar o histórico"}>
         <p>{consulta.erro}</p>
         <Link href="/dashboard" className="font-medium underline">Voltar ao dashboard</Link>
       </Alerta>

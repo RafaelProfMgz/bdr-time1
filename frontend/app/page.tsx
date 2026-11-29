@@ -6,7 +6,7 @@ import { Logo } from "@/components/Logo";
 import "./(app)/tema.css";
 
 export const metadata: Metadata = {
-  title: "TRAÇO | O histórico da obra a serviço do próximo orçamento",
+  title: "TRAÇO | O histórico da obra a serviço do próximo projeto",
   description:
     "O TRAÇO não orça a obra. Ele entrega o histórico para o orçamentista orçar mais rápido: obras semelhantes, quantitativos e a origem de cada número.",
 };
@@ -23,7 +23,7 @@ const PASSOS = [
       "Ele compara o pedido com o acervo revisado e mostra as obras mais parecidas, campo a campo, com a diferença em cada medida.",
   },
   {
-    titulo: "Monte o orçamento com origem",
+    titulo: "Monte o histórico com origem",
     texto:
       "Os materiais das referências aparecem com média, mediana e moda. Você escolhe, ajusta e salva. Cada número leva junto a obra, o arquivo e a linha de onde veio.",
   },
@@ -93,7 +93,7 @@ function Exemplo() {
               <div key={item} className="flex items-baseline justify-between gap-3 px-3 py-2">
                 <dt className="min-w-0">
                   <span className="block truncate">{item}</span>
-                  <span className="block font-mono text-xs text-muted">ORC_R02.xlsx · aba Orçamento · {linha}</span>
+                  <span className="block font-mono text-xs text-muted">ORC_R02.xlsx · aba Dados · {linha}</span>
                 </dt>
                 <dd className="shrink-0 tabular-nums">
                   {qtd} <span className="text-muted">{un}</span>
@@ -144,7 +144,7 @@ export default function Inicio() {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:48px_48px] opacity-40 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr]">
             <div>
-              <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Orçamentos inteligentes</p>
+              <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Histórico inteligente</p>
               <h1 id="titulo-principal" className="mt-4 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
                 O TRAÇO não orça a obra.{" "}
                 <span className="text-primary">Ele entrega o histórico para o orçamentista orçar mais rápido.</span>
@@ -187,7 +187,7 @@ export default function Inicio() {
         <section id="como-funciona" aria-labelledby="titulo-como" className="scroll-mt-4">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
             <h2 id="titulo-como" className="text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
-            <p className="mt-2 max-w-prose text-muted">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
+            <p className="mt-2 max-w-prose text-muted">Do pedido do cliente à sugestão de histórico, em três passos.</p>
             <ol className="mt-10 grid gap-6 md:grid-cols-3">
               {PASSOS.map((p, i) => (
                 <li key={p.titulo} className="relative rounded-xl border border-border bg-surface p-6">
@@ -204,7 +204,7 @@ export default function Inicio() {
         <section id="principios" aria-labelledby="titulo-principios" className="scroll-mt-4 border-y border-border bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
             <h2 id="titulo-principios" className="text-2xl font-semibold tracking-tight sm:text-3xl">Rastreável por princípio</h2>
-            <p className="mt-2 max-w-prose text-muted">Referência sem origem não serve para orçamento. Por isso o TRAÇO segue quatro regras.</p>
+            <p className="mt-2 max-w-prose text-muted">Referência sem origem não serve para histórico. Por isso o TRAÇO segue quatro regras.</p>
             <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {PRINCIPIOS.map((p) => (
                 <li key={p.titulo} className="flex flex-col gap-3">
@@ -244,7 +244,7 @@ export default function Inicio() {
         <section aria-labelledby="titulo-final" className="border-y border-border bg-[#252525] text-[#F2F2F2]">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
             <h2 id="titulo-final" className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-              O histórico da obra a serviço do próximo orçamento.
+              O histórico da obra a serviço do próximo projeto.
             </h2>
             <AcessoApp />
           </div>
@@ -254,7 +254,7 @@ export default function Inicio() {
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-muted">
           <Logo className="scale-90" />
-          <p>Feito no HackaLucas · Jornada de Inovação Aberta. Desafio: Orçamentos Inteligentes.</p>
+          <p>Feito no HackaLucas · Jornada de Inovação Aberta.</p>
         </div>
       </footer>
     </div>

@@ -68,7 +68,7 @@ export function MontadorOrcamento({
 
   function salvar() {
     if (!nome.trim()) {
-      setErro("Dê um nome ao orçamento.");
+      setErro("Dê um nome ao histórico.");
       return;
     }
     if (incluidas.length === 0) {
@@ -251,7 +251,7 @@ export function MontadorOrcamento({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex w-full max-w-md flex-col gap-1">
           <label htmlFor="nome-orcamento" className="font-medium">
-            Nome do orçamento
+            Nome do histórico
           </label>
           <input
             id="nome-orcamento"
@@ -262,7 +262,7 @@ export function MontadorOrcamento({
           />
         </div>
         <button type="button" onClick={salvar} disabled={salvando} className={`${botao.primario} h-11`}>
-          {salvando ? "Salvando…" : "Salvar orçamento"}
+          {salvando ? "Salvando…" : "Salvar histórico"}
         </button>
       </div>
       {erro ? (

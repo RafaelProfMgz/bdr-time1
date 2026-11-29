@@ -9,7 +9,7 @@ const DESCRICOES: Record<string, string> = {
   "/obras": "Obras com itens, indicadores, custos, quantitativos e arquivos.",
   "/armazens": "Histórico técnico dos armazéns graneleiros.",
   "/fornecedores": "Fornecedores, insumos que fornecem e arquivos.",
-  "/precos": "Preços unitários de orçamentos e de fornecedores.",
+  "/precos": "Preços unitários de históricos e de fornecedores.",
 };
 
 /** Atalhos do acervo (usado principalmente no celular, onde a barra inferior tem pouco espaço). */

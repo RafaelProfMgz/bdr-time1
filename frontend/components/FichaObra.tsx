@@ -67,7 +67,7 @@ export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraS
         </h3>
         {obra.itens.length === 0 ? (
           <p className={`${card} p-3 text-sm text-muted`}>
-            Esta obra não tem planilha de orçamento detalhada revisada (itens com quantidade e custo). Os dados que
+            Esta obra não tem planilha de histórico detalhada revisada (itens com quantidade e custo). Os dados que
             ela tem nas planilhas de gestão aparecem em &quot;Dados das planilhas&quot;.
           </p>
         ) : (

@@ -49,34 +49,34 @@ export default function Orcamentos() {
 
   return (
     <>
-      <title>Orçamentos | TRAÇO</title>
+      <title>Histórico | TRAÇO</title>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Orçamentos</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Histórico</h1>
           <p className="mt-1 text-muted">
-            {empresa ? <>Orçamentos montados a partir do acervo de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Entre numa empresa para ver os orçamentos."}
+            {empresa ? <>Registros montados a partir do acervo de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Entre numa empresa para ver o histórico."}
           </p>
         </div>
         <Link href="/projetar" className={botao.primario}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
             <path d="M12 5v14M5 12h14" />
           </svg>
-          Novo orçamento
+          Novo histórico
         </Link>
       </header>
 
       {!empresa ? null : !orcamentos ? (
-        <p role="status" className="text-muted">Carregando orçamentos…</p>
+        <p role="status" className="text-muted">Carregando histórico…</p>
       ) : "erro" in orcamentos ? (
-        <Alerta tom="danger" titulo="Orçamentos indisponíveis">{orcamentos.erro}</Alerta>
+        <Alerta tom="danger" titulo="Histórico indisponível">{orcamentos.erro}</Alerta>
       ) : orcamentos.dados.orcamentos.length === 0 ? (
         <section className={`${card} flex flex-col items-start gap-3 p-6`}>
-          <h2 className="text-base font-semibold">Nenhum orçamento ainda</h2>
+          <h2 className="text-base font-semibold">Nenhum registro no histórico ainda</h2>
           <p className="max-w-prose text-muted">
             Em <strong className="font-medium text-foreground">Planejar</strong>, descreva o pedido do cliente: o TRAÇO
-            encontra obras semelhantes no acervo e sugere os materiais para o primeiro orçamento.
+            encontra obras semelhantes no acervo e sugere os materiais para o primeiro histórico.
           </p>
-          <Link href="/projetar" className={botao.primario}>Planejar o primeiro orçamento</Link>
+          <Link href="/projetar" className={botao.primario}>Planejar o primeiro histórico</Link>
         </section>
       ) : (
         <ListaDeOrcamentos lista={orcamentos.dados.orcamentos} podeVerPrecos={orcamentos.dados.pode_ver_precos} />
@@ -161,8 +161,8 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
 
   return (
     <>
-      <section aria-label="Resumo dos orçamentos" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Resumo titulo="Orçamentos" valor={formatarNumero(lista.length, 0)} detalhe={lista.length >= 500 ? "500 mais recentes" : "no total"} />
+      <section aria-label="Resumo do histórico" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Resumo titulo="Registros" valor={formatarNumero(lista.length, 0)} detalhe={lista.length >= 500 ? "500 mais recentes" : "no total"} />
         <Resumo titulo="Em aberto" valor={formatarNumero(abertos, 0)} detalhe="rascunho, validado ou enviado" />
         <Resumo titulo="Aprovados" valor={formatarNumero(aprovados, 0)} detalhe={`${formatarNumero(recusados, 0)} recusados`} />
         <Resumo
@@ -173,7 +173,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
       </section>
 
       <section aria-labelledby="titulo-lista" className="flex flex-col gap-4">
-        <h2 id="titulo-lista" className="sr-only">Lista de orçamentos</h2>
+        <h2 id="titulo-lista" className="sr-only">Registros do histórico</h2>
 
         <div className={`${card} flex flex-col gap-4 p-4`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -212,15 +212,15 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p role="status" aria-live="polite" className="text-sm text-muted">
             {filtrados.length === lista.length
-              ? `${formatarNumero(lista.length, 0)} orçamentos`
-              : `${formatarNumero(filtrados.length, 0)} de ${formatarNumero(lista.length, 0)} orçamentos`}
+              ? `Registros no histórico: ${formatarNumero(lista.length, 0)}`
+              : `Registros no histórico: ${formatarNumero(filtrados.length, 0)} de ${formatarNumero(lista.length, 0)}`}
           </p>
           {filtrando ? <button type="button" onClick={limpar} className={botao.fantasma}>Limpar filtros</button> : null}
         </div>
 
         {filtrados.length === 0 ? (
           <div className={`${card} flex flex-col items-start gap-2 p-6`}>
-            <p className="font-semibold">Nenhum orçamento com esses filtros</p>
+            <p className="font-semibold">Nenhum registro no histórico com esses filtros</p>
             <p className="text-muted">Mude a busca ou a situação selecionada.</p>
             <button type="button" onClick={limpar} className={botao.secundario}>Limpar filtros</button>
           </div>
@@ -229,10 +229,10 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
             {/* Tela larga: tabela */}
             <div className={`${card} hidden overflow-x-auto md:block`}>
               <table className="w-full text-left">
-                <caption className="sr-only">Orçamentos da empresa, {ORDENS.find((o) => o.valor === ordem)?.rotulo.toLowerCase()}</caption>
+                <caption className="sr-only">Registros do histórico da empresa, {ORDENS.find((o) => o.valor === ordem)?.rotulo.toLowerCase()}</caption>
                 <thead className="border-b border-border bg-surface-muted text-xs tracking-wide text-muted uppercase">
                   <tr>
-                    <th scope="col" className="h-10 px-4 font-medium">Orçamento</th>
+                    <th scope="col" className="h-10 px-4 font-medium">Histórico</th>
                     <th scope="col" className="h-10 px-4 font-medium">Cliente</th>
                     <th scope="col" className="h-10 px-4 font-medium">Situação</th>
                     <th scope="col" className="h-10 px-4 text-right font-medium">Itens</th>

@@ -9,7 +9,7 @@ export const SECOES_TERMOS: SecaoTermos[] = [
   {
     titulo: "1. Aceite",
     paragrafos: [
-      "Estes Termos de Uso regulam o acesso e o uso do TRAÇO, plataforma de consulta a referências técnicas de obras anteriores para apoiar a elaboração de orçamentos.",
+      "Estes Termos de Uso regulam o acesso e o uso do TRAÇO, plataforma de consulta a referências técnicas de obras anteriores para apoiar a elaboração de históricos.",
       "Ao criar uma conta, a pessoa que cadastra a empresa declara que tem poderes para representá-la e que leu e concorda com estes termos, em nome próprio e da empresa.",
     ],
   },
