@@ -64,8 +64,9 @@ texto, 26 obras, 55 orçamentos). 94 testes no backend.
 **Resultado (29/11/2026):** `POST /planejamento/semelhantes` (permissão `obra:ver`) em
 `app/services/semelhanca.py`, com o scikit-learn na mesma imagem do backend. Ajustes em relação
 ao desenho acima:
-- O pré-filtro por empresa + tipologia é feito no Postgres (com RLS), não no Meilisearch: os
-  campos revisados já vêm do banco, então a ida ao Meilisearch só para pegar ids não trazia ganho.
+- Fluxo: Meilisearch (`<índice>_obras`, filtro empresa + tipologia, devolve só `id`) →
+  Postgres com RLS confere empresa e tipologia e traz os campos revisados → scikit-learn
+  ranqueia. Meilisearch fora do ar dá 503.
 - Os pesos entram repetindo colunas no `nan_euclidean_distances` (peso × 2 colunas), para manter
   o ajuste por campos presentes ponderado pelo peso, como no front.
 - A matriz de similaridade entre as obras retornadas ficou de fora (o front não usa).
@@ -79,7 +80,9 @@ rota no Postgres (só campos revisados, isolamento entre empresas, 422). 128 tes
 **Andamento (29/11/2026):** o Planejar chama `POST /planejamento/semelhantes` e o
 `lib/ranking.ts` foi removido; o front não baixa mais o acervo inteiro para ranquear. Typecheck,
 lint e build ok. O Playwright ainda não está instalado no front: o teste de ponta a ponta fica
-junto com a Fase 3.
+junto com a Fase 3. Teste local rodando o próprio `lib/servico.ts` no Node contra a API: o
+pedido digitado vira chaves no front, a API consulta o índice de obras (só ids) e devolve as obras
+ranqueadas com os itens carregados.
 - Playwright de ponta a ponta no Planejar.
 
 ## Regras que valem em todas as fases

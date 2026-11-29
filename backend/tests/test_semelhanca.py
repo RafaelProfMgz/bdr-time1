@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.models import CampoExtraido, Documento, Obra, StatusDocumento
 from app.schemas.acervo import ObraReferencia
-from app.services.busca import STATUS_CONSULTAVEIS
+from app.services.busca import STATUS_CONSULTAVEIS, _texto_do_filtro
+from app.services.meili import Meili, MeiliErro
 from app.services.semelhanca import CAMPOS_NUMERICOS, PESOS, ROTULOS, Chaves, ranquear
 from tests.test_auth_api import client, criar_empresa, novo_usuario, tokens  # noqa: F401
 
@@ -164,7 +165,7 @@ def test_mesmo_resultado_do_ranking_do_front(semente):
         assert [d for _, d in c_obtido] == pytest.approx([d for _, d in c_esperado])
 
 
-def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco):  # noqa: F811
+def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco, monkeypatch):  # noqa: F811
     dono, _ = banco
     payload = {"tipologia": TIPOLOGIA, "area": 4800, "capacidade": 60000, "uf": "MT"}
     assert client.post("/planejamento/semelhantes", json=payload).status_code == 401
@@ -174,6 +175,7 @@ def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco):  # noqa: F
     outra, _ = novo_usuario(tokens)
     criar_empresa(client, outra, "Outra")
 
+    ids: dict[str, int] = {}
     with Session(dono, expire_on_commit=False) as db, db.begin():
         for nome, area, capacidade, status in [
             ("Parecida", 5000, "60000", STATUS_CONSULTAVEIS[0]),
@@ -183,6 +185,7 @@ def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco):  # noqa: F
             o = Obra(empresa_id=empresa_id, nome=nome, tipologia=TIPOLOGIA, uf="MT", area_m2=area)
             db.add(o)
             db.flush()
+            ids[nome] = o.id
             doc = Documento(
                 empresa_id=empresa_id,
                 obra_id=o.id,
@@ -203,8 +206,33 @@ def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco):  # noqa: F
                     status=status,
                 )
             )
-        db.add(Obra(empresa_id=empresa_id, nome="Silo", tipologia="Silo metálico", area_m2=4800))
+        silo = Obra(empresa_id=empresa_id, nome="Silo", tipologia="Silo metálico", area_m2=4800)
+        db.add(silo)
+        db.flush()
+        ids["Silo"] = silo.id
 
+    # Meilisearch falso: devolve só ids. Inclui o Silo (outra tipologia) e um id inexistente,
+    # que o Postgres tem de descartar; "Distante" fica de fora do pré-filtro.
+    chamadas = []
+
+    def meili_falso(_meili, metodo, caminho, dados=None):
+        chamadas.append((caminho, dados))
+        hits = [ids["Parecida"], ids["Sem revisão"], ids["Silo"], 2**31 - 1]
+        return {"hits": [{"id": i} for i in hits]}
+
+    monkeypatch.setattr(Meili, "requisicao", meili_falso)
+    resp = client.post("/planejamento/semelhantes", json=payload, headers=headers)
+    assert resp.status_code == 200, resp.text
+    caminho, consulta = chamadas[-1]
+    assert caminho.endswith("_obras/search")
+    assert consulta["attributesToRetrieve"] == ["id"]
+    assert consulta["filter"] == [f'empresa_id = "{empresa_id}"', f'tipologia = "{TIPOLOGIA}"']
+    assert [s["obra"]["nome"] for s in resp.json()["semelhantes"]] == ["Parecida", "Sem revisão"]
+
+    def meili_com_tudo(_meili, metodo, caminho, dados=None):
+        return {"hits": [{"id": i} for i in ids.values()]}
+
+    monkeypatch.setattr(Meili, "requisicao", meili_com_tudo)
     resp = client.post("/planejamento/semelhantes", json=payload, headers=headers)
     assert resp.status_code == 200, resp.text
     semelhantes = resp.json()["semelhantes"]
@@ -219,6 +247,13 @@ def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco):  # noqa: F
     resp = client.post("/planejamento/semelhantes", json=payload, headers=outra)
     assert resp.json() == {"semelhantes": []}
 
+    def indisponivel(*args, **kwargs):
+        raise MeiliErro("fora do ar")
+
+    monkeypatch.setattr(Meili, "requisicao", indisponivel)
+    resp = client.post("/planejamento/semelhantes", json=payload, headers=headers)
+    assert resp.status_code == 503
+
     invalidos = [
         {},
         {"tipologia": ""},
@@ -228,3 +263,7 @@ def test_rota_usa_campos_revisados_da_empresa(client, tokens, banco):  # noqa: F
     for invalido in invalidos:
         resp = client.post("/planejamento/semelhantes", json=invalido, headers=headers)
         assert resp.status_code == 422, invalido
+
+
+def test_filtro_do_meili_escapa_aspas():
+    assert _texto_do_filtro('Silo "A" \\ B') == '"Silo \\"A\\" \\\\ B"'

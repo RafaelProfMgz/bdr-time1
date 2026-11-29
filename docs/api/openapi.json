@@ -3970,7 +3970,7 @@
     },
     "/planejamento/semelhantes": {
       "post": {
-        "description": "**Permissão:** `obra:ver`\n\nObras da mesma tipologia ordenadas por semelhança ao pedido (scikit-learn).\n\nCompara só os campos revisados presentes no pedido e na obra; campo ausente vai em\n`ausentes` e não entra na distância.",
+        "description": "**Permissão:** `obra:ver`\n\nObras da mesma tipologia ordenadas por semelhança ao pedido.\n\nO Meilisearch pré-filtra (empresa + tipologia) e devolve só os ids; os campos revisados vêm\ndo Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e\nna obra; campo ausente vai em `ausentes` e não entra na distância.",
         "operationId": "obras_semelhantes_planejamento_semelhantes_post",
         "parameters": [
           {
