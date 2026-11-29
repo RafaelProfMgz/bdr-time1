@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/ta
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { consultarAcervo } from "@/lib/api";
-import { ROTULO_FONTE, type HistoricoObra, type Indicador, type PaginaQuantitativos } from "@/lib/historico";
+import { ROTULO_FONTE, type ContagensObra, type HistoricoObra, type Indicador, type PaginaQuantitativos } from "@/lib/historico";
 
 const POR_PAGINA = 50;
 
@@ -44,8 +44,18 @@ export function HistoricoDaObra({ empresa, obraId }: { empresa: string; obraId: 
       </Alerta>
     );
   }
-  const h = consulta.dados;
-  const c = h.contagens;
+  // API anterior (sem contagens/armazéns): mostra o que vier, sem quebrar a ficha.
+  const h = { ...consulta.dados, armazens: consulta.dados.armazens ?? [] };
+  const c: ContagensObra = h.contagens ?? {
+    propostas: 0,
+    indicadores: h.indicadores.length,
+    custos: h.custos.length,
+    armazens: h.armazens.length,
+    quantitativos: 1, // a aba consulta e some sozinha se não houver
+    orcamento: 0,
+    mc_total: 0,
+    custo_sienge: 0,
+  };
   const abas: Aba[] = [
     { valor: "propostas", rotulo: "Propostas", quantidade: c.propostas,
       conteudo: <PropostasDaObra empresa={empresa} obraId={obraId} /> },
