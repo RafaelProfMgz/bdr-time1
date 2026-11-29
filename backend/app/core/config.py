@@ -55,8 +55,11 @@ class Settings(BaseSettings):
     whisper_model: str = "base"
     whisper_dir: str | None = None  # pasta dos pesos; vazio = cache padrão do Hugging Face
 
-    # Assistente do Planejar (Amazon Bedrock). A chave é uma Bedrock API key (bearer token);
-    # vazia = assistente desligado (a rota responde 503).
+    # Assistente do Planejar (Amazon Bedrock). Credencial IAM própria (separada das chaves do
+    # S3/MinIO, que não expira) ou, na falta dela, uma Bedrock API key (bearer token, até 12 h).
+    # Nenhuma das duas = assistente desligado (a rota responde 503).
+    bedrock_aws_access_key_id: str = Field(default="", repr=False)
+    bedrock_aws_secret_access_key: str = Field(default="", repr=False)
     aws_bedrock_key: str = Field(default="", repr=False)
     bedrock_region: str = "us-east-1"
     bedrock_modelo: str = "us.amazon.nova-2-lite-v1:0"
