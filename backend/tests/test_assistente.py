@@ -1,5 +1,6 @@
 """Assistente do Planejar: IA (Bedrock, simulada) + busca livre + ranking aproximado."""
 
+import os
 import uuid
 
 from sqlalchemy.orm import Session
@@ -142,7 +143,12 @@ def test_bedrock_fora_do_ar_e_entrada_invalida(client, tokens, monkeypatch):  # 
 
 
 def test_sem_chave_do_bedrock_o_assistente_fica_desligado(monkeypatch):
-    monkeypatch.setattr(ia, "get_settings", lambda: type("S", (), {"aws_bedrock_key": ""})())
+    vazio = {
+        "aws_bedrock_key": "",
+        "bedrock_aws_access_key_id": "",
+        "bedrock_aws_secret_access_key": "",
+    }
+    monkeypatch.setattr(ia, "get_settings", lambda: type("S", (), vazio)())
     try:
         ia.conversar("s", [])
     except ia.IaErro as exc:
@@ -161,3 +167,15 @@ def test_chaves_invalidas_sao_descartadas():
 def test_trava_de_precos():
     assert sem_precos("a\nR$ 10\nb") == "a\n" + assistente.AVISO_PRECO + "\nb"
     assert sem_precos("altura 8 m") == "altura 8 m"
+
+
+def test_credencial_iam_tem_prioridade_sobre_o_token(monkeypatch):
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "token-antigo")
+    ia._cliente.cache_clear()
+    try:
+        cliente = ia._cliente("us-east-1", "AKIATESTE", "segredo-teste", "")
+        credenciais = cliente._request_signer._credentials
+        assert credenciais.access_key == "AKIATESTE"
+        assert "AWS_BEARER_TOKEN_BEDROCK" not in os.environ
+    finally:
+        ia._cliente.cache_clear()
