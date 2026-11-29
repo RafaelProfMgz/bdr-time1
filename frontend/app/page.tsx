@@ -605,10 +605,14 @@ export default function Inicio() {
               </p>
             </div>
 
-            <ol className="mt-10 grid gap-6 xl:grid-cols-3">
+            <ol className="relative mt-10 grid gap-6 xl:grid-cols-3">
+              <span
+                aria-hidden="true"
+                className="absolute top-5 right-[16.6667%] left-[16.6667%] hidden h-px bg-border xl:block"
+              />
               {PASSOS.map((passo, indice) => (
                 <li key={passo.titulo} className="relative grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 xl:block">
-                  <span className="relative z-10 inline-flex size-10 items-center justify-center rounded-full border border-border-input bg-surface text-xs font-semibold tabular-nums text-primary xl:mb-3">
+                  <span className="relative z-10 inline-flex size-10 items-center justify-center rounded-full border border-border-input bg-surface text-xs font-semibold tabular-nums text-primary xl:mx-auto xl:mb-3">
                     {String(indice + 1).padStart(2, "0")}
                   </span>
                   {indice < PASSOS.length - 1 ? (
