@@ -50,6 +50,24 @@ class Settings(BaseSettings):
     # Recusa token revogado ou de conta desativada (faz 1 chamada ao Firebase por requisição).
     firebase_check_revoked: bool = True
 
+    # Transcrição do áudio do pedido com faster-whisper no próprio backend (o áudio não sai daqui).
+    # Modelos: tiny, base, small, medium. Os pesos são baixados na primeira transcrição.
+    whisper_model: str = "base"
+    whisper_dir: str | None = None  # pasta dos pesos; vazio = cache padrão do Hugging Face
+
+    @property
+    def meili_index_textos(self) -> str:
+        """Índice do texto dos documentos, ao lado do de itens (as chaves cobrem os dois)."""
+        return f"{self.meili_index}_textos"
+
+    @property
+    def meili_index_obras(self) -> str:
+        return f"{self.meili_index}_obras"
+
+    @property
+    def meili_index_orcamentos(self) -> str:
+        return f"{self.meili_index}_orcamentos"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

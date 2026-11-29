@@ -33,10 +33,10 @@ def test_codigo_do_item():
 
 
 def test_revisao_do_nome():
-    assert revisao_do_nome("PTC 24_194_R07 - Faz. Itauba.docx") == "R07"
+    assert revisao_do_nome("PTC 25_001_R07 - Fazenda Exemplo.docx") == "R07"
     assert revisao_do_nome("20242083-REV.005 - Preliminar.pdf") == "R005"
     assert revisao_do_nome("COP - 723 R00 R02.xlsm") == "R02"
-    assert revisao_do_nome("Levantamento cargas ITAUBA.xlsx") is None
+    assert revisao_do_nome("Levantamento cargas EXEMPLO.xlsx") is None
     assert revisao_do_nome("RESERVA.pdf") is None
 
 

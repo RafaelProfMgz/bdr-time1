@@ -1,8 +1,15 @@
-# Ambiente local. Execute docker compose up e abra http://localhost:3000.
+# Ambiente local do backend: Postgres, Meilisearch, MinIO (S3), ElasticMQ (SQS), API, worker e indexador.
+# Uso: docker compose up --build  ->  API em http://localhost:8000/docs
+# O frontend roda fora do Docker (cd frontend && npm run dev) e vai para a Vercel.
+# Firebase: FIREBASE_PROJECT_ID e FIREBASE_CREDENTIALS_JSON vêm de backend/.env (ignorado pelo git).
+# Os demais valores abaixo têm precedência sobre o backend/.env.
 
 x-backend: &backend
   image: traco-backend-local
   build: ./backend
+  env_file:
+    - path: ./backend/.env
+      required: false
 
 x-backend-env: &backend-env
   APP_ENV: local
@@ -24,11 +31,10 @@ x-backend-env: &backend-env
   SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
   SQS_ENDPOINT_URL: http://elasticmq:9324
   JWT_SECRET: troque-isto-em-ambiente-local
-  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-demo-traco}
-  FIREBASE_CREDENTIALS_JSON: ${FIREBASE_CREDENTIALS_JSON:-}
-  FIREBASE_AUTH_EMULATOR_HOST: ${FIREBASE_AUTH_EMULATOR_HOST-firebase:9099}
   MEILI_URL: http://meilisearch:7700
   MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
+  WHISPER_MODEL: ${WHISPER_MODEL:-base}
+  WHISPER_DIR: /var/cache/whisper
 
 services:
   postgres:
@@ -122,18 +128,6 @@ services:
       migrate: { condition: service_completed_successfully }
       meilisearch: { condition: service_healthy }
 
-  firebase:
-    build:
-      context: ./frontend
-      target: firebase-emulator
-    ports: ["127.0.0.1:9099:9099"]
-    volumes: [firebase-data:/home/node/firebase-data]
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9099/').catch(() => process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   migrate:
     <<: *backend
     command: ["alembic", "upgrade", "head"]
@@ -146,11 +140,12 @@ services:
     <<: *backend
     environment: *backend-env
     ports: ["127.0.0.1:8000:8000"]
-    volumes: [meili-busca:/run/traco-meili:ro]
+    volumes:
+      - meili-busca:/run/traco-meili:ro
+      - whisper-modelos:/var/cache/whisper
     depends_on:
       meili-init: { condition: service_completed_successfully }
       minio-init: { condition: service_completed_successfully }
-      firebase: { condition: service_healthy }
       elasticmq: { condition: service_started }
 
   worker:
@@ -173,18 +168,6 @@ services:
     depends_on:
       meili-init: { condition: service_completed_successfully }
 
-  frontend:
-    build:
-      context: ./frontend
-      target: frontend
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
-        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
-        NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: ${NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL-http://localhost:9099}
-    ports: ["127.0.0.1:3000:3000"]
-    depends_on:
-      api: { condition: service_healthy }
-
 volumes:
   pgdata:
   miniodata:
@@ -192,4 +175,4 @@ volumes:
   meili-master:
   meili-busca:
   meili-indexacao:
-  firebase-data:
+  whisper-modelos:

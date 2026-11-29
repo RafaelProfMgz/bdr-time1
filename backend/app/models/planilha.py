@@ -2,7 +2,7 @@
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -153,3 +153,41 @@ class PlanilhaLinha(EmpresaMixin, TimestampMixin, Base):
     aba: Mapped[str] = mapped_column(String(120))
     linha: Mapped[int]
     valores: Mapped[list] = mapped_column(JSONB)  # uma entrada por coluna; nulo = célula vazia
+
+
+class PropostaObra(EmpresaMixin, TimestampMixin, Base):
+    """Proposta comercial de uma obra (PTC), lida do documento, com número, revisão e fase.
+
+    Cada linha aponta para o documento de onde saiu. Campo ausente no documento fica nulo.
+    Nasce `pendente`: só vale como referência depois da revisão humana.
+    """
+
+    __tablename__ = "proposta_obra"
+    __table_args__ = (
+        fk_mesma_empresa("proposta_obra", "obra_id", "obra"),
+        fk_mesma_empresa("proposta_obra", "documento_id", "documento"),
+        CheckConstraint(check_in("status", StatusRevisao), name="status_valido"),
+        Index("uq_proposta_obra_documento", "documento_id", unique=True),
+        Index("ix_proposta_obra_empresa_obra", "empresa_id", "obra_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    obra_id: Mapped[int] = mapped_column(ForeignKey("obra.id", ondelete="CASCADE"))
+    documento_id: Mapped[int] = mapped_column(ForeignKey("documento.id", ondelete="CASCADE"))
+    numero: Mapped[str | None] = mapped_column(String(30))  # ex.: 25_001
+    revisao: Mapped[str | None] = mapped_column(String(20))  # ex.: R07
+    fase: Mapped[str | None] = mapped_column(String(40))  # ex.: Fase A
+    titulo: Mapped[str | None] = mapped_column(String(255))
+    local: Mapped[str | None] = mapped_column(String(255))
+    objeto: Mapped[str | None] = mapped_column(Text)
+    resumo: Mapped[str | None] = mapped_column(Text)
+    validade: Mapped[date | None]
+    status: Mapped[str] = mapped_column(
+        String(15),
+        default=StatusRevisao.PENDENTE.value,
+        server_default=StatusRevisao.PENDENTE.value,
+    )
+    revisado_por: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("usuario.id", ondelete="SET NULL")
+    )
+    revisado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -82,7 +82,12 @@ TAGS = [
     },
     {
         "name": "Acervo",
-        "description": "Obras, orçamentos e indicadores do painel da empresa ativa.",
+        "description": "Obras, referências, orçamentos e propostas do painel da empresa ativa.",
+    },
+    {
+        "name": "Pedido",
+        "description": "Leitura do arquivo do pedido (PDF, XLSX, CSV, TXT, MD) e transcrição do "
+        "áudio, feitas no próprio backend. Nada é guardado.",
     },
 ]
 

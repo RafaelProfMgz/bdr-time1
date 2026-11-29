@@ -1,5 +1,5 @@
 from app.models.acesso import Empresa, Grupo, Membro, Permissao, Plano, Usuario, grupo_permissao
-from app.models.documento import Documento, StatusDocumento
+from app.models.documento import Documento, DocumentoTexto, StatusDocumento
 from app.models.estoque import (
     Deposito,
     EstoqueMovimento,
@@ -16,7 +16,13 @@ from app.models.orcamento import (
     OrcamentoReferencia,
 )
 from app.models.pessoas import Cargo, Cliente, Fornecedor, Funcionario
-from app.models.planilha import CampoExtraido, ItemBuscaPendente, ItemPlanilha, PlanilhaLinha
+from app.models.planilha import (
+    CampoExtraido,
+    ItemBuscaPendente,
+    ItemPlanilha,
+    PlanilhaLinha,
+    PropostaObra,
+)
 
 __all__ = [
     "CampoExtraido",
@@ -24,6 +30,7 @@ __all__ = [
     "Cliente",
     "Deposito",
     "Documento",
+    "DocumentoTexto",
     "Empresa",
     "EstoqueMovimento",
     "EstoqueSaldo",
@@ -46,6 +53,7 @@ __all__ = [
     "Permissao",
     "PlanilhaLinha",
     "Plano",
+    "PropostaObra",
     "StatusDocumento",
     "Usuario",
     "grupo_permissao",

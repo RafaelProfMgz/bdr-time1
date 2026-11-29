@@ -25,7 +25,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
 RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --no-create-home appuser
+    && useradd --system --uid 10001 --gid app --no-create-home appuser \
+    && install -d -o 10001 -g 10001 /var/cache/whisper
 
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv

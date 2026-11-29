@@ -3,12 +3,20 @@
     uv run python -m app.popular_ficticio                 # empresa "Demo (dados fictícios)"
     uv run python -m app.popular_ficticio --recriar       # apaga a empresa Demo e gera de novo
     uv run python -m app.popular_ficticio --empresa-id <uuid>   # grava numa empresa existente
+    uv run python -m app.popular_ficticio --recriar --email voce@exemplo.com --simular-revisao
+
+- `--email`: dá acesso de administrador à empresa para esse usuário (ele precisa ter entrado
+  no Traço uma vez, para existir na tabela `usuario`). Assim os dados aparecem após o login.
+- `--simular-revisao`: marca parte dos itens como revisados por esse usuário e dá aos orçamentos
+  status variados (validado, enviado, aprovado, recusado), para a busca e o painel terem o que
+  mostrar. É uma revisão SIMULADA sobre dados inventados; exige `--email`.
 
 - Nada aqui vem de documentos da BDR: nomes, CNPJs, CPFs, preços e quantidades são inventados.
 - As obras levam o prefixo `[Demo]` para não se confundir com obras reais.
 - Por padrão usa uma empresa à parte, para não misturar com os dados importados.
 - A semente é fixa: duas execuções geram os mesmos dados (use `--semente` para variar).
-- Itens de planilha nascem `pendente` e orçamentos em `rascunho`, como manda a regra de revisão.
+- Sem `--simular-revisao`, itens de planilha nascem `pendente` e orçamentos em `rascunho`,
+  como manda a regra de revisão.
 - Só use em banco de desenvolvimento.
 """
 
@@ -17,7 +25,7 @@ import random
 import re
 import sys
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 from faker import Faker
@@ -38,9 +46,11 @@ from app.models import (
     EstoqueSaldo,
     Fornecedor,
     Funcionario,
+    Grupo,
     Insumo,
     InsumoFornecedor,
     ItemPlanilha,
+    Membro,
     Obra,
     ObraFuncionario,
     Orcamento,
@@ -48,6 +58,7 @@ from app.models import (
     OrcamentoItemOrigem,
     OrcamentoReferencia,
     Plano,
+    Usuario,
 )
 from app.models.documento import StatusDocumento
 
@@ -122,6 +133,18 @@ TIPOLOGIAS = [
 ]
 UFS = ["MT", "GO", "MS", "PR", "RS", "BA", "MG", "SP"]
 STATUS_OBRA = ["concluida", "concluida", "concluida", "em_andamento", "planejada"]
+# Pesos da revisão simulada (status do item, peso)
+REVISAO_ITEM = [("aprovado", 70), ("corrigido", 10), ("rejeitado", 5), ("pendente", 15)]
+STATUS_ORCAMENTO = [
+    "rascunho",
+    "validado",
+    "enviado",
+    "enviado",
+    "aprovado",
+    "aprovado",
+    "recusado",
+]
+GRUPO_ADMIN = "admin"
 
 
 def so_digitos(texto: str) -> str:
@@ -159,9 +182,56 @@ def obter_empresa(db: Session, empresa_id: str | None, recriar: bool) -> Empresa
     return empresa
 
 
-def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> dict[str, int]:
+def obter_usuario(db: Session, email: str) -> Usuario:
+    usuario = db.scalar(select(Usuario).where(Usuario.email == email.strip().lower()))
+    if not usuario:
+        sys.exit(f"Usuário {email} não existe. Entre no Traço uma vez com ele e rode de novo.")
+    return usuario
+
+
+def dar_acesso(db: Session, empresa: Empresa, usuario: Usuario) -> bool:
+    """Garante o usuário como administrador da empresa. Devolve True se criou o vínculo."""
+    if db.scalar(
+        select(Membro.id).where(Membro.empresa_id == empresa.id, Membro.usuario_id == usuario.id)
+    ):
+        return False
+    grupo_id = db.scalar(
+        select(Grupo.id).where(Grupo.codigo == GRUPO_ADMIN, Grupo.empresa_id.is_(None))
+    )
+    if not grupo_id:
+        sys.exit("Grupo admin não encontrado. Rode `uv run alembic upgrade head` primeiro.")
+    db.add(Membro(empresa_id=empresa.id, usuario_id=usuario.id, grupo_id=grupo_id))
+    return True
+
+
+def momento(rnd: random.Random, inicio: date, fim: date) -> datetime:
+    dia = inicio + timedelta(days=rnd.randint(0, (fim - inicio).days))
+    return datetime.combine(dia, time(rnd.randint(8, 18), rnd.randint(0, 59)), tzinfo=UTC)
+
+
+def popular(
+    db: Session,
+    empresa: Empresa,
+    fake: Faker,
+    rnd: random.Random,
+    revisor: uuid.UUID | None = None,
+) -> dict[str, int]:
     eid = empresa.id
     contagem: dict[str, int] = {}
+    hoje = date.today()
+
+    def revisao() -> dict:
+        """Campos de revisão do item: pendente sem revisor; com revisor, revisão simulada."""
+        if revisor is None:
+            return {}
+        status = rnd.choices([s for s, _ in REVISAO_ITEM], [p for _, p in REVISAO_ITEM])[0]
+        if status == "pendente":
+            return {}
+        return {
+            "status": status,
+            "revisado_por": revisor,
+            "revisado_em": momento(rnd, hoje - timedelta(days=180), hoje),
+        }
 
     def somar(nome: str, qtd: int) -> None:
         contagem[nome] = contagem.get(nome, 0) + qtd
@@ -336,6 +406,7 @@ def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> d
                     custo_unitario=cu,
                     custo_total=round(qtd * cu, 2),
                     insumo_id=ins.id,
+                    **revisao(),
                 )
             )
         db.add_all(itens)
@@ -350,6 +421,7 @@ def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> d
                     pagina=1,
                     trecho=f"Obra: {obra.tipologia}",
                     confianca=Decimal("0.900"),
+                    **revisao(),
                 ),
                 CampoExtraido(
                     empresa_id=eid,
@@ -361,6 +433,7 @@ def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> d
                     pagina=2,
                     trecho=f"Área construída: {obra.area_m2} m²",
                     confianca=Decimal("0.750"),
+                    **revisao(),
                 ),
             ]
         )
@@ -443,19 +516,31 @@ def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> d
     somar("estoque_movimento", n_mov)
     somar("estoque_saldo", len(saldos))
 
-    # --- orçamentos em rascunho, com referências e origem de cada item
-    for n in range(1, 7):
+    # --- orçamentos com referências e origem de cada item
+    # Sem revisor: 6 rascunhos. Com revisão simulada: 24 em status variados, espalhados por 3 anos.
+    for n in range(1, 25 if revisor else 7):
         refs = rnd.sample(obras, rnd.randint(2, 3))
+        status = rnd.choice(STATUS_ORCAMENTO) if revisor else "rascunho"
+        criado_em = momento(rnd, date(hoje.year - 2, 1, 1), hoje) if revisor else None
+        validado = None
+        if status != "rascunho":
+            validado = min(criado_em + timedelta(days=rnd.randint(2, 30)), datetime.now(UTC))
         orc = Orcamento(
             empresa_id=eid,
             codigo=f"ORC-DEMO-{n:04d}",
             titulo=f"{rnd.choice(TIPOLOGIAS)} para {fake.city()}",
             cliente_id=rnd.choice(clientes).id,
             pedido_texto=fake.paragraph(nb_sentences=2),
-            status="rascunho",
-            validade=date.today() + timedelta(days=rnd.randint(15, 60)),
+            status=status,
+            validade=(criado_em.date() if criado_em else hoje)
+            + timedelta(days=rnd.randint(15, 60)),
             bdi_percentual=dinheiro(rnd.uniform(15, 30)),
+            criado_por=revisor,
+            validado_por=revisor if validado else None,
+            validado_em=validado,
         )
+        if criado_em:
+            orc.criado_em = criado_em
         db.add(orc)
         db.flush()
         for ref in refs:
@@ -479,7 +564,7 @@ def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> d
             ins = next(i for i in insumos if i.id == insumo_id)
             qtd = origens[0].quantidade
             # às vezes o custo não é identificado: fica NULL, nunca zero
-            cu = None if rnd.random() < 0.1 else origens[0].custo_unitario
+            cu = None if rnd.random() < 0.03 else origens[0].custo_unitario
             item = OrcamentoItem(
                 empresa_id=eid,
                 orcamento_id=orc.id,
@@ -491,6 +576,7 @@ def popular(db: Session, empresa: Empresa, fake: Faker, rnd: random.Random) -> d
                 quantidade=qtd,
                 custo_unitario=cu,
                 estatistica="mediana",
+                estatistica_custo=None if cu is None else "mediana",
                 n_obras=len(origens),
             )
             db.add(item)
@@ -520,9 +606,17 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--empresa-id", help="grava nesta empresa em vez de criar a Demo")
     p.add_argument("--recriar", action="store_true", help="apaga a empresa Demo e gera de novo")
     p.add_argument("--semente", type=int, default=2026)
+    p.add_argument("--email", help="dá acesso de administrador à empresa para este usuário")
+    p.add_argument(
+        "--simular-revisao",
+        action="store_true",
+        help="marca parte dos itens como revisados pelo usuário de --email (dados fictícios)",
+    )
     args = p.parse_args(argv)
     if args.empresa_id and args.recriar:
         sys.exit("--recriar só vale para a empresa Demo; não combine com --empresa-id.")
+    if args.simular_revisao and not args.email:
+        sys.exit("--simular-revisao precisa de --email: a revisão fica em nome de alguém.")
 
     settings = get_settings()
     if settings.app_env != "local":
@@ -533,11 +627,18 @@ def main(argv: list[str] | None = None) -> None:
     rnd = random.Random(args.semente)  # noqa: S311  dados de teste, não é criptografia
 
     with Session(create_engine(settings.migration_url), autoflush=False) as db:
+        usuario = obter_usuario(db, args.email) if args.email else None
         empresa = obter_empresa(db, args.empresa_id, args.recriar)
         fixar_contexto(db, empresa_id=empresa.id)
         nome, empresa_id = empresa.nome, empresa.id
-        contagem = popular(db, empresa, fake, rnd)
+        email = usuario.email if usuario else None
+        acesso = dar_acesso(db, empresa, usuario) if usuario else False
+        revisor = usuario.id if usuario and args.simular_revisao else None
+        contagem = popular(db, empresa, fake, rnd, revisor)
     print(f"Empresa: {nome} ({empresa_id})")
+    if email:
+        situacao = "criado" if acesso else "já existia"
+        print(f"  acesso de administrador para {email}: {situacao}")
     for tabela, qtd in contagem.items():
         print(f"  {tabela}: {qtd}")
 

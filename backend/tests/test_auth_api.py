@@ -205,23 +205,6 @@ def test_acervo_consulta_obras_e_orcamentos_da_empresa_e_respeita_permissao(clie
     assert ficha_orcamento["itens"][0]["custo_unitario"] == "50.0000"
     assert ficha_orcamento["itens"][0]["origens"][0]["linha"] == 1
 
-    painel = client.get("/painel", headers=admin).json()
-    assert painel["obras"]["total"] == 1
-    assert painel["obras"]["area"] == {"total": None, "informadas": 0}
-    assert painel["obras"]["por_tipologia"] == [{"nome": "Galpão", "total": 1}]
-    assert painel["obras"]["por_uf"] == [{"nome": "Não informado", "total": 1}]
-    assert painel["itens_revisados"] == 1
-    assert painel["orcamentos"]["total"] == 1
-    assert painel["orcamentos"]["por_status"] == [{"nome": "rascunho", "total": 1}]
-    assert painel["orcamentos"]["por_ano"][0]["aprovados"] == 0
-    assert painel["orcamentos"]["valor_aprovado"] == {"total": None, "informadas": 0}
-    assert client.get("/painel", headers=engenheiro).json()["orcamentos"]["valor_aprovado"] is None
-    assert client.get("/painel?ano=1999", headers=admin).json()["obras"]["total"] == 0
-    assert client.get("/painel?ano=1", headers=admin).status_code == 422
-    vazio = client.get("/painel", headers=outra_empresa).json()
-    assert vazio["obras"]["total"] == 0
-    assert vazio["anos"] == []
-
 
 def test_primeiro_acesso_cria_usuario_sem_empresa(client, tokens):
     headers, uid = novo_usuario(tokens, email="Ana@Exemplo.COM")

@@ -1,6 +1,6 @@
 # CLAUDE.md: backend
 
-API FastAPI + worker de extração. Python 3.12, dependências com `uv`, roda sempre em Docker.
+API FastAPI + worker de extração. Python 3.12, dependências com `uv`, roda em Docker (local via `docker compose`, produção no ECS Fargate).
 Regras gerais e fluxo de Git: `../CLAUDE.md`.
 
 ## Layout

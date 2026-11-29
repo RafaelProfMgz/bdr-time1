@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class ObraResumo(BaseModel):
@@ -53,6 +54,10 @@ class OrcamentoResumo(BaseModel):
     status: str
     criado_em: datetime
     total: Decimal | None
+    autor: str | None = None
+    n_itens: int = 0
+    itens_sem_custo: int = 0
+    cliente: str | None = None
 
 
 class OrcamentosRecentes(BaseModel):
@@ -72,6 +77,10 @@ class LinhaDoOrcamento(BaseModel):
     unidade: str
     quantidade: Decimal
     custo_unitario: Decimal | None
+    estatistica: str
+    estatistica_custo: str | None
+    ajustado: bool
+    n_obras: int | None
     origens: list[OrcamentoOrigem]
 
 
@@ -88,43 +97,71 @@ class OrcamentoDetalhe(OrcamentoResumo):
     pode_ver_precos: bool
 
 
-class Contagem(BaseModel):
-    nome: str
-    total: int
+class ObraReferencia(ObraResumo):
+    """Obra candidata a referência, com os campos de projeto revisados (nulo = não identificado)."""
+
+    comprimento: Decimal | None
+    largura: Decimal | None
+    altura: Decimal | None
+    capacidade: Decimal | None
+    fundacao: str | None
+    arquivo: str | None
 
 
-class VolumeInformado(BaseModel):
-    """Soma só o que foi informado; `total` nulo quando nenhuma obra tem o dado."""
-
-    total: Decimal | None
-    informadas: int
+class ObraReferenciaDetalhe(ObraReferencia):
+    itens: list[LinhaDaObra]
+    pode_ver_precos: bool
 
 
-class OrcamentosPorAno(BaseModel):
+class PropostaComercial(BaseModel):
+    """Orçamento visto pelo painel comercial. Campo sem dado no banco vem nulo."""
+
+    id: UUID
     ano: int
-    total: int
-    aprovados: int
-    recusados: int
+    numero: str
+    cliente: str | None
+    obra: str | None
+    municipio: str | None
+    estado: str | None
+    status: str
+    categoria: str | None
+    orcamentista: str | None
+    solicitacao: date
+    entrega: date | None
+    area: Decimal | None
+    concreto: Decimal | None
+    aco: Decimal | None
 
 
-class PainelObras(BaseModel):
-    total: int
-    area: VolumeInformado
-    por_tipologia: list[Contagem]
-    por_uf: list[Contagem]
-    por_status: list[Contagem]
+Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+EstatisticaEscolhida = Literal["media", "mediana", "moda"]
 
 
-class PainelOrcamentos(BaseModel):
-    total: int
-    por_status: list[Contagem]
-    por_ano: list[OrcamentosPorAno]
-    valor_aprovado: VolumeInformado | None  # nulo sem a permissão preco:ver
+class ReferenciaNova(BaseModel):
+    obra_id: int = Field(gt=0, le=2**31 - 1)
+    similaridade: Decimal = Field(ge=0, le=100)  # em %, como na tela
 
 
-class PainelAcervo(BaseModel):
-    anos: list[int]
-    ano: int | None
-    obras: PainelObras
-    itens_revisados: int
-    orcamentos: PainelOrcamentos | None  # nulo sem a permissão orcamento:ver
+class ItemNovo(BaseModel):
+    descricao: Annotated[Texto, StringConstraints(max_length=255)]
+    unidade: Annotated[Texto, StringConstraints(max_length=20)]
+    quantidade: Decimal = Field(ge=0, max_digits=16, decimal_places=4)
+    custo_unitario: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=4)
+    estatistica_quantidade: EstatisticaEscolhida
+    estatistica_custo: EstatisticaEscolhida | None = None
+    ajustado: bool = False
+    n_obras: int = Field(ge=0, le=10_000)
+    origens: list[int] = Field(default_factory=list, max_length=500)
+
+
+class OrcamentoNovo(BaseModel):
+    titulo: Annotated[Texto, StringConstraints(max_length=200)]
+    pedido_texto: Annotated[str, StringConstraints(max_length=20_000)]
+    pedido_md: Annotated[str, StringConstraints(max_length=20_000)] | None = None
+    referencias: list[ReferenciaNova] = Field(default_factory=list, max_length=50)
+    itens: list[ItemNovo] = Field(min_length=1, max_length=500)
+
+
+class OrcamentoCriado(BaseModel):
+    id: UUID
+    codigo: str

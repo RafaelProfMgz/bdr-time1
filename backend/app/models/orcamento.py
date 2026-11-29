@@ -14,6 +14,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -98,6 +99,8 @@ class Orcamento(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
         ForeignKey("usuario.id", ondelete="SET NULL")
     )
     validado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Última indexação no Meilisearch; nulo ou anterior a `atualizado_em` = pendente.
+    indexado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OrcamentoItem(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
@@ -109,6 +112,10 @@ class OrcamentoItem(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
         fk_mesma_empresa("orcamento_item", "cargo_id", "cargo"),
         CheckConstraint(check_in("tipo", TipoItem), name="tipo_valido"),
         CheckConstraint(check_in("estatistica", Estatistica), name="estatistica_valida"),
+        CheckConstraint(
+            f"estatistica_custo IS NULL OR {check_in('estatistica_custo', Estatistica)}",
+            name="estatistica_custo_valida",
+        ),
         CheckConstraint("quantidade >= 0", name="quantidade_positiva"),
         CheckConstraint("custo_unitario IS NULL OR custo_unitario >= 0", name="custo_positivo"),
         Index("ix_orcamento_item_orcamento_id", "orcamento_id", "ordem"),
@@ -134,6 +141,9 @@ class OrcamentoItem(UUIDMixin, EmpresaMixin, TimestampMixin, Base):
     estatistica: Mapped[str] = mapped_column(
         String(10), default=Estatistica.MEDIANA.value, server_default=Estatistica.MEDIANA.value
     )
+    # Estatística usada no custo; nula quando nenhuma obra de referência tinha custo.
+    estatistica_custo: Mapped[str | None] = mapped_column(String(10))
+    ajustado: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     n_obras: Mapped[int | None]  # em quantas obras de referência o item apareceu
     justificativa_ajuste: Mapped[str | None] = mapped_column(Text)
 

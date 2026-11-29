@@ -1,8 +1,9 @@
 """Empresas (tenants), planos, usuários, grupos e permissões. Ver docs/migrations/README.md."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Column, ForeignKey, String, Table, UniqueConstraint, text
+from sqlalchemy import Column, DateTime, ForeignKey, String, Table, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, EmpresaMixin, TimestampMixin, UUIDMixin
@@ -25,6 +26,22 @@ class Empresa(UUIDMixin, TimestampMixin, Base):
     cnpj: Mapped[str | None] = mapped_column(String(14), unique=True)  # só dígitos
     plano_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plano.id"), index=True)
     ativa: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+
+    # Endereço da sede (opcional; campo ausente fica nulo, nunca presumido).
+    cep: Mapped[str | None] = mapped_column(String(8))  # só dígitos
+    logradouro: Mapped[str | None] = mapped_column(String(200))
+    numero: Mapped[str | None] = mapped_column(String(20))
+    complemento: Mapped[str | None] = mapped_column(String(100))
+    bairro: Mapped[str | None] = mapped_column(String(120))
+    cidade: Mapped[str | None] = mapped_column(String(120))
+    uf: Mapped[str | None] = mapped_column(String(2))
+
+    # Aceite dos termos de uso no cadastro: versão, quando e quem aceitou.
+    termos_versao: Mapped[str | None] = mapped_column(String(20))
+    termos_aceitos_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    termos_aceitos_por: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("usuario.id", ondelete="SET NULL")
+    )
 
     plano: Mapped[Plano] = relationship()
 

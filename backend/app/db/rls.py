@@ -24,6 +24,8 @@ PADRAO: tuple[str, ...] = (
     "item_planilha",
     "campo_extraido",
     "planilha_linha",
+    "proposta_obra",
+    "documento_texto",
     "insumo",
     "insumo_fornecedor",
     "deposito",
