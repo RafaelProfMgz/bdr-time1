@@ -233,6 +233,7 @@ class FornecedorDetalhe(FornecedorResumo):
 
 
 class PrecoReferencia(BaseModel):
+    id: int | None  # preço da planilha (revisável); nulo no preço de fornecedor (cadastro)
     fonte: Literal["planilha", "fornecedor"]
     categoria: str | None
     centro_custo_codigo: str | None
@@ -284,3 +285,72 @@ class ArquivoCriado(BaseModel):
 class UrlArquivo(BaseModel):
     url: str
     expira_em_segundos: int
+
+
+class CelulaOrigem(BaseModel):
+    """Uma célula da linha de origem na planilha: o cabeçalho da coluna e o valor como está."""
+
+    coluna: int  # 1 = coluna A
+    cabecalho: str | None
+    valor: str | float | int | bool | None
+
+
+class RevisaoRegistrada(BaseModel):
+    acao: str
+    usuario: str | None
+    em: datetime
+    justificativa: str | None
+    antes: dict | None
+    depois: dict | None
+
+
+class PrecoDetalhe(PrecoReferencia):
+    revisado_por: str | None
+    revisado_em: datetime | None
+    linha_planilha: list[CelulaOrigem]
+    revisoes: list[RevisaoRegistrada]
+
+
+def _texto(maximo: int, minimo: int = 0):
+    return Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=minimo, max_length=maximo)
+    ]
+
+
+Justificativa = _texto(500, 5)
+Email = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+]
+
+
+class CorrecaoPreco(BaseModel):
+    descricao: _texto(2000, 1) | None = None
+    unidade: _texto(20) | None = None
+    preco_unitario: Decimal | None = Field(default=None, ge=0, lt=10**13)
+    centro_custo_codigo: _texto(20) | None = None
+
+
+class RevisaoPreco(BaseModel):
+    """Revisão humana de um preço da planilha. Corrigir e rejeitar exigem justificativa."""
+
+    acao: Literal["aprovar", "corrigir", "rejeitar"]
+    justificativa: Justificativa | None = None
+    correcao: CorrecaoPreco | None = None
+
+
+UFS = Literal[
+    "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB",
+    "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+]  # fmt: skip
+
+
+class NovoFornecedor(BaseModel):
+    razao_social: _texto(200, 2)
+    nome_fantasia: _texto(200) | None = None
+    cnpj: _texto(18) | None = None  # com ou sem pontuação; os dígitos verificadores são checados
+    contato: _texto(120) | None = None
+    email: Email | None = None
+    telefone: _texto(30) | None = None
+    cidade: _texto(120) | None = None
+    uf: UFS | None = None

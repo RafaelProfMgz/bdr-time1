@@ -554,6 +554,53 @@
         "title": "CampoComparado",
         "type": "object"
       },
+      "CelulaOrigem": {
+        "description": "Uma célula da linha de origem na planilha: o cabeçalho da coluna e o valor como está.",
+        "properties": {
+          "cabecalho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabecalho"
+          },
+          "coluna": {
+            "title": "Coluna",
+            "type": "integer"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "coluna",
+          "cabecalho",
+          "valor"
+        ],
+        "title": "CelulaOrigem",
+        "type": "object"
+      },
       "ChavesDoPedido-Input": {
         "description": "Chaves extraídas do pedido. Nulo = não informado (nunca é preenchido com estimativa).",
         "properties": {
@@ -826,6 +873,67 @@
           "custo_sienge"
         ],
         "title": "ContagensObra",
+        "type": "object"
+      },
+      "CorrecaoPreco": {
+        "properties": {
+          "centro_custo_codigo": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centro Custo Codigo"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "preco_unitario": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 10000000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Unitario"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          }
+        },
+        "title": "CorrecaoPreco",
         "type": "object"
       },
       "CustoCentro": {
@@ -2440,6 +2548,139 @@
         "title": "NovoArquivo",
         "type": "object"
       },
+      "NovoFornecedor": {
+        "properties": {
+          "cidade": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cidade"
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "maxLength": 18,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "contato": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contato"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "nome_fantasia": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Fantasia"
+          },
+          "razao_social": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Razao Social",
+            "type": "string"
+          },
+          "telefone": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefone"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "enum": [
+                  "AC",
+                  "AL",
+                  "AM",
+                  "AP",
+                  "BA",
+                  "CE",
+                  "DF",
+                  "ES",
+                  "GO",
+                  "MA",
+                  "MG",
+                  "MS",
+                  "MT",
+                  "PA",
+                  "PB",
+                  "PE",
+                  "PI",
+                  "PR",
+                  "RJ",
+                  "RN",
+                  "RO",
+                  "RR",
+                  "RS",
+                  "SC",
+                  "SE",
+                  "SP",
+                  "TO"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          }
+        },
+        "required": [
+          "razao_social"
+        ],
+        "title": "NovoFornecedor",
+        "type": "object"
+      },
       "ObraDetalhe": {
         "properties": {
           "ano": {
@@ -3539,6 +3780,195 @@
         "title": "PerguntaAoAssistente",
         "type": "object"
       },
+      "PrecoDetalhe": {
+        "properties": {
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "centro_custo_codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centro Custo Codigo"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "fonte": {
+            "enum": [
+              "planilha",
+              "fornecedor"
+            ],
+            "title": "Fonte",
+            "type": "string"
+          },
+          "fornecedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fornecedor"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "linha_planilha": {
+            "items": {
+              "$ref": "#/components/schemas/CelulaOrigem"
+            },
+            "title": "Linha Planilha",
+            "type": "array"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Origem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preco_unitario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preco Unitario"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidade"
+          },
+          "revisado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisado Em"
+          },
+          "revisado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisado Por"
+          },
+          "revisoes": {
+            "items": {
+              "$ref": "#/components/schemas/RevisaoRegistrada"
+            },
+            "title": "Revisoes",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pendente",
+                  "aprovado",
+                  "corrigido",
+                  "rejeitado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidade"
+          },
+          "vigente_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vigente Desde"
+          }
+        },
+        "required": [
+          "id",
+          "fonte",
+          "categoria",
+          "centro_custo_codigo",
+          "descricao",
+          "unidade",
+          "preco_unitario",
+          "quantidade",
+          "fornecedor",
+          "vigente_desde",
+          "status",
+          "origem",
+          "revisado_por",
+          "revisado_em",
+          "linha_planilha",
+          "revisoes"
+        ],
+        "title": "PrecoDetalhe",
+        "type": "object"
+      },
       "PrecoFornecedor": {
         "properties": {
           "codigo": {
@@ -3652,6 +4082,17 @@
             ],
             "title": "Fornecedor"
           },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
           "origem": {
             "anyOf": [
               {
@@ -3726,6 +4167,7 @@
           }
         },
         "required": [
+          "id",
           "fonte",
           "categoria",
           "centro_custo_codigo",
@@ -4739,6 +5181,117 @@
           "proximo_offset"
         ],
         "title": "ResultadoBuscaTextos",
+        "type": "object"
+      },
+      "RevisaoPreco": {
+        "description": "Revisão humana de um preço da planilha. Corrigir e rejeitar exigem justificativa.",
+        "properties": {
+          "acao": {
+            "enum": [
+              "aprovar",
+              "corrigir",
+              "rejeitar"
+            ],
+            "title": "Acao",
+            "type": "string"
+          },
+          "correcao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorrecaoPreco"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 5,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          }
+        },
+        "required": [
+          "acao"
+        ],
+        "title": "RevisaoPreco",
+        "type": "object"
+      },
+      "RevisaoRegistrada": {
+        "properties": {
+          "acao": {
+            "title": "Acao",
+            "type": "string"
+          },
+          "antes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antes"
+          },
+          "depois": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depois"
+          },
+          "em": {
+            "format": "date-time",
+            "title": "Em",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justificativa"
+          },
+          "usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          }
+        },
+        "required": [
+          "acao",
+          "usuario",
+          "em",
+          "justificativa",
+          "antes",
+          "depois"
+        ],
+        "title": "RevisaoRegistrada",
         "type": "object"
       },
       "TextoDoPedido": {
@@ -6643,6 +7196,113 @@
           "Histórico"
         ],
         "x-permissao": "fornecedor:ver"
+      },
+      "post": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nCadastra um fornecedor. CNPJ (opcional) com dígitos verificadores; único na empresa.",
+        "operationId": "criar_fornecedor_fornecedores_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoFornecedor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FornecedorResumo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Criar Fornecedor",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
       }
     },
     "/fornecedores/{fornecedor_id}": {
@@ -8667,6 +9327,256 @@
           "Histórico"
         ],
         "x-permissao": "preco:ver"
+      }
+    },
+    "/precos/{preco_id}": {
+      "get": {
+        "description": "**Permissão:** `preco:ver`\n\nPreço da planilha com a linha de origem (cabeçalho e valor de cada coluna), a revisão\natual e o histórico de revisões.",
+        "operationId": "detalhar_preco_precos__preco_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preco_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Preco Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecoDetalhe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalhar Preco",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "preco:ver"
+      }
+    },
+    "/precos/{preco_id}/revisao": {
+      "post": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\nRevisão humana do preço: aprovar, corrigir (com os valores novos) ou rejeitar. Corrigir e\nrejeitar exigem justificativa. Antes e depois ficam na auditoria.",
+        "operationId": "revisar_preco_precos__preco_id__revisao_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preco_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "title": "Preco Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisaoPreco"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecoDetalhe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revisar Preco",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
       }
     },
     "/propostas": {

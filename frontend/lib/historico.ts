@@ -201,6 +201,7 @@ export type FornecedorDetalhe = FornecedorResumo & {
 };
 
 export type PrecoReferencia = {
+  id: number | null; // preço da planilha (revisável); nulo no preço de fornecedor
   fonte: "planilha" | "fornecedor";
   categoria: string | null;
   centro_custo_codigo: string | null;
@@ -302,4 +303,71 @@ export function formatarCnpj(cnpj: string | null): string | null {
   if (!cnpj) return null;
   const d = cnpj.replace(/\D/g, "");
   return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : cnpj;
+}
+
+export type CelulaOrigem = { coluna: number; cabecalho: string | null; valor: string | number | boolean | null };
+
+export type RevisaoRegistrada = {
+  acao: string;
+  usuario: string | null;
+  em: string;
+  justificativa: string | null;
+  antes: Record<string, unknown> | null;
+  depois: Record<string, unknown> | null;
+};
+
+export type PrecoDetalhe = PrecoReferencia & {
+  revisado_por: string | null;
+  revisado_em: string | null;
+  linha_planilha: CelulaOrigem[];
+  revisoes: RevisaoRegistrada[];
+};
+
+export type CorrecaoPreco = {
+  descricao?: string;
+  unidade?: string;
+  preco_unitario?: string;
+  centro_custo_codigo?: string;
+};
+
+export function revisarPreco(
+  empresa: string,
+  id: number,
+  acao: "aprovar" | "corrigir" | "rejeitar",
+  justificativa: string | null,
+  correcao: CorrecaoPreco | null,
+): Promise<PrecoDetalhe> {
+  return chamarApi<PrecoDetalhe>(empresa, `/precos/${id}/revisao`, "POST", { acao, justificativa, correcao });
+}
+
+export type NovoFornecedor = {
+  razao_social: string;
+  nome_fantasia?: string | null;
+  cnpj?: string | null;
+  contato?: string | null;
+  email?: string | null;
+  telefone?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+};
+
+export function criarFornecedor(empresa: string, dados: NovoFornecedor): Promise<FornecedorResumo> {
+  return chamarApi<FornecedorResumo>(empresa, "/fornecedores", "POST", dados);
+}
+
+export const UFS = [
+  "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB",
+  "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+] as const;
+
+/** Dígitos verificadores do CNPJ (a API confere de novo). */
+export function cnpjValido(texto: string): boolean {
+  const d = texto.replace(/\D/g, "");
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const digito = (n: number) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const soma = pesos.reduce((t, p, i) => t + Number(d[i]) * p, 0);
+    return soma % 11 < 2 ? 0 : 11 - (soma % 11);
+  };
+  return digito(12) === Number(d[12]) && digito(13) === Number(d[13]);
 }

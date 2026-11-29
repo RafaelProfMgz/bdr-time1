@@ -3,6 +3,8 @@
 Toda consulta filtra por `empresa_id` (além do RLS). Preço só sai com `pode_ver_precos`.
 """
 
+from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import func, literal, or_, select, union_all
@@ -19,14 +21,19 @@ from app.models import (
     Fornecedor,
     Insumo,
     InsumoFornecedor,
+    LogAuditoria,
     Obra,
     ObraIndicador,
     OrcamentoPlanilhaItem,
+    PlanilhaLinha,
     QuantitativoServico,
+    Usuario,
 )
+from app.models.log import AcaoAuditoria
 from app.schemas.historico import (
     ArmazemDetalhe,
     ArmazemResumo,
+    CelulaOrigem,
     ContagensObra,
     CustoCentro,
     FornecedorDetalhe,
@@ -39,10 +46,12 @@ from app.schemas.historico import (
     PaginaPrecos,
     PaginaQuantitativos,
     Parametro,
+    PrecoDetalhe,
     PrecoFornecedor,
     PrecoReferencia,
     PropostaDaObra,
     Quantitativo,
+    RevisaoRegistrada,
 )
 
 FONTE_ARMAZEM = "armazens_graneleiros"
@@ -373,6 +382,7 @@ def listar_precos(
     c = CustoInsumoReferencia
     planilha = (
         select(
+            c.id.label("id"),
             literal("planilha").label("fonte"),
             c.categoria.label("categoria"),
             c.centro_custo_codigo.label("centro_custo_codigo"),
@@ -394,6 +404,7 @@ def listar_precos(
     )
     fornecedor = (
         select(
+            literal(None).label("id"),
             literal("fornecedor").label("fonte"),
             Insumo.categoria.label("categoria"),
             literal(None).label("centro_custo_codigo"),
@@ -443,6 +454,7 @@ def listar_precos(
         total=total,
         itens=[
             PrecoReferencia(
+                id=r.id,
                 fonte=r.fonte,
                 categoria=r.categoria,
                 centro_custo_codigo=r.centro_custo_codigo,
@@ -654,3 +666,204 @@ def orcamento_da_obra(
             )
         )
     return PaginaOrcamento(fonte=fonte, total=total, itens=itens, pode_ver_precos=pode_ver_precos)
+
+
+# --------------------------------------------------------------------------- revisão de preço
+
+
+class PrecoInexistente(Exception):
+    pass
+
+
+class RevisaoInvalida(Exception):
+    pass
+
+
+def _linha_planilha(db: Session, empresa_id: UUID, preco) -> list:
+    """Linha de origem como está na planilha, com o cabeçalho de cada coluna (linha bruta)."""
+    pl = PlanilhaLinha
+    base = [pl.empresa_id == empresa_id, pl.documento_id == preco.documento_id, pl.aba == preco.aba]
+    linha = db.scalar(select(pl.valores).where(*base, pl.linha == preco.linha))
+    if not linha:
+        return []
+    # Cabeçalho: a última linha acima com "Centro de Custo" (as abas repetem o cabeçalho por seção).
+    cabecalho = (
+        db.scalar(
+            select(pl.valores)
+            .where(*base, pl.linha < preco.linha, pl.valores[0].astext == "Centro de Custo")
+            .order_by(pl.linha.desc())
+            .limit(1)
+        )
+        or []
+    )
+    return [
+        CelulaOrigem(
+            coluna=i + 1,
+            cabecalho=str(cabecalho[i]).strip() if i < len(cabecalho) and cabecalho[i] else None,
+            valor=v,
+        )
+        for i, v in enumerate(linha)
+        if v not in (None, "")
+    ]
+
+
+def _revisoes(db: Session, empresa_id: UUID, preco_id: int) -> list:
+    linhas = db.execute(
+        select(LogAuditoria, Usuario.nome, Usuario.email)
+        .outerjoin(Usuario, Usuario.id == LogAuditoria.usuario_id)
+        .where(
+            LogAuditoria.empresa_id == empresa_id,
+            LogAuditoria.entidade == "custo_insumo_referencia",
+            LogAuditoria.entidade_id == str(preco_id),
+        )
+        .order_by(LogAuditoria.criado_em.desc())
+    ).all()
+    return [
+        RevisaoRegistrada(
+            acao=(log.dados_depois or {}).get("revisao", log.acao),
+            usuario=nome or email,
+            em=log.criado_em,
+            justificativa=(log.dados_depois or {}).get("justificativa"),
+            antes=log.dados_antes,
+            depois={
+                k: v
+                for k, v in (log.dados_depois or {}).items()
+                if k not in ("revisao", "justificativa")
+            },
+        )  # fmt: skip
+        for log, nome, email in linhas
+    ]
+
+
+def detalhar_preco(db: Session, empresa_id: UUID, preco_id: int):
+    c = CustoInsumoReferencia
+    linha = db.execute(
+        select(c, Documento.nome_arquivo, Usuario.nome, Usuario.email)
+        .join(Documento, Documento.id == c.documento_id)
+        .outerjoin(Usuario, Usuario.id == c.revisado_por)
+        .where(c.empresa_id == empresa_id, c.id == preco_id)
+    ).first()
+    if linha is None:
+        raise PrecoInexistente
+    p, arquivo, nome, email = linha
+    return PrecoDetalhe(
+        id=p.id,
+        fonte="planilha",
+        categoria=p.categoria,
+        centro_custo_codigo=p.centro_custo_codigo,
+        descricao=p.descricao,
+        unidade=p.unidade,
+        preco_unitario=p.preco_unitario,
+        quantidade=p.quantidade,
+        fornecedor=None,
+        vigente_desde=None,
+        status=p.status,
+        origem=Origem(documento_id=p.documento_id, nome_arquivo=arquivo, aba=p.aba, linha=p.linha),
+        revisado_por=nome or email,
+        revisado_em=p.revisado_em,
+        linha_planilha=_linha_planilha(db, empresa_id, p),
+        revisoes=_revisoes(db, empresa_id, p.id),
+    )
+
+
+_CAMPOS_CORRIGIVEIS = ("descricao", "unidade", "preco_unitario", "centro_custo_codigo")
+_STATUS_DA_ACAO = {"aprovar": "aprovado", "corrigir": "corrigido", "rejeitar": "rejeitado"}
+
+
+def revisar_preco(db: Session, empresa_id: UUID, usuario_id: UUID, preco_id: int, revisao):
+    """Aprova, corrige ou rejeita um preço da planilha e registra antes/depois na auditoria."""
+    p = db.scalar(
+        select(CustoInsumoReferencia).where(
+            CustoInsumoReferencia.empresa_id == empresa_id, CustoInsumoReferencia.id == preco_id
+        )
+    )
+    if p is None:
+        raise PrecoInexistente
+    if revisao.acao in ("corrigir", "rejeitar") and not revisao.justificativa:
+        raise RevisaoInvalida("Informe a justificativa para corrigir ou rejeitar.")
+    mudancas = {}
+    if revisao.acao == "corrigir":
+        correcao = revisao.correcao.model_dump(exclude_none=True) if revisao.correcao else {}
+        mudancas = {k: v for k, v in correcao.items() if getattr(p, k) != v}
+        if not mudancas:
+            raise RevisaoInvalida("Informe ao menos um valor diferente do atual para corrigir.")
+
+    def _json(v):
+        return str(v) if isinstance(v, Decimal) else v
+
+    antes = {"status": p.status, **{k: _json(getattr(p, k)) for k in mudancas}}
+    for campo, valor in mudancas.items():
+        setattr(p, campo, valor)
+        if campo == "descricao":
+            p.descricao_normalizada = normalizar(valor)
+    p.status = _STATUS_DA_ACAO[revisao.acao]
+    p.revisado_por = usuario_id
+    p.revisado_em = datetime.now(UTC)
+    db.add(
+        LogAuditoria(
+            empresa_id=empresa_id,
+            usuario_id=usuario_id,
+            acao=AcaoAuditoria.ALTERAR.value,
+            entidade="custo_insumo_referencia",
+            entidade_id=str(p.id),
+            dados_antes=antes,
+            dados_depois={
+                "revisao": revisao.acao,
+                "justificativa": revisao.justificativa,
+                "status": p.status,
+                **{k: _json(v) for k, v in mudancas.items()},
+            },
+        )
+    )
+    db.commit()
+    return detalhar_preco(db, empresa_id, preco_id)
+
+
+# --------------------------------------------------------------------------- fornecedor
+
+
+class CnpjInvalido(Exception):
+    pass
+
+
+class FornecedorDuplicado(Exception):
+    pass
+
+
+def cnpj_valido(cnpj: str) -> bool:
+    """14 dígitos, não todos iguais, com os dois dígitos verificadores corretos."""
+    if len(cnpj) != 14 or not cnpj.isdigit() or len(set(cnpj)) == 1:
+        return False
+    for tamanho in (12, 13):
+        pesos = list(range(tamanho - 7, 1, -1)) + list(range(9, 1, -1))
+        soma = sum(int(d) * p for d, p in zip(cnpj[:tamanho], pesos, strict=True))
+        digito = 0 if soma % 11 < 2 else 11 - soma % 11
+        if int(cnpj[tamanho]) != digito:
+            return False
+    return True
+
+
+def criar_fornecedor(db: Session, empresa_id: UUID, usuario_id: UUID, novo) -> FornecedorResumo:
+    cnpj = "".join(ch for ch in (novo.cnpj or "") if ch.isdigit()) or None
+    if cnpj is not None and not cnpj_valido(cnpj):
+        raise CnpjInvalido
+    if cnpj and db.scalar(
+        select(Fornecedor.id).where(Fornecedor.empresa_id == empresa_id, Fornecedor.cnpj == cnpj)
+    ):
+        raise FornecedorDuplicado
+    dados = novo.model_dump(exclude_none=True) | {"cnpj": cnpj}
+    f = Fornecedor(empresa_id=empresa_id, **{k: v for k, v in dados.items() if v is not None})
+    db.add(f)
+    db.flush()
+    db.add(
+        LogAuditoria(
+            empresa_id=empresa_id,
+            usuario_id=usuario_id,
+            acao=AcaoAuditoria.CRIAR.value,
+            entidade="fornecedor",
+            entidade_id=str(f.id),
+            dados_depois=dados,
+        )
+    )
+    db.commit()
+    return FornecedorResumo(**_fornecedor_resumo(f, 0, 0))

@@ -49,6 +49,10 @@ def dados(banco, tmp_path_factory):
             (1, ("OBRA", "STATUS", "CLASSE CUSTO", "ÁREA CONSTRUÍDA")),
             (2, ("900 - OBRA FICTA", "Finalizada", "Armazenagem", 1000.0)),
         ],
+        "Materiais": [
+            (1, ("Centro de Custo", "Materiais", "R$/un", "un", "Qtd.", "Custo Orçado")),
+            (2, (601, "Aço fictício CA-50", 6.5, "kg", 100.0, 650.0)),
+        ],
         "Armazéns Graneleiros": [
             (1, ("ARMAZENS", None, None, None, "ESTACAS")),
             (2, ("Ano", "Obra", "Vão", "Capacidade", "Tipo de Estaca")),
@@ -151,3 +155,62 @@ def test_precos_juntam_planilha_e_fornecedor(banco, dados):
     with _sessao(banco, dados["a"]) as db:
         pagina = historico.listar_precos(db, dados["a"], None, None, 50, 0)
         assert pagina.total == len(pagina.itens)
+
+
+def test_preco_detalhe_e_revisao_com_auditoria(banco, dados):
+    from app.schemas.historico import CorrecaoPreco, RevisaoPreco
+
+    a, u = dados["a"], dados["usuario"]
+    with _sessao(banco, a) as db:
+        pagina = historico.listar_precos(db, a, "aço fictício", None, 10, 0)
+        (preco,) = [p for p in pagina.itens if p.fonte == "planilha"]
+        det = historico.detalhar_preco(db, a, preco.id)
+        celulas = {c.cabecalho: c.valor for c in det.linha_planilha}
+        assert celulas["R$/un"] == 6.5 and celulas["Materiais"] == "Aço fictício CA-50"
+        assert det.status == "pendente" and det.revisoes == []
+
+        with pytest.raises(historico.RevisaoInvalida):  # corrigir exige justificativa
+            historico.revisar_preco(db, a, u, preco.id, RevisaoPreco(acao="corrigir"))
+        with pytest.raises(historico.RevisaoInvalida):  # e algum valor diferente
+            historico.revisar_preco(
+                db, a, u, preco.id,
+                RevisaoPreco(acao="corrigir", justificativa="sem mudança",
+                             correcao=CorrecaoPreco(preco_unitario=Decimal("6.5"))),
+            )  # fmt: skip
+        db.rollback()
+
+        r = historico.revisar_preco(
+            db, a, u, preco.id,
+            RevisaoPreco(acao="corrigir", justificativa="preço conferido na nota",
+                         correcao=CorrecaoPreco(preco_unitario=Decimal("7.10"))),
+        )  # fmt: skip
+        assert r.status == "corrigido" and r.preco_unitario == Decimal("7.10")
+        (rev,) = r.revisoes
+        assert rev.acao == "corrigir" and rev.justificativa == "preço conferido na nota"
+        assert rev.antes["preco_unitario"] == "6.5000" and rev.depois["preco_unitario"] == "7.10"
+
+        r = historico.revisar_preco(db, a, u, preco.id, RevisaoPreco(acao="aprovar"))
+        assert r.status == "aprovado" and len(r.revisoes) == 2
+    with _sessao(banco, dados["b"]) as db, pytest.raises(historico.PrecoInexistente):
+        historico.detalhar_preco(db, dados["b"], preco.id)  # outra empresa não vê
+
+
+def test_cadastro_de_fornecedor(banco, dados):
+    from app.schemas.historico import NovoFornecedor
+
+    a, u = dados["a"], dados["usuario"]
+    with _sessao(banco, a) as db:
+        with pytest.raises(historico.CnpjInvalido):
+            invalido = NovoFornecedor(razao_social="Ficto", cnpj="11.222.333/0001-82")
+            historico.criar_fornecedor(db, a, u, invalido)
+        f = historico.criar_fornecedor(
+            db, a, u,
+            NovoFornecedor(razao_social="Fornecedor Teste", cnpj="11.222.333/0001-81", uf="MT"),
+        )  # fmt: skip
+        assert f.cnpj == "11222333000181" and f.uf == "MT" and f.n_insumos == 0
+        with pytest.raises(historico.FornecedorDuplicado):
+            historico.criar_fornecedor(
+                db, a, u, NovoFornecedor(razao_social="Outro", cnpj="11222333000181")
+            )
+        sem_cnpj = historico.criar_fornecedor(db, a, u, NovoFornecedor(razao_social="Sem CNPJ"))
+        assert sem_cnpj.cnpj is None
