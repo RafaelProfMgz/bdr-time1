@@ -26,9 +26,13 @@ uv run pytest -q
 ```
 
 Se mudou `Dockerfile` ou dependências e o Docker estiver disponível: `docker build backend`.
+Se mudou `docker-compose.yml`: `docker compose config -q` na raiz.
+Se mudou rota ou schema: `uv run python -m app.scripts.exportar_openapi` e commit de `docs/api/openapi.json`.
 Se mudou modelo em `app/models/`, confirme que existe migração nova em `migrations/versions/`.
 
 ## 3. Frontend (`frontend/**`)
+
+O front não tem Docker (vai para a Vercel); o CI usa `npm` e o `package-lock.json`.
 
 ```bash
 cd frontend

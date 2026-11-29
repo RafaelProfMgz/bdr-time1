@@ -28,14 +28,14 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 |---|---|---|---|
 | Git | 2.30+ | Versionamento e hooks | Todos |
 | Node.js + npm | 22 (ver `.nvmrc`) | Hooks do Git (Husky) e frontend | Todos |
-| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, S3, fila, API e worker localmente | Todos |
+| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, Meilisearch, S3, fila, API e worker localmente (o frontend roda fora) | Todos |
 | uv | mais recente | Python 3.12, dependências, lint e testes do backend | Quem mexe em `backend/` |
 | Terraform | 1.10+ (CI usa 1.17.2) | Infra da AWS e `terraform fmt` no commit | Quem mexe em `infra/` |
 | AWS CLI | v2 | Deploy do backend | Quem faz deploy |
 | GitHub CLI (`gh`) | 2.x | Abrir PR pelo terminal e configurar o repositório | Opcional; obrigatório para o admin |
 | shellcheck, tflint, gitleaks | mais recentes | Rodar localmente os mesmos checks do CI | Opcional |
 
-O hook de commit só exige a ferramenta das pastas que você alterou. Quem mexe só em `frontend/` precisa de Git, Node e Docker.
+O hook de commit só exige a ferramenta das pastas que você alterou. Quem mexe só em `frontend/` precisa de Git e Node (e do Docker, se quiser a API local).
 
 **Windows:** use o **WSL2** com Ubuntu (`wsl --install` no PowerShell como administrador) e siga os comandos de Linux dentro dele. Instale o Docker Desktop com a integração WSL ligada. Clone o repositório dentro do WSL (`~/`), e não em `/mnt/c/`.
 
@@ -157,27 +157,39 @@ Na raiz do repositório, execute:
 docker compose up
 ```
 
-O Compose sobe o frontend, a API, o PostgreSQL, o Meilisearch, o indexador e os serviços
-locais de autenticação, armazenamento e fila. Ele também aplica as migrações e cria o índice.
+O Compose sobe só o backend: API, worker, indexador, PostgreSQL, Meilisearch e os serviços
+locais de armazenamento (MinIO) e fila (ElasticMQ). Ele também aplica as migrações e cria o índice.
+O frontend roda fora do Docker, direto no Node (em produção vai para a Vercel):
+
+```bash
+cd frontend
+cp .env.example .env.local   # preencha NEXT_PUBLIC_FIREBASE_API_KEY
+npm ci && npm run dev
+```
+
+O login usa um projeto Firebase real. Antes do `docker compose up`, copie `backend/.env.example`
+para `backend/.env` (ignorado pelo git) e preencha `FIREBASE_PROJECT_ID` e `FIREBASE_CREDENTIALS_JSON`.
+O compose lê esse arquivo; os endereços de banco, S3, fila e Meilisearch continuam definidos no compose.
+Passo a passo em [docs/autenticacao-firebase.md](docs/autenticacao-firebase.md).
 
 | Serviço | Endereço |
 |---|---|
-| Frontend | http://localhost:3000 |
+| Frontend (`npm run dev`) | http://localhost:3000 |
 | API (Swagger) | http://localhost:8000/docs |
 | Health | http://localhost:8000/health e `/health/ready` (com banco) |
 | Meilisearch | http://localhost:7700 |
 | MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
 | Postgres | `localhost:5432`, banco/usuário `traco`, senha `traco_local` |
 
-No primeiro acesso, preencha e-mail e senha e clique em **Criar conta local**. A conta usa
-o Firebase Auth Emulator. Depois, selecione ou crie uma empresa e abra **Planejar** (`/projetar`).
+Entre com um usuário do projeto Firebase configurado. Depois, selecione ou crie uma empresa
+e abra **Planejar** (`/projetar`).
 Uma empresa nova vê resultados quando tem itens de planilha aprovados ou corrigidos.
 O dashboard e as fichas consultam obras e orçamentos cadastrados para a empresa ativa.
 
 Para rodar a API fora do Docker com hot reload, mantendo o resto no compose:
 
 ```bash
-docker compose up -d postgres minio minio-init elasticmq
+docker compose up -d postgres minio minio-init elasticmq meilisearch
 cd backend && cp .env.example .env
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
@@ -195,11 +207,6 @@ O Swagger permite filtrar por `obra_id` e `insumo_id` usando um ID token do Fire
 header `X-Empresa-Id` quando houver mais de uma empresa. Cada resultado inclui a origem na
 planilha. A migração `0007` atualiza os vínculos já existentes.
 
-Para usar um projeto Firebase real com o Compose, defina `FIREBASE_PROJECT_ID` e
-`NEXT_PUBLIC_FIREBASE_API_KEY` no `.env` da raiz. Deixe `FIREBASE_AUTH_EMULATOR_HOST=` e
-`NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL=` vazios nesse mesmo arquivo. Execute
-`docker compose up --build` para incorporar as variáveis públicas ao frontend.
-
 Em outro host Docker, rode o serviço com a mesma imagem, chave mestra e volume persistente.
 Se a API e o indexador estiverem em outra máquina, disponibilize o Meilisearch em rede privada
 com HTTPS e configure `MEILI_URL` nessa rede. Passe `MEILI_SEARCH_KEY` à API e `MEILI_INDEX_KEY`
@@ -215,6 +222,9 @@ reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com D
 | `backend/` | `uv run pytest -q` | Testes |
 | `backend/` | `uv run ruff check --fix . && uv run ruff format .` | Lint e formatação |
 | `backend/` | `uv add <pacote>` | Nova dependência (nunca editar `uv.lock` à mão) |
+| `backend/` | `uv run python -m app.popular_ficticio --recriar --email <seu-email> --simular-revisao` | Popula a empresa "Demo (dados fictícios)" com Faker e dá acesso a você (entre no app uma vez antes) |
+| raiz | `./scripts/seed.sh "<pasta da obra>" --cliente "<cliente>" --email <seu-email>` | Migrações + seed da BDR + reindexação completa do Meilisearch (precisa do `docker compose up -d`) |
+| `backend/` | `uv run python -m app.popular_bdr "<pasta da obra>" --cliente "<cliente>" --email <seu-email> --remover-ficticios` | Monta a empresa BDR a partir da pasta de uma obra real: importa, lê as propostas (PTC) e o conteúdo dos documentos (PDF, DOCX, DOC, CSV, TXT, XLS, DXF; DWG só metadados) e dá acesso a você. Tudo nasce `pendente` |
 | `frontend/` | `npm run lint && npm run typecheck && npm run build` | Mesmos checks do CI |
 | raiz | `terraform fmt -recursive infra` | Formatar Terraform |
 | raiz | `docker compose down -v` | Parar tudo e apagar os dados locais |

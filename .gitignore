@@ -34,3 +34,6 @@ crash.log
 # Sistema
 .DS_Store
 node_modules
+
+# Configuração local do editor
+.vscode/

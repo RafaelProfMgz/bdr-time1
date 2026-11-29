@@ -1,0 +1,73 @@
+# Plano: seed, indexação e semelhança com scikit-learn
+
+Pedido: um comando de seed que indexa tudo no Meilisearch ao final; orçamento salvo já indexado;
+testar a busca relacional no front; e trocar o ranking do front por scikit-learn no backend,
+no fluxo **front → backend → Meilisearch (pré-filtro, só ids) → scikit-learn → backend → front**.
+
+Cada fase termina com testes. A próxima só começa depois que a anterior foi conferida.
+
+| Fase | Entrega | Status |
+|---|---|---|
+| 1 | Comando de seed + indexação completa | concluída (aguardando conferência) |
+| 2 | Índices de obras e orçamentos; orçamento salvo é indexado | concluída (aguardando conferência) |
+| 3 | Teste da busca relacional no front (Playwright) | pendente |
+| 4 | Semelhança com scikit-learn no backend | pendente |
+| 5 | Front usando o ranking do backend + teste de ponta a ponta | pendente |
+
+## Fase 1: comando de seed e indexação completa
+
+- `scripts/seed.sh "<pasta da obra>" [--cliente X] [--email Y]`:
+  1. aplica as migrações (`alembic upgrade head`);
+  2. roda o seed da BDR (`app.popular_bdr`: importação, propostas, textos, acesso);
+  3. roda `app.indexar_tudo` dentro do container `indexador-busca` (só ele tem a chave de
+     escrita do Meilisearch) e espera terminar.
+- `app/indexar_tudo.py`: prepara os índices, marca tudo para reindexar (itens revisados e
+  textos dos documentos) e processa os lotes até zerar, mostrando o total de cada índice.
+- Testes: unitário da marcação e execução real do comando, conferindo as contagens no Meilisearch.
+
+**Resultado (28/11/2026):** `scripts/seed.sh` rodou de ponta a ponta em ~4 min: 310 itens
+revisados e 963 documentos com texto reindexados; buscas de itens e de textos respondendo pela
+API depois da reconstrução. Teste `tests/test_indexar_tudo.py` (93 testes no backend).
+
+## Fase 2: índices de obras e orçamentos
+
+- Índices `<índice>_obras` (nome, tipologia, cidade, UF, código) e `<índice>_orcamentos`
+  (código, título, pedido, descrição dos itens, status), filtráveis por empresa.
+- Colunas `obra.indexado_em` e `orcamento.indexado_em`: o indexador pega o que mudou depois da
+  última indexação. Salvar um orçamento (`POST /orcamentos`) o deixa pendente e o indexador o
+  indexa em ~2 s. A API continua só com a chave de busca.
+- `indexar_tudo` passa a cobrir os dois índices.
+- Testes: criar orçamento pela API e achá-lo no índice.
+- Busca: `GET /busca/orcamentos?q=` (código, título, pedido, itens e obras de referência).
+
+**Resultado (28/11/2026):** orçamento salvo por `POST /orcamentos` achado em
+`GET /busca/orcamentos` em 1,9 s; busca pelos itens do orçamento funcionando; isolamento entre
+empresas conferido. `indexar_tudo` reconstruiu os 4 índices (310 itens, 963 documentos com
+texto, 26 obras, 55 orçamentos). 94 testes no backend.
+
+## Fase 3: teste da busca relacional no front
+
+- Playwright no Planejar (empresa com dados revisados): pedido → obras semelhantes → quadro de
+  materiais → salvar orçamento → orçamento aparece na lista. Também a busca de textos.
+
+## Fase 4: semelhança com scikit-learn
+
+- `POST /planejamento/semelhantes` recebe as chaves do pedido (tipologia, medidas, UF, fundação).
+- Meilisearch pré-filtra no índice de obras (empresa + tipologia) e devolve só os ids.
+- O backend carrega as obras (campos revisados) e o scikit-learn calcula:
+  `StandardScaler` ajustado nos candidatos, pesos por campo e `nan_euclidean_distances`, que
+  ignora campos vazios sem imputar lacunas (mesmo desenho do `lib/ranking.ts` de hoje).
+- Resposta: obras ranqueadas com similaridade (0–100), campos comparados e ausentes, e a matriz
+  de similaridade entre as obras retornadas.
+- Testes: mesmo resultado do ranking atual do front para os mesmos dados.
+
+## Fase 5: front usando o backend
+
+- `lib/servico.ts` chama o endpoint em vez de ranquear no navegador.
+- Playwright de ponta a ponta no Planejar.
+
+## Regras que valem em todas as fases
+
+- Campo ausente nunca vira valor (sem média, zero ou estimativa).
+- Só dados revisados entram no ranking e na busca de itens.
+- Nenhum dado da BDR no código, nos testes ou nas fixtures.

@@ -9,7 +9,7 @@ Ao implementar algo, cite a etapa do plano (ex.: "etapa 2.5") no PR.
 | Pasta | O quê | Instruções |
 |---|---|---|
 | `backend/` | API FastAPI + worker SQS, Python 3.12, `uv`, Docker | `backend/CLAUDE.md` |
-| `frontend/` | Next.js 16 + TypeScript, deploy na Vercel | `frontend/CLAUDE.md` |
+| `frontend/` | Next.js 16 + TypeScript, roda fora do Docker, deploy na Vercel | `frontend/CLAUDE.md` |
 | `infra/` | Terraform da AWS (ECS Fargate, RDS, S3, SQS) | seção 1.8 do plano |
 | `scripts/` | `deploy-backend.sh`, `setup-github.sh` | |
 | `.github/` | CI, template de PR, validador do PR | |
@@ -36,7 +36,7 @@ Ao implementar algo, cite a etapa do plano (ex.: "etapa 2.5") no PR.
 
 ```bash
 npm install                      # raiz: instala os hooks (Husky)
-docker compose up --build        # Postgres, MinIO, ElasticMQ, API (:8000) e worker
+docker compose up --build        # só backend: Postgres, Meilisearch, MinIO, ElasticMQ, API (:8000), worker e indexador
 cd backend && uv run pytest      # testes do backend
-cd frontend && npm run dev       # front em :3000
+cd frontend && npm run dev       # front em :3000 (fora do Docker)
 ```
