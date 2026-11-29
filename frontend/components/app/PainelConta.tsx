@@ -4,6 +4,7 @@ import { Building2, Languages, LogOut, Palette, Smartphone, type LucideIcon } fr
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { InstalarApp } from "@/components/app/InstalarApp";
+import { QrInstalar } from "@/components/app/QrInstalar";
 import { SeletorTema } from "@/components/app/SeletorTema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { botao, NaoIdentificado } from "@/components/ui";
@@ -149,6 +150,10 @@ export function PainelConta({ aoNavegar }: { aoNavegar?: () => void }) {
         <TabsContent value="app" className="flex min-h-60 flex-col gap-4 pt-2">
           <Secao titulo="App" icone={Smartphone} tituloOculto>
         <InstalarApp />
+        <div className="hidden flex-col items-start gap-2 sm:flex">
+          <p className="text-sm text-muted">Para instalar no celular, leia este QR code:</p>
+          <QrInstalar tamanho={160} />
+        </div>
       </Secao>
           <Link href="/termos" onClick={aoNavegar} className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline">
             Termos de Uso

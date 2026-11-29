@@ -238,32 +238,61 @@ export function limparCadastroPendente() {
 
 export type Provedor = "google" | "microsoft";
 
-export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil> {
+function erroDoProvedor(erro: unknown, provedor: Provedor): Error {
+  const codigo = (erro as { code?: string }).code ?? "";
+  if (codigo === "auth/popup-closed-by-user" || codigo === "auth/cancelled-popup-request") {
+    return new Error("Login cancelado.");
+  }
+  if (codigo === "auth/operation-not-allowed") {
+    return new Error(`O login com ${provedor === "google" ? "Google" : "Microsoft"} não está habilitado no Firebase.`);
+  }
+  if (codigo === "auth/popup-blocked") return new Error("O navegador bloqueou a janela de login. Permita pop-ups e tente de novo.");
+  if (codigo === "auth/unauthorized-domain") return new Error("Este endereço não está autorizado no Firebase para login.");
+  return new Error("Não foi possível entrar. Tente novamente.");
+}
+
+/**
+ * Login com Google ou Microsoft. Numa aba do navegador, abre a janela do provedor (popup).
+ * No app instalado, popup não é confiável (principalmente no iPhone): a página vai até o provedor
+ * e volta; a função devolve `null` e o resultado chega por `concluirLoginComProvedor` na volta.
+ */
+export async function autenticarComProvedor(provedor: Provedor): Promise<Perfil | null> {
   if (!CHAVE_FIREBASE || !DOMINIO_AUTH_FIREBASE) {
     throw new Error("O acesso por Google ou Microsoft precisa ser configurado.");
   }
   const auth = await obterAuth();
-  const { GoogleAuthProvider, OAuthProvider, signInWithPopup } = await import("firebase/auth");
+  const { GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect } = await import("firebase/auth");
+  const { appInstalado } = await import("@/lib/instalacao");
+  const provider = provedor === "google" ? new GoogleAuthProvider() : new OAuthProvider("microsoft.com");
 
   let idToken: string;
   try {
-    const credencial = await signInWithPopup(
-      auth,
-      provedor === "google" ? new GoogleAuthProvider() : new OAuthProvider("microsoft.com"),
-    );
+    if (appInstalado()) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    const credencial = await signInWithPopup(auth, provider);
     idToken = await credencial.user.getIdToken();
   } catch (erro) {
-    const codigo = (erro as { code?: string }).code ?? "";
-    if (codigo === "auth/popup-closed-by-user" || codigo === "auth/cancelled-popup-request") {
-      throw new Error("Login cancelado.");
-    }
-    if (codigo === "auth/operation-not-allowed") {
-      throw new Error(`O login com ${provedor === "google" ? "Google" : "Microsoft"} não está habilitado no Firebase.`);
-    }
-    if (codigo === "auth/popup-blocked") throw new Error("O navegador bloqueou a janela de login. Permita pop-ups e tente de novo.");
-    throw new Error("Não foi possível entrar. Tente novamente.");
+    throw erroDoProvedor(erro, provedor);
   }
   return iniciarSessao(idToken);
+}
+
+/** Na volta do login por redirecionamento, inicia a sessão. Sem redirecionamento pendente, devolve `null`. */
+export async function concluirLoginComProvedor(): Promise<{ perfil: Perfil; provedor: Provedor } | null> {
+  if (!CHAVE_FIREBASE || !DOMINIO_AUTH_FIREBASE) return null;
+  const auth = await obterAuth();
+  const { getRedirectResult } = await import("firebase/auth");
+  let resultado: Awaited<ReturnType<typeof getRedirectResult>>;
+  try {
+    resultado = await getRedirectResult(auth);
+  } catch (erro) {
+    throw erroDoProvedor(erro, "google");
+  }
+  if (!resultado) return null;
+  const provedor: Provedor = resultado.providerId === "microsoft.com" ? "microsoft" : "google";
+  return { perfil: await iniciarSessao(await resultado.user.getIdToken()), provedor };
 }
 
 export type EnderecoDaEmpresa = {
