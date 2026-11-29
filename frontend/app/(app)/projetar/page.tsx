@@ -1,5 +1,6 @@
 "use client";
 
+import { TextoDaIa } from "@/components/TextoDaIa";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CampoPedido } from "@/components/CampoPedido";
@@ -186,6 +187,7 @@ export default function Projetar() {
               </div>
             ) : resultado ? (
               <div className="flex flex-col gap-3">
+                {resultado.entendimento ? <p className="font-medium">{resultado.entendimento}</p> : null}
                 <p>
                   Encontrei <strong>{resultado.semelhantes.length}</strong> obras semelhantes em{" "}
                   <span className="tabular-nums">{resultado.tempoMs} ms</span>. Usei as{" "}
@@ -204,6 +206,17 @@ export default function Projetar() {
                   <p className="text-xs text-muted">
                     Para refinar a busca, complete no pedido: {resultado.lacunas.join(", ")}.
                   </p>
+                ) : null}
+                {resultado.respostaIa ? (
+                  <section aria-label="Análise do assistente" className="rounded-md bg-surface-muted p-3">
+                    <TextoDaIa texto={resultado.respostaIa} />
+                    <p className="mt-3 text-xs text-muted">
+                      Texto gerado por IA a partir das obras da base. Valores marcados como (estimativa) não
+                      vêm da base: confira antes de usar.
+                    </p>
+                  </section>
+                ) : resultado.entendimento === null ? (
+                  <p className="text-xs text-muted">Assistente indisponível: busca feita pela leitura automática do pedido.</p>
                 ) : null}
                 <details>
                   <summary className="cursor-pointer text-xs font-medium text-primary">
@@ -247,8 +260,7 @@ export default function Projetar() {
               <div className={`${card} p-4`}>
                 <p className="font-semibold">Nenhuma obra encontrada</p>
                 <p className="mt-1 text-muted">
-                  Não há obras de {resultado.chaves.tipologia} com dados comparáveis. Inclua área, capacidade ou
-                  dimensões no pedido.
+                  A base desta empresa ainda não tem obras para comparar com este pedido.
                 </p>
               </div>
             ) : (

@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     whisper_model: str = "base"
     whisper_dir: str | None = None  # pasta dos pesos; vazio = cache padrão do Hugging Face
 
+    # Assistente do Planejar (Amazon Bedrock). A chave é uma Bedrock API key (bearer token);
+    # vazia = assistente desligado (a rota responde 503).
+    aws_bedrock_key: str = Field(default="", repr=False)
+    bedrock_region: str = "us-east-1"
+    bedrock_modelo: str = "us.amazon.nova-2-lite-v1:0"
+
     @property
     def meili_index_textos(self) -> str:
         """Índice do texto dos documentos, ao lado do de itens (as chaves cobrem os dois)."""

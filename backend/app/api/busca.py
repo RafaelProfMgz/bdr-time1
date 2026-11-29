@@ -22,12 +22,20 @@ def buscar_itens(
     q: Annotated[Consulta, Query(description="Texto para buscar nos itens revisados")],
     obra_id: Annotated[int | None, Query(gt=0, le=2**31 - 1)] = None,
     insumo_id: uuid.UUID | None = None,
+    quantidade: Annotated[
+        float | None,
+        Query(gt=0, le=10**12, description="Quantidade aproximada: a faixa abre até 5 itens"),
+    ] = None,
+    fornecedor: Annotated[
+        str | None,
+        Query(min_length=2, max_length=200, description="Nome aproximado do fornecedor"),
+    ] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, lt=busca.LIMITE_PAGINACAO)] = 0,
 ) -> ResultadoBuscaItens:
     assert ctx.empresa is not None  # Validada pela dependência de empresa ativa.
     pode_ver_insumo = "insumo:ver" in ctx.permissoes
-    if insumo_id is not None and not pode_ver_insumo:
+    if (insumo_id is not None or fornecedor is not None) and not pode_ver_insumo:
         raise HTTPException(403, "Sem permissão para consultar insumos")
     try:
         return busca.buscar_itens(
@@ -37,6 +45,8 @@ def buscar_itens(
             obra_id=obra_id,
             insumo_id=insumo_id,
             mostrar_insumo=pode_ver_insumo,
+            quantidade=quantidade,
+            fornecedor=fornecedor,
             limite=limite,
             offset=offset,
         )

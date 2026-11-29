@@ -50,7 +50,7 @@
         "title": "CampoComparado",
         "type": "object"
       },
-      "ChavesDoPedido": {
+      "ChavesDoPedido-Input": {
         "description": "Chaves extraídas do pedido. Nulo = não informado (nunca é preenchido com estimativa).",
         "properties": {
           "altura": {
@@ -140,6 +140,106 @@
                 "minimum": 0.0,
                 "type": "number"
               },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em metros",
+            "title": "Largura"
+          },
+          "tipologia": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Tipologia",
+            "type": "string"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          }
+        },
+        "required": [
+          "tipologia"
+        ],
+        "title": "ChavesDoPedido",
+        "type": "object"
+      },
+      "ChavesDoPedido-Output": {
+        "description": "Chaves extraídas do pedido. Nulo = não informado (nunca é preenchido com estimativa).",
+        "properties": {
+          "altura": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em metros",
+            "title": "Altura"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Área construída em m²",
+            "title": "Area"
+          },
+          "capacidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacidade"
+          },
+          "comprimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Em metros",
+            "title": "Comprimento"
+          },
+          "fundacao": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fundacao"
+          },
+          "largura": {
+            "anyOf": [
               {
                 "type": "string"
               },
@@ -1547,6 +1647,18 @@
       },
       "ObrasSemelhantes": {
         "properties": {
+          "fator_faixa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Faixa usada no pré-filtro: medidas entre valor ÷ fator e valor × fator. Nulo = sem filtro de medida (toda a tipologia foi ranqueada).",
+            "title": "Fator Faixa"
+          },
           "semelhantes": {
             "items": {
               "$ref": "#/components/schemas/ObraSemelhante"
@@ -1893,6 +2005,22 @@
         "title": "OrcamentosRecentes",
         "type": "object"
       },
+      "PerguntaAoAssistente": {
+        "properties": {
+          "pergunta": {
+            "description": "Pedido em texto livre",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Pergunta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pergunta"
+        ],
+        "title": "PerguntaAoAssistente",
+        "type": "object"
+      },
       "PropostaComercial": {
         "description": "Orçamento visto pelo painel comercial. Campo sem dado no banco vem nulo.",
         "properties": {
@@ -2109,8 +2237,92 @@
         "title": "ReferenciaNova",
         "type": "object"
       },
+      "RespostaDoAssistente": {
+        "properties": {
+          "chaves": {
+            "$ref": "#/components/schemas/ChavesDoPedido-Output",
+            "description": "Chaves que a IA montou para a busca"
+          },
+          "entendimento": {
+            "description": "O que a IA entendeu do pedido, em uma ou duas frases",
+            "title": "Entendimento",
+            "type": "string"
+          },
+          "fator_faixa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Faixa usada no pré-filtro: medidas entre valor ÷ fator e valor × fator. Nulo = sem filtro de medida (toda a tipologia foi ranqueada).",
+            "title": "Fator Faixa"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "resposta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Descrição e dicas em markdown. Valores fora da base vêm marcados como (estimativa). Nulo se a IA falhou nesta etapa (a lista continua válida).",
+            "title": "Resposta"
+          },
+          "semelhantes": {
+            "items": {
+              "$ref": "#/components/schemas/ObraSemelhante"
+            },
+            "title": "Semelhantes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "semelhantes",
+          "entendimento",
+          "chaves",
+          "resposta",
+          "modelo"
+        ],
+        "title": "RespostaDoAssistente",
+        "type": "object"
+      },
       "ResultadoBuscaItens": {
         "properties": {
+          "fator_faixa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quantidade entre valor ÷ fator e valor × fator. Nulo = sem filtro.",
+            "title": "Fator Faixa"
+          },
+          "fornecedores": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fornecedores com nome parecido ao pedido (filtro `fornecedor`).",
+            "title": "Fornecedores"
+          },
           "itens": {
             "items": {
               "$ref": "#/components/schemas/ItemEncontrado"
@@ -2452,6 +2664,46 @@
                 }
               ],
               "title": "Insumo Id"
+            }
+          },
+          {
+            "description": "Quantidade aproximada: a faixa abre até 5 itens",
+            "in": "query",
+            "name": "quantidade",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000000000,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Quantidade aproximada: a faixa abre até 5 itens",
+              "title": "Quantidade"
+            }
+          },
+          {
+            "description": "Nome aproximado do fornecedor",
+            "in": "query",
+            "name": "fornecedor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nome aproximado do fornecedor",
+              "title": "Fornecedor"
             }
           },
           {
@@ -3968,9 +4220,118 @@
         "x-permissao": "orcamento:criar"
       }
     },
+    "/planejamento/assistente": {
+      "post": {
+        "description": "**Permissão:** `obra:ver`\n\nPedido em texto livre → IA (Bedrock) monta as chaves → busca + ranking → IA comenta.\n\nDevolve o entendimento, as chaves, a lista de obras semelhantes (a mesma de\n`/planejamento/semelhantes`) e um texto com referências e dicas. O que não veio da base vem\nmarcado como (estimativa).",
+        "operationId": "perguntar_ao_assistente_planejamento_assistente_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaAoAssistente"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDoAssistente"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Perguntar Ao Assistente",
+        "tags": [
+          "Planejamento"
+        ],
+        "x-permissao": "obra:ver"
+      }
+    },
     "/planejamento/semelhantes": {
       "post": {
-        "description": "**Permissão:** `obra:ver`\n\nObras da mesma tipologia ordenadas por semelhança ao pedido.\n\nO Meilisearch pré-filtra (empresa + tipologia) e devolve só os ids; os campos revisados vêm\ndo Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e\nna obra; campo ausente vai em `ausentes` e não entra na distância.",
+        "description": "**Permissão:** `obra:ver`\n\nObras ordenadas por semelhança aproximada ao pedido.\n\nO Meilisearch faz uma busca livre (tipologia por texto + faixa em volta das medidas, aberta\naté juntar ao menos 5 obras) e devolve só os ids; os campos revisados vêm\ndo Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e\nna obra; campo ausente vai em `ausentes` e não entra na distância.",
         "operationId": "obras_semelhantes_planejamento_semelhantes_post",
         "parameters": [
           {
@@ -3997,7 +4358,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ChavesDoPedido"
+                "$ref": "#/components/schemas/ChavesDoPedido-Input"
               }
             }
           },

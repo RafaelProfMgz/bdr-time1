@@ -18,6 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.models import (
+    CampoExtraido,
     Documento,
     DocumentoTexto,
     Insumo,
@@ -28,9 +29,12 @@ from app.models import (
     OrcamentoItem,
     OrcamentoReferencia,
 )
+from app.services.acervo import CAMPOS_MEDIDOS, numero_do_campo
 from app.services.busca import (
     CAMPOS_BUSCA_ITEM,
+    CAMPOS_FAIXA,
     LIMITE_PAGINACAO,
+    STATUS_CONSULTAVEIS,
     itens_consultaveis,
     juntar_insumo,
 )
@@ -42,7 +46,7 @@ DOCUMENTOS_POR_LOTE = 20
 _BLOQUEIO_INDICE = text("SELECT pg_advisory_xact_lock(761131914)")
 CONFIG_INDICE = {
     "searchableAttributes": [*CAMPOS_BUSCA_ITEM, "insumo_codigo", "insumo_nome"],
-    "filterableAttributes": ["empresa_id", "obra_id", "insumo_id"],
+    "filterableAttributes": ["empresa_id", "obra_id", "insumo_id", "quantidade"],
     "displayedAttributes": ["id"],
     "pagination": {"maxTotalHits": LIMITE_PAGINACAO},
 }
@@ -59,7 +63,8 @@ CONFIG_INDICE_TEXTOS = {
 
 CONFIG_INDICE_OBRAS = {
     "searchableAttributes": ["nome", "codigo", "tipologia", "cidade"],
-    "filterableAttributes": ["empresa_id", "tipologia", "uf", "status"],
+    # Medidas revisadas: filtradas por faixa em volta do valor pedido (Planejar).
+    "filterableAttributes": ["empresa_id", "tipologia", "uf", "status", *CAMPOS_FAIXA],
     "displayedAttributes": ["id"],
     "localizedAttributes": [{"attributePatterns": ["*"], "locales": ["por"]}],
     "pagination": {"maxTotalHits": LIMITE_PAGINACAO},
@@ -96,10 +101,34 @@ def _docs_obras(conn, ids: list) -> list[dict]:
     linhas = conn.execute(
         select(
             Obra.id, Obra.empresa_id, Obra.nome, Obra.codigo, Obra.tipologia,
-            Obra.cidade, Obra.uf, Obra.ano, Obra.status,
+            Obra.cidade, Obra.uf, Obra.ano, Obra.status, Obra.area_m2,
         ).where(Obra.id.in_(ids))
     ).mappings()  # fmt: skip
-    return [dict(r) | {"empresa_id": str(r["empresa_id"])} for r in linhas]
+    docs = [
+        dict(r)
+        | {
+            "empresa_id": str(r["empresa_id"]),
+            "area": None if r["area_m2"] is None else float(r["area_m2"]),
+        }
+        for r in linhas
+    ]
+    # Só valor revisado entra; o que não foi revisado fica fora do documento (nunca estimado).
+    medidas: dict = {}
+    for obra_id, campo, valor in conn.execute(
+        select(CampoExtraido.obra_id, CampoExtraido.campo, CampoExtraido.valor)
+        .where(
+            CampoExtraido.obra_id.in_(ids),
+            CampoExtraido.campo.in_(CAMPOS_MEDIDOS),
+            CampoExtraido.status.in_(STATUS_CONSULTAVEIS),
+        )
+        .order_by(CampoExtraido.id)
+    ):
+        medidas.setdefault(obra_id, {})[campo] = numero_do_campo(valor)
+    for doc in docs:
+        del doc["area_m2"]
+        for campo, numero in medidas.get(doc["id"], {}).items():
+            doc[campo] = None if numero is None else float(numero)
+    return docs
 
 
 def _docs_orcamentos(conn, ids: list) -> list[dict]:
@@ -261,6 +290,7 @@ def indexar_lote(engine: Engine, meili: Meili) -> int:
             ItemPlanilha.descricao,
             ItemPlanilha.descricao_normalizada,
             ItemPlanilha.unidade,
+            ItemPlanilha.quantidade,
             Insumo.id.label("insumo_id"),
             Insumo.codigo.label("insumo_codigo"),
             Insumo.descricao.label("insumo_nome"),
@@ -271,6 +301,7 @@ def indexar_lote(engine: Engine, meili: Meili) -> int:
                 "id": str(row["id"]),
                 "empresa_id": str(row["empresa_id"]),
                 "insumo_id": str(row["insumo_id"]) if row["insumo_id"] is not None else None,
+                "quantidade": None if row["quantidade"] is None else float(row["quantidade"]),
             }
             for row in conn.execute(juntar_insumo(stmt)).mappings()
         ]

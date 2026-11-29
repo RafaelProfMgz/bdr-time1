@@ -9,8 +9,17 @@ from sqlalchemy.orm import Session
 
 from app.db.tenant import fixar_contexto
 from app.indexador_busca import CONFIG_INDICE, indexar_lote, preparar_indice
-from app.models import Documento, ItemBuscaPendente, ItemPlanilha, Obra, StatusDocumento
-from app.services.busca import buscar_itens
+from app.models import (
+    Documento,
+    Fornecedor,
+    Insumo,
+    InsumoFornecedor,
+    ItemBuscaPendente,
+    ItemPlanilha,
+    Obra,
+    StatusDocumento,
+)
+from app.services.busca import buscar_itens, nome_parecido
 from app.services.meili import Meili, MeiliErro
 
 
@@ -130,6 +139,7 @@ def test_indexador_repete_lote_e_remove_item_quando_documento_e_superado(banco):
                 "descricao": "Concreto estrutural",
                 "descricao_normalizada": None,
                 "unidade": None,
+                "quantidade": 12.3,
                 "insumo_id": None,
                 "insumo_codigo": None,
                 "insumo_nome": None,
@@ -170,3 +180,99 @@ def test_fila_de_busca_e_privada(banco):
     _, app = banco
     with app.connect() as conn, pytest.raises(DBAPIError):
         conn.execute(select(ItemBuscaPendente.id))
+
+
+@pytest.mark.parametrize(
+    ("termo", "esperado"),
+    [
+        ("Gerdau", True),
+        ("gerdao", True),  # erro de digitação
+        ("acos longos", True),  # sem acento e fora de ordem
+        ("Ger", True),  # começo do nome
+        ("Votorantim", False),
+        ("Gerdau cimento", False),  # toda palavra do termo precisa bater
+        ("ltda", False),  # só palavra genérica não casa nada
+    ],
+)
+def test_nome_de_fornecedor_aproximado(termo, esperado):
+    assert nome_parecido(termo, "Gerdau Aços Longos S.A. Ltda") is esperado
+
+
+def _meili_de_quantidades(quantidades: dict[str, float], chamadas: list):
+    def requisicao(_meili, metodo, caminho, dados=None):
+        chamadas.append(dados)
+        faixas = [f.split() for f in dados["filter"] if " TO " in f]
+        hits = [
+            i
+            for i, qtd in quantidades.items()
+            if all(float(a) <= qtd <= float(b) for _, a, _, b in faixas)
+        ]
+        return {"hits": [{"id": i} for i in hits[: dados["limit"]]]}
+
+    return requisicao
+
+
+def test_quantidade_aproximada_abre_a_faixa_ate_5_itens(banco, monkeypatch):
+    _, app = banco
+    empresa_id = uuid.uuid4()
+    # Pede 100 m³; o acervo tem 60, 85, 110, 140, 190 e 900: a faixa para no fator 2.
+    quantidades = {str(i): q for i, q in enumerate([60, 85, 110, 140, 190, 900], 1)}
+    chamadas: list = []
+    monkeypatch.setattr(Meili, "requisicao", _meili_de_quantidades(quantidades, chamadas))
+    with Session(app) as db:
+        fixar_contexto(db, empresa_id=empresa_id)
+        r = buscar_itens(
+            db, empresa_id, "concreto", obra_id=None, limite=20, offset=0, quantidade=100
+        )
+    assert r.fator_faixa == 2
+    assert chamadas[-1]["filter"] == [f'empresa_id = "{empresa_id}"', "quantidade 50 TO 200"]
+    assert chamadas[-1]["limit"] == 21  # a consulta da página usa a faixa escolhida
+    assert [c["filter"][-1] for c in chamadas[:-1]] == [
+        "quantidade 90.9091 TO 110",
+        "quantidade 80 TO 125",
+        "quantidade 66.6667 TO 150",
+        "quantidade 50 TO 200",
+    ]
+
+    chamadas.clear()
+    with Session(app) as db:
+        fixar_contexto(db, empresa_id=empresa_id)
+        r = buscar_itens(db, empresa_id, "concreto", obra_id=None, limite=20, offset=0)
+    assert r.fator_faixa is None and len(chamadas) == 1  # sem quantidade: busca como antes
+
+
+def test_fornecedor_aproximado_filtra_pelos_insumos_dele(banco, monkeypatch):
+    dono, app = banco
+    empresa_id, _, _ = _criar_documento(dono)
+    with Session(dono, expire_on_commit=False) as db:
+        gerdau = Fornecedor(empresa_id=empresa_id, razao_social="Gerdau Aços Longos S.A.")
+        outro = Fornecedor(empresa_id=empresa_id, razao_social="Votorantim Cimentos")
+        vergalhao = Insumo(empresa_id=empresa_id, descricao="Vergalhão CA-50", unidade="kg")
+        cimento = Insumo(empresa_id=empresa_id, descricao="Cimento CP-II", unidade="sc")
+        db.add_all([gerdau, outro, vergalhao, cimento])
+        db.flush()
+        db.add_all(
+            [
+                InsumoFornecedor(
+                    empresa_id=empresa_id, insumo_id=vergalhao.id, fornecedor_id=gerdau.id, preco=1
+                ),
+                InsumoFornecedor(
+                    empresa_id=empresa_id, insumo_id=cimento.id, fornecedor_id=outro.id, preco=1
+                ),
+            ]
+        )
+        db.commit()
+    requisitar = Mock(return_value={"hits": []})
+    monkeypatch.setattr(Meili, "requisicao", requisitar)
+    with Session(app) as db:
+        fixar_contexto(db, empresa_id=empresa_id)
+        r = buscar_itens(
+            db, empresa_id, "aço", obra_id=None, limite=5, offset=0, fornecedor="gerdao"
+        )
+        assert r.fornecedores == ["Gerdau Aços Longos S.A."]
+        assert requisitar.call_args.args[2]["filter"][-1] == f'insumo_id IN ["{vergalhao.id}"]'
+
+        requisitar.reset_mock()
+        r = buscar_itens(db, empresa_id, "aço", obra_id=None, limite=5, offset=0, fornecedor="xyz")
+        assert (r.itens, r.fornecedores) == ([], [])
+        requisitar.assert_not_called()  # nenhum fornecedor parecido: nem consulta o Meilisearch

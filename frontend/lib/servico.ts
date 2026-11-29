@@ -1,5 +1,5 @@
 import type { ObraDeReferenciaDoAcervo } from "@/lib/acervo";
-import { chamarApi, consultarAcervo } from "@/lib/api";
+import { ApiErro, chamarApi, consultarAcervo } from "@/lib/api";
 import { extrairChaves, gerarMarkdown, lacunasDoPedido } from "@/lib/extracao";
 import type {
   ChavesPedido,
@@ -94,7 +94,7 @@ function temChaveComparavel(chaves: ChavesPedido): boolean {
   return CAMPOS_COMPARAVEIS.some((c) => chaves[c] !== null);
 }
 
-/** Obras da mesma tipologia ordenadas por semelhança (POST /planejamento/semelhantes). */
+/** Obras ordenadas por semelhança aproximada (POST /planejamento/semelhantes). */
 async function buscarSemelhantes(empresa: string, chaves: ChavesPedido): Promise<ObraSemelhante[]> {
   const { semelhantes } = await chamarApi<{ semelhantes: SemelhanteDaApi[] }>(
     empresa,
@@ -111,12 +111,7 @@ async function buscarSemelhantes(empresa: string, chaves: ChavesPedido): Promise
       uf: chaves.uf,
     },
   );
-  return semelhantes.map((s) => ({
-    obra: obraDaApi(s.obra),
-    similaridade: s.similaridade,
-    comparados: s.comparados.map((c) => ({ campo: c.campo, diferencaPct: c.diferenca_pct })),
-    ausentes: s.ausentes,
-  }));
+  return semelhantes.map(deSemelhanteDaApi);
 }
 
 async function detalhar(empresa: string, id: string): Promise<Obra> {
@@ -148,13 +143,60 @@ export async function transcreverAudio(empresa: string, audio: Blob): Promise<st
   return texto;
 }
 
-export async function planejar(empresa: string, pedido: string): Promise<ResultadoPlanejamento> {
-  const inicio = performance.now();
-  const texto = pedido.trim();
-  if (!texto) throw new ErroPedido("Descreva o pedido ou anexe um arquivo.");
+type RespostaDoAssistente = {
+  entendimento: string;
+  chaves: {
+    tipologia: string;
+    area: string | null;
+    capacidade: string | null;
+    comprimento: string | null;
+    largura: string | null;
+    altura: string | null;
+    fundacao: string | null;
+    uf: string | null;
+  };
+  resposta: string | null;
+  semelhantes: SemelhanteDaApi[];
+};
 
-  const extracao = extrairChaves(texto);
-  const lacunas = lacunasDoPedido(extracao.chaves);
+function deSemelhanteDaApi(s: SemelhanteDaApi): ObraSemelhante {
+  return {
+    obra: obraDaApi(s.obra),
+    similaridade: s.similaridade,
+    comparados: s.comparados.map((c) => ({ campo: c.campo, diferencaPct: c.diferenca_pct })),
+    ausentes: s.ausentes,
+  };
+}
+
+/** IA (Bedrock) entende o pedido, monta as chaves, busca e comenta (POST /planejamento/assistente). */
+async function perguntarAoAssistente(
+  empresa: string,
+  pedido: string,
+  cidade: string | null,
+): Promise<{ chaves: ChavesPedido; entendimento: string; resposta: string | null; semelhantes: ObraSemelhante[] }> {
+  const r = await chamarApi<RespostaDoAssistente>(empresa, "/planejamento/assistente", "POST", {
+    pergunta: pedido.slice(0, 2000),
+  });
+  return {
+    entendimento: r.entendimento,
+    resposta: r.resposta,
+    semelhantes: r.semelhantes.map(deSemelhanteDaApi),
+    chaves: {
+      tipologia: r.chaves.tipologia as Tipologia,
+      area: numero(r.chaves.area),
+      capacidade: numero(r.chaves.capacidade),
+      comprimento: numero(r.chaves.comprimento),
+      largura: numero(r.chaves.largura),
+      altura: numero(r.chaves.altura),
+      fundacao: r.chaves.fundacao as Fundacao | null,
+      uf: r.chaves.uf,
+      cidade,
+    },
+  };
+}
+
+/** Sem IA: chaves pela extração local e lista por /planejamento/semelhantes. */
+async function planejarSemIa(empresa: string, extracao: ReturnType<typeof extrairChaves>, lacunas: string[]) {
   if (!extracao.chaves.tipologia) {
     throw new ErroPedido(
       "Não identifiquei a tipologia da obra. Informe, por exemplo: armazém graneleiro, silo metálico, barracão industrial, galpão de classificação, casa de máquinas ou unidade de beneficiamento de grãos.",
@@ -167,8 +209,29 @@ export async function planejar(empresa: string, pedido: string): Promise<Resulta
       lacunas,
     );
   }
+  return buscarSemelhantes(empresa, extracao.chaves);
+}
 
-  const semelhantes = await buscarSemelhantes(empresa, extracao.chaves);
+export async function planejar(empresa: string, pedido: string): Promise<ResultadoPlanejamento> {
+  const inicio = performance.now();
+  const texto = pedido.trim();
+  if (!texto) throw new ErroPedido("Descreva o pedido ou anexe um arquivo.");
+
+  const extracao = extrairChaves(texto);
+  let chaves = extracao.chaves;
+  let entendimento: string | null = null;
+  let respostaIa: string | null = null;
+  let semelhantes: ObraSemelhante[];
+  try {
+    const ia = await perguntarAoAssistente(empresa, texto, extracao.chaves.cidade);
+    ({ chaves, entendimento, semelhantes } = ia);
+    respostaIa = ia.resposta;
+  } catch (erro) {
+    // IA fora do ar: segue com a extração local, a lista continua funcionando.
+    if (!(erro instanceof ApiErro && erro.status === 503)) throw erro;
+    semelhantes = await planejarSemIa(empresa, extracao, lacunasDoPedido(extracao.chaves));
+  }
+  const lacunas = lacunasDoPedido(chaves);
   const detalhadas = await Promise.all(
     semelhantes.slice(0, MAXIMO_DETALHADAS).map((s) => detalhar(empresa, s.obra.id)),
   );
@@ -176,11 +239,13 @@ export async function planejar(empresa: string, pedido: string): Promise<Resulta
 
   return {
     pedido: texto,
-    chaves: extracao.chaves,
-    markdown: gerarMarkdown(extracao),
+    chaves,
+    markdown: gerarMarkdown({ ...extracao, chaves }),
     lacunas,
     semelhantes: semelhantes.map((s) => ({ ...s, obra: porId.get(s.obra.id) ?? s.obra })),
     tempoMs: Math.round(performance.now() - inicio),
+    entendimento,
+    respostaIa,
   };
 }
 

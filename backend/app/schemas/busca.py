@@ -1,7 +1,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ItemEncontrado(BaseModel):
@@ -24,6 +24,13 @@ class ItemEncontrado(BaseModel):
 class ResultadoBuscaItens(BaseModel):
     itens: list[ItemEncontrado]
     proximo_offset: int | None
+    fator_faixa: float | None = Field(
+        default=None,
+        description="Quantidade entre valor ÷ fator e valor × fator. Nulo = sem filtro.",
+    )
+    fornecedores: list[str] | None = Field(
+        default=None, description="Fornecedores com nome parecido ao pedido (filtro `fornecedor`)."
+    )
 
 
 class TextoEncontrado(BaseModel):
