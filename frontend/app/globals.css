@@ -1,72 +1,93 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-/* Tokens semânticos do DESIGN.md (seção 2.2). Componentes usam só estes nomes. */
+/* Tokens semânticos globais da identidade industrial (DESIGN.md seção 2). */
 :root {
-  --background: #f7f7f5; /* concreto-50 */
-  --surface: #ffffff;
-  --surface-muted: #ecebe7; /* concreto-100 */
-  --border: #dad8d1; /* concreto-200 */
-  --border-input: #7d796e; /* concreto-500 */
-  --foreground: #161512; /* concreto-950 */
-  --muted: #635f56; /* concreto-600 */
-  --primary: #285283; /* aço-600 */
-  --primary-hover: #22436b; /* aço-700 */
-  --primary-foreground: #ffffff;
-  --primary-soft: #eef4fa; /* aço-50 */
-  --accent: #f76b15; /* sinal-500 */
-  --accent-foreground: #161512;
-  --success: #047857; /* emerald-700 */
-  --warning: #92400e; /* amber-800 */
-  --warning-bg: #fffbeb; /* amber-50 */
-  --danger: #b91c1c; /* red-700 */
-  --ring: #5585bb; /* aço-400 */
+  --background: #F4F4F3;
+  --surface: #FFFFFF;
+  --surface-muted: color-mix(in srgb, var(--secondary) 6%, var(--surface));
+  --border: #DDDDDA;
+  --border-input: var(--secondary);
+  --foreground: #252525;
+  --muted: var(--secondary);
+  --primary: #A51F2B;
+  --primary-hover: color-mix(in srgb, var(--primary) 88%, black);
+  --primary-foreground: #FFFFFF;
+  --primary-text: var(--primary);
+  --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  --secondary: #414141;
+  --accent: #B77943;
+  --accent-foreground: #252525;
+  --success: #047857;
+  --warning: #92400e;
+  --warning-bg: #fffbeb;
+  --danger: #b91c1c;
+  --ring: var(--primary);
+
+  --chart-1: var(--primary);
+  --chart-2: var(--secondary);
+  --chart-3: var(--accent);
+  --chart-4: var(--muted);
+  --chart-5: var(--foreground);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--surface-muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   color-scheme: light;
 }
 
 /* Tema escuro: segue o sistema, a menos que o usuário escolha (data-theme no <html>). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #161512; /* concreto-950 */
-    --surface: #24231f; /* concreto-900 */
-    --surface-muted: #383631; /* concreto-800 */
-    --border: #4e4b44; /* concreto-700 */
-    --border-input: #7d796e; /* concreto-500 */
-    --foreground: #f7f7f5; /* concreto-50 */
-    --muted: #9c988c; /* concreto-400 */
-    --primary: #87acd3; /* aço-300 */
-    --primary-hover: #b6cde6; /* aço-200 */
-    --primary-foreground: #121f31; /* aço-950 */
-    --primary-soft: #1c304a; /* aço-900 */
-    --accent: #ff8a3d; /* sinal-400 */
-    --accent-foreground: #161512;
-    --success: #34d399; /* emerald-400 */
-    --warning: #fde68a; /* amber-200 */
-    --warning-bg: #451a03; /* amber-950 */
-    --danger: #f87171; /* red-400 */
-    --ring: #87acd3; /* aço-300 */
+    --background: #18191B;
+    --surface: #25272A;
+    --surface-muted: color-mix(in srgb, var(--secondary) 6%, var(--surface));
+    --border: #3D4043;
+    --border-input: var(--secondary);
+    --foreground: #F2F2F2;
+    --muted: var(--secondary);
+    --primary: #D64C58;
+    --primary-hover: color-mix(in srgb, var(--primary) 88%, white);
+    --primary-foreground: #080809;
+    --primary-text: color-mix(in srgb, var(--primary) 78%, white);
+    --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
+    --secondary: #A5A5A5;
+    --accent: #D9A16F;
+    --accent-foreground: #252525;
+    --success: #34d399;
+    --warning: #fde68a;
+    --warning-bg: #451a03;
+    --danger: #f87171;
+    --ring: var(--primary-text);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --background: #161512; /* concreto-950 */
-  --surface: #24231f; /* concreto-900 */
-  --surface-muted: #383631; /* concreto-800 */
-  --border: #4e4b44; /* concreto-700 */
-  --border-input: #7d796e; /* concreto-500 */
-  --foreground: #f7f7f5; /* concreto-50 */
-  --muted: #9c988c; /* concreto-400 */
-  --primary: #87acd3; /* aço-300 */
-  --primary-hover: #b6cde6; /* aço-200 */
-  --primary-foreground: #121f31; /* aço-950 */
-  --primary-soft: #1c304a; /* aço-900 */
-  --accent: #ff8a3d; /* sinal-400 */
-  --accent-foreground: #161512;
-  --success: #34d399; /* emerald-400 */
-  --warning: #fde68a; /* amber-200 */
-  --warning-bg: #451a03; /* amber-950 */
-  --danger: #f87171; /* red-400 */
-  --ring: #87acd3; /* aço-300 */
+  --background: #18191B;
+  --surface: #25272A;
+  --surface-muted: color-mix(in srgb, var(--secondary) 6%, var(--surface));
+  --border: #3D4043;
+  --border-input: var(--secondary);
+  --foreground: #F2F2F2;
+  --muted: var(--secondary);
+  --primary: #D64C58;
+  --primary-hover: color-mix(in srgb, var(--primary) 88%, white);
+  --primary-foreground: #080809;
+  --primary-text: color-mix(in srgb, var(--primary) 78%, white);
+  --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  --secondary: #A5A5A5;
+  --accent: #D9A16F;
+  --accent-foreground: #252525;
+  --success: #34d399;
+  --warning: #fde68a;
+  --warning-bg: #451a03;
+  --danger: #f87171;
+  --ring: var(--primary-text);
   color-scheme: dark;
 }
 
@@ -84,7 +105,9 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
   --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-success: var(--success);
@@ -131,47 +154,139 @@ body {
   color: var(--foreground);
 }
 
+/* Links e outros textos usam a variante legível da cor principal nos dois temas. */
+.text-primary {
+  color: var(--primary-text);
+}
+
+/* Diálogos nativos entram em 200 ms e saem em 150 ms sem afetar o m-auto. */
+dialog {
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 150ms ease-in,
+    translate 150ms ease-in;
+}
+
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 200ms ease-out,
+    translate 200ms ease-out;
+}
+
+dialog::backdrop {
+  background: rgb(24 25 27 / 0.5);
+  opacity: 0;
+  transition: opacity 150ms ease-in;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+  transition: opacity 200ms ease-out;
+}
+
+@supports (transition-behavior: allow-discrete) {
+  dialog {
+    transition:
+      opacity 150ms ease-in,
+      translate 150ms ease-in,
+      overlay 150ms allow-discrete,
+      display 150ms allow-discrete;
+  }
+
+  dialog[open] {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms ease-out,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  dialog::backdrop {
+    transition:
+      opacity 150ms ease-in,
+      overlay 150ms allow-discrete,
+      display 150ms allow-discrete;
+  }
+
+  dialog[open]::backdrop {
+    transition:
+      opacity 200ms ease-out,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 /* Acessibilidade: respeita "reduzir movimento" do sistema. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    animation-delay: 0s !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
-dialog::backdrop {
-  background: rgb(22 21 18 / 0.5);
-}
-
-/* Exportar PDF = imprimir a página (M15). Some com a navegação e força fundo claro. */
+/* Exportar PDF = imprimir a página (M15). Some com a navegação e força o tema claro. */
 @media print {
   :root,
   :root[data-theme] {
-    --background: #ffffff;
-    --surface: #ffffff;
-    --surface-muted: #ecebe7;
-    --border: #bfbcb2;
-    --foreground: #161512;
-    --muted: #4e4b44;
-    --primary: #285283;
+    --background: #F4F4F3;
+    --surface: #FFFFFF;
+    --surface-muted: color-mix(in srgb, var(--secondary) 6%, var(--surface));
+    --border: #DDDDDA;
+    --border-input: var(--secondary);
+    --foreground: #252525;
+    --muted: var(--secondary);
+    --primary: #A51F2B;
+    --primary-hover: color-mix(in srgb, var(--primary) 88%, black);
+    --primary-foreground: #FFFFFF;
+    --primary-text: var(--primary);
+    --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
+    --secondary: #414141;
+    --accent: #B77943;
+    --accent-foreground: #252525;
+    --success: #047857;
     --warning: #92400e;
     --warning-bg: #fffbeb;
+    --danger: #b91c1c;
+    --ring: var(--primary);
+    color-scheme: light;
   }
+
   .no-print {
     display: none !important;
   }
+
   body {
     font-size: 11px;
   }
+
   table {
     break-inside: auto;
   }
+
   tr {
     break-inside: avoid;
   }
 }
-

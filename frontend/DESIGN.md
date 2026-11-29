@@ -12,71 +12,61 @@ Guia de cores, tipografia, bordas e estilos do front. Ainda **não** existe bibl
 
 ## 2. Cores
 
-### 2.1 Paletas da marca
+### 2.1 Paleta industrial
 
-Inspiradas no canteiro de obra. Use os valores pelos **tokens semânticos** (2.2), não direto.
+A identidade usa vermelho na ação principal, grafite nos neutros e bronze nos destaques. Os tokens são globais: landing, autenticação, área interna e conteúdo renderizado em portal compartilham os mesmos valores.
 
-| Passo | Concreto (neutro) | Aço (primária) | Sinal (destaque) |
+| Token base | Claro | Escuro | Uso |
 |---|---|---|---|
-| 50 | `#f7f7f5` | `#eef4fa` | `#fff6ed` |
-| 100 | `#ecebe7` | `#d9e6f3` | `#ffead4` |
-| 200 | `#dad8d1` | `#b6cde6` | `#ffd1a8` |
-| 300 | `#bfbcb2` | `#87acd3` | `#ffb070` |
-| 400 | `#9c988c` | `#5585bb` | `#ff8a3d` |
-| 500 | `#7d796e` | `#3567a0` | `#f76b15` |
-| 600 | `#635f56` | `#285283` | `#e0520b` |
-| 700 | `#4e4b44` | `#22436b` | `#b93d0c` |
-| 800 | `#383631` | `#1f3959` | `#933212` |
-| 900 | `#24231f` | `#1c304a` | `#772b12` |
-| 950 | `#161512` | `#121f31` | `#401307` |
+| `background` | `#F4F4F3` | `#18191B` | Fundo da página |
+| `surface` | `#FFFFFF` | `#25272A` | Cards, tabelas e modais |
+| `primary` | `#A51F2B` | `#D64C58` | Ação principal e seleção |
+| `secondary` | `#414141` | `#A5A5A5` | Texto secundário e base dos derivados neutros |
+| `accent` | `#B77943` | `#D9A16F` | Destaques pontuais da marca |
+| `foreground` | `#252525` | `#F2F2F2` | Texto principal |
+| `border` | `#DDDDDA` | `#3D4043` | Divisórias e contorno de cards |
+| `primary-foreground` | `#FFFFFF` | `#080809` | Texto sobre `primary` |
+| `accent-foreground` | `#252525` | `#252525` | Texto sobre `accent` |
 
-Estados usam as paletas padrão do Tailwind: `emerald` (sucesso), `amber` (alerta), `red` (perigo).
+Personalidade robusta, elegante, industrial e institucional. Gráficos usam `primary`, `secondary`, `accent`, `muted` e `foreground`, sempre com rótulos que identificam as séries.
 
 ### 2.2 Tokens semânticos
 
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
-| `background` | concreto-50 | concreto-950 | Fundo da página |
-| `surface` | `#ffffff` | concreto-900 | Cards, tabelas, modais |
-| `surface-muted` | concreto-100 | concreto-800 | Cabeçalho de tabela, linha em hover, chips |
-| `border` | concreto-200 | concreto-700 | Divisórias e contorno de cards |
-| `border-input` | concreto-500 | concreto-500 | Contorno de campos de formulário |
-| `foreground` | concreto-950 | concreto-50 | Texto principal |
-| `muted` | concreto-600 | concreto-400 | Texto secundário, unidades, legendas |
-| `primary` | aço-600 | aço-300 | Ação principal, links, seleção |
-| `primary-hover` | aço-700 | aço-200 | Hover da ação principal |
-| `primary-foreground` | `#ffffff` | aço-950 | Texto sobre `primary` |
-| `accent` | sinal-500 | sinal-400 | Destaques pontuais: marca, item selecionado no mapa, novidade |
-| `accent-foreground` | concreto-950 | concreto-950 | Texto sobre `accent` |
-| `success` | emerald-700 | emerald-400 | Aprovado, concluído |
-| `warning` | amber-800 (texto) sobre amber-50 | amber-200 sobre amber-950 | Pendente, requer validação |
-| `danger` | red-700 | red-400 | Rejeitado, erro, ação destrutiva |
-| `ring` | aço-400 | aço-300 | Contorno de foco |
+| `surface-muted` | mistura de 6% de `secondary` com `surface` | mesma fórmula com os valores escuros | Cabeçalho de tabela, hover e chips |
+| `muted` | `secondary` | `secondary` | Texto secundário, unidades e legendas |
+| `border-input` | `secondary` | `secondary` | Contorno de campos de formulário |
+| `primary-hover` | 88% de `primary` com preto | 88% de `primary` com branco | Hover da ação principal |
+| `primary-text` | `primary` | 78% de `primary` com branco | Links e texto pequeno na cor principal |
+| `primary-soft` | mistura de 8% de `primary` com `surface` | mesma fórmula com os valores escuros | Fundo de seleção |
+| `ring` | `primary` | `primary-text` | Contorno de foco |
+| `success` | `#047857` | `#34d399` | Aprovado, concluído |
+| `warning` | `#92400e` sobre `#fffbeb` | `#fde68a` sobre `#451a03` | Pendente, requer validação |
+| `danger` | `#b91c1c` | `#f87171` | Rejeitado, erro, ação destrutiva |
+
+`globals.css` é a origem única dos tokens. Componentes usam apenas nomes semânticos; os valores derivados acompanham automaticamente o tema. O modo de impressão força os valores claros.
 
 ### 2.3 Contraste (WCAG 2.2 AA)
 
-Combinações já medidas:
+Razões calculadas com os valores finais dos tokens:
 
-| Combinação | Contraste | Permitido para |
-|---|---|---|
-| `foreground` sobre `background` | 17,0 : 1 | Qualquer texto |
-| `muted` sobre `surface` | 6,4 : 1 | Qualquer texto |
-| Branco sobre `primary` (aço-600) | 8,0 : 1 | Qualquer texto |
-| concreto-950 sobre `accent` (sinal-500) | 6,2 : 1 | Qualquer texto |
-| **Branco sobre sinal-500** | **3,0 : 1** | **Proibido para texto** |
-| sinal-700 sobre branco | 5,6 : 1 | Texto em laranja, quando necessário |
-| emerald-700 sobre branco | 5,5 : 1 | Texto de sucesso |
-| amber-800 sobre amber-50 | 6,8 : 1 | Texto de alerta |
-| red-700 sobre branco | 6,5 : 1 | Texto de erro |
-| `border-input` (concreto-500) sobre branco | 4,4 : 1 | Contorno de campo (mínimo 3 : 1) |
-| `border` (concreto-200) sobre branco | 1,4 : 1 | **Só decorativo**, nunca como único limite de um controle |
-| Escuro: `primary` (aço-300) sobre concreto-900 | 6,6 : 1 | Qualquer texto |
-| Escuro: `muted` (concreto-400) sobre concreto-900 | 5,5 : 1 | Qualquer texto |
+| Combinação | Claro | Escuro | Mínimo |
+|---|---:|---:|---:|
+| `foreground` / `background` | 13,93 : 1 | 15,71 : 1 | 4,5 : 1 |
+| `foreground` / `surface` | 15,33 : 1 | 13,38 : 1 | 4,5 : 1 |
+| `muted` / `surface` | 10,21 : 1 | 6,08 : 1 | 4,5 : 1 |
+| `muted` / `surface-muted` | 9,25 : 1 | 5,48 : 1 | 4,5 : 1 |
+| `primary-foreground` / `primary` | 7,42 : 1 | 4,80 : 1 | 4,5 : 1 |
+| `primary-foreground` / `primary-hover` | 8,77 : 1 | 5,68 : 1 | 4,5 : 1 |
+| `primary-text` / `surface` | 7,42 : 1 | 4,92 : 1 | 4,5 : 1 |
+| `border-input` / `surface` | 10,21 : 1 | 6,08 : 1 | 3 : 1 |
+| `ring` / `surface` | 7,42 : 1 | 4,92 : 1 | 3 : 1 |
 
-Regras:
-- Texto normal ≥ 4,5 : 1; texto grande (≥ 18 px, ou 14 px em negrito) ≥ 3 : 1; bordas de controles e ícones ≥ 3 : 1.
-- Cor **nunca** é o único sinal: status sempre tem texto ("Aprovado"), alerta sempre tem título.
-- Laranja (`accent`) é raro: no máximo um elemento de destaque por tela. Ação principal é sempre `primary`.
+Regras baseadas na [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html):
+- Texto normal usa razão de pelo menos 4,5 : 1; texto grande e componentes gráficos usam pelo menos 3 : 1.
+- Cor **nunca** é o único indicador: status sempre tem texto ("Aprovado"), e alerta sempre tem título.
+- `accent` é raro: no máximo um elemento de destaque por tela. A ação principal usa `primary`.
 
 ### 2.4 Cores de domínio
 
@@ -174,7 +164,7 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 
 **Tabelas de referências**
 - Cabeçalho fixo em `surface-muted`, números à direita, texto à esquerda.
-- Linha em hover com `surface-muted`; linha selecionada com `primary-soft` (aço-50).
+- Linha em hover com `surface-muted`; linha selecionada com `primary-soft`.
 - Cada linha com valor extraído mostra a fonte (obra · arquivo · rev. · página/linha) e o link **Abrir fonte ↗**.
 
 **Avisos fixos**
@@ -198,13 +188,15 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 
 ## 9. Modo escuro
 
-- Segue a preferência do sistema (`prefers-color-scheme`). Os tokens semânticos trocam de valor; os componentes não mudam.
-- Nunca usar branco puro como fundo no escuro: superfícies vão de concreto-950 a concreto-800.
+- Segue a preferência do sistema (`prefers-color-scheme`), salvo quando o usuário escolhe `data-theme`; os componentes não mudam.
+- O fundo usa `#18191B`, as superfícies usam `#25272A` e os contornos usam `#3D4043`, evitando branco puro como fundo.
+- `primary-text` clareia o vermelho para texto pequeno; `primary` preserva o valor institucional nos preenchimentos.
+- Conteúdo renderizado em portal recebe os mesmos tokens globais da página.
 
 ## 10. Checklist para revisar uma tela
 
 - [ ] Usa só tokens semânticos (sem hex ou cor do Tailwind solta no componente)
-- [ ] Contraste conforme 2.3; texto nunca branco sobre laranja
+- [ ] Contraste conforme 2.3; texto nunca usa combinação abaixo de 4,5 : 1
 - [ ] Todo valor tem unidade, casas decimais fixas e fonte com "Abrir fonte"
 - [ ] Ausências aparecem como *não identificado*
 - [ ] Resultados de busca têm o aviso de referência histórica
@@ -223,25 +215,10 @@ de planilha no front. Taxa sem orçamento decidido e soma sem nenhum dado inform
 aparecem como *não identificado*, nunca como zero. Valores em reais só aparecem com a
 permissão `preco:ver`.
 
-## 12. Paleta institucional da área interna
+## 12. Movimento
 
-Dashboard, orçamentos e planejamento usam `app/(app)/tema.css`, com tokens
-restritos a `.app-shell`. Esta paleta prevalece sobre a seção 2 nessas telas.
-O login mantém sua apresentação anterior, inclusive os ícones dos provedores.
-O modo claro/escuro acompanha `prefers-color-scheme`.
-
-| Aplicação | Light | Dark |
-|---|---|---|
-| Background | `#F4F4F3` | `#18191B` |
-| Surface | `#FFFFFF` | `#25272A` |
-| Primary | `#A51F2B` | `#D64C58` |
-| Secondary | `#414141` | `#A5A5A5` |
-| Accent | `#B77943` | `#D9A16F` |
-| Text | `#252525` | `#F2F2F2` |
-| Border | `#DDDDDA` | `#3D4043` |
-
-Personalidade robusta, elegante, industrial e institucional. Gráficos usam
-vermelho, grafite e cobre, com rótulos que identificam cada série. Superfícies
-secundárias e hovers derivam desses tokens. No escuro, `primary-text` clareia o
-vermelho para textos pequenos; o preenchimento `primary` mantém o valor exato da
-paleta. O texto sobre o preenchimento vermelho usa neutro escuro de alto contraste.
+- Animações comunicam mudança de estado e não são decorativas, conforme as orientações da [NN/g sobre o papel da animação](https://www.nngroup.com/articles/animation-purpose-ux/).
+- Entradas duram cerca de 200 ms e usam `ease-out`; saídas duram cerca de 150 ms e nunca são mais longas que a entrada. Toda animação criada para a interface fica entre 100 e 300 ms, salvo o desenho único do logotipo e componentes com exceção documentada. A faixa segue a pesquisa da [NN/g sobre duração](https://www.nngroup.com/articles/animation-duration/).
+- Só `opacity`, `transform`, `translate` e `scale` mudam durante o movimento. `display` e `overlay` podem usar transição discreta apenas para manter um diálogo nativo visível durante a saída, seguindo [`@starting-style` no MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/@starting-style) e o [guia de animações do web.dev](https://web.dev/articles/animations-guide).
+- Nada repete automaticamente, exceto indicadores enquanto uma operação está carregando. Movimento automático não essencial termina antes de 5 s, conforme a [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+- `prefers-reduced-motion: reduce` desliga animações, transições e indicadores, conforme a [WCAG 2.3.3](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
