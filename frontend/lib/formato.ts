@@ -42,3 +42,15 @@ export function formatarData(iso: string): string {
 export function formatarPct(valor: number): string {
   return `${formatarNumero(valor, 0)}%`;
 }
+
+/**
+ * Lê um número digitado no padrão brasileiro ("1.234,56") ou com ponto decimal ("1234.56").
+ * Vazio ou inválido devolve null: quem chama decide se é erro ou "não identificado".
+ */
+export function lerNumero(texto: string): number | null {
+  const limpo = texto.trim().replace(/\s/g, "");
+  if (!limpo) return null;
+  const normalizado = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
+  if (!/^\d+(\.\d+)?$/.test(normalizado)) return null;
+  return Number(normalizado);
+}

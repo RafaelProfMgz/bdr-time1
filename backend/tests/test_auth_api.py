@@ -429,3 +429,74 @@ def test_salva_orcamento_com_868_itens_e_unidade_nao_identificada(client, tokens
     assert ficha["itens"][-1]["descricao"] == "Item de teste 868"
     assert len(ficha["itens"][867]["origens"]) == 1
     assert ficha["referencias"][0]["obra_id"] == obra.id
+
+
+def test_edita_orcamento_status_e_itens_e_recalcula_total(client, tokens, banco):
+    dono, _ = banco
+    admin, _ = novo_usuario(tokens)
+    empresa_id = uuid.UUID(criar_empresa(client, admin))
+    outra_empresa, _ = novo_usuario(tokens)
+    criar_empresa(client, outra_empresa, "Outra empresa")
+    with Session(dono, expire_on_commit=False) as db, db.begin():
+        orcamento = Orcamento(empresa_id=empresa_id, titulo="Galpão", codigo="ORC-E1", total=100)
+        db.add(orcamento)
+        db.flush()
+        item = OrcamentoItem(
+            empresa_id=empresa_id,
+            orcamento_id=orcamento.id,
+            descricao="Concreto",
+            unidade="m³",
+            quantidade=2,
+            custo_unitario=50,
+            ordem=1,
+        )
+        db.add(item)
+    base = f"/orcamentos/{orcamento.id}"
+
+    assert client.patch(base, json={"status": "aprovado"}, headers=outra_empresa).status_code == 404
+    assert client.patch(base, json={"status": "perdido"}, headers=admin).status_code == 422
+    assert client.patch(base, json={"titulo": "   "}, headers=admin).status_code == 422
+
+    ficha = client.patch(
+        base,
+        json={"titulo": "Galpão revisado", "observacao": "  ", "status": "recusado"},
+        headers=admin,
+    ).json()
+    assert (ficha["titulo"], ficha["status"], ficha["observacao"]) == (
+        "Galpão revisado",
+        "recusado",
+        None,
+    )
+    with Session(dono) as db:
+        assert db.get(Orcamento, orcamento.id).validado_por is not None
+    client.patch(base, json={"status": "rascunho"}, headers=admin)
+    with Session(dono) as db:
+        assert db.get(Orcamento, orcamento.id).validado_por is None
+
+    ficha = client.patch(
+        f"{base}/itens/{item.id}", json={"quantidade": "3", "custo_unitario": "10"}, headers=admin
+    ).json()
+    assert ficha["itens"][0]["ajustado"] is True
+    assert ficha["total"] == "30.00"
+
+    ficha = client.post(
+        f"{base}/itens",
+        json={"descricao": "Frete", "unidade": "un", "quantidade": "1"},
+        headers=admin,
+    )
+    assert ficha.status_code == 201
+    novo = ficha.json()["itens"][1]
+    assert (novo["estatistica"], novo["custo_unitario"], ficha.json()["total"]) == (
+        "manual",
+        None,
+        "30.00",
+    )
+
+    ficha = client.patch(
+        f"{base}/itens/{item.id}", json={"custo_unitario": None}, headers=admin
+    ).json()
+    assert ficha["total"] is None
+
+    assert client.delete(f"{base}/itens/{novo['id']}", headers=admin).status_code == 204
+    assert client.delete(f"{base}/itens/{novo['id']}", headers=admin).status_code == 404
+    assert len(client.get(base, headers=admin).json()["itens"]) == 1

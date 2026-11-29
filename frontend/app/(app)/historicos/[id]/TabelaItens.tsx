@@ -1,0 +1,530 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useState, type FormEvent } from "react";
+import { botao, campo, card, NaoIdentificado } from "@/components/ui";
+import type { EdicaoDoItem, FichaDoOrcamento, ItemManualDoOrcamento } from "@/lib/acervo";
+import { NOME_ESTATISTICA } from "@/lib/estatistica";
+import { casasDaUnidade, formatarNumero, lerNumero } from "@/lib/formato";
+
+export type Item = FichaDoOrcamento["itens"][number];
+type Origem = Item["origens"][number];
+
+const rotuloTabela = "px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted";
+const campoTabela = `${campo} h-9 w-full min-w-0 text-sm`;
+
+function nomeEstatistica(chave: string | null) {
+  if (!chave) return null;
+  if (chave === "manual") return "Manual";
+  return NOME_ESTATISTICA[chave as keyof typeof NOME_ESTATISTICA] ?? chave;
+}
+
+/** Quantidade × custo, só quando os dois existem: nada é presumido. */
+function subtotal(item: Item): number | null {
+  if (item.custo_unitario === null) return null;
+  return Number(item.quantidade) * Number(item.custo_unitario);
+}
+
+/** Valor para o campo de texto, no padrão brasileiro e sem separador de milhar. */
+function paraCampo(valor: string | null, casas: number) {
+  if (valor === null) return "";
+  return formatarNumero(Number(valor), casas).replace(/\./g, "");
+}
+
+type Acoes = {
+  ocupado: boolean;
+  aoEditar: (itemId: string, dados: EdicaoDoItem) => Promise<boolean>;
+  aoRemover: (item: Item) => Promise<void>;
+  aoAdicionar: (dados: ItemManualDoOrcamento) => Promise<boolean>;
+};
+
+export function TabelaItens({
+  itens,
+  precos,
+  total,
+  idTitulo,
+  ...acoes
+}: { itens: Item[]; precos: boolean; total: string | null; idTitulo: string } & Acoes) {
+  const [editando, setEditando] = useState<string | null>(null);
+  const [adicionando, setAdicionando] = useState(false);
+  const colunas = precos ? 8 : 6;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        role="region"
+        aria-labelledby={idTitulo}
+        tabIndex={0}
+        className={`${card} overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+      >
+        <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+          <caption className="sr-only">
+            Planilha orçamentária: item, descrição, unidade, quantidade{precos ? ", custo unitário e custo total em reais" : ""}, fonte de cada valor e ações
+          </caption>
+          <thead className="bg-surface-muted">
+            <tr>
+              <th scope="col" className={`${rotuloTabela} w-12 text-right`}>Item</th>
+              <th scope="col" className={rotuloTabela}>Descrição</th>
+              <th scope="col" className={`${rotuloTabela} w-16`}>
+                <abbr title="Unidade" className="no-underline">Unid.</abbr>
+              </th>
+              <th scope="col" className={`${rotuloTabela} text-right`}>
+                <abbr title="Quantidade" className="no-underline">Quant.</abbr>
+              </th>
+              {precos ? (
+                <>
+                  <th scope="col" className={`${rotuloTabela} text-right`}>
+                    <abbr title="Custo unitário em reais" className="no-underline">Custo unit. (R$)</abbr>
+                  </th>
+                  <th scope="col" className={`${rotuloTabela} text-right`}>
+                    <abbr title="Custo total em reais (quantidade × custo unitário)" className="no-underline">Custo total (R$)</abbr>
+                  </th>
+                </>
+              ) : null}
+              <th scope="col" className={rotuloTabela}>Fonte</th>
+              <th scope="col" className={`${rotuloTabela} no-print sticky right-0 w-24 bg-surface-muted text-right`}>
+                <span className="sr-only">Ações</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.map((item, i) =>
+              editando === item.id ? (
+                <LinhaEmEdicao
+                  key={item.id}
+                  item={item}
+                  numero={i + 1}
+                  precos={precos}
+                  ocupado={acoes.ocupado}
+                  aoCancelar={() => setEditando(null)}
+                  aoSalvar={async (dados) => {
+                    if (await acoes.aoEditar(item.id, dados)) setEditando(null);
+                  }}
+                />
+              ) : (
+                <Linha
+                  key={item.id}
+                  item={item}
+                  numero={i + 1}
+                  precos={precos}
+                  ocupado={acoes.ocupado || editando !== null}
+                  aoEditar={() => setEditando(item.id)}
+                  aoRemover={() => acoes.aoRemover(item)}
+                />
+              ),
+            )}
+            {!itens.length ? (
+              <tr>
+                <td colSpan={colunas} className="px-3 py-6 text-center text-muted">
+                  Este orçamento ainda não tem itens. Adicione o primeiro abaixo.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+          {precos ? (
+            <tfoot className="border-t-2 border-border bg-surface-muted/60">
+              <tr>
+                <th scope="row" colSpan={5} className="px-3 py-2.5 text-right font-semibold">
+                  Custo total
+                </th>
+                <td className="px-3 py-2.5 text-right text-base font-semibold whitespace-nowrap tabular-nums">
+                  {total === null ? <NaoIdentificado /> : formatarNumero(Number(total), 2)}
+                </td>
+                <td colSpan={2} className="px-3 py-2.5 text-xs text-muted">
+                  Soma dos itens com custo informado
+                </td>
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+      </div>
+
+      <div className="no-print">
+        {adicionando ? (
+          <FormItemManual
+            precos={precos}
+            ocupado={acoes.ocupado}
+            aoCancelar={() => setAdicionando(false)}
+            aoSalvar={async (dados) => {
+              if (await acoes.aoAdicionar(dados)) setAdicionando(false);
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdicionando(true)}
+            disabled={acoes.ocupado || editando !== null}
+            className={botao.secundario}
+          >
+            <span aria-hidden="true">+</span> Adicionar item
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Linha({
+  item,
+  numero,
+  precos,
+  ocupado,
+  aoEditar,
+  aoRemover,
+}: {
+  item: Item;
+  numero: number;
+  precos: boolean;
+  ocupado: boolean;
+  aoEditar: () => void;
+  aoRemover: () => void;
+}) {
+  const valorSubtotal = subtotal(item);
+  return (
+    <tr className="border-t border-border align-top hover:bg-surface-muted/60">
+      <td className="px-3 py-2.5 text-right text-xs text-muted tabular-nums">{numero}</td>
+      <th scope="row" className="px-3 py-2.5 text-left font-normal">
+        <span className="block font-medium">{item.descricao}</span>
+        <Calculo item={item} precos={precos} />
+      </th>
+      <td className="px-3 py-2.5 text-muted">{item.unidade || <NaoIdentificado />}</td>
+      <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
+        {formatarNumero(Number(item.quantidade), casasDaUnidade(item.unidade))}
+      </td>
+      {precos ? (
+        <>
+          <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
+            {item.custo_unitario === null ? <NaoIdentificado /> : formatarNumero(Number(item.custo_unitario), 2)}
+          </td>
+          <td className="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">
+            {valorSubtotal === null ? <NaoIdentificado /> : formatarNumero(valorSubtotal, 2)}
+          </td>
+        </>
+      ) : null}
+      <td className="px-3 py-2.5">
+        <Origens item={item} />
+      </td>
+      <td className="no-print sticky right-0 border-l border-border bg-surface px-2 py-1.5 whitespace-nowrap">
+        <div className="flex flex-col items-stretch gap-1">
+          <button
+            type="button"
+            onClick={aoEditar}
+            disabled={ocupado}
+            className={`${botao.fantasma} justify-start px-2`}
+            aria-label={`Editar item ${numero}: ${item.descricao}`}
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            onClick={aoRemover}
+            disabled={ocupado}
+            className={`${botao.fantasma} justify-start px-2 text-danger`}
+            aria-label={`Remover item ${numero}: ${item.descricao}`}
+          >
+            Remover
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+type Erros = Partial<Record<"descricao" | "unidade" | "quantidade" | "custo", string>>;
+
+function validar(valores: { descricao: string; unidade: string; quantidade: string; custo: string }) {
+  const erros: Erros = {};
+  if (!valores.descricao.trim()) erros.descricao = "Informe a descrição.";
+  if (!valores.unidade.trim()) erros.unidade = "Informe a unidade.";
+  if (lerNumero(valores.quantidade) === null) erros.quantidade = "Use um número, ex.: 12,5.";
+  if (valores.custo.trim() && lerNumero(valores.custo) === null) erros.custo = "Use um número, ex.: 1250,00.";
+  return erros;
+}
+
+function Erro({ id, texto }: { id: string; texto?: string }) {
+  if (!texto) return null;
+  return (
+    <span id={id} className="mt-1 block text-xs text-danger">
+      {texto}
+    </span>
+  );
+}
+
+function LinhaEmEdicao({
+  item,
+  numero,
+  precos,
+  ocupado,
+  aoCancelar,
+  aoSalvar,
+}: {
+  item: Item;
+  numero: number;
+  precos: boolean;
+  ocupado: boolean;
+  aoCancelar: () => void;
+  aoSalvar: (dados: EdicaoDoItem) => Promise<void>;
+}) {
+  const id = useId();
+  const casas = Math.max(casasDaUnidade(item.unidade), 2);
+  const [valores, setValores] = useState({
+    descricao: item.descricao,
+    unidade: item.unidade,
+    quantidade: paraCampo(item.quantidade, casas),
+    custo: paraCampo(item.custo_unitario, 2),
+  });
+  const [erros, setErros] = useState<Erros>({});
+  const mudar = (nome: keyof typeof valores) => (e: { target: { value: string } }) =>
+    setValores((v) => ({ ...v, [nome]: e.target.value }));
+
+  async function salvar() {
+    const encontrados = validar(valores);
+    setErros(encontrados);
+    if (Object.keys(encontrados).length) return;
+    const dados: EdicaoDoItem = {};
+    if (valores.descricao.trim() !== item.descricao) dados.descricao = valores.descricao.trim();
+    if (valores.unidade.trim() !== item.unidade) dados.unidade = valores.unidade.trim();
+    const qtd = lerNumero(valores.quantidade) as number;
+    if (qtd !== Number(item.quantidade)) dados.quantidade = String(qtd);
+    if (precos) {
+      const custo = lerNumero(valores.custo);
+      const atual = item.custo_unitario === null ? null : Number(item.custo_unitario);
+      if (custo !== atual) dados.custo_unitario = custo === null ? null : String(custo);
+    }
+    if (!Object.keys(dados).length) return aoCancelar();
+    await aoSalvar(dados);
+  }
+
+  const teclas = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") aoCancelar();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void salvar();
+    }
+  };
+
+  return (
+    <tr className="border-t border-border bg-primary-soft/40 align-top" onKeyDown={teclas}>
+      <td className="px-3 py-2.5 text-right text-xs text-muted tabular-nums">{numero}</td>
+      <th scope="row" className="px-2 py-2 text-left font-normal">
+        <label htmlFor={`${id}-descricao`} className="sr-only">Descrição do item {numero}</label>
+        <input
+          id={`${id}-descricao`}
+          autoFocus
+          value={valores.descricao}
+          onChange={mudar("descricao")}
+          maxLength={255}
+          aria-invalid={Boolean(erros.descricao)}
+          aria-describedby={erros.descricao ? `${id}-erro-descricao` : undefined}
+          className={campoTabela}
+        />
+        <Erro id={`${id}-erro-descricao`} texto={erros.descricao} />
+      </th>
+      <td className="px-2 py-2">
+        <label htmlFor={`${id}-unidade`} className="sr-only">Unidade</label>
+        <input
+          id={`${id}-unidade`}
+          value={valores.unidade}
+          onChange={mudar("unidade")}
+          maxLength={20}
+          aria-invalid={Boolean(erros.unidade)}
+          aria-describedby={erros.unidade ? `${id}-erro-unidade` : undefined}
+          className={`${campoTabela} w-16`}
+        />
+        <Erro id={`${id}-erro-unidade`} texto={erros.unidade} />
+      </td>
+      <td className="px-2 py-2">
+        <label htmlFor={`${id}-quantidade`} className="sr-only">Quantidade</label>
+        <input
+          id={`${id}-quantidade`}
+          inputMode="decimal"
+          value={valores.quantidade}
+          onChange={mudar("quantidade")}
+          aria-invalid={Boolean(erros.quantidade)}
+          aria-describedby={erros.quantidade ? `${id}-erro-quantidade` : undefined}
+          className={`${campoTabela} w-28 text-right tabular-nums`}
+        />
+        <Erro id={`${id}-erro-quantidade`} texto={erros.quantidade} />
+      </td>
+      {precos ? (
+        <>
+          <td className="px-2 py-2">
+            <label htmlFor={`${id}-custo`} className="sr-only">Custo unitário em reais (vazio = não identificado)</label>
+            <input
+              id={`${id}-custo`}
+              inputMode="decimal"
+              placeholder="não identificado"
+              value={valores.custo}
+              onChange={mudar("custo")}
+              aria-invalid={Boolean(erros.custo)}
+              aria-describedby={erros.custo ? `${id}-erro-custo` : undefined}
+              className={`${campoTabela} w-32 text-right tabular-nums`}
+            />
+            <Erro id={`${id}-erro-custo`} texto={erros.custo} />
+          </td>
+          <td className="px-3 py-2.5 text-right text-xs text-muted">Calculado ao salvar</td>
+        </>
+      ) : null}
+      <td className="px-3 py-2.5">
+        <Origens item={item} />
+      </td>
+      <td className="no-print sticky right-0 border-l border-border bg-surface px-2 py-2 whitespace-nowrap">
+        <div className="flex flex-col items-stretch gap-1">
+          <button type="button" onClick={() => void salvar()} disabled={ocupado} className={botao.pequeno}>
+            {ocupado ? "Salvando…" : "Salvar"}
+          </button>
+          <button type="button" onClick={aoCancelar} disabled={ocupado} className={botao.fantasma}>
+            Cancelar
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function FormItemManual({
+  precos,
+  ocupado,
+  aoCancelar,
+  aoSalvar,
+}: {
+  precos: boolean;
+  ocupado: boolean;
+  aoCancelar: () => void;
+  aoSalvar: (dados: ItemManualDoOrcamento) => Promise<void>;
+}) {
+  const id = useId();
+  const [valores, setValores] = useState({ descricao: "", unidade: "", quantidade: "", custo: "" });
+  const [erros, setErros] = useState<Erros>({});
+  const mudar = (nome: keyof typeof valores) => (e: { target: { value: string } }) =>
+    setValores((v) => ({ ...v, [nome]: e.target.value }));
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const encontrados = validar(valores);
+    setErros(encontrados);
+    if (Object.keys(encontrados).length) return;
+    const custo = lerNumero(valores.custo);
+    await aoSalvar({
+      descricao: valores.descricao.trim(),
+      unidade: valores.unidade.trim(),
+      quantidade: String(lerNumero(valores.quantidade)),
+      ...(precos && custo !== null ? { custo_unitario: String(custo) } : {}),
+    });
+  }
+
+  const campoForm = (
+    nome: keyof typeof valores,
+    rotulo: string,
+    extra: { erro?: keyof Erros; decimal?: boolean; dica?: string; largura: string },
+  ) => {
+    const erro = extra.erro ? erros[extra.erro] : undefined;
+    const descritores = [extra.dica ? `${id}-${nome}-dica` : "", erro ? `${id}-${nome}-erro` : ""].filter(Boolean).join(" ");
+    return (
+      <div className={`flex flex-col gap-1 ${extra.largura}`}>
+        <label htmlFor={`${id}-${nome}`} className="text-xs font-medium">{rotulo}</label>
+        <input
+          id={`${id}-${nome}`}
+          value={valores[nome]}
+          onChange={mudar(nome)}
+          inputMode={extra.decimal ? "decimal" : undefined}
+          aria-invalid={Boolean(erro)}
+          aria-describedby={descritores || undefined}
+          className={`${campo} h-10 ${extra.decimal ? "text-right tabular-nums" : ""}`}
+        />
+        {extra.dica ? <span id={`${id}-${nome}-dica`} className="text-xs text-muted">{extra.dica}</span> : null}
+        <Erro id={`${id}-${nome}-erro`} texto={erro} />
+      </div>
+    );
+  };
+
+  return (
+    <form onSubmit={enviar} aria-labelledby={`${id}-titulo`} className={`${card} flex flex-col gap-4 p-4`} noValidate>
+      <div>
+        <h3 id={`${id}-titulo`} className="text-base font-semibold">Novo item manual</h3>
+        <p className="text-xs text-muted">Itens manuais não têm obra de origem e ficam marcados como “Manual”.</p>
+      </div>
+      <div className="flex flex-wrap items-start gap-3">
+        {campoForm("descricao", "Descrição", { erro: "descricao", largura: "min-w-56 flex-1" })}
+        {campoForm("unidade", "Unidade", { erro: "unidade", dica: "Ex.: m³, kg, un", largura: "w-28" })}
+        {campoForm("quantidade", "Quantidade", { erro: "quantidade", decimal: true, largura: "w-32" })}
+        {precos
+          ? campoForm("custo", "Custo unitário em R$ (opcional)", { erro: "custo", decimal: true, largura: "w-44" })
+          : null}
+      </div>
+      <div className="flex gap-2">
+        <button type="submit" disabled={ocupado} className={botao.primario}>
+          {ocupado ? "Salvando…" : "Adicionar item"}
+        </button>
+        <button type="button" onClick={aoCancelar} disabled={ocupado} className={botao.secundario}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Como o valor foi obtido: estatística, número de obras e se o orçamentista ajustou. */
+function Calculo({ item, precos }: { item: Item; precos: boolean }) {
+  const partes: string[] = [];
+  const qtd = nomeEstatistica(item.estatistica);
+  if (item.estatistica === "manual") partes.push("Inserido manualmente");
+  else if (qtd) partes.push(item.n_obras ? `${qtd} de ${item.n_obras} ${item.n_obras === 1 ? "obra" : "obras"}` : qtd);
+  const custo = nomeEstatistica(item.estatistica_custo);
+  if (precos && custo && custo !== qtd) partes.push(`custo: ${custo.toLowerCase()}`);
+
+  if (!partes.length && !item.ajustado) return null;
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      {partes.length ? <span>{partes.join(" · ")}</span> : null}
+      {item.ajustado ? (
+        <span className="rounded-full bg-primary-soft px-2 py-0.5 font-medium text-foreground">Ajustado</span>
+      ) : null}
+    </span>
+  );
+}
+
+function LinhaOrigem({ origem }: { origem: Origem }) {
+  return (
+    <>
+      <Link href={`/obras/${origem.obra_id}`} className="font-medium text-primary hover:underline">
+        {origem.obra_nome}
+      </Link>
+      <span className="block truncate text-muted" title={origem.nome_arquivo}>
+        <span className="font-mono">{origem.nome_arquivo}</span>
+        {origem.revisao ? ` · rev. ${origem.revisao}` : ""} · {origem.aba}, linha {origem.linha}
+      </span>
+    </>
+  );
+}
+
+/** Primeira origem sempre visível; as demais abrem sob demanda (no PDF, só a contagem). */
+function Origens({ item }: { item: Item }) {
+  if (!item.origens.length) {
+    return item.estatistica === "manual" ? <span className="text-xs text-muted">Sem obra de origem</span> : <NaoIdentificado />;
+  }
+  const [primeira, ...demais] = item.origens;
+  return (
+    <div className="max-w-64 text-xs">
+      <LinhaOrigem origem={primeira} />
+      {demais.length ? (
+        <>
+          <details className="no-print mt-1">
+            <summary className="cursor-pointer rounded-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              Mais {demais.length} {demais.length === 1 ? "origem" : "origens"}
+            </summary>
+            <ul className="mt-1 space-y-1.5 border-l-2 border-border pl-2">
+              {demais.map((origem) => (
+                <li key={origem.item_planilha_id}><LinhaOrigem origem={origem} /></li>
+              ))}
+            </ul>
+          </details>
+          {/* No PDF a lista completa explodiria o documento: fica a contagem. */}
+          <p className="mt-0.5 hidden text-muted print:block">
+            e mais {demais.length} {demais.length === 1 ? "origem" : "origens"} registradas no TRAÇO
+          </p>
+        </>
+      ) : null}
+    </div>
+  );
+}

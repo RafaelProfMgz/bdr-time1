@@ -92,6 +92,7 @@ class ReferenciaDoOrcamento(BaseModel):
 
 class OrcamentoDetalhe(OrcamentoResumo):
     pedido_texto: str | None
+    observacao: str | None = None
     referencias: list[ReferenciaDoOrcamento]
     itens: list[LinhaDoOrcamento]
     pode_ver_precos: bool
@@ -166,3 +167,34 @@ class OrcamentoNovo(BaseModel):
 class OrcamentoCriado(BaseModel):
     id: UUID
     codigo: str
+
+
+StatusDoOrcamento = Literal["rascunho", "validado", "enviado", "aprovado", "recusado"]
+
+
+class OrcamentoEdicao(BaseModel):
+    """Campos enviados são alterados; os ausentes ficam como estão."""
+
+    titulo: Annotated[Texto, StringConstraints(max_length=200)] | None = None
+    pedido_texto: Annotated[str, StringConstraints(max_length=20_000)] | None = None
+    observacao: Annotated[str, StringConstraints(max_length=5_000)] | None = None
+    status: StatusDoOrcamento | None = None
+
+
+class ItemEdicao(BaseModel):
+    """Campos enviados são alterados. `custo_unitario: null` apaga o custo (não identificado)."""
+
+    descricao: Annotated[Texto, StringConstraints(max_length=255)] | None = None
+    unidade: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+    quantidade: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=4)
+    custo_unitario: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=4)
+    justificativa: Annotated[str, StringConstraints(max_length=2_000)] | None = None
+
+
+class ItemManual(BaseModel):
+    """Item digitado pelo orçamentista, sem obra de origem (estatística `manual`)."""
+
+    descricao: Annotated[Texto, StringConstraints(max_length=255)]
+    unidade: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]
+    quantidade: Decimal = Field(ge=0, max_digits=16, decimal_places=4)
+    custo_unitario: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=4)
