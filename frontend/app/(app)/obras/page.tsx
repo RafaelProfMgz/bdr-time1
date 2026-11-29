@@ -16,7 +16,8 @@ const STATUS: Record<string, string> = {
 
 export default function Obras() {
   const empresa = empresaAtiva(useSessao());
-  const consulta = useConsultaAcervo<ObraDoAcervo[]>(empresa?.id, "/obras");
+  // /referencias traz todas as obras (o /obras devolve só as 6 mais recentes).
+  const consulta = useConsultaAcervo<ObraDoAcervo[]>(empresa?.id, "/referencias");
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState("");
   const [tipologia, setTipologia] = useState("");
