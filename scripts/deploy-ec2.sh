@@ -16,6 +16,8 @@ rsync -az --delete -e "ssh -i $HOME/.ssh/traco-hml.pem -o StrictHostKeyChecking=
   "$ROOT/" "$HOST:/opt/traco/"
 
 echo "==> Configuração da instância"
+# Aspas simples de propósito: o $(...) roda na instância, não na máquina local.
+# shellcheck disable=SC2016
 "${SSH[@]}" 'cd /opt/traco && if [ ! -s .env ]; then
   umask 077; printf "JWT_SECRET=%s\n" "$(head -c 48 /dev/urandom | base64 | tr -d "/+=\n")" > .env
 fi'
