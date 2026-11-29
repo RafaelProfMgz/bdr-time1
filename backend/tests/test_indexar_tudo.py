@@ -13,7 +13,15 @@ from app.indexador_busca import (
     indexar_alterados,
 )
 from app.indexar_tudo import Indices, indexar_tudo, pendentes
-from app.models import Documento, DocumentoTexto, ItemBuscaPendente, Obra, Orcamento, OrcamentoItem
+from app.models import (
+    CampoExtraido,
+    Documento,
+    DocumentoTexto,
+    ItemBuscaPendente,
+    Obra,
+    Orcamento,
+    OrcamentoItem,
+)
 from app.services.meili import Meili
 from tests.test_busca import _criar_documento, _criar_item
 
@@ -136,3 +144,36 @@ def test_orcamento_salvo_e_indexado_e_reindexado_quando_muda(banco):
     assert obra["tipologia"] == "Galpão"
     with Session(dono) as db:
         assert db.get(Obra, obra_id).indexado_em is not None
+
+
+def test_obra_indexada_leva_so_medidas_revisadas(banco):
+    dono, _ = banco
+    empresa_id, obra_id, documento_id = _criar_documento(dono)
+    with Session(dono) as db:
+        db.get(Obra, obra_id).area_m2 = 4800
+        for campo, valor, status in [
+            ("capacidade", "60.000,5", "aprovado"),
+            ("altura", "12", "pendente"),
+            ("largura", "não identificado", "aprovado"),
+        ]:
+            db.add(
+                CampoExtraido(
+                    empresa_id=empresa_id,
+                    obra_id=obra_id,
+                    documento_id=documento_id,
+                    campo=campo,
+                    valor=valor,
+                    status=status,
+                )
+            )
+        db.commit()
+    obras = _meili("itens_obras", CONFIG_INDICE_OBRAS)
+    while indexar_alterados(dono, obras, "obra"):
+        pass
+    doc = next(d for d in _enviados(obras, "/indexes/itens_obras/documents") if d["id"] == obra_id)
+    assert doc["area"] == 4800.0
+    assert doc["capacidade"] == 60000.5
+    assert "altura" not in doc  # pendente de revisão: não entra
+    assert doc["largura"] is None  # texto que não é número: sem valor, nunca estimado
+    assert "area_m2" not in doc
+    assert {"area", "capacidade", "altura"} <= set(CONFIG_INDICE_OBRAS["filterableAttributes"])

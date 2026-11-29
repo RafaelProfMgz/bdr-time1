@@ -34,3 +34,10 @@ class ObraSemelhante(BaseModel):
 
 class ObrasSemelhantes(BaseModel):
     semelhantes: list[ObraSemelhante]
+    fator_faixa: float | None = Field(
+        default=None,
+        description=(
+            "Faixa usada no pré-filtro: medidas entre valor ÷ fator e valor × fator. "
+            "Nulo = sem filtro de medida (toda a tipologia foi ranqueada)."
+        ),
+    )

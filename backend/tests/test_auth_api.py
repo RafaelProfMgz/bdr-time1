@@ -96,7 +96,12 @@ def test_busca_valida_entrada_e_exige_empresa_ativa(client, tokens, monkeypatch)
     monkeypatch.setattr(Meili, "requisicao", lambda *args: {"hits": []})
     resp = client.get("/busca/itens?q=concreto", headers=headers)
     assert resp.status_code == 200
-    assert resp.json() == {"itens": [], "proximo_offset": None}
+    assert resp.json() == {
+        "itens": [],
+        "proximo_offset": None,
+        "fator_faixa": None,
+        "fornecedores": None,
+    }
 
     def indisponivel(*args, **kwargs):
         raise MeiliErro("indisponível")

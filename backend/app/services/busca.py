@@ -1,11 +1,22 @@
 import re
+import unicodedata
 import uuid
+from difflib import SequenceMatcher
 
 from sqlalchemy import Select, and_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import Documento, DocumentoTexto, Insumo, ItemPlanilha, Obra, StatusDocumento
+from app.models import (
+    Documento,
+    DocumentoTexto,
+    Fornecedor,
+    Insumo,
+    InsumoFornecedor,
+    ItemPlanilha,
+    Obra,
+    StatusDocumento,
+)
 from app.models.planilha import StatusRevisao
 from app.schemas.acervo import OrcamentoResumo
 from app.schemas.busca import (
@@ -49,6 +60,8 @@ def buscar_itens(
     offset: int,
     insumo_id: uuid.UUID | None = None,
     mostrar_insumo: bool = True,
+    quantidade: float | None = None,
+    fornecedor: str | None = None,
 ) -> ResultadoBuscaItens:
     settings = get_settings()
     meili = Meili(settings.meili_url, settings.meili_search_key, settings.meili_index)
@@ -57,16 +70,25 @@ def buscar_itens(
         filtros.append(f"obra_id = {obra_id}")
     if insumo_id is not None:
         filtros.append(f'insumo_id = "{insumo_id}"')
+    fornecedores: list[str] | None = None
+    if fornecedor is not None:
+        fornecedores, insumos = insumos_de_fornecedor(db, empresa_id, fornecedor)
+        if not insumos:
+            return ResultadoBuscaItens(itens=[], proximo_offset=None, fornecedores=fornecedores)
+        filtros.append("insumo_id IN [" + ", ".join(f'"{i}"' for i in insumos) + "]")
+    corpo = {"q": q}
+    if not mostrar_insumo:
+        corpo["attributesToSearchOn"] = CAMPOS_BUSCA_ITEM
+    # A faixa é escolhida na 1ª página (offset 0) e repetida nas seguintes: mesma consulta.
+    faixas, fator = escolher_faixa(meili, corpo, filtros, {"quantidade": quantidade or 0})
+    filtros += faixas
     # Pedimos um hit a mais para só indicar a próxima página quando ela existir.
-    parametros = {
-        "q": q,
+    parametros = corpo | {
         "filter": filtros,
         "attributesToRetrieve": ["id"],
         "limit": min(limite + 1, LIMITE_PAGINACAO - offset),
         "offset": offset,
     }
-    if not mostrar_insumo:
-        parametros["attributesToSearchOn"] = CAMPOS_BUSCA_ITEM
     resposta = meili.requisicao("POST", f"{meili.caminho_indice}/search", parametros)
     try:
         hits = [int(hit["id"]) for hit in resposta["hits"]]
@@ -113,7 +135,57 @@ def buscar_itens(
     return ResultadoBuscaItens(
         itens=[itens[item_id] for item_id in ids if item_id in itens],
         proximo_offset=offset + limite if len(hits) > limite else None,
+        fator_faixa=fator,
+        fornecedores=fornecedores,
     )
+
+
+_PALAVRAS_IGNORADAS = {"de", "da", "do", "das", "dos", "e", "ltda", "me", "sa", "eireli", "epp"}
+SEMELHANCA_NOME = 0.8
+
+
+def _palavras(texto: str) -> list[str]:
+    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return [p for p in re.findall(r"[a-z0-9]+", sem_acento.lower()) if p not in _PALAVRAS_IGNORADAS]
+
+
+def nome_parecido(termo: str, nome: str) -> bool:
+    """Cada palavra do termo bate com uma do nome: começo da palavra ou erro de digitação leve."""
+    palavras = _palavras(nome)
+    termos = _palavras(termo)
+    return bool(termos) and all(
+        any(
+            p.startswith(t) or SequenceMatcher(None, t, p).ratio() >= SEMELHANCA_NOME
+            for p in palavras
+        )
+        for t in termos
+    )
+
+
+def insumos_de_fornecedor(
+    db: Session, empresa_id: uuid.UUID, termo: str
+) -> tuple[list[str], list[uuid.UUID]]:
+    """Fornecedores da empresa com nome aproximado ao termo e os insumos que eles fornecem."""
+    achados = {
+        f.id: f.nome_fantasia or f.razao_social
+        for f in db.execute(
+            select(Fornecedor.id, Fornecedor.razao_social, Fornecedor.nome_fantasia).where(
+                Fornecedor.empresa_id == empresa_id
+            )
+        )
+        if nome_parecido(termo, f" {f.razao_social} {f.nome_fantasia or ''}")
+    }
+    if not achados:
+        return [], []
+    insumos = db.scalars(
+        select(InsumoFornecedor.insumo_id)
+        .where(
+            InsumoFornecedor.empresa_id == empresa_id,
+            InsumoFornecedor.fornecedor_id.in_(achados),
+        )
+        .distinct()
+    ).all()
+    return sorted(achados.values()), sorted(insumos)
 
 
 def juntar_insumo(stmt: Select) -> Select:
@@ -239,24 +311,82 @@ def _texto_do_filtro(valor: str) -> str:
     return '"' + valor.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def ids_de_obras_candidatas(empresa_id: uuid.UUID, tipologia: str) -> list[int]:
-    """Pré-filtro do ranking: ids das obras da empresa com a tipologia, só os ids (Meilisearch)."""
-    settings = get_settings()
-    meili = Meili(settings.meili_url, settings.meili_search_key, settings.meili_index_obras)
+# Medidas do índice de obras que aceitam faixa (mesmos nomes das chaves do pedido).
+CAMPOS_FAIXA = ("area", "capacidade", "comprimento", "largura", "altura")
+# A faixa vai de valor ÷ fator a valor × fator e abre até juntar MINIMO_CANDIDATAS obras.
+# Escala multiplicativa: 1 m acha 10 m no fator 10, e 5.000 m² acha 4.000 m² já no 1,25.
+FATORES_FAIXA = (1.1, 1.25, 1.5, 2, 3, 5, 10, 30)
+MINIMO_CANDIDATAS = 5
+
+
+def _numero_do_filtro(x: float) -> str:
+    return f"{x:.4f}".rstrip("0").rstrip(".")
+
+
+def _faixas(medidas: dict[str, float], fator: float) -> list[str]:
+    return [
+        f"{campo} {_numero_do_filtro(v / fator)} TO {_numero_do_filtro(v * fator)}"
+        for campo, v in medidas.items()
+    ]
+
+
+def escolher_faixa(
+    meili: Meili, corpo: dict, filtros: list[str], medidas: dict[str, float]
+) -> tuple[list[str], float | None]:
+    """Menor faixa (`FATORES_FAIXA`) com ao menos `MINIMO_CANDIDATAS` resultados.
+
+    Devolve os filtros de faixa e o fator; sem medida, ou se nem a faixa mais larga junta o
+    mínimo, devolve `([], None)` e a busca segue sem filtro de medida.
+    """
+    medidas = {c: v for c, v in medidas.items() if v}
+    if not medidas:
+        return [], None
+    for fator in FATORES_FAIXA:
+        faixas = _faixas(medidas, fator)
+        resposta = meili.requisicao(
+            "POST",
+            f"{meili.caminho_indice}/search",
+            corpo
+            | {
+                "filter": filtros + faixas,
+                "attributesToRetrieve": ["id"],
+                "limit": MINIMO_CANDIDATAS,
+                "offset": 0,
+            },
+        )
+        try:
+            if len(resposta["hits"]) >= MINIMO_CANDIDATAS:
+                return faixas, fator
+        except (KeyError, TypeError) as exc:
+            raise MeiliErro("Resultados inválidos do Meilisearch") from exc
+    return [], None
+
+
+def _buscar_ids(meili: Meili, filtros: list[str]) -> list[int]:
     resposta = meili.requisicao(
         "POST",
         f"{meili.caminho_indice}/search",
-        {
-            "q": "",
-            "filter": [
-                f'empresa_id = "{empresa_id}"',
-                f"tipologia = {_texto_do_filtro(tipologia)}",
-            ],
-            "attributesToRetrieve": ["id"],
-            "limit": LIMITE_CANDIDATAS,
-        },
+        {"q": "", "filter": filtros, "attributesToRetrieve": ["id"], "limit": LIMITE_CANDIDATAS},
     )
     try:
         return [int(hit["id"]) for hit in resposta["hits"]]
     except (KeyError, TypeError, ValueError) as exc:
         raise MeiliErro("Resultados inválidos do Meilisearch") from exc
+
+
+def ids_de_obras_candidatas(
+    empresa_id: uuid.UUID, tipologia: str, medidas: dict[str, float] | None = None
+) -> tuple[list[int], float | None]:
+    """Pré-filtro do ranking (Meilisearch, só ids): obras da empresa com a tipologia.
+
+    Com medidas no pedido, procura primeiro as obras com todas elas perto do valor pedido e vai
+    abrindo a faixa (`FATORES_FAIXA`) até ter `MINIMO_CANDIDATAS`. Se nem a faixa mais larga
+    chega lá, devolve a tipologia inteira e o scikit-learn ordena. Devolve os ids e o fator usado
+    (`None` = sem filtro de medida).
+    """
+    settings = get_settings()
+    meili = Meili(settings.meili_url, settings.meili_search_key, settings.meili_index_obras)
+    base = [f'empresa_id = "{empresa_id}"', f"tipologia = {_texto_do_filtro(tipologia)}"]
+    medidas = {c: v for c, v in (medidas or {}).items() if c in CAMPOS_FAIXA}
+    faixas, fator = escolher_faixa(meili, {"q": ""}, base, medidas)
+    return _buscar_ids(meili, base + faixas), fator

@@ -444,6 +444,8 @@ def aprovar(db: Session, obra: Obra, revisor: Usuario, planilhas: list[str]) -> 
         or 0,
         "itens": 0,
     }
+    if r["campos"]:
+        obra.atualizado_em = agora  # medidas revisadas mudaram: reindexa a obra no Meilisearch
     for trecho in planilhas:
         docs = select(Documento.id).where(
             Documento.obra_id == obra.id, Documento.nome_arquivo.ilike(f"%{trecho}%")

@@ -1547,6 +1547,18 @@
       },
       "ObrasSemelhantes": {
         "properties": {
+          "fator_faixa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Faixa usada no pré-filtro: medidas entre valor ÷ fator e valor × fator. Nulo = sem filtro de medida (toda a tipologia foi ranqueada).",
+            "title": "Fator Faixa"
+          },
           "semelhantes": {
             "items": {
               "$ref": "#/components/schemas/ObraSemelhante"
@@ -2111,6 +2123,33 @@
       },
       "ResultadoBuscaItens": {
         "properties": {
+          "fator_faixa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quantidade entre valor ÷ fator e valor × fator. Nulo = sem filtro.",
+            "title": "Fator Faixa"
+          },
+          "fornecedores": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fornecedores com nome parecido ao pedido (filtro `fornecedor`).",
+            "title": "Fornecedores"
+          },
           "itens": {
             "items": {
               "$ref": "#/components/schemas/ItemEncontrado"
@@ -2452,6 +2491,46 @@
                 }
               ],
               "title": "Insumo Id"
+            }
+          },
+          {
+            "description": "Quantidade aproximada: a faixa abre até 5 itens",
+            "in": "query",
+            "name": "quantidade",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 1000000000000,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Quantidade aproximada: a faixa abre até 5 itens",
+              "title": "Quantidade"
+            }
+          },
+          {
+            "description": "Nome aproximado do fornecedor",
+            "in": "query",
+            "name": "fornecedor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nome aproximado do fornecedor",
+              "title": "Fornecedor"
             }
           },
           {
@@ -3970,7 +4049,7 @@
     },
     "/planejamento/semelhantes": {
       "post": {
-        "description": "**Permissão:** `obra:ver`\n\nObras da mesma tipologia ordenadas por semelhança ao pedido.\n\nO Meilisearch pré-filtra (empresa + tipologia) e devolve só os ids; os campos revisados vêm\ndo Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e\nna obra; campo ausente vai em `ausentes` e não entra na distância.",
+        "description": "**Permissão:** `obra:ver`\n\nObras da mesma tipologia ordenadas por semelhança ao pedido.\n\nO Meilisearch pré-filtra (empresa + tipologia + faixa em volta das medidas, aberta até\njuntar ao menos 5 obras) e devolve só os ids; os campos revisados vêm\ndo Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e\nna obra; campo ausente vai em `ausentes` e não entra na distância.",
         "operationId": "obras_semelhantes_planejamento_semelhantes_post",
         "parameters": [
           {

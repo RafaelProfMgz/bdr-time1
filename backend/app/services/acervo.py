@@ -280,11 +280,11 @@ def detalhar_orcamento(
 
 
 # Campos de projeto lidos de `campo_extraido` revisado. Ausente = não identificado.
-_CAMPOS_NUMERICOS = ("comprimento", "largura", "altura", "capacidade")
-_CAMPOS_PROJETO = (*_CAMPOS_NUMERICOS, "fundacao")
+CAMPOS_MEDIDOS = ("comprimento", "largura", "altura", "capacidade")
+_CAMPOS_PROJETO = (*CAMPOS_MEDIDOS, "fundacao")
 
 
-def _numero(valor: str | None) -> Decimal | None:
+def numero_do_campo(valor: str | None) -> Decimal | None:
     if valor is None:
         return None
     try:
@@ -354,7 +354,7 @@ def _referencias(
         referencias.append(
             ObraReferencia(
                 **dict(obra),
-                **{campo: _numero(extraidos.get(campo)) for campo in _CAMPOS_NUMERICOS},
+                **{campo: numero_do_campo(extraidos.get(campo)) for campo in CAMPOS_MEDIDOS},
                 fundacao=fundacao,
                 arquivo=arquivos.get(obra["id"]),
             )

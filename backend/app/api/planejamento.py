@@ -21,13 +21,18 @@ PodeVerObras = Annotated[Contexto, Depends(exigir_permissao("obra:ver"))]
 def obras_semelhantes(db: Db, ctx: PodeVerObras, chaves: ChavesDoPedido) -> ObrasSemelhantes:
     """Obras da mesma tipologia ordenadas por semelhança ao pedido.
 
-    O Meilisearch pré-filtra (empresa + tipologia) e devolve só os ids; os campos revisados vêm
+    O Meilisearch pré-filtra (empresa + tipologia + faixa em volta das medidas, aberta até
+    juntar ao menos 5 obras) e devolve só os ids; os campos revisados vêm
     do Postgres (com RLS) e o scikit-learn ranqueia. Compara só os campos presentes no pedido e
     na obra; campo ausente vai em `ausentes` e não entra na distância.
     """
     assert ctx.empresa is not None
     try:
-        ids = busca.ids_de_obras_candidatas(ctx.empresa.id, chaves.tipologia)
+        ids, fator = busca.ids_de_obras_candidatas(
+            ctx.empresa.id,
+            chaves.tipologia,
+            {c: float(getattr(chaves, c)) for c in busca.CAMPOS_FAIXA if getattr(chaves, c)},
+        )
     except MeiliErro:
         raise HTTPException(503, "Busca temporariamente indisponível") from None
     candidatas = acervo.listar_referencias(db, ctx.empresa.id, chaves.tipologia, ids) if ids else []
@@ -56,5 +61,6 @@ def obras_semelhantes(db: Db, ctx: PodeVerObras, chaves: ChavesDoPedido) -> Obra
                 ausentes=s.ausentes,
             )
             for s in ranking
-        ]
+        ],
+        fator_faixa=fator,
     )
