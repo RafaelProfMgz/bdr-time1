@@ -242,6 +242,30 @@ dialog[open]::backdrop {
   }
 }
 
+@keyframes desenhar-logo {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.logo-barras-animadas > span {
+  transform-origin: left;
+  animation: desenhar-logo 450ms ease-out both;
+  animation-iteration-count: 1;
+}
+
+.logo-barras-animadas > span:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.logo-barras-animadas > span:nth-child(3) {
+  animation-delay: 160ms;
+}
+
 @keyframes progresso-planejar {
   from {
     transform: translateX(-100%);
@@ -265,6 +289,12 @@ dialog[open]::backdrop {
     animation-delay: 0s !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  .logo-barras-animadas > span {
+    animation: none !important;
+    animation-delay: 0s !important;
+    transform: none !important;
   }
 
   dialog::backdrop {

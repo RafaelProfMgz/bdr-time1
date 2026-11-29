@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SeletorTema } from "@/components/app/SeletorTema";
 import { AcessoApp } from "@/components/landing/AcessoApp";
+import { FundoQuadriculado } from "@/components/FundoQuadriculado";
 import { Logo } from "@/components/Logo";
 import "./(app)/tema.css";
 
@@ -141,7 +142,7 @@ export default function Inicio() {
       <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
         {/* Hero */}
         <section aria-labelledby="titulo-principal" className="relative overflow-hidden">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:48px_48px] opacity-40 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
+          <FundoQuadriculado />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr]">
             <div>
               <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Orçamentos inteligentes</p>
