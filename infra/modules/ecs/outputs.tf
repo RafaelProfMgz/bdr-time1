@@ -1,6 +1,9 @@
 output "cluster_name" { value = aws_ecs_cluster.this.name }
 output "api_service_name" { value = aws_ecs_service.api.name }
 output "worker_service_name" { value = aws_ecs_service.worker.name }
+output "indexador_service_name" { value = aws_ecs_service.indexador.name }
+output "meili_service_name" { value = aws_ecs_service.meili.name }
+output "meili_init_task_definition" { value = aws_ecs_task_definition.meili_init.arn }
 output "migrate_task_definition" { value = aws_ecs_task_definition.migrate.arn }
 output "alb_dns_name" { value = aws_lb.this.dns_name }
 

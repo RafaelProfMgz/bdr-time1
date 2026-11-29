@@ -26,6 +26,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // A API na AWS fica em HTTP (sem domínio/certificado). O navegador chama /api-traco/* na
+  // própria Vercel (HTTPS) e o servidor da Vercel repassa ao ALB. Na Vercel:
+  // API_ORIGIN=http://<alb> e NEXT_PUBLIC_API_URL=/api-traco.
+  async rewrites() {
+    const origem = process.env.API_ORIGIN?.replace(/\/$/, "");
+    if (!origem) return [];
+    return [{ source: "/api-traco/:caminho*", destination: `${origem}/:caminho*` }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -49,3 +49,23 @@ variable "db_deletion_protection" {
   type    = bool
   default = true
 }
+
+variable "meili_version" {
+  description = "Tag da imagem getmeili/meilisearch (a mesma do docker-compose.yml)"
+  type        = string
+  default     = "v1.58.0"
+}
+
+variable "firebase_project_id" {
+  type = string
+}
+
+variable "firebase_credentials_secret_arn" {
+  description = <<-EOT
+    Opcional. ARN de um segredo com o JSON da service account do Firebase. Sem ele a API valida
+    o token pela assinatura, mas não barra sessão revogada nem conta desativada. Criar com:
+    aws secretsmanager create-secret --name traco-hml/firebase-credentials --secret-string file://chave.json
+  EOT
+  type        = string
+  default     = ""
+}
