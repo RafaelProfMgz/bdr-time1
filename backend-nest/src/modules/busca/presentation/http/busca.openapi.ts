@@ -1,23 +1,11 @@
 import { applyDecorators, type Type } from "@nestjs/common";
 import { ApiOperation, ApiProperty, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { ApiPermissao } from "../../../../infra/http/http";
-import { ApiEmpresaAtiva } from "../../../empresa/presentation/http/acesso.http";
+import { ApiHeaderEmpresa, ApiResposta422 } from "../../../../infra/http/openapi";
 import { TIPOS_HISTORICO } from "../../domain/busca";
 
 export class Erro {
   @ApiProperty({ example: "exige a permissão orcamento:criar" }) detail!: string;
-}
-
-export class ValidationError {
-  @ApiProperty({ type: "array", items: { oneOf: [{ type: "string" }, { type: "integer" }] } }) loc!: (string | number)[];
-  @ApiProperty() msg!: string;
-  @ApiProperty() type!: string;
-  @ApiProperty({ required: false, description: "Valor recebido" }) input?: unknown;
-  @ApiProperty({ required: false, type: Object }) ctx?: Record<string, unknown>;
-}
-
-export class HTTPValidationError {
-  @ApiProperty({ type: [ValidationError], required: false }) detail?: ValidationError[];
 }
 
 const DESCRICAO_ERRO: Record<number, string> = {
@@ -105,9 +93,9 @@ export function ApiBusca({ operationId, summary, permissao, detalhe, parametros,
     }),
     ApiPermissao(permissao),
     ...parametros.map(({ name, required = false, description, schema }) => ApiQuery({ name, required, description, schema })),
-    ApiEmpresaAtiva(),
+    ApiHeaderEmpresa(),
     ApiResponse({ status: 200, description: "Successful Response", type: resposta, isArray: lista }),
     ...[400, 401, 403, 503].map((status) => ApiResponse({ status, description: DESCRICAO_ERRO[status], type: Erro })),
-    ApiResponse({ status: 422, description: "Validation Error", type: HTTPValidationError }),
+    ApiResposta422(),
   );
 }

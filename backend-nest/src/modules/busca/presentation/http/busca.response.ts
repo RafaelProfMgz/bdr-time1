@@ -67,7 +67,10 @@ export class RegistroHistorico {
 }
 
 export class ResultadoBuscaHistorico {
-  @inteiro() total_estimado!: number;
+  @ApiProperty({
+    type: "integer",
+    description: "Total estimado pelo índice de busca. Não desconta os resultados que o Postgres descarta (fora da empresa ativa, não revisados ou fora do filtro), então pode ser maior que a quantidade de registros devolvidos.",
+  }) total_estimado!: number;
   @ApiProperty({ type: [RegistroHistorico] }) registros!: RegistroHistorico[];
 }
 

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { registrarSchemasPadrao } from "../../../../infra/http/openapi";
 import { EmpresaService } from "../../../empresa/application/empresa.service";
 import { BuscaService } from "../../application/busca.service";
 import { BuscaController } from "./busca.controller";
@@ -31,8 +32,8 @@ class BuscaOpenApiModule {}
 
 async function gerar() {
   const app = await NestFactory.create(BuscaOpenApiModule, { logger: false, abortOnError: false });
-  const documento = JSON.parse(JSON.stringify(SwaggerModule.createDocument(app, new DocumentBuilder()
-    .addBearerAuth({ type: "http", scheme: "bearer" }, "HTTPBearer").build()))) as Documento;
+  const documento = JSON.parse(JSON.stringify(registrarSchemasPadrao(SwaggerModule.createDocument(app, new DocumentBuilder()
+    .addBearerAuth({ type: "http", scheme: "bearer" }, "HTTPBearer").build())))) as Documento;
   await app.close();
   return documento;
 }
