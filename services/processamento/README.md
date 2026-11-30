@@ -24,7 +24,8 @@ devolvem `{"texto": "..."}`.
 - Corpo acima do limite: 413. Sem vaga de transcrição: 503 com `Retry-After`.
 
 `POST /v1/documento` (multipart, campo `arquivo`) devolve as partes do arquivo com a origem de cada
-trecho. Mesmos formatos, limites e mensagens de erro do `/v1/texto`, que não mudou. Porte da
+trecho. Mesmos formatos, limites e mensagens de erro do `/v1/texto`, que não mudou, exceto as páginas
+do PDF: 500 aqui (como o legado) e 50 no `/v1/texto`. Porte da
 extração do legado (`backend/app/extrair_textos.py`): texto por página do PDF com pypdfium2, tabelas
 de itens com pdfplumber, blocos de 4.000 caracteres em TXT e MD, aba e linha em XLSX e CSV.
 
@@ -49,7 +50,7 @@ de itens com pdfplumber, blocos de 4.000 caracteres em TXT e MD, aba e linha em 
 ```
 
 - `metodo`: extensão sem ponto (`pdf`, `xlsx`, `csv`, `txt`, `md`).
-- `paginas`: total de páginas do PDF (pode passar de 50); `null` nos demais formatos.
+- `paginas`: total de páginas do PDF (pode passar de 500); `null` nos demais formatos.
 - `metadados`: metadados do PDF com chaves em minúsculas, valores de até 300 caracteres e sem os
   vazios; `{}` nos demais.
 - `partes`: `parte` é a ordem (1, 2, ...). PDF: `pagina` (1-based) e só as páginas com texto.
@@ -59,7 +60,7 @@ de itens com pdfplumber, blocos de 4.000 caracteres em TXT e MD, aba e linha em 
 - `tabelas`: só PDF. Páginas com cabeçalho de itens (descrição e unidade ou quantidade), em PDF de
   até 30 páginas, como no legado. `linha` é a posição na tabela (as vazias contam, não saem);
   `celulas` é o texto da célula sem espaços nas pontas, `null` se vazia. Números ficam como texto.
-- `truncado`: `true` se algo ficou de fora por limite (mais de 50 páginas, mais de 500 linhas com
+- `truncado`: `true` se algo ficou de fora por limite (mais de 500 páginas, mais de 500 linhas com
   conteúdo por aba, ou mais de 20.000 caracteres somando as partes).
 - Arquivo sem texto (PDF digitalizado, TXT vazio): 200 com `partes` vazio. Quem importa decide.
   PDF ilegível: 422 como no `/v1/texto`.

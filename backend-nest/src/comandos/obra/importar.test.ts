@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import type { Cliente, Transacoes } from "./banco";
 import { criarXlsx } from "./fabrica-teste";
-import { importar, lerPlanilha, resumoImportacao } from "./importar";
+import { codigoDeSaida, importar, lerPlanilha, resumoImportacao } from "./importar";
 
 const raiz = mkdtempSync(join(tmpdir(), "importar-obra-"));
 after(() => rmSync(raiz, { recursive: true, force: true }));
@@ -102,6 +102,8 @@ test("dry-run lê tudo sem tocar no banco", async () => {
   assert.equal(resumo.itens, 2);
   assert.equal(resumo.linhasBrutas, 3);
   assert.equal(resumo.erros.length, 1);
+  assert.equal(codigoDeSaida(resumo), 1, ".xlsb sem leitor é erro do arquivo");
+  assert.equal(codigoDeSaida({ erros: [] }), 0);
   assert.match(resumoImportacao(resumo, true), /^\nDRY-RUN: arquivos: 4 \| documentos novos: 0 \| duplicados por conteúdo: 1\n/);
 });
 
@@ -148,4 +150,24 @@ test("exige empresa fora do dry-run e rejeita identificador inválido", async ()
     importar({ pasta: raiz, criarEmpresa: "BDR", nomeObra: "x", dryRun: false }, { transacoes: bancoFalso().transacoes }),
     /DB_USER e DB_PASSWORD/,
   );
+});
+
+test("falha do banco na planilha vira erro do arquivo só com código, tabela e origem; o documento fica em erro", async () => {
+  const banco = bancoFalso();
+  const segredo = "valor-da-celula-fictício";
+  const transacoes: Transacoes = {
+    transacao: (empresa, f) => banco.transacoes.transacao(empresa, (c) => f({
+      query: async (sql, valores) => {
+        if (sql.includes("INSERT INTO item_planilha")) {
+          throw Object.assign(new Error(`invalid input syntax for type numeric: "${segredo}"`), { code: "22P02", severity: "ERROR" });
+        }
+        return c.query(sql, valores);
+      },
+    })),
+  };
+  const resumo = await importar({ pasta: pastaDaObra(), empresaId: EMPRESA, nomeObra: "Obra", dryRun: false }, { transacoes });
+  const erro = resumo.erros.find((e) => e.startsWith("Orcamento/Rev/Orcamento_R03.xlsx:"));
+  assert.match(erro ?? "", /^Orcamento\/Rev\/Orcamento_R03\.xlsx: erro do banco \(código 22P02, tabela item_planilha, origem lote da aba Itens, linhas \d+-\d+\)$/);
+  assert.ok(resumo.erros.every((e) => !e.includes(segredo)));
+  assert.equal(codigoDeSaida(resumo), 1);
 });

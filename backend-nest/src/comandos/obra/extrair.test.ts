@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import type { Cliente } from "./banco";
 import { ProcessamentoIndisponivel } from "./erros";
-import { extrair, resumoExtracao } from "./extrair";
+import { codigoDeSaida, extrair, resumoExtracao } from "./extrair";
 import { criarDocx } from "./fabrica-teste";
-import { ArquivoRecusado, type LeitorDeTexto } from "./processamento";
+import { type DocumentoLido, type LeitorDeDocumento } from "./processamento";
 
 const EMPRESA = "22222222-2222-4222-8222-222222222222";
 const pasta = mkdtempSync(join(tmpdir(), "extrair-textos-"));
@@ -52,15 +52,34 @@ function bancoFalso(propostas: number[] = []) {
   return { consultas, transacoes: { transacao: async <T>(_: string, f: (c: Cliente) => Promise<T>) => f(cliente) } };
 }
 
-const processamento: LeitorDeTexto = {
-  async texto(_ext, conteudo) {
-    const texto = conteudo.toString();
-    if (texto.includes("scan")) throw new ArquivoRecusado("O PDF não tem texto selecionável (parece digitalizado). Cole o texto do pedido.");
-    return "Proposta fictícia\n\nSecador de 40 t/h.";
+const PDF_COM_TEXTO: DocumentoLido = {
+  metodo: "pdf",
+  paginas: 3,
+  metadados: { title: "Proposta fictícia" },
+  partes: [
+    { parte: 1, pagina: 1, aba: null, linha: null, texto: "Proposta fictícia\n\nSecador de 40 t/h." },
+    { parte: 2, pagina: 3, aba: null, linha: null, texto: "Descrição unidade quantidade" },
+  ],
+  tabelas: [
+    {
+      pagina: 3, indice: 1, rotulo: "pág 3 · tabela 1",
+      linhas: [
+        { linha: 1, celulas: ["Item", "Descrição", "Un", "Qtd"] },
+        { linha: 3, celulas: ["1", "Concreto", "m3", "1.234,5"] },
+      ],
+    },
+  ],
+  truncado: false,
+};
+const PDF_DIGITALIZADO: DocumentoLido = { metodo: "pdf", paginas: 4, metadados: {}, partes: [], tabelas: [], truncado: false };
+
+const processamento: LeitorDeDocumento = {
+  async documento(_ext, conteudo) {
+    return conteudo.toString().includes("scan") ? PDF_DIGITALIZADO : PDF_COM_TEXTO;
   },
 };
 
-const deps = (banco: ReturnType<typeof bancoFalso>, leitor: LeitorDeTexto = processamento) => ({
+const deps = (banco: ReturnType<typeof bancoFalso>, leitor: LeitorDeDocumento = processamento) => ({
   transacoes: banco.transacoes,
   empresas: { buscar: async () => EMPRESA },
   leitores: { processamento: leitor },
@@ -99,7 +118,7 @@ test("itens de tabela vêm só de cabeçalho reconhecido; CSV de lista vira linh
   await extrair({ pasta, empresa: "BDR", nomeObra: "Obra", refazer: false }, deps(banco));
   const itens = banco.consultas.filter((c) => c.sql.includes("INSERT INTO item_planilha"));
   const abas = itens.map((c) => (c.valores[3] as string[])[0]);
-  assert.deepEqual(abas.sort(), ["itens", "tabela 1"]);
+  assert.deepEqual(abas.sort(), ["itens", "pág 3 · tabela 1", "tabela 1"]);
   const brutas = banco.consultas.filter((c) => c.sql.includes("INSERT INTO planilha_linha"));
   assert.equal(brutas.length, 1);
   assert.deepEqual(brutas[0]?.valores.slice(3), [["lista", "lista"], [1, 2], ['["Fase","Início"]', '["Fundação","2024-01-01"]']]);
@@ -117,9 +136,9 @@ test("campos técnicos não sobrescrevem os já revisados e propostas ficam de f
   assert.ok(!banco.consultas.some((c) => c.sql.includes("campo_extraido") && c.valores[0] === 1));
 });
 
-test("PDF sem texto é lido sem partes; falha do serviço vira erro e nunca texto vazio", async () => {
+test("falha do serviço vira erro e nunca texto vazio", async () => {
   const banco = bancoFalso();
-  const fora: LeitorDeTexto = { texto: async () => { throw new ProcessamentoIndisponivel("serviço inacessível"); } };
+  const fora: LeitorDeDocumento = { documento: async () => { throw new ProcessamentoIndisponivel("serviço inacessível"); } };
   const resumo = await extrair({ pasta, empresa: "BDR", nomeObra: "Obra", refazer: false }, deps(banco, fora));
   assert.equal(resumo.processamentoIndisponivel, true);
   assert.equal(resumo.porMetodo.pdf, undefined);
@@ -142,4 +161,66 @@ test("reprocessar com refazer troca o texto do documento sem acumular partes", a
   const inseridos = banco.consultas.filter((c) => c.sql.includes("INSERT INTO documento_texto")).length;
   assert.equal(apagados, 10);
   assert.equal(inseridos, 8);
+});
+
+test("PDF grava a página de cada parte, as páginas e os metadados do arquivo e as tabelas com a página de origem", async () => {
+  const banco = bancoFalso();
+  await extrair({ pasta, empresa: "BDR", nomeObra: "Obra", refazer: false }, deps(banco));
+  const idProposta = DOCUMENTOS.findIndex(([nome]) => nome === "proposta.pdf") + 1;
+  const textos = banco.consultas.filter((c) => c.sql.includes("INSERT INTO documento_texto") && c.valores[2] === idProposta);
+  assert.equal(textos.length, 1);
+  assert.deepEqual(textos[0]?.valores.slice(3), ["pdf", [1, 2], [1, 3], ["Proposta fictícia\n\nSecador de 40 t/h.", "Descrição unidade quantidade"]]);
+  const atualizacao = banco.consultas.find((c) => c.sql.startsWith("UPDATE documento") && c.valores[0] === idProposta);
+  const metadados = JSON.parse(atualizacao?.valores[2] as string) as { title: string; leitura: { metodo: string; partes: number; itens: number } };
+  assert.equal(atualizacao?.valores[1], 3);
+  assert.equal(metadados.title, "Proposta fictícia");
+  assert.deepEqual([metadados.leitura.metodo, metadados.leitura.partes, metadados.leitura.itens], ["pdf", 2, 1]);
+  const itens = banco.consultas.find((c) => c.sql.includes("INSERT INTO item_planilha") && c.valores[2] === idProposta);
+  assert.deepEqual([itens?.valores[3], itens?.valores[4]], [["pág 3 · tabela 1"], [3]]);
+  const scan = banco.consultas.find((c) => c.sql.startsWith("UPDATE documento") && c.valores[0] === idProposta + 1);
+  assert.equal(scan?.valores[1], 4);
+});
+
+test("PDF cortado por limite do serviço é erro do arquivo e nada dele é gravado", async () => {
+  const banco = bancoFalso();
+  const cortado: LeitorDeDocumento = { documento: async () => ({ ...PDF_COM_TEXTO, truncado: true }) };
+  const resumo = await extrair({ pasta, empresa: "BDR", nomeObra: "Obra", refazer: false }, deps(banco, cortado));
+  assert.equal(resumo.porMetodo.pdf, undefined);
+  assert.ok(resumo.erros.some((e) => /^proposta\.pdf: LeituraTruncada: .*nada foi gravado/.test(e)));
+  assert.ok(resumo.erros.some((e) => e.startsWith("scan.pdf: LeituraTruncada")));
+  const ids = new Set(DOCUMENTOS.flatMap(([nome], i) => (nome.endsWith(".pdf") ? [i + 1] : [])));
+  assert.ok(!banco.consultas.some((c) => ids.has(c.valores[0] as number) && c.sql.startsWith("UPDATE documento")));
+  assert.ok(!banco.consultas.some((c) => c.sql.includes("INSERT INTO documento_texto") && ids.has(c.valores[2] as number)));
+  assert.equal(codigoDeSaida(resumo), 1);
+});
+
+test("código de saída: 0 sem erro, 1 com erro de arquivo (inclusive .xls sem leitor), 2 se o serviço falhou", async () => {
+  const banco = bancoFalso();
+  const resumo = await extrair({ pasta, empresa: "BDR", nomeObra: "Obra", refazer: false }, deps(banco));
+  assert.ok(resumo.erros.some((e) => e.startsWith("antiga.xls: FormatoNaoSuportado")));
+  assert.equal(codigoDeSaida(resumo), 1);
+  assert.equal(codigoDeSaida({ erros: [], processamentoIndisponivel: false }), 0);
+  assert.equal(codigoDeSaida({ erros: ["x"], processamentoIndisponivel: true }), 2);
+});
+
+test("falha do banco sai só com código, tabela e origem, sem o valor da célula", async () => {
+  const banco = bancoFalso();
+  const base = banco.transacoes;
+  const valorSecreto = "valor-da-celula-123";
+  const comFalha = {
+    transacao: <T>(empresa: string, f: (c: Cliente) => Promise<T>) =>
+      base.transacao(empresa, (c) => f({
+        query: async (sql, valores) => {
+          if (sql.includes("INSERT INTO documento_texto")) {
+            throw Object.assign(new Error(`invalid input syntax for type integer: "${valorSecreto}"`), { code: "22P02", severity: "ERROR" });
+          }
+          return c.query(sql, valores);
+        },
+      })),
+  };
+  const resumo = await extrair({ pasta, empresa: "BDR", nomeObra: "Obra", refazer: false }, { ...deps(banco), transacoes: comFalha });
+  const erro = resumo.erros.find((e) => e.startsWith("proposta.pdf:"));
+  assert.equal(erro, "proposta.pdf: erro do banco (código 22P02, tabela documento_texto, origem partes 1-2)");
+  assert.ok(resumo.erros.every((e) => !e.includes(valorSecreto)));
+  assert.equal(codigoDeSaida(resumo), 1);
 });

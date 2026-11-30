@@ -4,6 +4,7 @@ import {
   marcarDocumento, obterObra, type Transacoes,
 } from "./banco";
 import { EXT_PLANILHA, disciplinaDoCaminho, extensaoMinuscula, listarArquivos, revisaoDoNome, sha256DoArquivo, type ArquivoDaObra } from "./arquivos";
+import { ErroDoBanco, ehErroDoPg } from "../erro-banco";
 import { ErroDeUso, descreverErro } from "./erros";
 import {
   LINHAS_BRUTAS_MAX, extrairItens, jsonDaLinha, linhaBruta, type Item, type Linha,
@@ -141,11 +142,18 @@ export async function importar(opcoes: OpcoesImportacao, deps: DependenciasImpor
       continue;
     }
     const origem = { empresaId, obraId, documentoId };
-    await transacoes.transacao(empresaId, async (c) => {
-      await inserirItens(c, origem, lida.itens);
-      await inserirLinhasBrutas(c, origem, lida.brutas);
-      await marcarDocumento(c, origem.documentoId, "concluido");
-    });
+    try {
+      await transacoes.transacao(empresaId, async (c) => {
+        await inserirItens(c, origem, lida.itens);
+        await inserirLinhasBrutas(c, origem, lida.brutas);
+        await marcarDocumento(c, origem.documentoId, "concluido");
+      });
+    } catch (erro) {
+      // Só erro do servidor Postgres vira erro do arquivo; falha de conexão segue para o comando.
+      if (!(erro instanceof ErroDoBanco) && !ehErroDoPg(erro)) throw erro;
+      resumo.erros.push(`${arquivo.relativo}: ${descreverErro(erro)}`);
+      await transacoes.transacao(empresaId, (c) => marcarDocumento(c, origem.documentoId, "erro"));
+    }
   }
 
   if (transacoes) {
@@ -193,6 +201,11 @@ async function catalogar(
     });
     return { id, novo: true };
   });
+}
+
+/** 1 se algum arquivo deu erro (leitura, formato sem leitor ou banco), 0 caso contrário. */
+export function codigoDeSaida(r: Pick<Resumo, "erros">): number {
+  return r.erros.length ? 1 : 0;
 }
 
 export function resumoImportacao(r: Resumo, dryRun: boolean): string {

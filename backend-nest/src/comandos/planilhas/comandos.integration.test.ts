@@ -8,7 +8,7 @@ import { Client, Pool } from "pg";
 import { popular } from "../popular-ficticio";
 import { AleatorioPython } from "./aleatorio-python";
 import { TextoFicticio } from "./ficticio-texto";
-import { importar, naTransacaoDaEmpresa, type ConfigBanco } from "./importar";
+import { executar, importar, LIMITE_PADRAO_MB, lerLimiteBytes, naTransacaoDaEmpresa, type ConfigBanco } from "./importar";
 import { gerarPlanilhasFicticias } from "./planilha-ficticia";
 
 // Integração real, com o PostgreSQL do Compose (migrações aplicadas).
@@ -98,6 +98,28 @@ test("importar: ensaio não grava, reprocessar não duplica e cada empresa só v
   assert.equal(await contar(b, "planilha_linha"), 0);
   assert.equal(await contar(b, "obra"), 0);
   await assert.rejects(importar(pasta, randomUUID(), true, app), /não existe/);
+});
+
+test("limite de tamanho: arquivo acima dele vira erro por arquivo, sem ser lido, e o comando sai com 1", opcoes, async () => {
+  const empresa = await novaEmpresa("Planilhas limite");
+  const resumo = await importar(pasta, empresa, true, app, 1);
+  assert.equal(resumo.erros.length, resumo.arquivos);
+  assert.ok(resumo.erros.every((e) => /^[^:]+\.xlsx: arquivo de \d+\.\d MB acima do limite de 0\.0 MB \(PLANILHAS_TAMANHO_MAX_MB\), não lido$/.test(e)), resumo.erros.join("\n"));
+  assert.equal(resumo.documentosNovos, 0);
+
+  const env = {
+    DB_HOST: app.host, DB_PORT: String(app.port), DB_NAME: app.database, DB_APP_USER: app.user, DB_APP_PASSWORD: app.password,
+    PLANILHAS_TAMANHO_MAX_MB: "0.000001",
+  };
+  assert.equal(await executar([pasta, "--empresa-id", empresa, "--ensaio"], env), 1);
+});
+
+test("lerLimiteBytes: padrão de 50 MB, configurável e validado", () => {
+  assert.equal(LIMITE_PADRAO_MB, 50);
+  assert.equal(lerLimiteBytes({}), 50 * 1024 * 1024);
+  assert.equal(lerLimiteBytes({ PLANILHAS_TAMANHO_MAX_MB: "2" }), 2 * 1024 * 1024);
+  assert.throws(() => lerLimiteBytes({ PLANILHAS_TAMANHO_MAX_MB: "0" }), /maior que zero/);
+  assert.throws(() => lerLimiteBytes({ PLANILHAS_TAMANHO_MAX_MB: "abc" }), /maior que zero/);
 });
 
 test("popular: mesma semente do legado gera as mesmas contagens, e saldo é a soma dos movimentos", opcoes, async () => {

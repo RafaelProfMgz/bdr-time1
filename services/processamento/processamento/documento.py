@@ -2,8 +2,8 @@
 
 `POST /v1/documento`. Porte da extração do legado (`backend/app/extrair_textos.py`): texto por
 página com pypdfium2, tabelas de itens com pdfplumber, cortes de 4.000 caracteres nos formatos sem
-página e aba/linha nas planilhas. Os limites são os de `leitura.py`: 10 MB, 20.000 caracteres,
-500 linhas por planilha e 50 páginas de PDF.
+página e aba/linha nas planilhas. Os limites são os de `leitura.py` (10 MB, 500 linhas por
+planilha), exceto as páginas do PDF (500) e os caracteres por documento (2.000.000), como o legado.
 """
 
 import csv
@@ -15,15 +15,15 @@ from pathlib import PurePath
 from pydantic import BaseModel
 
 from processamento.leitura import (
-    LIMITE_CARACTERES,
     LIMITE_LINHAS_PLANILHA,
-    LIMITE_PAGINAS_PDF,
     ArquivoInvalido,
     _decodificar,
     _linha,
     validar_arquivo,
 )
 
+LIMITE_PAGINAS_PDF = 500  # o `/v1/texto` segue em 50 (`leitura.LIMITE_PAGINAS_PDF`)
+LIMITE_CARACTERES = 2_000_000  # `TEXTO_MAX` do legado; o `/v1/texto` segue em 20.000
 BLOCO = 4000  # caracteres por parte nos formatos sem página
 ABA_MAX = 120
 PAGINAS_TABELAS_MAX = 30  # tabelas só em PDFs curtos; plantas são longas e a detecção é lenta
@@ -91,7 +91,7 @@ def _celula(valor: object) -> str | None:
 
 
 def _limitar(partes: Iterable[Parte]) -> tuple[list[Parte], bool]:
-    """Aplica o limite de caracteres do `/v1/texto`; `True` se alguma parte ficou de fora."""
+    """Aplica o limite de caracteres por documento; `True` se alguma parte ficou de fora."""
     mantidas: list[Parte] = []
     restante = LIMITE_CARACTERES
     for parte in partes:

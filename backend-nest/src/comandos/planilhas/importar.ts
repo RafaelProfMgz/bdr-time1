@@ -2,6 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import { basename, extname, join, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { Pool } from "pg";
+import { ErroDoBanco, semValores } from "../erro-banco";
 import { extrair } from "./extracao";
 import {
   COM_OBRA,
@@ -16,6 +17,8 @@ import {
 import { lerAbas } from "./leitura";
 
 export const EXTENSOES = new Set([".xlsx", ".xlsm", ".xlsb"]);
+export const LIMITE_PADRAO_MB = 50;
+const BYTES_POR_MB = 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class ErroDeUso extends Error {
@@ -51,6 +54,15 @@ export function lerConfigBanco(env: NodeJS.ProcessEnv = process.env): ConfigBanc
     user: obrigatorio("DB_APP_USER"),
     password: obrigatorio("DB_APP_PASSWORD"),
   };
+}
+
+/** Tamanho máximo por arquivo, em bytes: `PLANILHAS_TAMANHO_MAX_MB` (padrão 50). */
+export function lerLimiteBytes(env: NodeJS.ProcessEnv = process.env): number {
+  const bruto = env.PLANILHAS_TAMANHO_MAX_MB?.trim();
+  if (!bruto) return LIMITE_PADRAO_MB * BYTES_POR_MB;
+  const mb = Number(bruto);
+  if (!Number.isFinite(mb) || mb <= 0) throw new ErroDeUso("PLANILHAS_TAMANHO_MAX_MB deve ser um número de megabytes maior que zero");
+  return Math.floor(mb * BYTES_POR_MB);
 }
 
 /** Executa numa transação com `app.empresa_id` fixado; desfaz tudo quando `desfazer` é verdadeiro. */
@@ -96,7 +108,13 @@ async function listarArquivos(pasta: string): Promise<string[]> {
     });
 }
 
-export async function importar(pasta: string, empresaId: string, ensaio: boolean, config: ConfigBanco): Promise<Resumo> {
+export async function importar(
+  pasta: string,
+  empresaId: string,
+  ensaio: boolean,
+  config: ConfigBanco,
+  limiteBytes: number = LIMITE_PADRAO_MB * BYTES_POR_MB,
+): Promise<Resumo> {
   const resumo = novoResumo();
   const arquivos = await listarArquivos(pasta);
   resumo.arquivos = arquivos.length;
@@ -108,6 +126,12 @@ export async function importar(pasta: string, empresaId: string, ensaio: boolean
     const lidos = [];
     for (const caminho of arquivos) {
       try {
+        // O tamanho é conferido antes de abrir o arquivo: o leitor de XLSX carrega a planilha inteira na memória.
+        const { size } = await stat(caminho);
+        if (size > limiteBytes) {
+          resumo.erros.push(`${basename(caminho)}: arquivo de ${mb(size)} MB acima do limite de ${mb(limiteBytes)} MB (PLANILHAS_TAMANHO_MAX_MB), não lido`);
+          continue;
+        }
         lidos.push({ caminho, ext: extrair(await lerAbas(caminho, extname(caminho).toLowerCase())) });
       } catch (erro) {
         // arquivo corrompido ou formato não suportado não para o lote
@@ -118,11 +142,21 @@ export async function importar(pasta: string, empresaId: string, ensaio: boolean
     lidos.sort((a, b) => Number(a.ext.obrasComStatus.size === 0) - Number(b.ext.obrasComStatus.size === 0));
     for (const { caminho, ext } of lidos) {
       const doc = await documento(db, empresaId, caminho, resumo);
-      await gravar(db, empresaId, doc, ext, obras, resumo);
+      try {
+        await gravar(db, empresaId, doc, ext, obras, resumo);
+      } catch (erro) {
+        // A transação já está abortada: o lote inteiro falha, e só código, tabela e origem saem (a mensagem do `pg` traz valores).
+        const seguro = semValores(erro);
+        throw seguro instanceof ErroDoBanco ? seguro.comArquivo(basename(caminho)) : seguro;
+      }
       resumo.abasIgnoradas.set(basename(caminho), ext.abasIgnoradas);
     }
   });
   return resumo;
+}
+
+function mb(bytes: number): string {
+  return (bytes / BYTES_POR_MB).toFixed(1);
 }
 
 export function formatarResumo(r: Resumo, ensaio: boolean): string[] {
@@ -168,15 +202,20 @@ export async function executar(argv: string[], env: NodeJS.ProcessEnv = process.
     const { pasta, empresaId, ensaio } = lerArgumentos(argv);
     const info = await stat(pasta).catch(() => null);
     if (!info?.isDirectory()) throw new ErroDeUso(`Pasta não encontrada: ${pasta}`);
-    const resumo = await importar(pasta, empresaId, ensaio, lerConfigBanco(env));
+    const resumo = await importar(pasta, empresaId, ensaio, lerConfigBanco(env), lerLimiteBytes(env));
     for (const linha of formatarResumo(resumo, ensaio)) process.stdout.write(`${linha}\n`);
-    return 0;
+    return resumo.erros.length ? 1 : 0;
   } catch (erro) {
     if (erro instanceof ErroDeUso) {
       process.stderr.write(`${erro.message}\n`);
       return erro.codigoSaida;
     }
     // Sem mensagem do driver: ela pode trazer valores das células.
+    const seguro = semValores(erro);
+    if (seguro instanceof ErroDoBanco) {
+      process.stderr.write(`Falha na importação: ${seguro.message}\n`);
+      return 1;
+    }
     const codigo = (erro as { code?: unknown })?.code;
     process.stderr.write(
       `Falha na importação: ${erro instanceof Error ? erro.name : "erro desconhecido"}${typeof codigo === "string" ? ` (${codigo})` : ""}\n`,

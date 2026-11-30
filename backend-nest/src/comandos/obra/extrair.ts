@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
+import { semValores } from "../erro-banco";
 import { buscarObra, inserirItens, inserirLinhasBrutas, type Cliente, type LinhaBruta, type Transacoes } from "./banco";
 import { EXT_PLANILHA } from "./arquivos";
 import { camposTecnicos, type Campo } from "./campos-tecnicos";
@@ -89,12 +90,16 @@ async function inserirPartes(c: Cliente, o: { empresaId: string; obraId: number;
   await c.query("DELETE FROM documento_texto WHERE documento_id = $1", [o.documentoId]);
   for (let i = 0; i < leitura.partes.length; i += LOTE) {
     const lote = leitura.partes.slice(i, i + LOTE);
-    await c.query(
-      `INSERT INTO documento_texto (empresa_id, obra_id, documento_id, parte, pagina, metodo, texto)
-       SELECT $1::uuid, $2::int, $3::int, t.parte, t.pagina, $4::text, t.texto
-       FROM unnest($5::int[], $6::int[], $7::text[]) AS t(parte, pagina, texto)`,
-      [o.empresaId, o.obraId, o.documentoId, leitura.metodo, lote.map((_, k) => i + k + 1), lote.map(([p]) => p), lote.map(([, t]) => t)],
-    );
+    try {
+      await c.query(
+        `INSERT INTO documento_texto (empresa_id, obra_id, documento_id, parte, pagina, metodo, texto)
+         SELECT $1::uuid, $2::int, $3::int, t.parte, t.pagina, $4::text, t.texto
+         FROM unnest($5::int[], $6::int[], $7::text[]) AS t(parte, pagina, texto)`,
+        [o.empresaId, o.obraId, o.documentoId, leitura.metodo, lote.map((_, k) => i + k + 1), lote.map(([p]) => p), lote.map(([, t]) => t)],
+      );
+    } catch (erro) {
+      throw semValores(erro, "documento_texto", `partes ${i + 1}-${i + lote.length}`);
+    }
   }
   return leitura.partes.length;
 }
@@ -190,6 +195,12 @@ export async function extrair(opcoes: OpcoesExtracao, deps: DependenciasExtracao
     if ((indice + 1) % 50 === 0) log(`[${indice + 1}/${docs.length}] documentos lidos`);
   }
   return resumo;
+}
+
+/** 2 se o serviço de processamento falhou, 1 se algum arquivo deu erro, 0 caso contrário. */
+export function codigoDeSaida(r: Pick<ResumoExtracao, "erros" | "processamentoIndisponivel">): number {
+  if (r.processamentoIndisponivel) return 2;
+  return r.erros.length ? 1 : 0;
 }
 
 export function resumoExtracao(r: ResumoExtracao): string {
