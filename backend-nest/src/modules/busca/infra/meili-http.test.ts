@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BuscaIndisponivel } from "../domain/busca";
-import { MeiliHttp } from "./meili-http";
+import { criarMeiliHttp, MEILI_TIMEOUT_MS, MeiliHttp } from "./meili-http";
 import { lerMeiliConfig } from "./meili-config";
 
 const config = () => ({ url: "http://meili:7700", chave: "chave-de-busca", prefixo: "traco_itens" });
@@ -75,4 +75,20 @@ test("lerMeiliConfig usa a URL da configuração, a chave do ambiente e o prefix
   assert.equal(lerMeiliConfig({ meiliUrl: undefined }, { MEILI_INDEX: "outro", MEILI_SECRETS_DIR: "/inexistente" })().chave, undefined);
   assert.equal(lerMeiliConfig({ meiliUrl: undefined }, { MEILI_INDEX: "outro" })().prefixo, "outro");
   assert.throws(() => lerMeiliConfig({ meiliUrl: undefined }, { MEILI_INDEX: "a/b" }));
+});
+
+test("o módulo consulta o Meilisearch com 5 s, o prazo do legado, e não com DEPENDENCY_TIMEOUT_MS", () => {
+  assert.equal(MEILI_TIMEOUT_MS, 5000);
+  const meili = criarMeiliHttp({ meiliUrl: "http://meili:7700" }, { MEILI_SEARCH_KEY: "chave" });
+  assert.equal(meili.timeout, 5000);
+});
+
+test("inteiros além de 2^53 chegam como bigint, sem arredondar; os demais números não mudam", async () => {
+  const corpo = '{"hits":[{"registro_id":9223372036854775807,"id":9007199254740993,"obra_id":4,"preco":1.5,"grande":1e300}],"estimatedTotalHits":12}';
+  const { fake } = http(() => new Response(corpo, { status: 200 }));
+  const resposta = await new MeiliHttp(config, 1000, fake).buscar("historico", {});
+  assert.deepEqual(resposta, {
+    hits: [{ registro_id: 9223372036854775807n, id: 9007199254740993n, obra_id: 4, preco: 1.5, grande: 1e300 }],
+    estimatedTotalHits: 12,
+  });
 });

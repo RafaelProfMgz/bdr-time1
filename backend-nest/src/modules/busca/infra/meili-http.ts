@@ -1,16 +1,29 @@
+import type { Config } from "../../../infra/config/config";
 import { logger } from "../../../infra/logging/log";
 import type { Meili } from "../application/portas";
 import { BuscaIndisponivel, type Indice } from "../domain/busca";
-import type { MeiliConfig } from "./meili-config";
+import { lerMeiliConfig, type MeiliConfig } from "./meili-config";
 
 const SUFIXOS: Record<Indice, string> = {
   itens: "", textos: "_textos", obras: "_obras", orcamentos: "_orcamentos", historico: "_historico",
 };
 
+/** Prazo de cada consulta ao Meilisearch, o mesmo do legado (`urlopen(timeout=5)`), independente de `DEPENDENCY_TIMEOUT_MS`. */
+export const MEILI_TIMEOUT_MS = 5000;
+
+type ContextoJson = { source?: string };
+
+/** Inteiros além de 2^53 chegam como `bigint`: `JSON.parse` comum os arredondaria em silêncio. */
+function lerJson(texto: string): unknown {
+  return JSON.parse(texto, (_chave, valor: unknown, contexto?: ContextoJson) =>
+    typeof valor === "number" && !Number.isSafeInteger(valor) && contexto?.source && /^-?\d+$/.test(contexto.source)
+      ? BigInt(contexto.source) : valor);
+}
+
 export class MeiliHttp implements Meili {
   constructor(
     private readonly config: () => MeiliConfig,
-    private readonly timeout: number,
+    readonly timeout: number,
     private readonly http: typeof fetch = fetch,
   ) {}
 
@@ -33,7 +46,7 @@ export class MeiliHttp implements Meili {
         await resposta.body?.cancel();
         throw new Error(`HTTP ${resposta.status}`);
       }
-      const resultado: unknown = await resposta.json();
+      const resultado = lerJson(await resposta.text());
       if (typeof resultado !== "object" || resultado === null || Array.isArray(resultado)) {
         throw new Error("resposta que não é um objeto");
       }
@@ -47,4 +60,8 @@ export class MeiliHttp implements Meili {
       throw new BuscaIndisponivel();
     }
   }
+}
+
+export function criarMeiliHttp(config: Pick<Config, "meiliUrl">, env: NodeJS.ProcessEnv = process.env, http: typeof fetch = fetch) {
+  return new MeiliHttp(lerMeiliConfig(config, env), MEILI_TIMEOUT_MS, http);
 }

@@ -1,5 +1,5 @@
 import type { Ator } from "../../empresa/application/empresa.service";
-import type { Acesso, Indice, ItemEncontrado, OrcamentoResumo, TextoEncontrado } from "../domain/busca";
+import type { Acesso, Indice, ItemEncontrado, OrcamentoResumo, OrigemHistorico, ReferenciaHistorico, TextoEncontrado } from "../domain/busca";
 
 export interface Meili {
   /** POST /indexes/{índice}/search. Falha de comunicação ou resposta inválida lança `BuscaIndisponivel`. */
@@ -16,7 +16,9 @@ export interface FiltroItens {
 export interface BuscaDados {
   acessar(ator: Ator, empresa: string | undefined, permissao: string): Promise<Acesso>;
   fornecedores(ator: Ator, acesso: Acesso, termo: string): Promise<{ nomes: string[]; insumos: string[] }>;
-  itens(ator: Ator, acesso: Acesso, ids: number[], filtro: FiltroItens): Promise<Map<number, ItemEncontrado>>;
-  textos(ator: Ator, acesso: Acesso, ids: number[], obraId?: number): Promise<Map<number, Omit<TextoEncontrado, "trecho">>>;
+  itens(ator: Ator, acesso: Acesso, ids: string[], filtro: FiltroItens): Promise<Map<string, ItemEncontrado>>;
+  textos(ator: Ator, acesso: Acesso, ids: string[], obraId?: number): Promise<Map<string, Omit<TextoEncontrado, "trecho">>>;
+  /** Confirma cada referência na tabela do tipo, só da empresa ativa. Chave: `chaveHistorico`. O que não existe nela não volta. */
+  historico(ator: Ator, acesso: Acesso, referencias: ReferenciaHistorico[]): Promise<Map<string, OrigemHistorico>>;
   orcamentos(ator: Ator, acesso: Acesso, ids: string[], limite: number): Promise<OrcamentoResumo[]>;
 }

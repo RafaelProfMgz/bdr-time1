@@ -171,7 +171,7 @@ test("Meilisearch fora do ar vira BuscaIndisponivel em todas as consultas, nunca
     () => busca.itens(ATOR, a, { q: "x", quantidade: 3, limite: 20, offset: 0 }),
     () => busca.textos(ATOR, a, { q: "x", limite: 10, offset: 0 }),
     () => busca.orcamentos(ATOR, a, "x", 10),
-    () => busca.historico(a, { q: "x", incluirPendentes: false, limite: 20, offset: 0 }),
+    () => busca.historico(ATOR, a, { q: "x", incluirPendentes: false, limite: 20, offset: 0 }),
     () => busca.selecionarCandidatos(A, "galpão"),
   ];
   for (const chamada of chamadas) await assert.rejects(chamada(), BuscaIndisponivel);
@@ -189,7 +189,7 @@ test("resultado do Meilisearch fora do formato vira BuscaIndisponivel", async ()
   meili.resposta = () => ({ hits: [{ id: "não é uuid" }] });
   await assert.rejects(busca.orcamentos(ATOR, a, "x", 10), BuscaIndisponivel);
   meili.resposta = () => ({ hits: [{ tipo: "outro", registro_id: 1 }] });
-  await assert.rejects(busca.historico(a, { q: "x", incluirPendentes: false, limite: 20, offset: 0 }), BuscaIndisponivel);
+  await assert.rejects(busca.historico(ATOR, a, { q: "x", incluirPendentes: false, limite: 20, offset: 0 }), BuscaIndisponivel);
 });
 
 const texto = (id: number, empresa: string) => ({
@@ -254,43 +254,168 @@ test("orcamentos: sem hits não consulta o Postgres", async () => {
   assert.deepEqual(dados.leituras, []);
 });
 
-const registro = (id: number, empresa: string, extras: Documento = {}) => ({
-  tipo: "controle_proposta", registro_id: id, titulo: `Proposta ${id}`, codigo: null, obra_id: 4, status: "aprovado",
-  documento_id: 9, arquivo: "gestao.xlsx", aba: "Controle", linha: id, empresa_id: empresa, ...extras,
-});
+const ATRIBUTOS_HISTORICO = [
+  "id", "tipo", "registro_id", "titulo", "codigo", "obra_id", "status", "documento_id", "arquivo", "aba", "linha",
+];
+
+function registro(id: number | string, empresa: string, extras: Documento = {}) {
+  const base = {
+    tipo: "controle_proposta", registro_id: id, titulo: `Proposta ${id}`, codigo: null, obra_id: 4, status: "aprovado",
+    documento_id: 9, arquivo: "gestao.xlsx", aba: "Controle", linha: Number(id) % 1000, ...extras,
+  };
+  return {
+    indice: { id: `${base.tipo}-${id}`, ...base, empresa_id: empresa, texto: "proposta" },
+    banco: {
+      empresa, tipo: base.tipo as "controle_proposta", registro_id: String(base.registro_id), obra_id: base.obra_id as number | null,
+      status: base.status, documento_id: base.documento_id, arquivo: base.arquivo, aba: base.aba, linha: base.linha,
+    },
+  };
+}
+
+function montarHistorico(registros: ReturnType<typeof registro>[]) {
+  const montado = montar({ historico: registros.map(({ indice }) => indice) }, { historico: registros.map(({ banco }) => banco) });
+  montado.meili.exibidos.historico = ATRIBUTOS_HISTORICO;
+  return montado;
+}
+
+const consultaHistorico = { q: "proposta", incluirPendentes: false, limite: 20, offset: 0 };
 
 test("historico: só revisados por padrão, filtro por empresa, tipo e obra, e total estimado", async () => {
-  const { busca, meili } = montar({ historico: [
+  const { busca, meili } = montarHistorico([
     registro(1, A), registro(2, A, { status: "pendente" }), registro(3, B), registro(4, A, { tipo: "centro_custo" }),
-  ] });
-  const resultado = await busca.historico(await acesso(busca), { q: "proposta", incluirPendentes: false, limite: 20, offset: 0 });
-  assert.deepEqual(resultado.registros.map((r) => r.registro_id), [1, 4]);
+  ]);
+  const resultado = await busca.historico(ATOR, await acesso(busca), consultaHistorico);
+  assert.deepEqual(resultado.registros.map((r) => r.registro_id), ["1", "4"]);
   assert.equal(resultado.total_estimado, 2);
   assert.deepEqual(Object.keys(resultado.registros[0]), ["tipo", "registro_id", "titulo", "codigo", "obra_id", "status", "documento_id", "arquivo", "aba", "linha"]);
   assert.deepEqual(meili.chamadas[0].corpo.filter, [`empresa_id = "${A}"`, "status IN [aprovado, corrigido]"]);
 
-  await busca.historico(await acesso(busca), { q: "p", tipo: "centro_custo", obraId: 4, incluirPendentes: false, limite: 5, offset: 10 });
+  await busca.historico(ATOR, await acesso(busca), { q: "p", tipo: "centro_custo", obraId: 4, incluirPendentes: false, limite: 5, offset: 10 });
   assert.deepEqual(meili.chamadas[1].corpo, {
     q: "p", filter: [`empresa_id = "${A}"`, "status IN [aprovado, corrigido]", 'tipo = "centro_custo"', "obra_id = 4"], limit: 5, offset: 10,
   });
 });
 
 test("historico: incluir_pendentes exige projeto:importar e remove o filtro de status", async () => {
-  const { busca, meili } = montar({ historico: [registro(2, A, { status: "pendente" })] });
-  await assert.rejects(busca.historico(await acesso(busca), { q: "p", incluirPendentes: true, limite: 20, offset: 0 }),
+  const { busca, meili, dados } = montarHistorico([registro(2, A, { status: "pendente" })]);
+  await assert.rejects(busca.historico(ATOR, await acesso(busca), { ...consultaHistorico, incluirPendentes: true }),
     (erro) => erro instanceof ErroAcesso && erro.status === 403 && erro.message === "Sem permissão para ver dados ainda não revisados");
   assert.equal(meili.chamadas.length, 0);
   const comImportar = { empresa: A, permissoes: ["projeto:ver", "projeto:importar"] };
-  const resultado = await busca.historico(comImportar, { q: "p", incluirPendentes: true, limite: 20, offset: 0 });
+  const resultado = await busca.historico(ATOR, comImportar, { ...consultaHistorico, incluirPendentes: true });
   assert.deepEqual(resultado.registros.map((r) => r.status), ["pendente"]);
   assert.deepEqual(meili.chamadas[0].corpo.filter, [`empresa_id = "${A}"`]);
+  assert.deepEqual(dados.leituras, ["historico"]);
 });
 
-test("historico: registro de outra empresa nunca sai, nem com o índice ignorando o filtro", async () => {
-  const { busca, meili } = montar({ historico: [registro(1, B), registro(2, A)] });
+test("historico: o índice real não exibe empresa_id; com o filtro ignorado, só sai o que o Postgres confirma para a empresa", async () => {
+  const { busca, meili, dados } = montarHistorico([registro(1, B), registro(2, A), registro(3, B, { tipo: "centro_custo" })]);
   meili.ignorarFiltros = true;
-  const resultado = await busca.historico(await acesso(busca), { q: "p", incluirPendentes: false, limite: 20, offset: 0 });
-  assert.deepEqual(resultado.registros.map((r) => r.registro_id), [2]);
+  const [hit] = (await meili.buscar("historico", {})).hits as Documento[];
+  assert.equal("empresa_id" in hit, false);
+  const resultado = await busca.historico(ATOR, await acesso(busca), consultaHistorico);
+  assert.deepEqual(resultado.registros.map((r) => r.registro_id), ["2"]);
+  assert.deepEqual(dados.leituras, ["historico"]);
+});
+
+test("historico: hit que declara outra empresa é descartado antes mesmo de consultar o Postgres", async () => {
+  const { busca, meili, dados } = montarHistorico([registro(1, B)]);
+  meili.ignorarFiltros = true;
+  meili.exibidos.historico = [...ATRIBUTOS_HISTORICO, "empresa_id"];
+  assert.deepEqual((await busca.historico(ATOR, await acesso(busca), consultaHistorico)).registros, []);
+  assert.deepEqual(dados.leituras, []);
+});
+
+test("historico: hit com empresa_id nulo ou de outra empresa nunca é aceito; só o confirmado pela empresa ativa passa", async () => {
+  const { busca, meili } = montarHistorico([registro(1, A), registro(2, A), registro(3, B)]);
+  meili.resposta = () => ({
+    hits: [
+      { ...registro(1, A).indice, empresa_id: B },
+      { ...registro(2, A).indice, empresa_id: null },
+      { ...registro(3, B).indice, empresa_id: A },
+      registro(2, A).indice,
+    ],
+    estimatedTotalHits: 4,
+  });
+  const resultado = await busca.historico(ATOR, await acesso(busca), consultaHistorico);
+  assert.deepEqual(resultado.registros.map((r) => r.registro_id), ["2"]);
+});
+
+test("historico: o Postgres manda no status, na obra e no tipo, não o índice desatualizado", async () => {
+  const { busca, meili } = montarHistorico([
+    registro(1, A), registro(2, A, { obra_id: 5 }), registro(3, A, { tipo: "centro_custo", obra_id: null }), registro(4, A, { status: "pendente" }),
+  ]);
+  meili.resposta = () => ({ hits: [1, 2, 3, 4].map((id) => ({ ...registro(id, A).indice, obra_id: 4, status: "aprovado", tipo: "controle_proposta" })) });
+  const padrao = await busca.historico(ATOR, await acesso(busca), consultaHistorico);
+  assert.deepEqual(padrao.registros.map((r) => r.registro_id), ["1", "2"]);
+  const daObra = await busca.historico(ATOR, await acesso(busca), { ...consultaHistorico, obraId: 4 });
+  assert.deepEqual(daObra.registros.map((r) => r.registro_id), ["1"]);
+});
+
+test("historico: o registro devolvido usa origem, status e obra confirmados no Postgres", async () => {
+  const { busca, meili } = montarHistorico([registro(1, A, { arquivo: "novo.xlsx", aba: "Nova", linha: 7 })]);
+  meili.resposta = () => ({ hits: [{ ...registro(1, A).indice, arquivo: "velho.xlsx", aba: "Velha", linha: 99 }] });
+  const [resultado] = (await busca.historico(ATOR, await acesso(busca), consultaHistorico)).registros;
+  assert.deepEqual([resultado.arquivo, resultado.aba, resultado.linha], ["novo.xlsx", "Nova", 7]);
+});
+
+test("historico: registro_id bigint chega e sai exato, também acima de Number.MAX_SAFE_INTEGER", async () => {
+  const maximo = "9223372036854775807";
+  const { busca, meili } = montarHistorico([registro(maximo, A, { registro_id: maximo }), registro("42", A)]);
+  meili.resposta = () => ({ hits: [
+    { ...registro(maximo, A).indice, registro_id: BigInt(maximo) },
+    { ...registro("42", A).indice, registro_id: "42" },
+  ] });
+  const resultado = await busca.historico(ATOR, await acesso(busca), consultaHistorico);
+  assert.deepEqual(resultado.registros.map((r) => r.registro_id), [maximo, "42"]);
+  meili.resposta = () => ({ hits: [{ ...registro("1", A).indice, registro_id: "9223372036854775808" }] });
+  await assert.rejects(busca.historico(ATOR, await acesso(busca), consultaHistorico), BuscaIndisponivel);
+});
+
+test("historico: falha do Postgres propaga e nunca vira lista vazia", async () => {
+  const { busca, dados } = montarHistorico([registro(1, A)]);
+  dados.historico = async () => { throw new Error("banco fora"); };
+  await assert.rejects(busca.historico(ATOR, await acesso(busca), consultaHistorico), /banco fora/);
+});
+
+test("historico: sem hits não consulta o Postgres", async () => {
+  const { busca, dados } = montarHistorico([]);
+  assert.deepEqual((await busca.historico(ATOR, await acesso(busca), consultaHistorico)).registros, []);
+  assert.deepEqual(dados.leituras, []);
+});
+
+test("itens e textos: ids bigint acima de 2^53 chegam ao Postgres como texto e voltam exatos", async () => {
+  const maximo = "9223372036854775807";
+  const quase = "9007199254740993";
+  const { busca, meili, dados } = montar({}, {
+    itens: [maximo, quase].map((id) => ({ ...item(1, 1, { id }), empresa: A })),
+    textos: [{ ...texto(1, A), id: maximo }],
+  });
+  const lidos: unknown[] = [];
+  const itensOriginal = dados.itens.bind(dados);
+  dados.itens = async (...args) => { lidos.push(args[2]); return itensOriginal(...args); };
+  meili.resposta = (indice) => indice === "textos"
+    ? { hits: [{ id: BigInt(maximo), _formatted: { texto: "a «b»" } }] }
+    : { hits: [{ id: BigInt(maximo) }, { id: quase }, { id: ` +${quase} ` }, { id: 7 }] };
+  const itens = await busca.itens(ATOR, await acesso(busca), { q: "x", limite: 10, offset: 0 });
+  assert.deepEqual(lidos, [[maximo, quase, quase, "7"]]);
+  assert.deepEqual(itens.itens.map(({ id }) => id), [maximo, quase, quase]);
+  const textos = await busca.textos(ATOR, await acesso(busca), { q: "x", limite: 10, offset: 0 });
+  assert.deepEqual(textos.textos.map(({ id }) => id), [maximo]);
+  for (const id of [BigInt(maximo) + 1n, "abc", 1.5, null]) {
+    meili.resposta = () => ({ hits: [{ id }] });
+    await assert.rejects(busca.itens(ATOR, await acesso(busca), { q: "x", limite: 10, offset: 0 }), BuscaIndisponivel);
+  }
+});
+
+test("itens: limites da faixa de quantidade arredondam com empate para o par, como o Python", async () => {
+  const { busca, meili } = montar({});
+  await busca.itens(ATOR, await acesso(busca), { q: "x", quantidade: 0.025, limite: 20, offset: 0 });
+  const filtros = meili.chamadas.map(({ corpo }) => (corpo.filter as string[]).at(-1));
+  assert.equal(filtros[0], "quantidade 0.0227 TO 0.0275");
+  assert.equal(filtros[1], "quantidade 0.02 TO 0.0312");
+  assert.equal(filtros[2], "quantidade 0.0167 TO 0.0375");
+  assert.equal(filtros[3], "quantidade 0.0125 TO 0.05");
 });
 
 test("selecionarCandidatos: usa a tipologia e cai para todas as obras da empresa quando não junta 5", async () => {

@@ -3,11 +3,30 @@ import type { PoolClient } from "pg";
 import { EmpresaService, type Ator } from "../../empresa/application/empresa.service";
 import { AcessoPostgres } from "../../empresa/infra/acesso-postgres";
 import type { BuscaDados, FiltroItens } from "../application/portas";
-import type { Acesso, ItemEncontrado, OrcamentoResumo, TextoEncontrado } from "../domain/busca";
+import {
+  chaveHistorico, type Acesso, type ItemEncontrado, type OrcamentoResumo, type OrigemHistorico, type ReferenciaHistorico,
+  type TextoEncontrado, type TipoHistorico,
+} from "../domain/busca";
 import { fornecedoresParecidos } from "../domain/nome-parecido";
 
+// `obra`, `documento`, `linha` e `pagina` são `integer` no banco: o driver já os entrega como `number`.
 const inteiro = (valor: unknown) => Number(valor);
 const inteiroOuNulo = (valor: unknown) => valor === null || valor === undefined ? null : Number(valor);
+
+const TIPOS_SEM_OBRA: readonly TipoHistorico[] = ["centro_custo", "centro_custo_descricao", "custo_insumo_referencia"];
+
+// O nome da tabela vem de `TipoHistorico` (união fechada), nunca de texto livre.
+function consultaHistorico(tipo: TipoHistorico) {
+  const status = tipo === "planilha_linha" ? "'bruto'" : "r.status";
+  const obra = TIPOS_SEM_OBRA.includes(tipo) ? "NULL::integer" : "r.obra_id";
+  return `
+    SELECT r.id::text AS id, ${obra} AS obra_id, ${status} AS status, r.documento_id,
+           d.nome_arquivo AS arquivo, r.aba, r.linha
+    FROM ${tipo} r
+    JOIN documento d ON d.id = r.documento_id AND d.empresa_id = r.empresa_id
+    WHERE r.empresa_id = $1 AND r.id = ANY($2::bigint[])
+  `;
+}
 
 @Injectable()
 export class BuscaPostgres implements BuscaDados {
@@ -42,7 +61,7 @@ export class BuscaPostgres implements BuscaDados {
     });
   }
 
-  itens(ator: Ator, acesso: Acesso, ids: number[], filtro: FiltroItens) {
+  itens(ator: Ator, acesso: Acesso, ids: string[], filtro: FiltroItens) {
     return this.comContexto(ator, acesso, async (client) => {
       const parametros: unknown[] = [acesso.empresa, ids];
       const condicoes: string[] = [];
@@ -60,7 +79,7 @@ export class BuscaPostgres implements BuscaDados {
         WHERE i.status IN ('aprovado', 'corrigido') AND d.status <> 'superado'
           AND i.empresa_id = $1 AND i.id = ANY($2::bigint[]) ${condicoes.join(" ")}
       `, parametros);
-      return new Map(rows.map((row): [number, ItemEncontrado] => [Number(row.id), {
+      return new Map(rows.map((row): [string, ItemEncontrado] => [row.id, {
         id: row.id, obra_id: inteiro(row.obra_id), obra_nome: row.obra_nome, documento_id: inteiro(row.documento_id),
         nome_arquivo: row.nome_arquivo, revisao: row.revisao, aba: row.aba, linha: inteiro(row.linha),
         descricao: row.descricao, unidade: row.unidade, quantidade: row.quantidade,
@@ -69,7 +88,7 @@ export class BuscaPostgres implements BuscaDados {
     });
   }
 
-  textos(ator: Ator, acesso: Acesso, ids: number[], obraId?: number) {
+  textos(ator: Ator, acesso: Acesso, ids: string[], obraId?: number) {
     return this.comContexto(ator, acesso, async (client) => {
       const parametros: unknown[] = [acesso.empresa, ids];
       const obra = obraId === undefined ? "" : `AND t.obra_id = $${parametros.push(obraId)}`;
@@ -81,11 +100,29 @@ export class BuscaPostgres implements BuscaDados {
         JOIN obra o ON o.id = t.obra_id AND o.empresa_id = t.empresa_id
         WHERE t.empresa_id = $1 AND t.id = ANY($2::bigint[]) ${obra}
       `, parametros);
-      return new Map(rows.map((row): [number, Omit<TextoEncontrado, "trecho">] => [Number(row.id), {
+      return new Map(rows.map((row): [string, Omit<TextoEncontrado, "trecho">] => [row.id, {
         id: row.id, obra_id: inteiro(row.obra_id), obra_nome: row.obra_nome, documento_id: inteiro(row.documento_id),
         nome_arquivo: row.nome_arquivo, caminho: row.caminho, revisao: row.revisao,
         pagina: inteiroOuNulo(row.pagina), metodo: row.metodo,
       }]));
+    });
+  }
+
+  historico(ator: Ator, acesso: Acesso, referencias: ReferenciaHistorico[]) {
+    return this.comContexto(ator, acesso, async (client) => {
+      const porTipo = new Map<TipoHistorico, string[]>();
+      for (const { tipo, registro_id } of referencias) porTipo.set(tipo, [...porTipo.get(tipo) ?? [], registro_id]);
+      const confirmados = new Map<string, OrigemHistorico>();
+      for (const [tipo, ids] of porTipo) {
+        const { rows } = await client.query(consultaHistorico(tipo), [acesso.empresa, ids]);
+        for (const row of rows) {
+          confirmados.set(chaveHistorico({ tipo, registro_id: row.id }), {
+            obra_id: inteiroOuNulo(row.obra_id), status: row.status, documento_id: inteiro(row.documento_id),
+            arquivo: row.arquivo, aba: row.aba, linha: inteiro(row.linha),
+          });
+        }
+      }
+      return confirmados;
     });
   }
 

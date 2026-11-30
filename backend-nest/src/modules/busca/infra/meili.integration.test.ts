@@ -39,10 +39,11 @@ async function tarefa(uid: number) {
   assert.fail(`tarefa ${uid} não terminou`);
 }
 
-async function popular(sufixo: string, documentos: object[]) {
+async function popular(sufixo: string, documentos: object[], exibidos?: string[]) {
   const indice = `${prefixo}${sufixo}`;
   await meili("POST", "/indexes", { uid: indice, primaryKey: "id" });
   await meili("PUT", `/indexes/${indice}/settings/filterable-attributes`, FILTRAVEIS);
+  if (exibidos) await meili("PUT", `/indexes/${indice}/settings/displayed-attributes`, exibidos);
   await meili("POST", `/indexes/${indice}/documents`, documentos);
 }
 
@@ -51,7 +52,19 @@ const historico = (id: number, empresa: string, extras: object = {}) => ({
   status: "aprovado", documento_id: 9, arquivo: "gestao.xlsx", aba: "Controle", linha: id, empresa_id: empresa, ...extras,
 });
 
-const servico = () => new BuscaService(new MeiliHttp(() => ({ url, chave, prefixo }), 5000), new DadosFalsos({}, {}));
+// Atributos exibidos do índice de histórico real (`CONFIG_INDICE_HISTORICO`): sem `empresa_id`.
+const EXIBIDOS_HISTORICO = ["id", "tipo", "registro_id", "titulo", "codigo", "obra_id", "status", "documento_id", "arquivo", "aba", "linha"];
+
+const linhaHistorico = (id: number, empresa: string, extras: object = {}) => ({
+  empresa, tipo: "controle_proposta" as const, registro_id: String(id), obra_id: 4, status: "aprovado", documento_id: 9,
+  arquivo: "gestao.xlsx", aba: "Controle", linha: id, ...extras,
+});
+
+const servico = () => new BuscaService(new MeiliHttp(() => ({ url, chave, prefixo }), 5000), new DadosFalsos({
+  historico: [
+    linhaHistorico(1, A), linhaHistorico(2, A, { status: "pendente" }), linhaHistorico(3, B), linhaHistorico(4, A, { tipo: "centro_custo" }),
+  ],
+}, {}));
 
 before(async () => {
   if (!url) return;
@@ -64,7 +77,9 @@ before(async () => {
     ...[80, 90, 100, 110, 120].map((area, i) => ({ id: i + 1, empresa_id: A, tipologia: "galpão", area })),
     { id: 99, empresa_id: B, tipologia: "galpão", area: 100 },
   ]);
-  await popular("_historico", [historico(1, A), historico(2, A, { status: "pendente" }), historico(3, B), historico(4, A, { tipo: "centro_custo" })]);
+  await popular("_historico", [
+    historico(1, A), historico(2, A, { status: "pendente" }), historico(3, B), historico(4, A, { tipo: "centro_custo" }),
+  ], EXIBIDOS_HISTORICO);
   await popular("_textos", [{ id: 1, empresa_id: A, obra_id: 1, texto: "fundação em estacas escavadas" }]);
   await popular("_orcamentos", [{ id: randomUUID(), empresa_id: A, titulo: "galpão" }]);
 });
@@ -78,13 +93,13 @@ after(async () => {
 
 test("Meilisearch real: o filtro de empresa isola os índices", opcoes, async () => {
   const acesso = { empresa: A, permissoes: ["projeto:ver", "projeto:importar"] };
-  const historicoA = await servico().historico(acesso, { q: "galpão", incluirPendentes: false, limite: 20, offset: 0 });
-  assert.deepEqual(historicoA.registros.map((r) => r.registro_id).sort(), [1, 4]);
+  const historicoA = await servico().historico(ATOR, acesso, { q: "galpão", incluirPendentes: false, limite: 20, offset: 0 });
+  assert.deepEqual(historicoA.registros.map((r) => r.registro_id).sort(), ["1", "4"]);
   assert.equal(historicoA.total_estimado, 2);
-  const comPendentes = await servico().historico(acesso, { q: "galpão", incluirPendentes: true, limite: 20, offset: 0 });
-  assert.deepEqual(comPendentes.registros.map((r) => r.registro_id).sort(), [1, 2, 4]);
-  const filtrado = await servico().historico(acesso, { q: "galpão", tipo: "centro_custo", obraId: 4, incluirPendentes: false, limite: 20, offset: 0 });
-  assert.deepEqual(filtrado.registros.map((r) => r.registro_id), [4]);
+  const comPendentes = await servico().historico(ATOR, acesso, { q: "galpão", incluirPendentes: true, limite: 20, offset: 0 });
+  assert.deepEqual(comPendentes.registros.map((r) => r.registro_id).sort(), ["1", "2", "4"]);
+  const filtrado = await servico().historico(ATOR, acesso, { q: "galpão", tipo: "centro_custo", obraId: 4, incluirPendentes: false, limite: 20, offset: 0 });
+  assert.deepEqual(filtrado.registros.map((r) => r.registro_id), ["4"]);
 
   const { ids } = await servico().selecionarCandidatos(A, "galpão");
   assert.deepEqual(ids.sort(), [1, 2, 3, 4, 5]);
@@ -119,7 +134,7 @@ test("Meilisearch real: faixa de medida, paginação e trecho dos textos", opcoe
 
 test("Meilisearch real: índice inexistente e servidor fora do ar viram BuscaIndisponivel", opcoes, async () => {
   const semIndice = new BuscaService(new MeiliHttp(() => ({ url, chave, prefixo: "nao_existe" }), 5000), new DadosFalsos({}, {}));
-  await assert.rejects(semIndice.historico({ empresa: A, permissoes: [] }, { q: "x", incluirPendentes: false, limite: 1, offset: 0 }), BuscaIndisponivel);
+  await assert.rejects(semIndice.historico(ATOR, { empresa: A, permissoes: [] }, { q: "x", incluirPendentes: false, limite: 1, offset: 0 }), BuscaIndisponivel);
   const fora = new BuscaService(new MeiliHttp(() => ({ url: "http://127.0.0.1:1", chave, prefixo }), 500), new DadosFalsos({}, {}));
-  await assert.rejects(fora.historico({ empresa: A, permissoes: [] }, { q: "x", incluirPendentes: false, limite: 1, offset: 0 }), BuscaIndisponivel);
+  await assert.rejects(fora.historico(ATOR, { empresa: A, permissoes: [] }, { q: "x", incluirPendentes: false, limite: 1, offset: 0 }), BuscaIndisponivel);
 });

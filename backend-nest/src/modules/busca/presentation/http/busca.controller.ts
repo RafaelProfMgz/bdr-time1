@@ -1,6 +1,7 @@
 import { Catch, Controller, Get, Query, UseFilters, UseGuards, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
+import { inteiroJson } from "../../../acervo/infra/inteiro-json";
 import type { Ator } from "../../../empresa/application/empresa.service";
 import { AtorAtual, EmpresaAtiva, ErroAcessoFilter, FirebaseGuard } from "../../../empresa/presentation/http/acesso.http";
 import { BuscaService } from "../../application/busca.service";
@@ -78,6 +79,10 @@ export class BuscaController {
   })
   async historico(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Query() query: Query) {
     const acesso = await this.busca.acessar(ator, empresa, "projeto:ver");
-    return this.busca.historico(acesso, parametrosHistorico(query));
+    const { total_estimado, registros } = await this.busca.historico(ator, acesso, parametrosHistorico(query));
+    return {
+      total_estimado,
+      registros: registros.map(({ tipo, registro_id, ...resto }) => ({ tipo, registro_id: inteiroJson(registro_id), ...resto })),
+    };
   }
 }

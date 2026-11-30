@@ -75,7 +75,8 @@ export interface ResultadoBuscaTextos {
 
 export interface RegistroHistorico {
   tipo: TipoHistorico;
-  registro_id: number;
+  /** Id `bigint` em texto decimal. A resposta HTTP o devolve como inteiro JSON exato. */
+  registro_id: string;
   titulo: string;
   codigo: string | null;
   obra_id: number | null;
@@ -85,6 +86,24 @@ export interface RegistroHistorico {
   aba: string;
   linha: number;
 }
+
+export interface ReferenciaHistorico {
+  tipo: TipoHistorico;
+  /** Id `bigint` da tabela, em texto decimal. */
+  registro_id: string;
+}
+
+/** O que o Postgres confirma de um registro do histórico, sob a empresa ativa. */
+export interface OrigemHistorico {
+  obra_id: number | null;
+  status: string;
+  documento_id: number;
+  arquivo: string;
+  aba: string;
+  linha: number;
+}
+
+export const chaveHistorico = ({ tipo, registro_id }: ReferenciaHistorico) => `${tipo}:${registro_id}`;
 
 export interface ResultadoBuscaHistorico {
   total_estimado: number;

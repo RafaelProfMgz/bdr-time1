@@ -40,11 +40,13 @@ async function subir(meili: MeiliFalso, dados: DadosFalsos) {
   app.useGlobalPipes(legacyValidation());
   await app.listen(0, "127.0.0.1");
   const { port } = app.getHttpServer().address() as AddressInfo;
+  const texto = async (caminho: string, cabecalhos: Record<string, string> = { Authorization: "Bearer valido", "X-Empresa-Id": A }) =>
+    (await fetch(`http://127.0.0.1:${port}${caminho}`, { headers: cabecalhos })).text();
   const chamar = async (caminho: string, cabecalhos: Record<string, string> = { Authorization: "Bearer valido", "X-Empresa-Id": A }) => {
     const resposta = await fetch(`http://127.0.0.1:${port}${caminho}`, { headers: cabecalhos });
     return { status: resposta.status, corpo: await resposta.json() as unknown, cabecalhos: resposta.headers };
   };
-  return { app, chamar };
+  return { app, chamar, texto };
 }
 
 const item = (id: number, empresa: string) => ({
@@ -102,4 +104,25 @@ test("HTTP: cada rota exige a sua permissão", async (t) => {
   assert.equal((await chamar("/busca/historico?q=x&incluir_pendentes=true", comoB)).status, 403);
   assert.deepEqual((await chamar("/busca/historico?q=x")).corpo, { total_estimado: 0, registros: [] });
   assert.deepEqual((await chamar("/busca/textos?q=x")).corpo, { textos: [], proximo_offset: null, revisado: false });
+});
+
+test("HTTP: historico devolve registro_id bigint como inteiro JSON exato e só o que a empresa ativa confirma", async (t) => {
+  const maximo = "9223372036854775807";
+  const linha = (id: string, empresa: string) => ({
+    empresa, tipo: "controle_proposta" as const, registro_id: id, obra_id: 4, status: "aprovado", documento_id: 9,
+    arquivo: "gestao.xlsx", aba: "Controle", linha: 2,
+  });
+  const indice = (id: string) => ({ id: `controle_proposta-${id}`, tipo: "controle_proposta", registro_id: id, titulo: `Proposta ${id}`, codigo: null, texto: "x" });
+  const meili = new MeiliFalso({ historico: [indice(maximo), indice("5"), indice("7")] });
+  meili.exibidos.historico = ["id", "tipo", "registro_id", "titulo", "codigo"];
+  meili.ignorarFiltros = true;
+  meili.resposta = () => ({ hits: [indice(maximo), indice("5"), indice("7")].map((h) => ({ ...h, registro_id: BigInt(h.registro_id) })), estimatedTotalHits: 3 });
+  const dados = new DadosFalsos({ historico: [linha(maximo, A), linha("5", B), linha("7", A)] }, PERMISSOES);
+  const { app, texto } = await subir(meili, dados);
+  t.after(() => app.close());
+  const corpo = await texto("/busca/historico?q=proposta");
+  assert.equal(corpo,
+    '{"total_estimado":3,"registros":['
+    + `{"tipo":"controle_proposta","registro_id":${maximo},"titulo":"Proposta ${maximo}","codigo":null,"obra_id":4,"status":"aprovado","documento_id":9,"arquivo":"gestao.xlsx","aba":"Controle","linha":2},`
+    + '{"tipo":"controle_proposta","registro_id":7,"titulo":"Proposta 7","codigo":null,"obra_id":4,"status":"aprovado","documento_id":9,"arquivo":"gestao.xlsx","aba":"Controle","linha":2}]}');
 });

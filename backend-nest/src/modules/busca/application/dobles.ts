@@ -1,6 +1,9 @@
 import type { Ator } from "../../empresa/application/empresa.service";
 import { ErroAcesso } from "../../empresa/domain/acesso";
-import { BuscaIndisponivel, type Acesso, type Indice, type ItemEncontrado, type OrcamentoResumo, type TextoEncontrado } from "../domain/busca";
+import {
+  BuscaIndisponivel, chaveHistorico, type Acesso, type Indice, type ItemEncontrado, type OrcamentoResumo, type OrigemHistorico,
+  type ReferenciaHistorico, type TextoEncontrado,
+} from "../domain/busca";
 import { fornecedoresParecidos, type FornecedorNome } from "../domain/nome-parecido";
 import type { BuscaDados, FiltroItens, Meili } from "./portas";
 
@@ -33,6 +36,8 @@ export class MeiliFalso implements Meili {
   indisponivel = false;
   resposta?: (indice: Indice, corpo: Record<string, unknown>) => Record<string, unknown>;
   ignorarFiltros = false;
+  /** Atributos exibidos por índice (`displayedAttributes`): o filtro enxerga o documento todo, o hit só estes campos. */
+  exibidos: Partial<Record<Indice, string[]>> = {};
 
   constructor(private readonly indices: Partial<Record<Indice, Documento[]>> = {}) {}
 
@@ -46,8 +51,9 @@ export class MeiliFalso implements Meili {
       (this.ignorarFiltros || filtros.every((filtro) => atende(documento, filtro))) &&
       (!q || Object.values(documento).some((v) => typeof v === "string" && v.toLowerCase().includes(q))));
     const offset = Number(corpo.offset ?? 0);
+    const exibidos = this.exibidos[indice];
     const hits = casados.slice(offset, offset + Number(corpo.limit ?? 20)).map((documento) => ({
-      ...documento,
+      ...(exibidos ? Object.fromEntries(Object.entries(documento).filter(([campo]) => exibidos.includes(campo))) : documento),
       ...(indice === "textos" && { _formatted: { texto: String(documento.texto) } }),
     }));
     return { hits, estimatedTotalHits: casados.length };
@@ -67,6 +73,7 @@ export interface Tabelas {
   textos?: (Omit<TextoEncontrado, "trecho"> & { empresa: string })[];
   orcamentos?: (OrcamentoResumo & { empresa: string })[];
   fornecedores?: (FornecedorNome & { empresa: string; insumos: string[] })[];
+  historico?: (ReferenciaHistorico & OrigemHistorico & { empresa: string })[];
 }
 
 /** Postgres em memória: toda leitura é filtrada pela empresa do acesso, como o RLS e as consultas fazem. */
@@ -96,23 +103,35 @@ export class DadosFalsos implements BuscaDados {
     };
   }
 
-  async itens(_ator: Ator, acesso: Acesso, ids: number[], filtro: FiltroItens) {
+  async itens(_ator: Ator, acesso: Acesso, ids: string[], filtro: FiltroItens) {
     this.leituras.push("itens");
-    const encontrados = new Map<number, ItemEncontrado>();
+    const encontrados = new Map<string, ItemEncontrado>();
     for (const { empresa, ...item } of this.tabelas.itens ?? []) {
-      if (empresa !== acesso.empresa || !ids.includes(Number(item.id))) continue;
+      if (empresa !== acesso.empresa || !ids.includes(item.id)) continue;
       if (filtro.obraId !== undefined && item.obra_id !== filtro.obraId) continue;
       if (filtro.insumoId !== undefined && item.insumo_id !== filtro.insumoId) continue;
-      encontrados.set(Number(item.id), filtro.mostrarInsumo ? item : { ...item, insumo_id: null, insumo_codigo: null, insumo_nome: null });
+      encontrados.set(item.id, filtro.mostrarInsumo ? item : { ...item, insumo_id: null, insumo_codigo: null, insumo_nome: null });
     }
     return encontrados;
   }
 
-  async textos(_ator: Ator, acesso: Acesso, ids: number[], obraId?: number) {
+  async textos(_ator: Ator, acesso: Acesso, ids: string[], obraId?: number) {
     this.leituras.push("textos");
     return new Map((this.tabelas.textos ?? [])
-      .filter((t) => t.empresa === acesso.empresa && ids.includes(Number(t.id)) && (obraId === undefined || t.obra_id === obraId))
-      .map((linha) => [Number(linha.id), semEmpresa(linha)]));
+      .filter((t) => t.empresa === acesso.empresa && ids.includes(t.id) && (obraId === undefined || t.obra_id === obraId))
+      .map((linha) => [linha.id, semEmpresa(linha)]));
+  }
+
+  async historico(_ator: Ator, acesso: Acesso, referencias: ReferenciaHistorico[]) {
+    this.leituras.push("historico");
+    const pedidos = new Set(referencias.map(chaveHistorico));
+    const confirmados = new Map<string, OrigemHistorico>();
+    for (const { empresa, tipo, registro_id, ...origem } of this.tabelas.historico ?? []) {
+      if (empresa === acesso.empresa && pedidos.has(chaveHistorico({ tipo, registro_id }))) {
+        confirmados.set(chaveHistorico({ tipo, registro_id }), origem);
+      }
+    }
+    return confirmados;
   }
 
   async orcamentos(_ator: Ator, acesso: Acesso, ids: string[], limite: number) {

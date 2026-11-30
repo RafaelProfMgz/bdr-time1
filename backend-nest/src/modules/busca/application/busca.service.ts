@@ -1,9 +1,10 @@
 import type { Ator } from "../../empresa/application/empresa.service";
 import { ErroAcesso } from "../../empresa/domain/acesso";
+import { formatarFixo } from "../domain/arredondamento";
 import {
   BuscaIndisponivel, CAMPOS_BUSCA_ITEM, CAMPOS_FAIXA, FATORES_FAIXA, LIMITE_CANDIDATAS, LIMITE_PAGINACAO,
   MARCA_FIM, MARCA_INICIO, MINIMO_CANDIDATAS, STATUS_HISTORICO_CONSULTAVEL, TIPOS_HISTORICO, UUID,
-  type Acesso, type Indice, type Medidas, type RegistroHistorico, type ResultadoBuscaHistorico,
+  chaveHistorico, type Acesso, type Indice, type Medidas, type ResultadoBuscaHistorico,
   type ResultadoBuscaItens, type ResultadoBuscaTextos, type TipoHistorico, type OrcamentoResumo,
 } from "../domain/busca";
 import type { BuscaDados, Meili } from "./portas";
@@ -54,8 +55,26 @@ function inteiro(valor: unknown): number {
   return numero;
 }
 
+const INT64_MIN = -(2n ** 63n);
+const INT64_MAX = 2n ** 63n - 1n;
+
+/** Id `bigint` do banco como texto decimal: nunca passa por `number`, então não perde precisão. */
+function idBanco(valor: unknown): string {
+  let inteiroExato: bigint;
+  if (typeof valor === "bigint") inteiroExato = valor;
+  else if (typeof valor === "number" && Number.isSafeInteger(valor)) inteiroExato = BigInt(valor);
+  else if (typeof valor === "string" && /^\s*[+-]?\d+\s*$/.test(valor)) inteiroExato = BigInt(valor.trim());
+  else throw invalido();
+  if (inteiroExato < INT64_MIN || inteiroExato > INT64_MAX) throw invalido();
+  return inteiroExato.toString();
+}
+
 function idsInteiros(hits: Hit[]): number[] {
   return hits.map((hit) => inteiro(hit.id));
+}
+
+function idsBanco(hits: Hit[]): string[] {
+  return hits.map((hit) => idBanco(hit.id));
 }
 
 function texto(valor: unknown): string {
@@ -68,7 +87,7 @@ function textoOuNulo(valor: unknown): string | null {
 }
 
 function numeroDoFiltro(x: number) {
-  return x.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  return formatarFixo(x, 4).replace(/0+$/, "").replace(/\.$/, "");
 }
 
 function faixas(medidas: Medidas, fator: number) {
@@ -109,7 +128,7 @@ export class BuscaService {
       limit: Math.min(p.limite + 1, LIMITE_PAGINACAO - p.offset),
       offset: p.offset,
     });
-    const hits = idsInteiros(hitsDe(resposta));
+    const hits = idsBanco(hitsDe(resposta));
     const ids = hits.slice(0, p.limite);
     const encontrados = ids.length
       ? await this.dados.itens(ator, acesso, ids, { obraId: p.obraId, insumoId: p.insumoId, mostrarInsumo })
@@ -139,7 +158,7 @@ export class BuscaService {
     });
     const hits = hitsDe(resposta).map((hit) => {
       if (!ehObjeto(hit._formatted)) throw invalido();
-      return { id: inteiro(hit.id), trecho: texto(hit._formatted.texto).replace(/\s+/g, " ").trim() };
+      return { id: idBanco(hit.id), trecho: texto(hit._formatted.texto).replace(/\s+/g, " ").trim() };
     });
     const pagina = hits.slice(0, p.limite);
     // Confere no Postgres: só devolve o que ainda existe e é da empresa ativa.
@@ -172,7 +191,7 @@ export class BuscaService {
     return this.dados.orcamentos(ator, acesso, ids, limite);
   }
 
-  async historico(acesso: Acesso, p: ParametrosHistorico): Promise<ResultadoBuscaHistorico> {
+  async historico(ator: Ator, acesso: Acesso, p: ParametrosHistorico): Promise<ResultadoBuscaHistorico> {
     if (p.incluirPendentes && !acesso.permissoes.includes("projeto:importar")) {
       throw new ErroAcesso(403, "Sem permissão para ver dados ainda não revisados");
     }
@@ -181,9 +200,25 @@ export class BuscaService {
     if (p.tipo) filtros.push(`tipo = "${p.tipo}"`);
     if (p.obraId !== undefined) filtros.push(`obra_id = ${p.obraId}`);
     const resposta = await this.meili.buscar("historico", { q: p.q, filter: filtros, limit: p.limite, offset: p.offset });
-    const hits = hitsDe(resposta);
-    // O índice guarda só referências sem valores; mesmo assim, nada de outra empresa sai daqui.
-    const registros = hits.filter((hit) => hit.empresa_id === undefined || hit.empresa_id === acesso.empresa).map(registro);
+    // O índice não exibe `empresa_id`: o hit só diz qual registro é. Quem decide se ele é da empresa
+    // ativa, está revisado e satisfaz os filtros é o Postgres, sob RLS, e o que ele não confirma não sai.
+    const candidatos = hitsDe(resposta)
+      .filter((hit) => hit.empresa_id === undefined || hit.empresa_id === acesso.empresa)
+      .map(referenciaHistorico);
+    const confirmados = candidatos.length
+      ? await this.dados.historico(ator, acesso, candidatos.map(({ tipo, registro_id }) => ({ tipo, registro_id })))
+      : new Map();
+    const registros = candidatos.flatMap(({ tipo, registro_id, titulo, codigo }) => {
+      const origem = confirmados.get(chaveHistorico({ tipo, registro_id }));
+      if (!origem) return [];
+      if (!p.incluirPendentes && !STATUS_HISTORICO_CONSULTAVEL.includes(origem.status)) return [];
+      if (p.tipo && p.tipo !== tipo) return [];
+      if (p.obraId !== undefined && origem.obra_id !== p.obraId) return [];
+      return [{
+        tipo, registro_id, titulo, codigo, obra_id: origem.obra_id, status: origem.status,
+        documento_id: origem.documento_id, arquivo: origem.arquivo, aba: origem.aba, linha: origem.linha,
+      }];
+    });
     const estimado = resposta.estimatedTotalHits;
     const total = typeof estimado === "number" && estimado ? Math.trunc(estimado) : registros.length;
     return { total_estimado: total, registros };
@@ -227,18 +262,12 @@ export class BuscaService {
   }
 }
 
-function registro(hit: Hit): RegistroHistorico {
+function referenciaHistorico(hit: Hit) {
   if (!TIPOS_HISTORICO.includes(hit.tipo as TipoHistorico)) throw invalido();
   return {
     tipo: hit.tipo as TipoHistorico,
-    registro_id: inteiro(hit.registro_id),
+    registro_id: idBanco(hit.registro_id),
     titulo: texto(hit.titulo),
     codigo: textoOuNulo(hit.codigo),
-    obra_id: hit.obra_id === null || hit.obra_id === undefined ? null : inteiro(hit.obra_id),
-    status: texto(hit.status),
-    documento_id: inteiro(hit.documento_id),
-    arquivo: texto(hit.arquivo),
-    aba: texto(hit.aba),
-    linha: inteiro(hit.linha),
   };
 }

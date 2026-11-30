@@ -4,8 +4,7 @@ import { EmpresaModule } from "../empresa/empresa.module";
 import { BuscaService } from "./application/busca.service";
 import type { Medidas } from "./domain/busca";
 import { BuscaPostgres } from "./infra/busca-postgres";
-import { MeiliHttp } from "./infra/meili-http";
-import { lerMeiliConfig } from "./infra/meili-config";
+import { criarMeiliHttp } from "./infra/meili-http";
 import { BuscaController } from "./presentation/http/busca.controller";
 
 export { BuscaIndisponivel } from "./domain/busca";
@@ -60,7 +59,7 @@ class BuscaPublicaImpl extends BuscaPublica {
       provide: BuscaService,
       inject: [CONFIG, BuscaPostgres],
       useFactory: (config: Config, dados: BuscaPostgres) =>
-        new BuscaService(new MeiliHttp(lerMeiliConfig(config), config.timeout), dados),
+        new BuscaService(criarMeiliHttp(config), dados),
     },
     { provide: BuscaPublica, inject: [BuscaService], useFactory: (busca: BuscaService) => new BuscaPublicaImpl(busca) },
   ],
