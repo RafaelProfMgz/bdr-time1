@@ -2,14 +2,16 @@ import type { Config } from "../../../infra/config/config";
 import { logger } from "../../../infra/logging/log";
 import type { Meili } from "../application/portas";
 import { BuscaIndisponivel, type Indice } from "../domain/busca";
-import { lerMeiliConfig, type MeiliConfig } from "./meili-config";
 
 const SUFIXOS: Record<Indice, string> = {
   itens: "", textos: "_textos", obras: "_obras", orcamentos: "_orcamentos", historico: "_historico",
 };
 
-/** Prazo de cada consulta ao Meilisearch, o mesmo do legado (`urlopen(timeout=5)`), independente de `DEPENDENCY_TIMEOUT_MS`. */
-export const MEILI_TIMEOUT_MS = 5000;
+export interface MeiliConfig {
+  url?: string;
+  chave?: string;
+  prefixo: string;
+}
 
 type ContextoJson = { source?: string };
 
@@ -62,6 +64,12 @@ export class MeiliHttp implements Meili {
   }
 }
 
-export function criarMeiliHttp(config: Pick<Config, "meiliUrl">, env: NodeJS.ProcessEnv = process.env, http: typeof fetch = fetch) {
-  return new MeiliHttp(lerMeiliConfig(config, env), MEILI_TIMEOUT_MS, http);
+/** O prazo vem de `meiliTimeoutMs` (padrão 5 s, o do legado), independente de `DEPENDENCY_TIMEOUT_MS`. */
+export function criarMeiliHttp(
+  config: Pick<Config, "meiliUrl" | "meiliSearchKey" | "meiliIndexPrefix" | "meiliTimeoutMs">, http: typeof fetch = fetch,
+) {
+  const meili: MeiliConfig = {
+    url: config.meiliUrl?.replace(/\/+$/, ""), chave: config.meiliSearchKey, prefixo: config.meiliIndexPrefix,
+  };
+  return new MeiliHttp(() => meili, config.meiliTimeoutMs, http);
 }

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BuscaIndisponivel } from "../domain/busca";
-import { criarMeiliHttp, MEILI_TIMEOUT_MS, MeiliHttp } from "./meili-http";
-import { lerMeiliConfig } from "./meili-config";
+import { readConfig } from "../../../infra/config/config";
+import { criarMeiliHttp, MeiliHttp } from "./meili-http";
 
 const config = () => ({ url: "http://meili:7700", chave: "chave-de-busca", prefixo: "traco_itens" });
 
@@ -69,18 +69,26 @@ test("sem URL ou sem chave não chama o Meilisearch e indica indisponibilidade",
   }
 });
 
-test("lerMeiliConfig usa a URL da configuração, a chave do ambiente e o prefixo padrão", () => {
-  const ler = lerMeiliConfig({ meiliUrl: "http://meili:7700/" }, { MEILI_SEARCH_KEY: " segredo " });
-  assert.deepEqual(ler(), { url: "http://meili:7700", chave: "segredo", prefixo: "traco_itens" });
-  assert.equal(lerMeiliConfig({ meiliUrl: undefined }, { MEILI_INDEX: "outro", MEILI_SECRETS_DIR: "/inexistente" })().chave, undefined);
-  assert.equal(lerMeiliConfig({ meiliUrl: undefined }, { MEILI_INDEX: "outro" })().prefixo, "outro");
-  assert.throws(() => lerMeiliConfig({ meiliUrl: undefined }, { MEILI_INDEX: "a/b" }));
+const ENV = {
+  APP_ENV: "local", FIREBASE_AUTH_EMULATOR_HOST: "localhost:9099", DB_HOST: "postgres", DB_NAME: "traco", DB_USER: "dono",
+  DB_APP_USER: "app", DB_APP_PASSWORD: "senha", MEILI_URL: "http://meili:7700",
+};
+const SEM_ARQUIVO = "/inexistente/meili_search_key";
+
+test("criarMeiliHttp usa URL, chave, prefixo e prazo da configuração", async () => {
+  const { chamadas, fake } = http(() => Response.json({ hits: [] }));
+  const meili = criarMeiliHttp(readConfig({ ...ENV, MEILI_SEARCH_KEY: " segredo ", MEILI_INDEX: "outro" }, SEM_ARQUIVO), fake);
+  await meili.buscar("itens", {});
+  assert.equal(chamadas[0].url, "http://meili:7700/indexes/outro/search");
+  assert.deepEqual(chamadas[0].init.headers, { "Content-Type": "application/json", Authorization: "Bearer segredo" });
+  assert.equal(meili.timeout, 5000);
 });
 
 test("o módulo consulta o Meilisearch com 5 s, o prazo do legado, e não com DEPENDENCY_TIMEOUT_MS", () => {
-  assert.equal(MEILI_TIMEOUT_MS, 5000);
-  const meili = criarMeiliHttp({ meiliUrl: "http://meili:7700" }, { MEILI_SEARCH_KEY: "chave" });
-  assert.equal(meili.timeout, 5000);
+  const config = readConfig({ ...ENV, DEPENDENCY_TIMEOUT_MS: "1500" }, SEM_ARQUIVO);
+  assert.equal(config.timeout, 1500);
+  assert.equal(criarMeiliHttp(config).timeout, 5000);
+  assert.equal(criarMeiliHttp(readConfig({ ...ENV, MEILI_TIMEOUT_MS: "8000" }, SEM_ARQUIVO)).timeout, 8000);
 });
 
 test("inteiros além de 2^53 chegam como bigint, sem arredondar; os demais números não mudam", async () => {
