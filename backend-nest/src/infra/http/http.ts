@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
-  Catch, HttpException, UnprocessableEntityException, ValidationPipe,
+  Catch, HttpException, PayloadTooLargeException, UnprocessableEntityException, ValidationPipe,
   type ArgumentMetadata, type ArgumentsHost, type ExceptionFilter,
 } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ApiExtension } from "@nestjs/swagger";
 import type { NextFunction, Request, Response } from "express";
 import { getMetadataStorage, ValidationTypes, type ValidationError, type ValidatorOptions } from "class-validator";
+import { LIMITE_CORPO_PADRAO_BYTES } from "../config/config";
 import { logger, requestContext } from "../logging/log";
 import {
   erro, faltando, lerBooleano, lerDecimal, lerInteiro, lerLista, lerLiteral, lerNumero, lerTexto, lerValor,
@@ -385,14 +386,25 @@ function ausenciaDeCorpo(request: Request, _response: Response, next: NextFuncti
   next();
 }
 
-export function legacyJsonBody(app: NestExpressApplication) {
+function corpoGrandeDemais(limite: number) {
+  return (error: unknown, _request: Request, _response: Response, next: NextFunction) => {
+    const falha = error as { type?: unknown };
+    next(falha?.type === "entity.too.large" ? new PayloadTooLargeException({
+      detail: `Corpo da requisição maior que o limite de ${limite} bytes`,
+    }) : error);
+  };
+}
+
+export function legacyJsonBody(app: NestExpressApplication, limite = LIMITE_CORPO_PADRAO_BYTES) {
   app.useBodyParser("json", {
+    limit: limite,
     strict: false,
     verify: (request: object, _response: unknown, buffer: Buffer) => {
       if (buffer.length === 0) (request as Record<symbol, unknown>)[CORPO_VAZIO] = true;
     },
   });
-  app.useBodyParser("urlencoded", { extended: true });
+  app.useBodyParser("urlencoded", { extended: true, limit: limite });
   app.use(ausenciaDeCorpo);
+  app.use(corpoGrandeDemais(limite));
   app.use(jsonDecodeErrors);
 }
