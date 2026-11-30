@@ -67,7 +67,7 @@ Nas 13 rotas de acervo, o `x-permissao`, o `operationId`, as tags e os status de
 | 0.4 Integração em `develop` | parcial | `.github/workflows/ci.yml` tem o job `NestJS · lint, tipos, contrato e imagem` e o job de similaridade, com o agregador `CI ok` (#47). Rulesets do GitHub ainda vazios (R11) |
 | 1.1 App TypeScript | feita | Bootstrap NestJS mesclado em #41, com R1 e R2 resolvidos |
 | 1.2 Ambiente local | feita | Integração real de empresa e acervo passou com pool padrão e com `DB_POOL_MAX=1` (L1-9) |
-| 1.3 Contrato HTTP | parcial | `{"detail"}`, 401 com `WWW-Authenticate`, 204 e `x-permissao` testados. OpenAPI do acervo igual ao legado (#46). 422 com `ctx` em #48. Abertos: OpenAPI 3.0 ou 3.1 e header `x-empresa-id` |
+| 1.3 Contrato HTTP | parcial | `{"detail"}`, 401 com `WWW-Authenticate`, 204 e `x-permissao` testados. OpenAPI do acervo igual ao legado (#46). 422 com `ctx` em #48. Header `x-empresa-id` e 422 iguais ao contrato em #55. Aberto: OpenAPI 3.0 ou 3.1 |
 | 1.4 Papéis e migrações | parcial | O papel de runtime é verificado (`config.ts`, `postgres.service.ts`). A atualização a partir da revisão de homologação não foi ensaiada |
 | 2.1 Identidade Firebase | feita | `firebase-identidade.ts` reproduz os erros do legado. Login registrado uma vez por `auth_time` e acesso negado auditado. Integração real passou |
 | 2.2 Contexto por transação | feita | `set_config(..., true)` dentro de `BEGIN`, reaplicado a cada transação. Zero, uma e várias empresas tratadas. Unidade de `autorizar` em #45 |
@@ -77,7 +77,7 @@ Nas 13 rotas de acervo, o `x-permissao`, o `operationId`, as tags e os status de
 | 3.2 Anexos | pendente | Nenhuma rota de `/arquivos` |
 | 3.3 Meilisearch | em andamento | Módulo `busca/` (traco-busca), em #51. Config do Meilisearch em #53, mesclado |
 | 3.4 Cache | pendente | Sem entrega registrada |
-| 3.5 Paridade de leitura e escrita | parcial | Diff semântico de OpenAPI em andamento (L1-7). Falta o schema dos corpos 200 |
+| 3.5 Paridade de leitura e escrita | parcial | Diff semântico de OpenAPI feito em #50 (L1-7). Falta o schema dos corpos 200 |
 | 4.1 e 4.2 Serviço de similaridade | feita | `services/similaridade/` com `POST /v1/ranquear` (#43). Divergência intencional: entrada que gera diferença não finita dá 422 |
 | 4.3 a 4.5 Planejar | pendente | `src/modules/planejamento/` ainda não tem entrega |
 | 5.1 a 5.5 Arquivos, worker e indexação | pendente | Sem entrega registrada |
@@ -107,15 +107,13 @@ Os testes de integração de empresa e acervo (`test/*.integration.test.ts`) exi
 ## 5. Próximos itens
 
 Em andamento:
-- Diff semântico de OpenAPI para todas as operações implementadas (L1-7, traco-paridade).
 - Busca (etapa 3.3, traco-busca): #51 aberto.
 - Preços e fornecedores (etapa 3.1, traco-dados): #52 aberto.
-- Limites do parser decimal: #54 aberto.
-- Header `x-empresa-id` e 422 iguais ao contrato (traco-fundacao).
 
 Abertos:
 - R5: medir o custo de `assertReady` em toda transação.
 - R11: ativar rulesets de `develop` e `main`. Só o usuário muda permissões.
-- Status extras no OpenAPI de empresa (traco-identidade).
+- Corpos de `POST /empresas` e `POST /membros` no OpenAPI.
+- Status 400, 409 e 503 extras de empresa no OpenAPI (traco-identidade).
 - OpenAPI 3.0 ou 3.1 (traco-fundacao).
 - Schema dos corpos 200 (etapa 3.5).
