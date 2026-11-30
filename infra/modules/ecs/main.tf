@@ -1,58 +1,70 @@
 locals {
-  https     = var.certificate_arn != ""
-  meili_url = "http://meili.${var.service_discovery_namespace}:7700"
+  https             = var.certificate_arn != ""
+  meili_url         = "http://meili.${var.service_discovery_namespace}:7700"
+  api_port          = 8000
+  similaridade_url  = "http://similaridade.${var.service_discovery_namespace}:8001"
+  processamento_url = "http://processamento.${var.service_discovery_namespace}:8002"
 
-  environment = [
-    { name = "APP_ENV", value = "aws" },
-    { name = "LOG_LEVEL", value = "INFO" },
+  # Variáveis que a API e o worker leem (readConfig do NestJS). Nenhuma delas é segredo.
+  environment_base = [
+    { name = "APP_ENV", value = var.app_env },
+    { name = "AWS_REGION", value = var.aws_region },
+    { name = "DB_HOST", value = var.db_host },
+    { name = "DB_PORT", value = tostring(var.db_port) },
+    { name = "DB_NAME", value = var.db_name },
+    { name = "DB_APP_USER", value = var.db_app_user },
+    { name = "DB_POOL_MAX", value = tostring(var.db_pool_max) },
+    { name = "S3_BUCKET", value = var.bucket_name },
+    { name = "SQS_QUEUE_URL", value = var.queue_url },
+    { name = "FIREBASE_PROJECT_ID", value = var.firebase_project_id },
+    { name = "SIMILARIDADE_URL", value = local.similaridade_url },
+    { name = "PROCESSAMENTO_URL", value = local.processamento_url },
+  ]
+
+  environment_api = concat(local.environment_base, [
+    { name = "PORT", value = tostring(local.api_port) },
     { name = "CORS_ORIGINS", value = join(",", var.cors_origins) },
+    { name = "MEILI_URL", value = local.meili_url },
+    { name = "MEILI_INDEX", value = var.meili_index },
+    { name = "BEDROCK_REGION", value = var.aws_region },
+    { name = "BEDROCK_MODELO", value = var.bedrock_modelo },
+  ])
+
+  environment_worker = concat(local.environment_base, [
+    { name = "WORKER_NEST_ATIVO", value = "true" },
+  ])
+
+  # Banco com o papel dono (migração e indexador). A API e o worker usam só o papel de runtime.
+  environment_dono = [
     { name = "DB_HOST", value = var.db_host },
     { name = "DB_PORT", value = tostring(var.db_port) },
     { name = "DB_NAME", value = var.db_name },
     { name = "DB_USER", value = var.db_user },
-    { name = "DB_APP_USER", value = var.db_app_user },
-    { name = "AWS_REGION", value = var.aws_region },
-    { name = "S3_BUCKET", value = var.bucket_name },
-    { name = "SQS_QUEUE_URL", value = var.queue_url },
-    { name = "MEILI_URL", value = local.meili_url },
-    { name = "MEILI_INDEX", value = var.meili_index },
-    { name = "FIREBASE_PROJECT_ID", value = var.firebase_project_id },
-    { name = "WHISPER_MODEL", value = var.whisper_model },
-    { name = "WHISPER_DIR", value = "/var/cache/whisper" },
   ]
 
-  secrets = [
-    # O segredo gerenciado pelo RDS é um JSON {"username","password"}; injeta só a senha.
-    { name = "DB_PASSWORD", valueFrom = "${var.db_master_secret_arn}:password::" },
-    { name = "DB_APP_PASSWORD", valueFrom = var.db_app_password_arn },
-    { name = "JWT_SECRET", valueFrom = var.jwt_secret_arn },
-  ]
+  # O segredo gerenciado pelo RDS é um JSON {"username","password"}; injeta só a senha.
+  secret_db_dono = { name = "DB_PASSWORD", valueFrom = "${var.db_master_secret_arn}:password::" }
+  secret_db_app  = { name = "DB_APP_PASSWORD", valueFrom = var.db_app_password_arn }
 
-  # Cada processo recebe só a chave de que precisa.
+  # Cada processo recebe só o que usa.
   secrets_api = concat(
-    local.secrets,
-    [{ name = "MEILI_SEARCH_KEY", valueFrom = var.meili_search_key_arn }],
+    [local.secret_db_app, { name = "MEILI_SEARCH_KEY", valueFrom = var.meili_search_key_arn }],
     var.firebase_credentials_arn == "" ? [] : [
       { name = "FIREBASE_CREDENTIALS_JSON", valueFrom = var.firebase_credentials_arn },
     ],
   )
-  secrets_indexador = concat(local.secrets, [
-    { name = "MEILI_INDEX_KEY", valueFrom = var.meili_index_key_arn },
-  ])
-  secrets_meili_init = concat(local.secrets, [
-    { name = "MEILI_MASTER_KEY", valueFrom = var.meili_master_key_arn },
-  ])
+  secrets_worker    = [local.secret_db_app]
+  secrets_indexador = [local.secret_db_dono, { name = "MEILI_INDEX_KEY", valueFrom = var.meili_index_key_arn }]
+  secrets_migrate   = [local.secret_db_dono, local.secret_db_app]
 
   log_options = {
     awslogs-group  = aws_cloudwatch_log_group.this.name
     awslogs-region = var.aws_region
   }
 
-  network = {
-    subnets          = var.public_subnet_ids
-    security_groups  = [var.ecs_sg_id]
-    assign_public_ip = true
-  }
+  # Sem NAT: as tarefas ficam em subnet pública com IP público para puxar a imagem do ECR.
+  # O security group de cada processo só aceita entrada do que precisa.
+  subnets = var.public_subnet_ids
 }
 
 resource "aws_cloudwatch_log_group" "this" {
@@ -64,23 +76,33 @@ resource "aws_ecs_cluster" "this" {
   name = var.name
 }
 
-# ---------- Definições de tarefa (mesma imagem, comandos diferentes) ----------
+# ---------- API NestJS ----------
+# A porta (8000), o target group e o endereço público são os do backend anterior.
 resource "aws_ecs_task_definition" "api" {
   family                   = "${var.name}-api"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = var.api_cpu
   memory                   = var.api_memory
-  execution_role_arn       = aws_iam_role.execution.arn
+  execution_role_arn       = aws_iam_role.execution["api"].arn
   task_role_arn            = aws_iam_role.api.arn
 
   container_definitions = jsonencode([{
     name         = "api"
-    image        = var.image
+    image        = var.api_image
     essential    = true
-    portMappings = [{ containerPort = 8000, protocol = "tcp" }]
-    environment  = local.environment
+    stopTimeout  = var.api_stop_timeout
+    portMappings = [{ containerPort = local.api_port, protocol = "tcp" }]
+    environment  = local.environment_api
     secrets      = local.secrets_api
+    # /health só diz que o processo vive (reinicia a tarefa travada). O ALB usa /health/ready.
+    healthCheck = {
+      command     = ["CMD", "node", "-e", "fetch('http://127.0.0.1:${local.api_port}/health').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval    = 15
+      timeout     = 5
+      retries     = 3
+      startPeriod = 20
+    }
     logConfiguration = {
       logDriver = "awslogs"
       options   = merge(local.log_options, { awslogs-stream-prefix = "api" })
@@ -88,22 +110,25 @@ resource "aws_ecs_task_definition" "api" {
   }])
 }
 
+# ---------- Worker NestJS (consome a fila SQS) ----------
 resource "aws_ecs_task_definition" "worker" {
   family                   = "${var.name}-worker"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = var.worker_cpu
   memory                   = var.worker_memory
-  execution_role_arn       = aws_iam_role.execution.arn
+  execution_role_arn       = aws_iam_role.execution["worker"].arn
   task_role_arn            = aws_iam_role.worker.arn
 
+  # Mesma imagem da API, outro ponto de entrada. Sem WORKER_NEST_ATIVO=true o processo sai.
   container_definitions = jsonencode([{
     name        = "worker"
-    image       = var.image
+    image       = var.api_image
     essential   = true
-    command     = ["python", "-m", "app.worker"]
-    environment = local.environment
-    secrets     = local.secrets
+    stopTimeout = var.worker_stop_timeout
+    command     = ["node", "dist/src/worker/main.js"]
+    environment = local.environment_worker
+    secrets     = local.secrets_worker
     logConfiguration = {
       logDriver = "awslogs"
       options   = merge(local.log_options, { awslogs-stream-prefix = "worker" })
@@ -111,21 +136,24 @@ resource "aws_ecs_task_definition" "worker" {
   }])
 }
 
+# ---------- Migração Prisma (tarefa única, disparada pelo usuário antes do deploy) ----------
+# Nenhum serviço, agendamento ou apply executa esta tarefa. Ver infra/RUNBOOK-NEST.md.
 resource "aws_ecs_task_definition" "migrate" {
   family                   = "${var.name}-migrate"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = 256
   memory                   = 512
-  execution_role_arn       = aws_iam_role.execution.arn
+  execution_role_arn       = aws_iam_role.execution["migrate"].arn
 
   container_definitions = jsonencode([{
-    name        = "migrate"
-    image       = var.image
-    essential   = true
-    command     = ["alembic", "upgrade", "head"]
-    environment = local.environment
-    secrets     = local.secrets
+    name      = "migrate"
+    image     = var.migrate_image
+    essential = true
+    environment = concat(local.environment_dono, [
+      { name = "DB_APP_USER", value = var.db_app_user },
+    ])
+    secrets = local.secrets_migrate
     logConfiguration = {
       logDriver = "awslogs"
       options   = merge(local.log_options, { awslogs-stream-prefix = "migrate" })
@@ -144,14 +172,16 @@ resource "aws_lb" "this" {
 
 resource "aws_lb_target_group" "api" {
   name                 = "${var.name}-api"
-  port                 = 8000
+  port                 = local.api_port
   protocol             = "HTTP"
   target_type          = "ip"
   vpc_id               = var.vpc_id
   deregistration_delay = 30
 
+  # /health/ready tira do rodízio a tarefa que perdeu o banco. Com todas fora, o ALB volta a
+  # enviar a todas.
   health_check {
-    path                = "/health"
+    path                = "/health/ready"
     matcher             = "200"
     interval            = 15
     healthy_threshold   = 2
@@ -196,22 +226,26 @@ resource "aws_lb_listener" "http" {
 
 # ---------- Serviços ----------
 resource "aws_ecs_service" "api" {
-  name            = "${var.name}-api"
-  cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.api.arn
-  desired_count   = var.api_desired_count
-  launch_type     = "FARGATE"
+  name                              = "${var.name}-api"
+  cluster                           = aws_ecs_cluster.this.id
+  task_definition                   = aws_ecs_task_definition.api.arn
+  desired_count                     = var.api_desired_count
+  launch_type                       = "FARGATE"
+  health_check_grace_period_seconds = 60
+
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
 
   network_configuration {
-    subnets          = local.network.subnets
-    security_groups  = local.network.security_groups
-    assign_public_ip = local.network.assign_public_ip
+    subnets          = local.subnets
+    security_groups  = [var.api_sg_id]
+    assign_public_ip = true
   }
 
   load_balancer {
     target_group_arn = aws_lb_target_group.api.arn
     container_name   = "api"
-    container_port   = 8000
+    container_port   = local.api_port
   }
 
   deployment_circuit_breaker {
@@ -230,9 +264,9 @@ resource "aws_ecs_service" "worker" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = local.network.subnets
-    security_groups  = local.network.security_groups
-    assign_public_ip = local.network.assign_public_ip
+    subnets          = local.subnets
+    security_groups  = [var.worker_sg_id]
+    assign_public_ip = true
   }
 
   deployment_circuit_breaker {

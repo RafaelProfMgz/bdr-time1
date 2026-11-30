@@ -18,10 +18,51 @@ variable "vpc_cidr" {
   default = "10.20.0.0/16"
 }
 
-variable "image_tag" {
-  description = "Tag da imagem no ECR (hash curto do commit). Definida pelo scripts/deploy-backend.sh."
+# Tags das imagens no ECR: o SHA do commit que as gerou. Sem padrão, para nunca subir uma imagem
+# por engano. A do worker é a da API.
+variable "api_image_tag" {
+  description = "SHA do commit da imagem da API NestJS e do worker (repositório traco-hml-api)."
   type        = string
-  default     = "bootstrap"
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.api_image_tag))
+    error_message = "api_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "indexador_image_tag" {
+  description = "SHA do commit da imagem do indexador."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.indexador_image_tag))
+    error_message = "indexador_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "similaridade_image_tag" {
+  description = "SHA do commit da imagem da similaridade."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.similaridade_image_tag))
+    error_message = "similaridade_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "processamento_image_tag" {
+  description = "SHA do commit da imagem do processamento."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.processamento_image_tag))
+    error_message = "processamento_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "migrate_image_tag" {
+  description = "SHA do commit da imagem das migrações Prisma."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.migrate_image_tag))
+    error_message = "migrate_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
 }
 
 variable "documents_bucket_name" {
@@ -81,87 +122,24 @@ variable "meili_registry_arn" {
   type        = string
 }
 
-variable "nest_habilitado" {
-  description = "Cria os repositórios ECR e os serviços ECS da API NestJS e do ranking. Desligado, nada disso existe."
-  type        = bool
-  default     = false
-}
-
-variable "nest_image_tag" {
-  description = "SHA curto do commit da imagem da API NestJS no ECR (publicada por scripts/publicar-imagens-nest.sh)."
-  type        = string
-  default     = ""
-  validation {
-    condition     = !var.nest_habilitado || can(regex("^[0-9a-f]{7,40}$", var.nest_image_tag))
-    error_message = "Com nest_habilitado = true, nest_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
-  }
-}
-
-variable "similaridade_image_tag" {
-  description = "SHA curto do commit da imagem do ranking no ECR."
-  type        = string
-  default     = ""
-  validation {
-    condition     = !var.nest_habilitado || can(regex("^[0-9a-f]{7,40}$", var.similaridade_image_tag))
-    error_message = "Com nest_habilitado = true, similaridade_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
-  }
-}
-
 variable "similaridade_registry_arn" {
   description = "ARN do serviço 'similaridade' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)."
   type        = string
-  default     = ""
-  validation {
-    condition     = !var.nest_habilitado || var.similaridade_registry_arn != ""
-    error_message = "Com nest_habilitado = true, similaridade_registry_arn é obrigatório."
-  }
 }
 
-variable "nest_listener_habilitado" {
-  description = "Autoriza a regra do ALB que divide o tráfego entre o legado e o NestJS. Exige nest_habilitado e nest_peso_trafego > 0. Ligar o peso é a troca de tráfego e é decisão do usuário."
-  type        = bool
-  default     = false
-  validation {
-    condition     = !var.nest_listener_habilitado || var.nest_habilitado
-    error_message = "nest_listener_habilitado exige nest_habilitado = true."
-  }
+variable "processamento_registry_arn" {
+  description = "ARN do serviço 'processamento' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)."
+  type        = string
 }
 
-variable "nest_peso_trafego" {
-  description = "Percentual do tráfego (0 a 100) enviado ao NestJS. Maior que 0 exige nest_listener_habilitado = true. Ligar o peso é a troca de tráfego e é decisão do usuário."
-  type        = number
-  default     = 0
-  validation {
-    condition     = var.nest_peso_trafego == 0 || var.nest_listener_habilitado
-    error_message = "nest_peso_trafego > 0 exige nest_listener_habilitado = true."
-  }
-  validation {
-    condition     = var.nest_peso_trafego >= 0 && var.nest_peso_trafego <= 100 && floor(var.nest_peso_trafego) == var.nest_peso_trafego
-    error_message = "nest_peso_trafego deve ser um inteiro entre 0 e 100."
-  }
-}
-
-variable "nest_cidrs_teste" {
-  description = "CIDRs autorizados a chamar o NestJS pelo cabeçalho X-Traco-Backend: nest. Vazio (padrão): nenhuma regra de teste existe e o NestJS não recebe tráfego público."
-  type        = list(string)
-  default     = []
-  validation {
-    condition     = alltrue([for c in var.nest_cidrs_teste : can(cidrhost(c, 0)) && tonumber(split("/", c)[1]) >= 8])
-    error_message = "nest_cidrs_teste aceita apenas CIDRs IPv4 válidos com prefixo /8 ou mais específico (nunca 0.0.0.0/0)."
-  }
-  validation {
-    condition     = length(var.nest_cidrs_teste) == 0 || var.nest_habilitado
-    error_message = "nest_cidrs_teste preenchida exige nest_habilitado = true."
-  }
-  validation {
-    condition     = length(var.nest_cidrs_teste) <= 4
-    error_message = "nest_cidrs_teste aceita no máximo 4 CIDRs (o ALB limita a 5 condições por regra, uma é o cabeçalho)."
-  }
-}
-
-variable "nest_desired_count" {
+variable "api_desired_count" {
   type    = number
   default = 2
+}
+
+variable "worker_desired_count" {
+  type    = number
+  default = 1
 }
 
 variable "similaridade_desired_count" {
@@ -169,8 +147,31 @@ variable "similaridade_desired_count" {
   default = 2
 }
 
-variable "nest_db_pool_max" {
-  description = "Conexões por tarefa da API NestJS. Some os pools de todas as réplicas e compare com max_connections do RDS."
+variable "processamento_desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "db_pool_max" {
+  description = "Conexões por tarefa da API. Some os pools de todas as réplicas e compare com max_connections do RDS."
   type        = number
   default     = 5
+}
+
+variable "indexador_intervalo_minutos" {
+  description = "Intervalo entre execuções do indexador (--uma-vez), de 1 a 1440 minutos."
+  type        = number
+  default     = 5
+}
+
+variable "indexador_agendamento_ativo" {
+  description = "Falso pausa o agendamento do indexador sem removê-lo."
+  type        = bool
+  default     = true
+}
+
+variable "bedrock_modelo" {
+  description = "Perfil de inferência do Bedrock usado pelo planejamento."
+  type        = string
+  default     = "us.amazon.nova-2-lite-v1:0"
 }

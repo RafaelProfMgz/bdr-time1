@@ -8,42 +8,61 @@ data "aws_iam_policy_document" "ecs_assume" {
   }
 }
 
-# ---------- Execution role: puxar imagem, gravar logs, ler os segredos injetados ----------
+data "aws_caller_identity" "current" {}
+
+# ---------- Execution roles: uma por serviço ----------
+# Cada role puxa a imagem, grava logs e lê só os segredos que o seu contêiner recebe.
+# similaridade e processamento não recebem segredo nenhum.
+locals {
+  execution_roles = toset(["api", "worker", "indexador", "migrate", "meili", "similaridade", "processamento"])
+
+  segredos_por_servico = {
+    api       = compact([var.db_app_password_arn, var.meili_search_key_arn, var.firebase_credentials_arn])
+    worker    = [var.db_app_password_arn]
+    indexador = [var.db_master_secret_arn, var.meili_index_key_arn]
+    migrate   = [var.db_master_secret_arn, var.db_app_password_arn]
+    meili     = [var.meili_master_key_arn]
+  }
+}
+
 resource "aws_iam_role" "execution" {
-  name               = "${var.name}-ecs-execution"
+  for_each           = local.execution_roles
+  name               = "${var.name}-${each.key}-execution"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
 }
 
 resource "aws_iam_role_policy_attachment" "execution_managed" {
-  role       = aws_iam_role.execution.name
+  for_each   = local.execution_roles
+  role       = aws_iam_role.execution[each.key].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
 data "aws_iam_policy_document" "execution_secrets" {
+  for_each = toset(keys(local.segredos_por_servico))
+
   statement {
-    actions = ["secretsmanager:GetSecretValue"]
-    resources = compact([
-      var.db_master_secret_arn,
-      var.db_app_password_arn,
-      var.jwt_secret_arn,
-      var.meili_master_key_arn,
-      var.meili_search_key_arn,
-      var.meili_index_key_arn,
-      var.firebase_credentials_arn,
-    ])
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = local.segredos_por_servico[each.key]
   }
 }
 
 resource "aws_iam_role_policy" "execution_secrets" {
-  name   = "read-app-secrets"
-  role   = aws_iam_role.execution.id
-  policy = data.aws_iam_policy_document.execution_secrets.json
+  for_each = toset(keys(local.segredos_por_servico))
+  name     = "read-app-secrets"
+  role     = aws_iam_role.execution[each.key].id
+  policy   = data.aws_iam_policy_document.execution_secrets[each.key].json
 }
 
-# ---------- Task role da API: ler/gravar documentos e publicar jobs ----------
+# ---------- Task role da API: documentos, fila e Bedrock ----------
 resource "aws_iam_role" "api" {
   name               = "${var.name}-api-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+}
+
+locals {
+  # us.amazon.nova-2-lite-v1:0 é um perfil de inferência entre regiões; a chamada também
+  # autoriza o modelo de base (amazon.nova-2-lite-v1:0) nas regiões do perfil.
+  bedrock_modelo_base = replace(var.bedrock_modelo, "/^[a-z]+\\./", "")
 }
 
 data "aws_iam_policy_document" "api" {
@@ -59,6 +78,14 @@ data "aws_iam_policy_document" "api" {
     actions   = ["sqs:SendMessage", "sqs:GetQueueAttributes"]
     resources = [var.queue_arn]
   }
+  # Só a API chama o Bedrock (Converse).
+  statement {
+    actions = ["bedrock:InvokeModel"]
+    resources = [
+      "arn:aws:bedrock:${var.aws_region}:${data.aws_caller_identity.current.account_id}:inference-profile/${var.bedrock_modelo}",
+      "arn:aws:bedrock:*::foundation-model/${local.bedrock_modelo_base}",
+    ]
+  }
 }
 
 resource "aws_iam_role_policy" "api" {
@@ -67,7 +94,7 @@ resource "aws_iam_role_policy" "api" {
   policy = data.aws_iam_policy_document.api.json
 }
 
-# ---------- Task role do worker: ler documentos, gravar derivados e consumir a fila ----------
+# ---------- Task role do worker: documentos e fila ----------
 resource "aws_iam_role" "worker" {
   name               = "${var.name}-worker-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
@@ -119,21 +146,5 @@ resource "aws_iam_role_policy" "meili" {
   policy = data.aws_iam_policy_document.meili.json
 }
 
-# ---------- Task role da meili-init: gravar as chaves restritas ----------
-resource "aws_iam_role" "meili_init" {
-  name               = "${var.name}-meili-init-task"
-  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
-}
-
-data "aws_iam_policy_document" "meili_init" {
-  statement {
-    actions   = ["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue"]
-    resources = [var.meili_search_key_arn, var.meili_index_key_arn]
-  }
-}
-
-resource "aws_iam_role_policy" "meili_init" {
-  name   = "meili-init-keys"
-  role   = aws_iam_role.meili_init.id
-  policy = data.aws_iam_policy_document.meili_init.json
-}
+# Indexador, migrate, similaridade e processamento não têm task role: o indexador e a migração
+# só falam com o banco e o Meilisearch por rede, e os dois serviços Python não acessam dados.
