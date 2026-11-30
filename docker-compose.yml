@@ -130,10 +130,20 @@ services:
       meilisearch: { condition: service_healthy }
 
   migrate:
-    <<: *backend
-    command: ["alembic", "upgrade", "head"]
-    environment: *backend-env
-    healthcheck: { disable: true }
+    image: traco-migrate-local
+    build:
+      context: ./backend-nest
+      dockerfile: prisma/Dockerfile
+    init: true
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: traco
+      DB_USER: traco
+      DB_PASSWORD: traco_local
+      # Papel do app em runtime (sujeito ao RLS): a migração 0_base o cria e o serviço define a senha.
+      DB_APP_USER: traco_app
+      DB_APP_PASSWORD: traco_app_local
     depends_on:
       postgres: { condition: service_healthy }
 
