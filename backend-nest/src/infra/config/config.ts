@@ -15,6 +15,9 @@ function integer(env: NodeJS.ProcessEnv, name: string, fallback: number, max: nu
   return value;
 }
 
+export const LIMITE_CORPO_PADRAO_BYTES = 5 * 1024 * 1024;
+const LIMITE_CORPO_MAXIMO_BYTES = 64 * 1024 * 1024;
+
 export const MEILI_SEARCH_KEY_FILE = "/run/traco-meili/meili_search_key";
 const MEILI_INDEX_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -82,6 +85,7 @@ export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_F
     port: integer(env, "PORT", 8001, 65535),
     timeout: integer(env, "DEPENDENCY_TIMEOUT_MS", 1500, 30000),
     corsOrigins,
+    httpMaxCorpoBytes: integer(env, "HTTP_MAX_CORPO_BYTES", LIMITE_CORPO_PADRAO_BYTES, LIMITE_CORPO_MAXIMO_BYTES),
     database: {
       host: required(env, "DB_HOST"),
       port: integer(env, "DB_PORT", 5432, 65535),

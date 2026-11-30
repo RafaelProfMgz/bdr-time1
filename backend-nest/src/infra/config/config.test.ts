@@ -76,3 +76,11 @@ test("timeouts por dependência são independentes", () => {
     assert.throws(() => readConfig({ ...env, MEILI_TIMEOUT_MS: value }, missingFile), /MEILI_TIMEOUT_MS/);
   }
 });
+
+test("limite do corpo HTTP tem padrão de 5 MiB e aceita HTTP_MAX_CORPO_BYTES válido", () => {
+  assert.equal(readConfig(env, missingFile).httpMaxCorpoBytes, 5 * 1024 * 1024);
+  assert.equal(readConfig({ ...env, HTTP_MAX_CORPO_BYTES: "1048576" }, missingFile).httpMaxCorpoBytes, 1048576);
+  for (const value of ["0", "-1", "5MB", "", "67108865"]) {
+    assert.throws(() => readConfig({ ...env, HTTP_MAX_CORPO_BYTES: value }, missingFile), /HTTP_MAX_CORPO_BYTES/);
+  }
+});

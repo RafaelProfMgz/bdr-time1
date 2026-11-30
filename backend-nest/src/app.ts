@@ -22,7 +22,7 @@ export async function createApi(config: Config = readConfig()) {
     allowedHeaders: ["Authorization", "Content-Type", "X-Empresa-Id", "X-Request-Id"],
     exposedHeaders: ["X-Request-Id"],
   });
-  legacyJsonBody(app);
+  legacyJsonBody(app, config.httpMaxCorpoBytes);
   app.useGlobalFilters(new FastApiExceptionFilter());
   app.useGlobalPipes(legacyValidation());
   SwaggerModule.setup("docs", app, () => registrarSchemasPadrao(SwaggerModule.createDocument(app,
