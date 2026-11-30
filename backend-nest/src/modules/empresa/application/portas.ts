@@ -20,6 +20,7 @@ export interface TransacaoAcesso {
   criarEmpresa(id: string, planoId: string, usuarioId: string, dados: NovaEmpresa): Promise<Empresa>;
   detalhar(id: string): Promise<EmpresaDetalhe | undefined>;
   membros(empresaId: string): Promise<Membro[]>;
+  planoDaEmpresa(id: string): Promise<Pick<Plano, "nome" | "max_usuarios"> | undefined>;
   bloquearEmpresa(id: string): Promise<Pick<Plano, "nome" | "max_usuarios"> | undefined>;
   contarAtivos(empresaId: string): Promise<number>;
   vincular(empresaId: string, usuario: Usuario, grupoId: string, grupo: string, adminId: string): Promise<Membro>;
