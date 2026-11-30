@@ -1,0 +1,129 @@
+import type { Ator } from "../../empresa/application/empresa.service";
+import { ErroAcesso } from "../../empresa/domain/acesso";
+import type { ContextoTecnico, Ferramenta, Mensagem, ValidarChaves } from "../domain/assistente";
+import {
+  BuscaIndisponivel, IaErro, RankingIndisponivel, RankingNaoFinito, type AtributosRanking, type CandidatoRanking,
+  type CampoNumerico, type Chaves, type ObraReferencia, type ResultadoRanking,
+} from "../domain/planejamento";
+import type {
+  Acesso, Candidatos, ConversaOpcoes, ItensOrcados, ModeloLinguagem, ParametrosItens, PlanejamentoDados, Ranking,
+} from "./portas";
+
+export const EMPRESA_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+export const EMPRESA_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+export const ATOR: Ator = { uid: "uid-teste", usuario: { id: "11111111-1111-4111-8111-111111111111", email: "a@example.test", nome: null }, origem: {} };
+
+/** Postgres em memória: cada obra pertence a uma empresa e só volta para ela, como sob o RLS. */
+export class DadosFalsos implements PlanejamentoDados {
+  readonly pedidos: { empresa: string; ids: number[] }[] = [];
+  constructor(
+    readonly obras: (ObraReferencia & { empresa: string })[],
+    readonly permissoes: Record<string, string[]>,
+    readonly tecnico = new Map<number, ContextoTecnico>(),
+  ) {}
+
+  async acessar(_: Ator, empresa: string | undefined, permissao: string): Promise<Acesso> {
+    if (!empresa || !(empresa in this.permissoes)) throw new ErroAcesso(403, "Você não tem acesso a esta empresa");
+    if (!this.permissoes[empresa].includes(permissao)) throw new ErroAcesso(403, "Sem permissão");
+    return { empresa, permissoes: this.permissoes[empresa] };
+  }
+
+  async referencias(_: Ator, acesso: Acesso, ids: number[]) {
+    this.pedidos.push({ empresa: acesso.empresa, ids });
+    return this.obras.filter((o) => o.empresa === acesso.empresa && ids.includes(o.id))
+      .sort((a, b) => (b.ano ?? -Infinity) - (a.ano ?? -Infinity) || a.id - b.id)
+      .map((o) => {
+        const obra: Partial<typeof o> = { ...o };
+        delete obra.empresa;
+        return obra as ObraReferencia;
+      });
+  }
+
+  async tipologias(_: Ator, acesso: Acesso, limite: number) {
+    return [...new Set(this.obras.filter((o) => o.empresa === acesso.empresa).map((o) => o.tipologia))].sort().slice(0, limite);
+  }
+
+  async contextoTecnico(_: Ator, acesso: Acesso, ids: number[]) {
+    const daEmpresa = new Set(this.obras.filter((o) => o.empresa === acesso.empresa).map((o) => o.id));
+    return new Map([...this.tecnico].filter(([id]) => ids.includes(id) && daEmpresa.has(id)));
+  }
+}
+
+/** Índice de busca falso: devolve os ids de todas as obras da empresa pedida. */
+export class CandidatosFalsos implements Candidatos {
+  indisponivel = false;
+  fator: number | null = null;
+  readonly chamadas: { empresa: string; tipologia: string; medidas: Partial<Record<CampoNumerico, number>> }[] = [];
+  constructor(private readonly porEmpresa: Record<string, number[]>) {}
+
+  async selecionar(empresa: string, tipologia: string, medidas: Partial<Record<CampoNumerico, number>>) {
+    this.chamadas.push({ empresa, tipologia, medidas });
+    if (this.indisponivel) throw new BuscaIndisponivel();
+    return { ids: this.porEmpresa[empresa] ?? [], fatorFaixa: this.fator };
+  }
+}
+
+/** Serviço de ranking falso: devolve a resposta programada ou falha como o serviço real. */
+export class RankingFalso implements Ranking {
+  falha?: "indisponivel" | "nao-finito";
+  readonly chamadas: { chaves: AtributosRanking; candidatos: CandidatoRanking[] }[] = [];
+  constructor(public responder: (chaves: AtributosRanking, candidatos: CandidatoRanking[]) => ResultadoRanking[] = () => []) {}
+
+  async ranquear(chaves: AtributosRanking, candidatos: CandidatoRanking[]) {
+    this.chamadas.push({ chaves, candidatos });
+    if (this.falha === "indisponivel") throw new RankingIndisponivel("fora do ar");
+    if (this.falha === "nao-finito") throw new RankingNaoFinito();
+    return this.responder(chaves, candidatos);
+  }
+}
+
+export type Resposta = { mensagem: Mensagem; parada: string | undefined } | Error;
+
+/** Bedrock falso: responde em ordem, e lança `IaErro` quando a fila acaba ou o item é um erro. */
+export class ModeloFalso implements ModeloLinguagem {
+  readonly chamadas: { sistema: string; mensagens: Mensagem[]; ferramentas?: Ferramenta[]; opcoes: ConversaOpcoes }[] = [];
+  constructor(readonly respostas: Resposta[] = []) {}
+
+  async conversar(sistema: string, mensagens: Mensagem[], ferramentas: Ferramenta[] | undefined, opcoes: ConversaOpcoes) {
+    this.chamadas.push({ sistema, mensagens: structuredClone(mensagens), ferramentas, opcoes });
+    const proxima = this.respostas.shift();
+    if (!proxima) throw new IaErro("Bedrock indisponível");
+    if (proxima instanceof Error) throw proxima;
+    return proxima;
+  }
+}
+
+export class ItensFalsos implements ItensOrcados {
+  indisponivel = false;
+  readonly chamadas: { acesso: Acesso; parametros: ParametrosItens }[] = [];
+
+  async buscar(_: Ator, acesso: Acesso, parametros: ParametrosItens) {
+    this.chamadas.push({ acesso, parametros });
+    if (this.indisponivel) throw new BuscaIndisponivel();
+    return {
+      itens: [{ descricao: "Concreto fck 30", unidade: "m³", quantidade: "120.5000", obra_nome: "Obra 1", nome_arquivo: "orc.xlsx" }],
+      fator_faixa: 1.5,
+      fornecedores: null,
+    };
+  }
+}
+
+const VAZIAS: Omit<Chaves, "tipologia"> = { area: null, capacidade: null, comprimento: null, largura: null, altura: null, fundacao: null, uf: null };
+
+/** Validador simples para os testes do serviço; o real (regras do Pydantic) é testado na camada HTTP. */
+export const validarChavesFalso: ValidarChaves = async (dados) => {
+  const campos: string[] = [];
+  if (typeof dados.tipologia !== "string" || !dados.tipologia || [...dados.tipologia].length > 80) campos.push("tipologia");
+  for (const campo of ["area", "capacidade", "comprimento", "largura", "altura"]) {
+    if (campo in dados && !(typeof dados[campo] === "number" && (dados[campo] as number) >= 0)) campos.push(campo);
+  }
+  if ("uf" in dados && !(typeof dados.uf === "string" && /^[A-Z]{2}$/.test(dados.uf))) campos.push("uf");
+  if (campos.length) return { ok: false, campos };
+  const chaves: Chaves = { ...VAZIAS, tipologia: dados.tipologia as string };
+  for (const campo of ["area", "capacidade", "comprimento", "largura", "altura"] as const) {
+    if (campo in dados) chaves[campo] = String(dados[campo]);
+  }
+  if (typeof dados.fundacao === "string") chaves.fundacao = dados.fundacao;
+  if (typeof dados.uf === "string") chaves.uf = dados.uf;
+  return { ok: true, chaves };
+};
