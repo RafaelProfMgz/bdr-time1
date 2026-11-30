@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Configura no GitHub as regras do repositório. Rodar uma vez, por quem é admin do repo.
-#   - Ruleset na main: só entra por PR, com o check "CI ok" verde e N aprovações
-#   - Bloqueia push direto, force push e exclusão da main
+#   - Rulesets na develop e na main: só entra por PR, com o check "CI ok" verde e N aprovações
+#   - Bloqueiam push direto, force push e exclusão das branches protegidas
 #   - Ativa secret scanning e push protection (aba Security)
 #
 # Requisitos: GitHub CLI autenticado (gh auth login) com permissão de admin.
@@ -11,16 +11,18 @@ set -euo pipefail
 
 REPO="${REPO:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}"
 APROVACOES="${APROVACOES:-1}"
-RULESET_NAME="proteger-main"
 
 echo "==> Repositório: $REPO"
 
-ruleset_json="$(cat <<EOF
+configurar_ruleset() {
+  local branch="$1" metodo="$2"
+  local ruleset_name="proteger-$branch" ruleset_json existing_id
+  ruleset_json="$(cat <<EOF
 {
-  "name": "$RULESET_NAME",
+  "name": "$ruleset_name",
   "target": "branch",
   "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "conditions": { "ref_name": { "include": ["refs/heads/$branch"], "exclude": [] } },
   "bypass_actors": [],
   "rules": [
     { "type": "deletion" },
@@ -33,7 +35,7 @@ ruleset_json="$(cat <<EOF
         "require_code_owner_review": false,
         "require_last_push_approval": false,
         "required_review_thread_resolution": true,
-        "allowed_merge_methods": ["squash"]
+        "allowed_merge_methods": ["$metodo"]
       }
     },
     {
@@ -48,14 +50,15 @@ ruleset_json="$(cat <<EOF
 EOF
 )"
 
-existing_id="$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name == \"$RULESET_NAME\") | .id")"
-if [[ -n "$existing_id" ]]; then
-  echo "==> Atualizando ruleset $RULESET_NAME (id $existing_id)"
-  gh api -X PUT "repos/$REPO/rulesets/$existing_id" --input - <<<"$ruleset_json" >/dev/null
-else
-  echo "==> Criando ruleset $RULESET_NAME"
-  gh api -X POST "repos/$REPO/rulesets" --input - <<<"$ruleset_json" >/dev/null
-fi
+  existing_id="$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name == \"$ruleset_name\") | .id")"
+  if [[ -n "$existing_id" ]]; then
+    echo "==> Atualizando ruleset $ruleset_name (id $existing_id)"
+    gh api -X PUT "repos/$REPO/rulesets/$existing_id" --input - <<<"$ruleset_json" >/dev/null
+  else
+    echo "==> Criando ruleset $ruleset_name"
+    gh api -X POST "repos/$REPO/rulesets" --input - <<<"$ruleset_json" >/dev/null
+  fi
+}
 
 echo "==> Ativando secret scanning e push protection"
 gh api -X PATCH "repos/$REPO" --input - >/dev/null <<'EOF'
@@ -70,16 +73,19 @@ EOF
 echo "==> Ativando reporte privado de vulnerabilidades (SECURITY.md)"
 gh api -X PUT "repos/$REPO/private-vulnerability-reporting" >/dev/null
 
-echo "==> Merge só por squash e branch apagada após o merge"
+echo "==> Habilitando squash e merge commit, preservando branches depois do merge"
 gh api -X PATCH "repos/$REPO" --input - >/dev/null <<'EOF'
 {
   "allow_squash_merge": true,
-  "allow_merge_commit": false,
+  "allow_merge_commit": true,
   "allow_rebase_merge": false,
-  "delete_branch_on_merge": true,
+  "delete_branch_on_merge": false,
   "squash_merge_commit_title": "PR_TITLE",
   "squash_merge_commit_message": "PR_BODY"
 }
 EOF
+
+configurar_ruleset develop squash
+configurar_ruleset main merge
 
 echo "==> Pronto. Confira em https://github.com/$REPO/settings/rules e /settings/security_analysis"
