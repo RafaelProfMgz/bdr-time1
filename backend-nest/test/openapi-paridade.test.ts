@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createApi } from "../src/app";
@@ -20,7 +21,9 @@ type DivergenciaAberta = {
   chave: string;
   dono: string;
   ledger: string;
-  corresponde: (chave: string) => boolean;
+  motivo: string;
+  esperadoHash: string;
+  atualHash: string;
 };
 
 class IntegerLiteral {
@@ -140,45 +143,126 @@ class JsonLosslessParser {
 }
 
 const METODOS = new Set(["get", "put", "post", "delete", "options", "head", "patch", "trace"]);
+function divergencia(
+  chave: string,
+  dono: string,
+  ledger: string,
+  motivo: string,
+  esperadoHash: string,
+  atualHash: string,
+): DivergenciaAberta {
+  return { chave, dono, ledger, motivo, esperadoHash, atualHash };
+}
+
+const HASH_AUSENTE = "eb045d78d273107348b0300c01d29b7552d622abbc6faf81b3ec55359aa9950c";
+const HASH_HEADER_CONTRATO = "6e1686e564e932154a537e88d743d2ca2ad926a7faf2bea675d775a6e5b9835e";
+const HASH_HEADER_NEST = "f9a6cbdec08a85f916a8062b008bb963eee79a0ded089989808370bee850bb45";
+const HASH_422_CONTRATO = "b76c3bd084a857a25c49de481023dc7806ace918cadde2889dec7c82bc2e6adb";
+const HASH_422_DADOS = "7ba1665f2211cde80ea1cbd41ca7f1c601ad6f80ca66380ff41caf83689466f0";
+const HASH_422_IDENTIDADE = "fce7b9e10eb583b288d2765d6506dbc0febbee9ebd815894e2cc5eb86d03e7e4";
+
 const DIVERGENCIAS_ABERTAS: readonly DivergenciaAberta[] = [
-  {
-    chave: "POST /empresas status 400",
-    dono: "traco-identidade",
-    ledger: "L1-7",
-    corresponde: (chave) => chave === "POST /empresas status 400",
-  },
-  {
-    chave: "POST /membros status 409",
-    dono: "traco-identidade",
-    ledger: "L1-7",
-    corresponde: (chave) => chave === "POST /membros status 409",
-  },
-  {
-    chave: "GET /planos status 503",
-    dono: "traco-identidade",
-    ledger: "L1-7",
-    corresponde: (chave) => chave === "GET /planos status 503",
-  },
-  {
-    chave: "schema do header x-empresa-id",
-    dono: "traco-identidade",
-    ledger: "L1-7",
-    corresponde: (chave) => chave.endsWith("parâmetro header x-empresa-id schema"),
-  },
-  {
-    chave: "minimum do identificador de rota do acervo",
-    dono: "traco-dados",
-    ledger: "R7",
-    corresponde: (chave) => [
-      "GET /armazens/{armazem_id} parameters path:armazem_id schema minimum",
-      "GET /obras/{obra_id} parameters path:obra_id schema minimum",
-      "GET /obras/{obra_id}/historico parameters path:obra_id schema minimum",
-      "GET /obras/{obra_id}/orcamento parameters path:obra_id schema minimum",
-      "GET /obras/{obra_id}/propostas parameters path:obra_id schema minimum",
-      "GET /obras/{obra_id}/quantitativos parameters path:obra_id schema minimum",
-      "GET /referencias/{obra_id} parameters path:obra_id schema minimum",
-    ].includes(chave),
-  },
+  ...[
+    ["GET /armazens", "traco-dados"],
+    ["GET /armazens/{armazem_id}", "traco-dados"],
+    ["GET /empresas/ativa", "traco-identidade"],
+    ["GET /membros", "traco-identidade"],
+    ["POST /membros", "traco-identidade"],
+    ["GET /obras", "traco-dados"],
+    ["GET /obras/{obra_id}", "traco-dados"],
+    ["GET /obras/{obra_id}/historico", "traco-dados"],
+    ["GET /obras/{obra_id}/orcamento", "traco-dados"],
+    ["GET /obras/{obra_id}/propostas", "traco-dados"],
+    ["GET /obras/{obra_id}/quantitativos", "traco-dados"],
+    ["GET /orcamentos", "traco-dados"],
+    ["GET /orcamentos/{orcamento_id}", "traco-dados"],
+    ["GET /propostas", "traco-dados"],
+    ["GET /referencias", "traco-dados"],
+    ["GET /referencias/{obra_id}", "traco-dados"],
+  ].map(([operacao, dono]) => divergencia(
+    `${operacao} parâmetro header x-empresa-id schema`,
+    dono,
+    "L1-7",
+    "anyOf [string uuid, null] com título e descrição no contrato; string uuid no NestJS",
+    HASH_HEADER_CONTRATO,
+    HASH_HEADER_NEST,
+  )),
+  ...[
+    ["GET /armazens", "87d6fb86c4726040976c6401b84c6d0077aa8f0b399529006d1b14d085bd4e9d"],
+    ["GET /armazens/{armazem_id}", "6185078f27146446a48709f76af353d7d62cba8f2343565e69f6d3bd24f41828"],
+    ["GET /obras", "e18761544e883abb5068e7b9c70eaf11633db163b5f973fb33a2814a1c3336ab"],
+    ["GET /obras/{obra_id}", "6041d31b0750b8abd7e53790a9b7e45740761672466958242297c285e0033fc7"],
+    ["GET /obras/{obra_id}/historico", "81de8094c303880846e40a4573ef1fb159bbbcd45fbff0b3676f6add3a8b8f31"],
+    ["GET /obras/{obra_id}/orcamento", "9c90204ef0016e19cc4e6ba05d534a5dc73356844218846f91bf9f054bb6d52d"],
+    ["GET /obras/{obra_id}/propostas", "71dd1b1c7de7e43d81451be8d6a9c3959caa4c94e8306a8efb75299513648a9b"],
+    ["GET /obras/{obra_id}/quantitativos", "58d9a6b2c8078141d2794b387aa44fb2ae1cac7b3304548d8ef192c303dfc23c"],
+    ["GET /orcamentos", "54c02bc5a78ab1a221c622493165809a6dd3c0e3e863c92257c56e1125c76ce4"],
+    ["GET /orcamentos/{orcamento_id}", "662b1d9c6ac4b91f1908948ad55fca79661ee92e1d216e2953cfd6898fd46c88"],
+    ["GET /propostas", "6b7bf7424a3a037acc6b309840a00af1bf3dfa556a21e7148e66b3be822137b2"],
+    ["GET /referencias", "0e12a6506ceb1c33a61a8f25b5ff6503c99bddb400273ae95bbc35fdcb0ae1c3"],
+    ["GET /referencias/{obra_id}", "60d11a8f8f8c327ca53c1ab86b66bdb34c575c4062adcf273335d0af766bd5ce"],
+  ].map(([operacao, esperadoHash]) => divergencia(
+    `${operacao} status 200`,
+    "traco-dados",
+    "etapa 3.5",
+    "schema de resposta ainda não modelado no NestJS",
+    esperadoHash,
+    HASH_AUSENTE,
+  )),
+  ...[
+    ["GET /armazens", "traco-dados", HASH_422_DADOS],
+    ["GET /armazens/{armazem_id}", "traco-dados", HASH_422_DADOS],
+    ["POST /empresas", "traco-identidade", HASH_422_IDENTIDADE],
+    ["GET /empresas/ativa", "traco-identidade", HASH_422_IDENTIDADE],
+    ["GET /membros", "traco-identidade", HASH_422_IDENTIDADE],
+    ["POST /membros", "traco-identidade", HASH_422_IDENTIDADE],
+    ["GET /obras", "traco-dados", HASH_422_DADOS],
+    ["GET /obras/{obra_id}", "traco-dados", HASH_422_DADOS],
+    ["GET /obras/{obra_id}/historico", "traco-dados", HASH_422_DADOS],
+    ["GET /obras/{obra_id}/orcamento", "traco-dados", HASH_422_DADOS],
+    ["GET /obras/{obra_id}/propostas", "traco-dados", HASH_422_DADOS],
+    ["GET /obras/{obra_id}/quantitativos", "traco-dados", HASH_422_DADOS],
+    ["GET /orcamentos", "traco-dados", HASH_422_DADOS],
+    ["GET /orcamentos/{orcamento_id}", "traco-dados", HASH_422_DADOS],
+    ["GET /propostas", "traco-dados", HASH_422_DADOS],
+    ["GET /referencias", "traco-dados", HASH_422_DADOS],
+    ["GET /referencias/{obra_id}", "traco-dados", HASH_422_DADOS],
+  ].map(([operacao, dono, atualHash]) => divergencia(
+    `${operacao} status 422 schema`,
+    dono,
+    "etapa 3.5",
+    "schema de resposta 422 ainda não modelado no NestJS",
+    HASH_422_CONTRATO,
+    atualHash,
+  )),
+  divergencia(
+    "POST /empresas requestBody content application/json schema",
+    "traco-identidade",
+    "etapa 3.5",
+    "schema do corpo de criação ainda não modelado integralmente no NestJS",
+    "d19bbeb26ff06073fb99fe457e31fccd7a14ac25b63c97432e65a7165dd2cda5",
+    "b9eb50c2135d3c544f69bfda4726ec87877efe7b6fab93b52f5020f1a90543d6",
+  ),
+  divergencia(
+    "POST /membros requestBody content application/json schema",
+    "traco-identidade",
+    "etapa 3.5",
+    "schema do corpo de criação ainda não modelado integralmente no NestJS",
+    "c78425bcfe56f929a69f9c84e2e5ac4709d0f6b22755696f985606ee93084ef7",
+    "d20115aeec4fc3f13efe722c0cfe4d86311060c3df2797b52aed2a53a8dddea0",
+  ),
+  ...[
+    ["POST /empresas status 400"],
+    ["POST /membros status 409"],
+    ["GET /planos status 503"],
+  ].map(([chave]) => divergencia(
+    chave,
+    "traco-identidade",
+    "L1-7",
+    "status de erro ainda não declarado no NestJS",
+    HASH_AUSENTE,
+    "244078ee4bec827f39edd485182f2796fc5370c344e0def759b392fb61891ad9",
+  )),
 ];
 
 const env = {
@@ -225,25 +309,75 @@ function compararValor(valor: JsonValue | undefined): JsonValue | undefined {
   return valor;
 }
 
-function schema(documento: JsonObject, valor: JsonValue | undefined): JsonObject {
+function assinatura(valor: JsonValue | undefined): string {
+  return createHash("sha256").update(JSON.stringify(compararValor(valor)) ?? "undefined").digest("hex");
+}
+
+function schema(documento: JsonObject, valor: JsonValue | undefined, incluirMetadados = false): JsonObject {
   let entrada = resolver(documento, valor);
-  const anyOf = entrada.anyOf;
-  const tipos = Array.isArray(anyOf) ? anyOf.map((item) => resolver(documento, item)) : [];
-  const nulo = tipos.find((item) => item.type === "null");
-  if (nulo) entrada = { ...tipos.find((item) => item.type !== "null"), nullable: true };
-  const tipo = Array.isArray(entrada.type) ? entrada.type.filter((item) => item !== "null") : entrada.type;
+  const variantes = Array.isArray(entrada.anyOf) ? entrada.anyOf.map((item) => resolver(documento, item)) : [];
+  const semNulo = variantes.filter((item) => item.type !== "null");
+  const temNulo = variantes.length === 2 && semNulo.length === 1;
+  if (temNulo) entrada = { ...entrada, ...semNulo[0], nullable: true };
+
+  const tipoOriginal = Array.isArray(entrada.type) ? entrada.type.filter((item) => item !== "null") : entrada.type;
+  const tipo = Array.isArray(tipoOriginal) && tipoOriginal.length === 1 ? tipoOriginal[0] : tipoOriginal;
+  let minimum = entrada.minimum;
+  let maximum = entrada.maximum;
+  let exclusiveMinimum = entrada.exclusiveMinimum;
+  let exclusiveMaximum = entrada.exclusiveMaximum;
+  if (tipo === "integer" && typeof exclusiveMinimum === "number") {
+    minimum = Math.floor(exclusiveMinimum) + 1;
+    exclusiveMinimum = undefined;
+  }
+  if (tipo === "integer" && typeof exclusiveMaximum === "number") {
+    maximum = Math.ceil(exclusiveMaximum) - 1;
+    exclusiveMaximum = undefined;
+  }
+
+  const propriedades = Object.fromEntries(Object.entries(objeto(entrada.properties)).sort(([a], [b]) => a.localeCompare(b)).map(([nome, propriedade]) => [nome, schema(documento, propriedade)]));
+  const adicional = entrada.additionalProperties;
+  const normalizadoAdicional = typeof adicional === "boolean" ? adicional : adicional === undefined ? undefined : schema(documento, adicional);
+  const combinacoes = (nome: "allOf" | "anyOf" | "oneOf") => Array.isArray(entrada[nome])
+    ? entrada[nome].map((item) => schema(documento, item)).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    : undefined;
+
   return {
-    type: Array.isArray(tipo) && tipo.length === 1 ? tipo[0] : compararValor(tipo),
-    nullable: entrada.nullable === true,
-    minimum: compararValor(entrada.minimum),
-    maximum: compararValor(entrada.maximum),
+    type: compararValor(tipo),
+    nullable: entrada.nullable === true || (Array.isArray(entrada.type) && entrada.type.includes("null")),
+    title: incluirMetadados ? compararValor(entrada.title) : undefined,
+    description: incluirMetadados ? compararValor(entrada.description) : undefined,
+    format: compararValor(entrada.format),
+    minimum: compararValor(minimum),
+    exclusiveMinimum: compararValor(exclusiveMinimum),
+    maximum: compararValor(maximum),
+    exclusiveMaximum: compararValor(exclusiveMaximum),
+    multipleOf: compararValor(entrada.multipleOf),
     minLength: compararValor(entrada.minLength),
     maxLength: compararValor(entrada.maxLength),
+    pattern: compararValor(entrada.pattern),
     minItems: compararValor(entrada.minItems),
     maxItems: compararValor(entrada.maxItems),
+    uniqueItems: compararValor(entrada.uniqueItems),
+    minProperties: compararValor(entrada.minProperties),
+    maxProperties: compararValor(entrada.maxProperties),
     default: compararValor(entrada.default),
     enum: compararValor(entrada.enum),
+    required: Array.isArray(entrada.required) ? [...entrada.required].sort() : undefined,
+    properties: propriedades,
+    items: entrada.items === undefined ? undefined : schema(documento, entrada.items),
+    additionalProperties: normalizadoAdicional,
+    allOf: combinacoes("allOf"),
+    anyOf: temNulo ? undefined : combinacoes("anyOf"),
+    oneOf: combinacoes("oneOf"),
   };
+}
+
+function conteudo(documento: JsonObject, valor: JsonValue | undefined): JsonObject {
+  return Object.fromEntries(Object.entries(objeto(valor)).sort(([a], [b]) => a.localeCompare(b)).map(([tipo, media]) => {
+    const normalizado = resolver(documento, media);
+    return [tipo, { schema: schema(documento, normalizado.schema) }];
+  }));
 }
 
 function operacao(documento: JsonObject, valor: JsonValue): JsonObject {
@@ -257,16 +391,18 @@ function operacao(documento: JsonObject, valor: JsonValue): JsonObject {
       name: parametro.name,
       in: parametro.in,
       required: parametro.required === true,
-      schema: schema(documento, parametro.schema),
+      schema: schema(documento, parametro.schema, parametro.in === "header" && parametro.name === "x-empresa-id"),
     }];
   }));
 
+  const requestBody = entrada.requestBody === undefined ? undefined : resolver(documento, entrada.requestBody);
   const respostas = Object.fromEntries(Object.entries(objeto(entrada.responses)).sort(([a], [b]) => a.localeCompare(b)).map(([status, resposta]) => {
-    const headers = Object.fromEntries(Object.entries(objeto(resolver(documento, resposta).headers)).sort(([a], [b]) => a.localeCompare(b)).map(([nome, header]) => {
+    const normalizada = resolver(documento, resposta);
+    const headers = Object.fromEntries(Object.entries(objeto(normalizada.headers)).sort(([a], [b]) => a.localeCompare(b)).map(([nome, header]) => {
       const normalizado = resolver(documento, header);
-      return [nome.toLowerCase(), { required: normalizado.required === true, schema: schema(documento, normalizado.schema) }];
+      return [nome.toLowerCase(), { required: normalizado.required === true, schema: schema(documento, normalizado.schema, nome.toLowerCase() === "x-empresa-id") }];
     }));
-    return [status, { headers }];
+    return [status, { headers, content: conteudo(documento, normalizada.content) }];
   }));
 
   return {
@@ -274,6 +410,7 @@ function operacao(documento: JsonObject, valor: JsonValue): JsonObject {
     tags: Array.isArray(entrada.tags) ? [...entrada.tags].sort() : [],
     permissao: entrada["x-permissao"],
     parameters: parametros,
+    requestBody: requestBody === undefined ? undefined : { required: requestBody.required === true, content: conteudo(documento, requestBody.content) },
     responses: respostas,
   };
 }
@@ -284,6 +421,9 @@ function diferencas(esperado: JsonObject, atual: JsonObject, prefixo = ""): Dife
     const caminho = prefixo ? `${prefixo} ${chave}` : chave;
     const um = esperado[chave];
     const outro = atual[chave];
+    if (caminho.endsWith(" schema")) {
+      return JSON.stringify(compararValor(um)) === JSON.stringify(compararValor(outro)) ? [] : [{ chave: caminho, esperado: um, atual: outro }];
+    }
     if (um !== null && outro !== null && typeof um === "object" && typeof outro === "object" && !Array.isArray(um) && !Array.isArray(outro)) {
       return diferencas(objeto(um), objeto(outro), caminho);
     }
@@ -293,9 +433,8 @@ function diferencas(esperado: JsonObject, atual: JsonObject, prefixo = ""): Dife
 
 function chaveDivergencia(metodo: string, caminho: string, diferenca: Diferenca): string {
   const rota = `${metodo.toUpperCase()} ${caminho}`;
-  if (diferenca.chave === "responses 400") return `${rota} status 400`;
-  if (diferenca.chave === "responses 409") return `${rota} status 409`;
-  if (diferenca.chave === "responses 503") return `${rota} status 503`;
+  const status = diferenca.chave.match(/^responses (\S+)/)?.[1];
+  if (status) return `${rota} status ${status}${diferenca.chave.includes(" schema") ? " schema" : ""}`;
   if (diferenca.chave.startsWith("parameters header:x-empresa-id schema")) {
     return `${rota} parâmetro header x-empresa-id schema`;
   }
@@ -329,11 +468,13 @@ test("OpenAPI NestJS mantém paridade semântica com o contrato", async (t) => {
       const atualNormalizado = operacao(nest, itemNest[metodo]);
       for (const diferenca of diferencas(esperadoNormalizado, atualNormalizado)) {
         const chave = chaveDivergencia(metodo, caminho, diferenca);
-        const divergencia = DIVERGENCIAS_ABERTAS.find((item) => item.corresponde(chave));
+        const divergencia = DIVERGENCIAS_ABERTAS.find((item) => item.chave === chave
+          && item.esperadoHash === assinatura(diferenca.esperado)
+          && item.atualHash === assinatura(diferenca.atual));
         if (divergencia) {
           encontradas.add(divergencia.chave);
         } else {
-          inesperadas.push(`${chave}\n  contrato: ${JSON.stringify(diferenca.esperado)}\n  NestJS: ${JSON.stringify(diferenca.atual)}`);
+          inesperadas.push(`${chave}\n  contrato: ${JSON.stringify(diferenca.esperado)}\n  NestJS: ${JSON.stringify(diferenca.atual)}\n  hashes: ${assinatura(diferenca.esperado)} ${assinatura(diferenca.atual)}`);
         }
       }
     }
