@@ -35,6 +35,7 @@ services:
       FIREBASE_PROJECT_ID: demo-traco
       FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
       MEILI_URL: http://meilisearch:7700
+      MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
       AWS_REGION: us-east-1
       AWS_ACCESS_KEY_ID: minio_local
       AWS_SECRET_ACCESS_KEY: minio_local_secret
@@ -42,8 +43,11 @@ services:
       S3_ENDPOINT_URL: http://minio:9000
       SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
       SQS_ENDPOINT_URL: http://elasticmq:9324
+    volumes:
+      - meili-busca:/run/traco-meili:ro
     depends_on:
       migrate: { condition: service_completed_successfully }
+      meili-init: { condition: service_completed_successfully }
 
 volumes:
   firebase-auth-data:

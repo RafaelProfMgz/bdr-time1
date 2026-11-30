@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];
   if (!value?.trim()) throw new Error(`${name} é obrigatório`);
@@ -13,6 +15,25 @@ function integer(env: NodeJS.ProcessEnv, name: string, fallback: number, max: nu
   return value;
 }
 
+export const MEILI_SEARCH_KEY_FILE = "/run/traco-meili/meili_search_key";
+const MEILI_INDEX_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function meiliSearchKey(env: NodeJS.ProcessEnv, keyFile: string) {
+  let key = env.MEILI_SEARCH_KEY?.trim();
+  if (!key) {
+    try {
+      key = readFileSync(keyFile, "utf8").trim();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw new Error("Não foi possível ler o arquivo da chave de busca do Meilisearch");
+      }
+    }
+  }
+  if (!key) return undefined;
+  if (/[\x00-\x1f\x7f]/.test(key)) throw new Error("MEILI_SEARCH_KEY contém caracteres inválidos");
+  return key;
+}
+
 function httpUrl(value: string, name: string) {
   let url: URL;
   try {
@@ -26,7 +47,7 @@ function httpUrl(value: string, name: string) {
   return url;
 }
 
-export function readConfig(env = process.env) {
+export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_FILE) {
   const environment = required(env, "APP_ENV");
   if (!["local", "hml", "production"].includes(environment)) {
     throw new Error("APP_ENV deve ser local, hml ou production");
@@ -53,6 +74,10 @@ export function readConfig(env = process.env) {
       return origin;
     });
   const optionalUrl = (name: string) => env[name] ? httpUrl(env[name], name).href : undefined;
+  const meiliIndexPrefix = env.MEILI_INDEX ?? "traco_itens";
+  if (!MEILI_INDEX_PATTERN.test(meiliIndexPrefix)) {
+    throw new Error("MEILI_INDEX aceita apenas letras, números, _ e -");
+  }
   return {
     port: integer(env, "PORT", 8001, 65535),
     timeout: integer(env, "DEPENDENCY_TIMEOUT_MS", 1500, 30000),
@@ -77,6 +102,9 @@ export function readConfig(env = process.env) {
       sqsEndpoint: optionalUrl("SQS_ENDPOINT_URL"),
     },
     meiliUrl: optionalUrl("MEILI_URL"),
+    meiliSearchKey: meiliSearchKey(env, searchKeyFile),
+    meiliIndexPrefix,
+    meiliTimeoutMs: integer(env, "MEILI_TIMEOUT_MS", 5000, 30000),
   };
 }
 
