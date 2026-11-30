@@ -1,37 +1,39 @@
-export const LIMITE_PRECO = 13;
+const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
 
-const PLANO = /^([+-]?)(\d+)(?:\.(\d+))?$/;
+type Decimal = { sinal: "-" | ""; coeficiente: string; expoente: number };
 
-export function lerDecimal(entrada: unknown): string | undefined {
-  if (typeof entrada === "number") {
-    if (!Number.isFinite(entrada)) return undefined;
-    if (entrada === 0) return "0";
-    return entrada.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
-  }
-  if (typeof entrada !== "string") return undefined;
-  const texto = entrada.trim();
-  const partes = PLANO.exec(texto);
-  if (!partes) return undefined;
-  return `${partes[1] === "-" ? "-" : ""}${partes[2]}${partes[3] === undefined ? "" : `.${partes[3]}`}`;
+function decompor(texto: string): Decimal {
+  const partes = DECIMAL.exec(texto);
+  const [, sinal = "", inteira = "", fracao = "", expoente = "0"] = partes ?? [];
+  if (!partes || !`${inteira}${fracao}`) throw new Error(`Decimal inválido: ${texto}`);
+  return {
+    sinal: sinal === "-" ? "-" : "",
+    coeficiente: `${inteira}${fracao}`.replace(/^0+(?=\d)/, ""),
+    expoente: Number(expoente) - fracao.length,
+  };
 }
 
 function canonico(texto: string) {
-  const partes = PLANO.exec(texto);
-  if (!partes) throw new Error(`Decimal inválido: ${texto}`);
-  const inteiro = partes[2].replace(/^0+(?=\d)/, "");
-  const fracao = (partes[3] ?? "").replace(/0+$/, "");
-  const zero = inteiro === "0" && fracao === "";
-  return `${partes[1] === "-" && !zero ? "-" : ""}${inteiro}.${fracao}`;
+  const { sinal, coeficiente, expoente } = decompor(texto);
+  const significativo = coeficiente.replace(/0+$/, "");
+  if (significativo === "") return "0";
+  return `${sinal}${significativo}e${expoente + coeficiente.length - significativo.length}`;
 }
 
 export function decimaisIguais(a: string, b: string) {
   return canonico(a) === canonico(b);
 }
 
-export function decimalNegativo(texto: string) {
-  return canonico(texto).startsWith("-");
-}
-
-export function decimalAcimaDoLimite(texto: string) {
-  return canonico(texto).replace("-", "").split(".")[0].length > LIMITE_PRECO;
+/** Texto que `str(Decimal(entrada))` do Python produz, que é como o legado devolve e audita o valor enviado. */
+export function decimalLegado(entrada: string) {
+  const { sinal, coeficiente, expoente } = decompor(entrada);
+  const ajustado = expoente + coeficiente.length - 1;
+  if (expoente <= 0 && ajustado >= -6) {
+    if (expoente === 0) return `${sinal}${coeficiente}`;
+    const casas = -expoente;
+    const preenchido = coeficiente.padStart(casas + 1, "0");
+    return `${sinal}${preenchido.slice(0, -casas)}.${preenchido.slice(-casas)}`;
+  }
+  const mantissa = coeficiente.length > 1 ? `${coeficiente[0]}.${coeficiente.slice(1)}` : coeficiente;
+  return `${sinal}${mantissa}E${ajustado < 0 ? "-" : "+"}${Math.abs(ajustado)}`;
 }

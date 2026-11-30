@@ -1,29 +1,13 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import {
-  IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength, Validate, ValidateNested,
-  ValidatorConstraint, type ValidationArguments, type ValidatorConstraintInterface,
-} from "class-validator";
-import { decimalAcimaDoLimite, decimalNegativo, lerDecimal } from "../../domain/decimal";
+import { IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
+import { IsPydanticDecimal } from "../../../../infra/http/pydantic";
 import type { AcaoRevisao } from "../../domain/preco";
 import { comprimentoMaximo, comprimentoMinimo, opcoes, textoValido } from "./mensagens.http";
 
 const ACOES = ["aprovar", "corrigir", "rejeitar"] as const;
 
 const aparar = ({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value;
-const decimal = ({ value }: { value: unknown }) => lerDecimal(value) ?? value;
-
-@ValidatorConstraint({ name: "precoUnitario" })
-class PrecoUnitario implements ValidatorConstraintInterface {
-  validate(valor: unknown) {
-    return typeof valor === "string" && lerDecimal(valor) === valor && !decimalNegativo(valor) && !decimalAcimaDoLimite(valor);
-  }
-
-  defaultMessage({ value }: ValidationArguments) {
-    if (typeof value !== "string" || lerDecimal(value) !== value) return "Input should be a valid decimal";
-    return decimalNegativo(value) ? "Input should be greater than or equal to 0" : "Input should be less than 10000000000000";
-  }
-}
 
 @ApiSchema({ name: "CorrecaoPreco" })
 export class CorrecaoPrecoDto {
@@ -38,7 +22,7 @@ export class CorrecaoPrecoDto {
     nullable: true,
     anyOf: [{ type: "number", minimum: 0, exclusiveMaximum: 1e13 as never }, { type: "string" }],
   })
-  @IsOptional() @Transform(decimal) @Validate(PrecoUnitario) preco_unitario?: string | null;
+  @IsOptional() @IsPydanticDecimal({ ge: 0, lt: 1e13 }) preco_unitario?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true, minLength: 0, maxLength: 20 })
   @IsOptional() @Transform(aparar) @IsString(textoValido) @MaxLength(20, comprimentoMaximo(20)) centro_custo_codigo?: string | null;

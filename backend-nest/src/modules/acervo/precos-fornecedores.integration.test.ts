@@ -99,12 +99,26 @@ test("preços e fornecedores respeitam a empresa ativa, a idempotência e a conc
     assert.equal((await revisar({ acao: "aprovar" })).status, "aprovado");
     assert.equal((await revisar({ acao: "aprovar" })).status, "aprovado");
     const corrigido = await revisar({ acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: "8.125" } });
-    assert.equal(corrigido.preco_unitario, "8.1250");
+    assert.equal(corrigido.preco_unitario, "8.125");
     assert.equal(corrigido.revisoes.length, 3);
+    const lido = await api<{ preco_unitario: string }>("GET", `/precos/${dadosA.preco}`, 200, a.h);
+    assert.equal(lido.preco_unitario, "8.1250");
+
     await api("POST", `/precos/${dadosA.preco}/revisao`, 422, a.h,
       { acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: 8.125 } });
     const reindexar = await banco.query("SELECT atualizado_em > criado_em AS mudou FROM custo_insumo_referencia WHERE id = $1", [dadosA.preco]);
     assert.equal(reindexar.rows[0].mudou, true);
+
+    const longo = await revisar({ acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: "12.345678" } });
+    assert.equal(longo.preco_unitario, "12.345678");
+    const cientifico = await revisar({ acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: "1e3" } });
+    assert.equal(cientifico.preco_unitario, "1E+3");
+    const auditados = (await api<{ revisoes: { depois: { preco_unitario?: string } }[] }>("GET", `/precos/${dadosA.preco}`, 200, a.h))
+      .revisoes.slice(0, 2).map(({ depois }) => depois.preco_unitario);
+    assert.deepEqual(auditados, ["1E+3", "12.345678"]);
+    assert.equal((await banco.query("SELECT preco_unitario::text AS p FROM custo_insumo_referencia WHERE id = $1", [dadosA.preco])).rows[0].p, "1000.0000");
+    await api("POST", `/precos/${dadosA.preco}/revisao`, 422, a.h,
+      { acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: "1000.00" } });
 
     const concorrentes = await Promise.all(Array.from({ length: 8 }, (_, i) => api<{ preco_unitario: string }>(
       "POST", `/precos/${dadosA.preco}/revisao`, 200, a.h,

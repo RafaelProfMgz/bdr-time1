@@ -1,4 +1,4 @@
-import { decimaisIguais } from "./decimal";
+import { decimaisIguais, decimalLegado } from "./decimal";
 
 export type AcaoRevisao = "aprovar" | "corrigir" | "rejeitar";
 export type CampoCorrigivel = "descricao" | "unidade" | "preco_unitario" | "centro_custo_codigo";
@@ -41,7 +41,9 @@ export function planejarRevisao(atual: PrecoAtual, revisao: Revisao): { plano: P
   if (revisao.acao === "corrigir") {
     for (const campo of CAMPOS_CORRIGIVEIS) {
       const novo = revisao.correcao?.[campo];
-      if (novo !== undefined && novo !== null && !igual(campo, atual[campo], novo)) mudancas[campo] = novo;
+      if (novo !== undefined && novo !== null && !igual(campo, atual[campo], novo)) {
+        mudancas[campo] = campo === "preco_unitario" ? decimalLegado(novo) : novo;
+      }
     }
     if (!Object.keys(mudancas).length) return { erro: "Informe ao menos um valor diferente do atual para corrigir." };
   }

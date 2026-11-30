@@ -54,6 +54,23 @@ test("revisar trava a linha, aplica o plano com o usuário e relê o detalhe", a
   assert.equal(aplicados[0].plano.status, "aprovado");
 });
 
+test("corrigir devolve o preço enviado como o legado: sem escala do banco e com a representação do Decimal", async () => {
+  const { servico, aplicados } = montar({ detalhe: { id: 7, preco_unitario: "12.3457", status: "corrigido" } });
+  const revisao = (preco_unitario: string) => ({ acao: "corrigir" as const, justificativa: "Conferido", correcao: { preco_unitario } });
+  assert.deepEqual(await servico.revisar(ator, EMPRESA, "7", revisao("12.345678")),
+    { preco: { id: 7, preco_unitario: "12.345678", status: "corrigido" } });
+  assert.deepEqual(await servico.revisar(ator, EMPRESA, "7", revisao("1e3")),
+    { preco: { id: 7, preco_unitario: "1E+3", status: "corrigido" } });
+  assert.deepEqual(aplicados.map(({ plano }) => [plano.mudancas.preco_unitario, plano.depois.preco_unitario]),
+    [["12.345678", "12.345678"], ["1E+3", "1E+3"]]);
+});
+
+test("corrigir outro campo mantém o preço relido do banco", async () => {
+  const { servico } = montar({ detalhe: { id: 7, preco_unitario: "32.5000" } });
+  assert.deepEqual(await servico.revisar(ator, EMPRESA, "7", { acao: "corrigir", justificativa: "Conferido", correcao: { unidade: "kg", preco_unitario: "32.50" } }),
+    { preco: { id: 7, preco_unitario: "32.5000" } });
+});
+
 test("revisar inválida devolve a mensagem e não grava", async () => {
   const { servico, chamadas } = montar();
   assert.deepEqual(await servico.revisar(ator, EMPRESA, "7", { acao: "rejeitar" }),

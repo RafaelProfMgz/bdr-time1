@@ -63,3 +63,18 @@ test("campo atual nulo conta como diferente de qualquer valor, inclusive texto v
   assert.deepEqual(resultado.plano.mudancas, { unidade: "", preco_unitario: "0" });
   assert.deepEqual(resultado.plano.antes, { status: "pendente", unidade: null, preco_unitario: null });
 });
+
+test("corrigir grava o preço com a representação do Decimal do legado, na mudança e na auditoria", () => {
+  for (const [enviado, gravado] of [["100", "100"], ["100.0", "100.0"], ["1e3", "1E+3"], ["0.00000001", "1E-8"], ["-0", "-0"], ["012.50", "12.50"]]) {
+    const resultado = planejarRevisao(atual, { acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: enviado } });
+    assert.ok("plano" in resultado, enviado);
+    assert.deepEqual(resultado.plano.mudancas, { preco_unitario: gravado }, enviado);
+    assert.equal(resultado.plano.depois.preco_unitario, gravado, enviado);
+    assert.equal(resultado.plano.antes.preco_unitario, "32.5000", enviado);
+  }
+});
+
+test("corrigir com o mesmo valor em notação científica não é mudança", () => {
+  assert.deepEqual(planejarRevisao({ ...atual, preco_unitario: "1000.0000" }, { acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: "1e3" } }),
+    { erro: "Informe ao menos um valor diferente do atual para corrigir." });
+});

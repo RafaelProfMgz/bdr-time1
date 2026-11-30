@@ -56,7 +56,8 @@ export class PrecosService {
       await tx.aplicar(atual, revisado.plano, sessao.usuarioId);
       const preco = await tx.detalhar(id);
       if (!preco) throw new ErroAcesso(404, NAO_ENCONTRADO);
-      return { preco };
+      const enviado = revisado.plano.mudancas.preco_unitario;
+      return { preco: enviado === undefined ? preco : { ...preco, preco_unitario: enviado } };
     });
   }
 }
