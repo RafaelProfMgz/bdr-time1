@@ -64,8 +64,52 @@ export function escalar(valor: unknown): string | undefined {
   return Array.isArray(valor) ? (valor.at(-1) as string | undefined) : (valor as string | undefined);
 }
 
+const HEX = /^[0-9a-f]$/i;
+const TAMANHO_MAXIMO_DO_UUID = 45;
+const SIMPLES = /^[0-9a-f]{32}$/i;
+const COM_HIFENS = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})$/i;
+const INICIO_DOS_GRUPOS = [0, 9, 14, 19, 24];
+const TAMANHO_DOS_GRUPOS = [8, 4, 4, 4, 12];
+
+/** Mensagem do parser de UUID do Rust (crate `uuid`), que o Pydantic repete no 422. */
+function falhaDoUuid(entrada: string, bytes: number): string {
+  if (bytes > TAMANHO_MAXIMO_DO_UUID) return `invalid length: found ${bytes}`;
+  const prefixado = entrada.startsWith("urn:uuid:");
+  const entreChaves = !prefixado && entrada.length >= 2 && entrada.startsWith("{") && entrada.endsWith("}");
+  const corpo = prefixado ? entrada.slice(9) : entreChaves ? entrada.slice(1, -1) : entrada;
+  const deslocamento = prefixado ? 9 : entreChaves ? 1 : 0;
+  let hifens = 0;
+  let indice = 0;
+  const limites = [0, 0, 0, 0];
+  for (const caractere of corpo) {
+    const baixo = String.fromCharCode((caractere.codePointAt(0) as number) & 0xff);
+    if (baixo === "-") {
+      if (hifens < 4) limites[hifens] = indice;
+      hifens++;
+    } else if (!HEX.test(baixo)) {
+      return `invalid character: found \`${caractere}\` at ${indice + deslocamento}`;
+    }
+    indice += Buffer.byteLength(caractere);
+  }
+  if (hifens === 0 && !prefixado && !entreChaves && bytes !== 36) return `invalid length: found ${bytes}`;
+  if (hifens !== 4) return `invalid group count: expected 5, found ${hifens + 1}`;
+  for (let grupo = 0; grupo < 4; grupo++) {
+    if (limites[grupo] !== INICIO_DOS_GRUPOS[grupo + 1] - 1) {
+      return `invalid group length in group ${grupo}: expected ${TAMANHO_DOS_GRUPOS[grupo]}, found ${limites[grupo] - INICIO_DOS_GRUPOS[grupo]}`;
+    }
+  }
+  return `invalid group length in group 4: expected 12, found ${bytes - INICIO_DOS_GRUPOS[4]}`;
+}
+
 export function uuid(input: string, campo: string) {
-  const partes = /^(?:urn:uuid:)?\{?([a-f0-9]{8})-?([a-f0-9]{4})-?([a-f0-9]{4})-?([a-f0-9]{4})-?([a-f0-9]{12})\}?$/i.exec(input);
-  if (!partes) return invalido("uuid_parsing", "path", campo, input, "Input should be a valid UUID");
-  return partes.slice(1).join("-").toLowerCase();
+  const bytes = Buffer.byteLength(input);
+  const hifenizado = bytes === 36 ? input : bytes === 38 && input.startsWith("{") && input.endsWith("}") ? input.slice(1, -1)
+    : bytes === 45 && input.startsWith("urn:uuid:") ? input.slice(9) : undefined;
+  const partes = bytes === 32 && SIMPLES.test(input) ? [input.slice(0, 8), input.slice(8, 12), input.slice(12, 16),
+    input.slice(16, 20), input.slice(20)] : hifenizado === undefined ? null : COM_HIFENS.exec(hifenizado)?.slice(1);
+  if (!partes) {
+    const erro = falhaDoUuid(input, bytes);
+    return invalido("uuid_parsing", "path", campo, input, `Input should be a valid UUID, ${erro}`, { error: erro });
+  }
+  return partes.join("-").toLowerCase();
 }

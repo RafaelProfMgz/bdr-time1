@@ -29,7 +29,7 @@ export class EmpresaService {
   }
 
   planos() {
-    return this.repositorio.transacao((tx) => tx.planos());
+    return this.repositorio.planos();
   }
 
   cadastrar(ator: Ator, dados: NovaEmpresa) {

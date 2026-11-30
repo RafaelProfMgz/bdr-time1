@@ -36,7 +36,6 @@ export class EmpresaController {
   @Get("planos")
   @ApiOperation({ summary: "Listar Planos", operationId: "listar_planos_planos_get" })
   @ApiResponse({ status: 200, type: [PlanoOut] })
-  @ApiResponse({ status: 503, schema: erro })
   planos() {
     return this.empresas.planos();
   }
@@ -44,7 +43,6 @@ export class EmpresaController {
   @Post("empresas")
   @ApiOperation({ summary: "Criar Empresa", operationId: "criar_empresa_empresas_post" })
   @ApiResponse({ status: 201, type: EmpresaOut })
-  @ApiResponse({ status: 400, schema: erro })
   @ApiResponse({ status: 401, schema: erro })
   @ApiResposta422()
   @ApiResponse({ status: 503, schema: erro })
@@ -98,7 +96,6 @@ export class MembroController {
   @ApiResponse({ status: 400, schema: erro })
   @ApiResponse({ status: 401, schema: erro })
   @ApiResponse({ status: 403, schema: erro })
-  @ApiResponse({ status: 409, schema: erro })
   @ApiResposta422()
   @ApiResponse({ status: 503, schema: erro })
   @ApiPermissao("membro:gerenciar")
