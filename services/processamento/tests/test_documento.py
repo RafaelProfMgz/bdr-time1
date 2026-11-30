@@ -112,12 +112,20 @@ def test_pdf_acima_de_30_paginas_nao_busca_tabelas(client):
     assert corpo["tabelas"] == []
 
 
-def test_texto_acima_de_20000_caracteres_corta_e_marca_truncado(client):
+def test_texto_acima_de_20000_caracteres_nao_corta(client):
     paginas = [[chr(97 + i) * 90] * 40 for i in range(8)]
     corpo = enviar(client, "grande.pdf", pdf(paginas)).json()
-    assert sum(len(p["texto"]) for p in corpo["partes"]) == leitura.LIMITE_CARACTERES
+    assert sum(len(p["texto"]) for p in corpo["partes"]) > leitura.LIMITE_CARACTERES
+    assert corpo["truncado"] is False
+    assert [p["pagina"] for p in corpo["partes"]] == [1, 2, 3, 4, 5, 6, 7, 8]
+
+
+def test_texto_acima_do_limite_do_documento_corta_e_marca_truncado(client, monkeypatch):
+    monkeypatch.setattr(documento, "LIMITE_CARACTERES", 20_000)
+    paginas = [[chr(97 + i) * 90] * 40 for i in range(8)]
+    corpo = enviar(client, "grande.pdf", pdf(paginas)).json()
+    assert sum(len(p["texto"]) for p in corpo["partes"]) == 20_000
     assert corpo["truncado"] is True
-    assert [p["pagina"] for p in corpo["partes"]] == [1, 2, 3, 4, 5, 6]
 
 
 @pytest.mark.parametrize("nome", ["notas.txt", "NOTAS.MD"])
@@ -255,8 +263,9 @@ def test_texto_continua_devolvendo_so_o_texto(client):
     assert list(resposta.json()) == ["texto"]
 
 
-def test_documento_usa_os_limites_do_texto_e_as_500_paginas_do_legado():
-    assert documento.LIMITE_CARACTERES == leitura.LIMITE_CARACTERES == 20_000
+def test_documento_usa_os_limites_do_legado():
+    assert leitura.LIMITE_CARACTERES == 20_000  # o `/v1/texto` não mudou
+    assert documento.LIMITE_CARACTERES == 2_000_000  # `TEXTO_MAX` do legado
     assert documento.LIMITE_LINHAS_PLANILHA == leitura.LIMITE_LINHAS_PLANILHA == 500
     assert leitura.LIMITE_PAGINAS_PDF == 50  # o `/v1/texto` não mudou
     assert documento.LIMITE_PAGINAS_PDF == 500  # o legado lê até 500 páginas
