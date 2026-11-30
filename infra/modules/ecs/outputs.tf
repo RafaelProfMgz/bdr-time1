@@ -17,3 +17,10 @@ output "migrate_network_config" {
     }
   })
 }
+
+output "api_target_group_arn" { value = aws_lb_target_group.api.arn }
+
+# Listener que atende a API: HTTPS quando há certificado; o HTTP só redireciona.
+output "api_listener_arn" {
+  value = local.https ? aws_lb_listener.https[0].arn : aws_lb_listener.http.arn
+}
