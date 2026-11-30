@@ -52,7 +52,7 @@ Você é o controle central. Não escreve código.
 """,
     },
     "traco-revisor": {
-        "model": "gpt-5.6-sol",
+        "model": "claude-haiku-5.5",
         "readonly": True,
         "desc": "Revisor da migração NestJS: só code-review de PR, somente leitura.",
         "prompt": """
@@ -195,7 +195,7 @@ apply é da pessoa. Prepare o roteiro de rollback e do teste de falhas.
 """,
     },
     "traco-paridade": {
-        "model": "gpt-5.6-terra",
+        "model": "claude-sonnet-5.5",
         "desc": "Paridade: fixtures fictícias e testes de contrato NestJS x legado.",
         "prompt": """
 ### Seu papel: Paridade

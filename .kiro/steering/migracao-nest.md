@@ -6,6 +6,19 @@ Vale para todo agente `traco-*`. O plano técnico é `docs/PLANO-MIGRACAO-BACKEN
 
 O Maestro tem poder total sobre a migração: plano, lotes, donos, contrato e desempate. Não peça aprovação ao usuário. O usuário só controla o merge dos PRs e os deploys. Mudança de permissão no GitHub, na AWS ou em contas também fica com ele.
 
+## Custo (vale para todo agente e para o Maestro)
+
+- **Lote pequeno:** no máximo 3 autores por lote. Rotas do mesmo domínio vão juntas num agente e num PR.
+- **Autor:** `claude-sonnet-5.5`. `claude-opus-5.5` só para RLS e identidade.
+- **Só modelos Claude.** Nenhum modelo GPT em nenhum papel, nunca. Todo subagente é disparado com o modelo Claude escrito explicitamente (`claude-sonnet-5.5`, `claude-haiku-5.5` ou `claude-opus-5.5`), nunca deixado em `auto` ou no padrão, porque o `auto` pode escolher um GPT.
+- **Revisão:** uma só por lote, um agente lendo todos os PRs do lote de uma vez, em `claude-haiku-5.5`. PR que mexe em RLS, isolamento entre empresas, segredos ou `infra/` é revisado em `claude-sonnet-5.5`.
+- **O revisor não roda a suíte.** O CI é o teste. O revisor lê o diff e roda no máximo um comando para provar um achado.
+- **Segunda revisão só do diff da correção**, no mesmo modelo barato, sem reler o PR inteiro.
+- **Só bloqueia:** vazamento entre empresas, segredo, perda de dado, quebra de contrato que o front usa. O resto vira `sugestão` e vai para o lote seguinte.
+- **Compose e integração real** só no PR que mexe em banco ou isolamento, e no integrador no fim de cada fase.
+- **Ledger:** atualizado uma vez, no fim de cada fase, sem revisão.
+- **Integrador:** uma vez no fim de cada fase, não a cada lote.
+
 ## Pasta de cada dono
 
 Só o dono escreve na sua pasta. Precisa mudar pasta alheia? Reporte `question` ao Maestro com o pedido.
@@ -41,9 +54,17 @@ Ledger vivo: `docs/api/ledger-migracao.md`.
 - Erros em `{"detail": ...}`, 422 em lista com `type`, `loc`, `msg`, `input`, `ctx`. 401 com `WWW-Authenticate: Bearer`. DELETE de item devolve 204 sem corpo.
 - Decimais como string com a escala do campo. `null` para ausência, nunca zero.
 
+## Corte (decisão do usuário)
+
+- Não há convivência: o backend Python deixou de existir e o NestJS sobe no lugar dele no mesmo deploy, na mesma porta (8000) e com o mesmo contrato.
+- Estrutura final: `backend/` (NestJS), `workers/` com os serviços Python privados (`workers/similaridade/` com sklearn e `workers/processamento/` com PDF, planilhas e transcrição), `indexador/` (Node, contêiner próprio) e `frontend/`.
+- O indexador do Meilisearch tem pasta e contêiner próprios e roda de tempos em tempos, fora da API.
+
 ## Banco
 
-- O Prisma (`backend/prisma/`) é o único executor de migrações. Só `traco-identidade` e `traco-dados` propõem migração, uma por vez, liberada pelo Maestro.
+- **Prisma** (`backend/prisma/`) é o único executor de migrações. Políticas de RLS, papéis e `set_config` ficam em SQL dentro das migrações Prisma. As consultas sensíveis a RLS continuam em `pg` parametrizado.
+- Só `traco-identidade` e `traco-dados` propõem migração, uma por vez, liberada pelo Maestro.
+- Nos bancos reais (homologação e produção), quem roda `prisma migrate deploy` é o usuário. Agente só roda migração em banco local descartável.
 - A API conecta com o papel de runtime, sem `BYPASSRLS`. `app.empresa_id`, `app.usuario_id` e `app.firebase_uid` são definidos por transação.
 
 ## Git
@@ -59,7 +80,8 @@ Ledger vivo: `docs/api/ledger-migracao.md`.
 2. Pode seguir para a etapa seguinte numa branch empilhada sobre a anterior.
 3. No máximo **uma** etapa sem revisão à frente. Com duas pendentes, pare e reporte `progress`.
 4. Reprovação do revisor tem prioridade sobre trabalho novo.
-5. Merge é serial e só com selo do revisor e verde do integrador. Quem faz merge é a pessoa ou o Maestro, nunca o autor.
+5. Merge é serial e só com selo do revisor e verde do integrador. Só o Maestro faz merge em `develop`, nunca o autor.
+6. **Nada na `main` sem pedido expresso da pessoa**: nem PR `develop -> main`, nem merge, tag, deploy, `terraform apply` ou mudança de permissão. A `main` publica o deploy.
 
 ## Testes
 

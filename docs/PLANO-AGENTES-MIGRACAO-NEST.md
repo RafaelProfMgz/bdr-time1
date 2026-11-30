@@ -16,12 +16,12 @@ Primeira tarefa do Maestro: **auditar** o que está pronto contra a matriz (44 o
 
 ## Papéis e modelos
 
-Modelos disponíveis no ambiente: `claude-opus-5.5` (2.0), `claude-sonnet-5.5` (1.3), `claude-haiku-5.5` (0.06), `gpt-5.6-sol` (4.4), `gpt-5.6-terra` (2.2), `gpt-5.6-luna` (0.6). O número é o custo relativo.
+Só modelos Claude: `claude-opus-5.5` (2.0), `claude-sonnet-5.5` (1.3), `claude-haiku-5.5` (0.06). O número é o custo relativo. Nenhum modelo GPT, em nenhum papel, nem pelo modo `auto`: todo agente roda com o modelo Claude escrito explicitamente.
 
 | Bot | Função | Modelo | Escreve código? |
 | --- | --- | --- | --- |
 | **Maestro** | Visão central. Mantém o ledger, a matriz de paridade, o grafo de dependências e a fila de merge. Decide o que cada bot pega. Resolve conflitos de contrato | `claude-opus-5.5` | Não (só `docs/`) |
-| **Revisor** | **Só code-review.** Um por etapa concluída, somente leitura. Emite aprovado ou lista de achados | `gpt-5.6-sol` | Não |
+| **Revisor** | **Só code-review.** Um por lote, somente leitura. Emite aprovado ou lista de achados | `claude-haiku-5.5`; `claude-sonnet-5.5` para RLS, segredos e infra | Não |
 | **Integrador** | Roda a suíte completa e o diff de OpenAPI em `develop` depois de cada merge. Detecta quebra cruzada entre módulos | `claude-sonnet-5.5` | Só correção trivial de CI |
 | **Fundação** | Fase 1: config, erros `{detail}`, OpenAPI, Compose, CI | `claude-sonnet-5.5` | Sim |
 | **Identidade** | Fase 2: Firebase, empresa, RLS por transação, auditoria | `claude-opus-5.5` | Sim |
@@ -31,14 +31,14 @@ Modelos disponíveis no ambiente: `claude-opus-5.5` (2.0), `claude-sonnet-5.5` (
 | **Planejar** | Fase 4: orquestração NestJS, Bedrock, assistente | `claude-opus-5.5` | Sim |
 | **Arquivos e filas** | Fase 5: pedidos, parsers, transcrição, worker SQS, indexação | `claude-sonnet-5.5` | Sim |
 | **Infra** | Fase 6: ECS, ALB, ECR, Terraform, rollback, teste de falhas | `claude-sonnet-5.5` | Sim |
-| **Paridade** | Escreve e roda os testes de contrato e de ranking congelado contra o legado | `gpt-5.6-terra` | Só testes |
+| **Paridade** | Escreve e roda os testes de contrato e de ranking congelado contra o legado | `claude-sonnet-5.5` | Só testes |
 | **Escriba** | Atualiza matriz, runbooks e docs depois de cada merge | `claude-haiku-5.5` | Só `docs/` |
 
 Por que assim:
 
-- **Revisor em outra família de modelo.** Quem escreve é Claude, quem revisa é GPT. Erros parecidos não passam juntos.
-- **Opus nas áreas onde o erro vaza dado entre empresas** (RLS, identidade) **e onde o desenho é difícil** (Planejar, Maestro).
-- **Haiku só em tarefa mecânica** (docs). Nunca em código de produção.
+- **Revisor em contexto separado.** O revisor nunca vê a sessão do autor, só o diff, para não herdar os mesmos pontos cegos.
+- **Opus só onde o erro vaza dado entre empresas** (RLS, identidade).
+- **Haiku em revisão e docs.** Nunca escreve código de produção.
 
 ## Regras para um bot não quebrar o outro
 
@@ -77,6 +77,8 @@ Worker termina etapa N -> abre PR -> Revisor lê o PR
 - Limite: **no máximo uma etapa sem revisão** à frente. Com duas pendentes, ele para.
 - Reprovação tem prioridade sobre trabalho novo. O Worker corrige o PR e reempilha.
 - O Revisor nunca edita. Ele devolve achados com arquivo, linha, risco e correção sugerida.
+
+As regras de custo do steering (`.kiro/steering/migracao-nest.md`, seção "Custo") valem acima desta seção: só modelos Claude, uma revisão por lote em `claude-haiku-5.5`, `claude-sonnet-5.5` para RLS, segredos e infra, e o CI no lugar da suíte do revisor.
 
 ### Checklist fixo do Revisor
 
