@@ -14,6 +14,10 @@ export class AcessoPostgres implements RepositorioAcesso {
     return this.transacaoComCliente(executar);
   }
 
+  planos() {
+    return this.postgres.transaction((client) => new AcessoTransacao(client).planos());
+  }
+
   async transacaoComCliente<T>(executar: (tx: TransacaoAcesso, client: PoolClient) => Promise<T>): Promise<T> {
     try {
       return await this.postgres.transaction((client) => executar(new AcessoTransacao(client), client));
