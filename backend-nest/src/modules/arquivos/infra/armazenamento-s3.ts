@@ -5,21 +5,6 @@ import type { Config } from "../../../infra/config/config";
 import type { Armazenamento } from "../application/arquivos.service";
 import { EXPIRA_ENVIO_SEGUNDOS } from "../domain/arquivo";
 
-export function enderecoPublico(env: NodeJS.ProcessEnv) {
-  const valor = env.S3_ENDPOINT_PUBLICO?.trim();
-  if (!valor) return undefined;
-  let url: URL;
-  try {
-    url = new URL(valor);
-  } catch {
-    throw new Error("S3_ENDPOINT_PUBLICO exige uma URL HTTP ou HTTPS sem credenciais");
-  }
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("S3_ENDPOINT_PUBLICO exige uma URL HTTP ou HTTPS sem credenciais");
-  }
-  return url.href;
-}
-
 const naoExiste = (erro: unknown) => {
   const { name, $metadata } = (erro ?? {}) as { name?: string; $metadata?: { httpStatusCode?: number } };
   return name === "NotFound" || name === "NoSuchKey" || $metadata?.httpStatusCode === 404;
@@ -33,10 +18,14 @@ export class ArmazenamentoS3 implements Armazenamento, OnApplicationShutdown {
   private readonly s3: S3Client;
   private readonly publico: S3Client;
 
-  constructor(private readonly aws: Config["aws"], private readonly timeoutMs: number, env: NodeJS.ProcessEnv = process.env) {
+  constructor(
+    private readonly aws: Config["aws"],
+    private readonly timeoutMs: number,
+    s3EndpointPublico: Config["s3EndpointPublico"] = undefined,
+  ) {
     const comum = { region: aws.region, maxAttempts: 1, requestChecksumCalculation: "WHEN_REQUIRED" as const };
     this.s3 = new S3Client({ ...comum, endpoint: aws.s3Endpoint, forcePathStyle: Boolean(aws.s3Endpoint) });
-    const endpoint = enderecoPublico(env) ?? aws.s3Endpoint;
+    const endpoint = s3EndpointPublico ?? aws.s3Endpoint;
     this.publico = new S3Client({ ...comum, endpoint, forcePathStyle: Boolean(endpoint) });
   }
 

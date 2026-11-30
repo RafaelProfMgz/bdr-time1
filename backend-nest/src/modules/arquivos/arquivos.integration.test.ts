@@ -46,7 +46,7 @@ test("Postgres com RLS e MinIO reais: envio direto ao S3, confirmação, leitura
       database: { host, port, database: "traco", user: "traco_app", password: "traco_app_local", max: 3 },
     } as Config);
     const config = { region: "us-east-1", bucket, s3Endpoint: endpoint, queueUrl: undefined, sqsEndpoint: undefined };
-    const armazenamento = new ArmazenamentoS3(config, 5000, {});
+    const armazenamento = new ArmazenamentoS3(config, 5000);
     t.after(async () => {
       armazenamento.onApplicationShutdown();
       await postgres.onApplicationShutdown();
