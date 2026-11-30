@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/src/main.js",
+    "start:worker": "node dist/src/worker/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
     "test": "pnpm build && node --test \"dist/**/*.test.js\""
