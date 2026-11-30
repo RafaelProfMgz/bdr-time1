@@ -1,0 +1,20 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "backend/app/services/semelhanca.py",
+  "descricao": "Sem candidatas, o legado devolve uma lista vazia.",
+  "pedido": {
+    "tipologia": "Ponte",
+    "area": null,
+    "capacidade": null,
+    "comprimento": 40,
+    "largura": null,
+    "altura": null,
+    "fundacao": null,
+    "uf": null
+  },
+  "candidatos": [],
+  "esperado": {
+    "ordem": [],
+    "resultados": []
+  }
+}

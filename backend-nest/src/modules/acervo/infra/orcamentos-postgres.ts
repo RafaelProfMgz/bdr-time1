@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { ErroAcesso } from "../../empresa/domain/acesso";
+import { anoCivil, dataCivil } from "./datas.sql";
 import { documentosRevisados, itensRevisados } from "./itens-revisados.sql";
 
 const autor = "(SELECT coalesce(u.nome, u.email) FROM usuario u WHERE u.id = o.criado_por)";
@@ -69,10 +70,10 @@ export class OrcamentosPostgres {
 
   async propostas() {
     return (await this.client.query(`
-      SELECT o.id, extract(year FROM o.criado_em)::int AS ano, o.codigo AS numero, c.nome AS cliente,
+      SELECT o.id, ${anoCivil("o.criado_em")} AS ano, o.codigo AS numero, c.nome AS cliente,
              coalesce(b.nome, o.titulo) AS obra, b.cidade AS municipio, coalesce(b.uf, c.uf) AS estado,
              o.status, b.tipologia AS categoria, ${autor} AS orcamentista,
-             o.criado_em::date::text AS solicitacao, o.validado_em::date::text AS entrega,
+             ${dataCivil("o.criado_em")} AS solicitacao, ${dataCivil("o.validado_em")} AS entrega,
              b.area_m2 AS area, materiais.concreto, nullif(materiais.aco, 0) AS aco
       FROM orcamento o
       LEFT JOIN cliente c ON c.id = o.cliente_id AND c.empresa_id = o.empresa_id

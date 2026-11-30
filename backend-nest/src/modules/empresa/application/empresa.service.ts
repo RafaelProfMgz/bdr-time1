@@ -62,21 +62,31 @@ export class EmpresaService {
     return this.comEmpresa(ator, empresaId, "membro:gerenciar", (tx, empresa) => tx.membros(empresa.id));
   }
 
-  adicionarMembro(ator: Ator, empresaId: string | undefined, dados: { email: string; nome?: string | null; grupo: string }) {
-    return this.comEmpresa(ator, empresaId, "membro:gerenciar", async (tx, empresa) => {
-      const plano = await tx.bloquearEmpresa(empresa.id);
-      if (!plano) throw new ErroAcesso(404, "Empresa não encontrada");
-      const grupoId = await tx.grupoPadrao(dados.grupo);
-      if (!grupoId) throw new ErroAcesso(400, "Perfil de acesso não encontrado");
-      if (plano.max_usuarios !== null && await tx.contarAtivos(empresa.id) >= plano.max_usuarios) {
-        throw new ErroAcesso(409, `O plano ${plano.nome} atingiu o limite de ${plano.max_usuarios} usuários ativos.`);
-      }
-      const conta = await this.identidade.obterOuCriar(dados.email, dados.nome?.trim() || null);
+  async adicionarMembro(ator: Ator, empresaId: string | undefined, dados: { email: string; nome?: string | null; grupo: string }) {
+    const empresa = await this.comEmpresa(ator, empresaId, "membro:gerenciar", async (tx, empresa) => {
+      await this.checarVaga(tx, empresa.id, dados.grupo, false);
+      return empresa.id;
+    });
+    const conta = await this.identidade.obterOuCriar(dados.email, dados.nome?.trim() || null);
+    return this.repositorio.transacao(async (tx) => {
+      await tx.contexto(ator.uid, ator.usuario.id, empresa);
+      const grupoId = await this.checarVaga(tx, empresa, dados.grupo, true);
       await tx.contexto(conta.uid);
       const usuario = await tx.sincronizar(conta);
-      await tx.contexto(ator.uid, ator.usuario.id, empresa.id);
-      return tx.vincular(empresa.id, usuario, grupoId, dados.grupo, ator.usuario.id);
+      await tx.contexto(ator.uid, ator.usuario.id, empresa);
+      return tx.vincular(empresa, usuario, grupoId, dados.grupo, ator.usuario.id);
     });
+  }
+
+  private async checarVaga(tx: TransacaoAcesso, empresaId: string, grupo: string, bloquear: boolean) {
+    const plano = bloquear ? await tx.bloquearEmpresa(empresaId) : await tx.planoDaEmpresa(empresaId);
+    if (!plano) throw new ErroAcesso(404, "Empresa não encontrada");
+    const grupoId = await tx.grupoPadrao(grupo);
+    if (!grupoId) throw new ErroAcesso(400, "Perfil de acesso não encontrado");
+    if (plano.max_usuarios !== null && await tx.contarAtivos(empresaId) >= plano.max_usuarios) {
+      throw new ErroAcesso(409, `O plano ${plano.nome} atingiu o limite de ${plano.max_usuarios} usuários ativos.`);
+    }
+    return grupoId;
   }
 
   private async comEmpresa<T>(
