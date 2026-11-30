@@ -83,7 +83,7 @@ services:
     image: softwaremill/elasticmq-native:latest
     ports: ["127.0.0.1:9324:9324", "127.0.0.1:9325:9325"]
     volumes:
-      - ./backend/docker/elasticmq.conf:/opt/elasticmq.conf:ro
+      - ./backend-nest/docker/elasticmq.conf:/opt/elasticmq.conf:ro
 
   meilisearch:
     image: getmeili/meilisearch:v1.58.0

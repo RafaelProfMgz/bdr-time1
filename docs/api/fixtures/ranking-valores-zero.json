@@ -1,6 +1,6 @@
 {
   "versao_fixture": "traco-legado-v1",
-  "algoritmo": "backend/app/services/semelhanca.py",
+  "algoritmo": "services/similaridade/tests/legado/semelhanca_legado.py",
   "descricao": "Zero é um valor informado e não uma lacuna.",
   "pedido": {
     "tipologia": "Reservatório",

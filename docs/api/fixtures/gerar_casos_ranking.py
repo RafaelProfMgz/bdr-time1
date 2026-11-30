@@ -4,16 +4,39 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import asdict, dataclass
+from decimal import Decimal
 from pathlib import Path
 
 DESTINO = Path(__file__).resolve().parent
 RAIZ = DESTINO.parents[2]
-sys.path.insert(0, str(RAIZ / "backend"))
+SERVICO = RAIZ / "services" / "similaridade"
+sys.path.insert(0, str(SERVICO))
 
-from app.schemas.acervo import ObraReferencia
-from app.services.semelhanca import Chaves, ranquear
+from tests.legado.semelhanca_legado import Chaves, ranquear
 
 FIXTURE_VERSION = "traco-legado-v1"
+ALGORITMO = "services/similaridade/tests/legado/semelhanca_legado.py"
+
+
+@dataclass(frozen=True)
+class ObraReferencia:
+    """Obra candidata com os campos que a fixture grava. A ordem dos campos é a do JSON."""
+
+    id: int
+    nome: str
+    tipologia: str
+    cidade: str | None
+    uf: str | None
+    ano: int | None
+    area_m2: Decimal | None
+    status: str
+    comprimento: Decimal | None
+    largura: Decimal | None
+    altura: Decimal | None
+    capacidade: Decimal | None
+    fundacao: str | None
+    arquivo: str | None
 
 
 def obra(
@@ -31,6 +54,9 @@ def obra(
     uf: str | None = None,
     ano: int | None = None,
 ) -> ObraReferencia:
+    def decimal(valor: float | None) -> Decimal | None:
+        return None if valor is None else Decimal(str(valor))
+
     return ObraReferencia(
         id=int(identificador[1:]) + 1,
         nome=nome,
@@ -38,12 +64,12 @@ def obra(
         cidade=cidade,
         uf=uf,
         ano=ano,
-        area_m2=area,
+        area_m2=decimal(area),
         status="aprovado",
-        comprimento=comprimento,
-        largura=largura,
-        altura=altura,
-        capacidade=capacidade,
+        comprimento=decimal(comprimento),
+        largura=decimal(largura),
+        altura=decimal(altura),
+        capacidade=decimal(capacidade),
         fundacao=fundacao,
         arquivo=None,
     )
@@ -66,7 +92,7 @@ def serializar_chaves(chaves: Chaves) -> dict[str, object]:
 
 
 def serializar_obra(item: ObraReferencia, identificador: str) -> dict[str, object]:
-    dados = item.model_dump(mode="json")
+    dados = {campo: str(valor) if isinstance(valor, Decimal) else valor for campo, valor in asdict(item).items()}
     dados["id_fixture"] = identificador
     return dados
 
@@ -88,7 +114,7 @@ def congelar(nome: str, descricao: str, chaves: Chaves, candidatos: list[tuple[s
     ]
     conteudo = {
         "versao_fixture": FIXTURE_VERSION,
-        "algoritmo": "backend/app/services/semelhanca.py",
+        "algoritmo": ALGORITMO,
         "descricao": descricao,
         "pedido": serializar_chaves(chaves),
         "candidatos": [serializar_obra(candidato, identificador) for identificador, candidato in candidatos],
