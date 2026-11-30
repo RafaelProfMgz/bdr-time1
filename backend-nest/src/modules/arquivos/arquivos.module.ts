@@ -11,7 +11,7 @@ import { ArquivosController } from "./presentation/http/arquivos.controller";
   controllers: [ArquivosController],
   providers: [
     ArquivosPostgres,
-    { provide: ArmazenamentoS3, inject: [CONFIG], useFactory: (config: Config) => new ArmazenamentoS3(config.aws, config.timeout) },
+    { provide: ArmazenamentoS3, inject: [CONFIG], useFactory: (config: Config) => new ArmazenamentoS3(config.aws, config.timeout, config.s3EndpointPublico) },
     {
       provide: ArquivosService, inject: [ArquivosPostgres, ArmazenamentoS3],
       useFactory: (repositorio: ArquivosPostgres, armazenamento: ArmazenamentoS3) => new ArquivosService(repositorio, armazenamento),

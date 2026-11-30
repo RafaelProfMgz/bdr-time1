@@ -4,6 +4,10 @@ import type { Ator } from "../../../empresa/application/empresa.service";
 import { AtorAtual, EmpresaAtiva, ErroAcessoFilter, FirebaseGuard } from "../../../empresa/presentation/http/acesso.http";
 import { AcervoService } from "../../application/acervo.service";
 import { ApiLeitura, BUSCA, ID_BIGINT, ID_OBRA, paginaDaObra } from "./acervo.openapi";
+import {
+  ArmazemDetalheResposta, ArmazemResumoResposta, HistoricoObraResposta, PaginaOrcamentoResposta,
+  PaginaQuantitativosResposta, PropostaDaObra,
+} from "./historico.response";
 import { inteiro, invalido, obraId, pagina } from "./parametros.http";
 
 const OBRA = [{ name: "obra_id", schema: ID_OBRA }];
@@ -20,6 +24,7 @@ export class HistoricoController {
   @ApiLeitura({
     operationId: "listar_armazens_armazens_get", summary: "Listar Armazens", permissao: "obra:ver",
     detalhe: "Armazéns graneleiros do histórico técnico, com origem e status de revisão.",
+    resposta: [ArmazemResumoResposta],
   })
   armazens(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa?: string) {
     return this.acervo.consultar(ator, empresa, { tipo: "armazens" });
@@ -29,7 +34,7 @@ export class HistoricoController {
   @ApiLeitura({
     operationId: "detalhar_armazem_armazens__armazem_id__get", summary: "Detalhar Armazem", permissao: "obra:ver",
     detalhe: "Armazém com todos os parâmetros da planilha (estacas, blocos, pilares, placas...).",
-    naoEncontrado: true,
+    naoEncontrado: true, resposta: ArmazemDetalheResposta,
     caminho: [{ name: "armazem_id", schema: ID_BIGINT }],
   })
   armazem(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Param("armazem_id") id: string) {
@@ -42,7 +47,7 @@ export class HistoricoController {
   @ApiLeitura({
     operationId: "historico_da_obra_obras__obra_id__historico_get", summary: "Historico Da Obra", permissao: "obra:ver",
     detalhe: "Indicadores históricos da obra e, com `preco:ver`, custos por centro de custo.",
-    naoEncontrado: true, caminho: OBRA,
+    naoEncontrado: true, caminho: OBRA, resposta: HistoricoObraResposta,
   })
   historico(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Param("obra_id") id: string) {
     return this.acervo.consultar(ator, empresa, { tipo: "historico", id: obraId(id) });
@@ -52,7 +57,7 @@ export class HistoricoController {
   @ApiLeitura({
     operationId: "propostas_da_obra_obras__obra_id__propostas_get", summary: "Propostas Da Obra", permissao: "obra:ver",
     detalhe: "Propostas do Controle de Orçamentos vinculadas à obra (Nº Sienge). Valores com preco:ver.",
-    naoEncontrado: true, caminho: OBRA,
+    naoEncontrado: true, caminho: OBRA, resposta: [PropostaDaObra],
   })
   propostasDaObra(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Param("obra_id") id: string) {
     return this.acervo.consultar(ator, empresa, { tipo: "propostas-da-obra", id: obraId(id) });
@@ -62,6 +67,7 @@ export class HistoricoController {
   @ApiLeitura({
     operationId: "quantitativos_da_obra_obras__obra_id__quantitativos_get", summary: "Quantitativos Da Obra",
     permissao: "obra:ver", naoEncontrado: true, caminho: OBRA, consulta: [BUSCA, ...paginaDaObra()],
+    resposta: PaginaQuantitativosResposta,
     detalhe: "Quantitativos orçado x projeto da obra (paginado). Valores em R$ só com `preco:ver`.",
   })
   quantitativos(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Param("obra_id") id: string,
@@ -74,7 +80,7 @@ export class HistoricoController {
     operationId: "orcamento_da_obra_obras__obra_id__orcamento_get", summary: "Orcamento Da Obra", permissao: "obra:ver",
     detalhe: "Planilha orçamentária da obra, na ordem da planilha: Orçamento (com memorial de cálculo e\n"
       + "composição do preço), MC TOTAL ou Custo Sienge. Custos e venda só com `preco:ver`.",
-    naoEncontrado: true, caminho: OBRA,
+    naoEncontrado: true, caminho: OBRA, resposta: PaginaOrcamentoResposta,
     consulta: [
       { name: "fonte", schema: { type: "string", default: "orcamento", enum: ["orcamento", "mc_total", "custo_sienge"] } },
       BUSCA, ...paginaDaObra(),

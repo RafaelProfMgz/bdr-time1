@@ -143,43 +143,7 @@ class JsonLosslessParser {
 }
 
 const METODOS = new Set(["get", "put", "post", "delete", "options", "head", "patch", "trace"]);
-function divergencia(
-  chave: string,
-  dono: string,
-  ledger: string,
-  motivo: string,
-  esperadoHash: string,
-  atualHash: string,
-): DivergenciaAberta {
-  return { chave, dono, ledger, motivo, esperadoHash, atualHash };
-}
-
-const HASH_AUSENTE = "eb045d78d273107348b0300c01d29b7552d622abbc6faf81b3ec55359aa9950c";
-
-const DIVERGENCIAS_ABERTAS: readonly DivergenciaAberta[] = [
-  ...[
-    ["GET /armazens", "87d6fb86c4726040976c6401b84c6d0077aa8f0b399529006d1b14d085bd4e9d"],
-    ["GET /armazens/{armazem_id}", "6185078f27146446a48709f76af353d7d62cba8f2343565e69f6d3bd24f41828"],
-    ["GET /obras", "e18761544e883abb5068e7b9c70eaf11633db163b5f973fb33a2814a1c3336ab"],
-    ["GET /obras/{obra_id}", "6041d31b0750b8abd7e53790a9b7e45740761672466958242297c285e0033fc7"],
-    ["GET /obras/{obra_id}/historico", "81de8094c303880846e40a4573ef1fb159bbbcd45fbff0b3676f6add3a8b8f31"],
-    ["GET /obras/{obra_id}/orcamento", "9c90204ef0016e19cc4e6ba05d534a5dc73356844218846f91bf9f054bb6d52d"],
-    ["GET /obras/{obra_id}/propostas", "71dd1b1c7de7e43d81451be8d6a9c3959caa4c94e8306a8efb75299513648a9b"],
-    ["GET /obras/{obra_id}/quantitativos", "58d9a6b2c8078141d2794b387aa44fb2ae1cac7b3304548d8ef192c303dfc23c"],
-    ["GET /orcamentos", "54c02bc5a78ab1a221c622493165809a6dd3c0e3e863c92257c56e1125c76ce4"],
-    ["GET /orcamentos/{orcamento_id}", "662b1d9c6ac4b91f1908948ad55fca79661ee92e1d216e2953cfd6898fd46c88"],
-    ["GET /propostas", "6b7bf7424a3a037acc6b309840a00af1bf3dfa556a21e7148e66b3be822137b2"],
-    ["GET /referencias", "0e12a6506ceb1c33a61a8f25b5ff6503c99bddb400273ae95bbc35fdcb0ae1c3"],
-    ["GET /referencias/{obra_id}", "60d11a8f8f8c327ca53c1ab86b66bdb34c575c4062adcf273335d0af766bd5ce"],
-  ].map(([operacao, esperadoHash]) => divergencia(
-    `${operacao} status 200`,
-    "traco-dados",
-    "etapa 3.5",
-    "schema de resposta ainda não modelado no NestJS",
-    esperadoHash,
-    HASH_AUSENTE,
-  )),
-];
+const DIVERGENCIAS_ABERTAS: readonly DivergenciaAberta[] = [];
 
 const env = {
   APP_ENV: "local",
