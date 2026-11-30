@@ -76,5 +76,11 @@ test("o prazo da chamada vem da configuração", async () => {
     ((_url: unknown, init?: RequestInit) => new Promise((_resolve, rejeitar) => {
       init?.signal?.addEventListener("abort", () => rejeitar(init.signal?.reason));
     })) as typeof fetch);
-  await assert.rejects(cliente.texto(".txt", Buffer.from("x")), ProcessamentoIndisponivel);
+  // AbortSignal.timeout não segura o event loop: sem este timer o runner encerra antes do prazo.
+  const mantemLoop = setInterval(() => undefined, 1000);
+  try {
+    await assert.rejects(cliente.texto(".txt", Buffer.from("x")), ProcessamentoIndisponivel);
+  } finally {
+    clearInterval(mantemLoop);
+  }
 });
