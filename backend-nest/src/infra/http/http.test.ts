@@ -5,7 +5,7 @@ import { Body, Controller, Module, Post } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { IsString } from "class-validator";
-import { FastApiExceptionFilter, legacyJsonBody, legacyValidation, pythonJsonError } from "./http";
+import { FastApiExceptionFilter, legacyJsonBody, legacyValidation, pythonJsonError, pythonJsonParse } from "./http";
 
 class Input {
   @IsString()
@@ -66,6 +66,30 @@ test("pythonJsonError aceita o que o decoder do legado aceita", () => {
   }
 });
 
+test("pythonJsonParse devolve o mesmo valor que JSON.parse e aceita as constantes do decoder Python", () => {
+  const validos = [
+    '{"a": [1, -2.5e3, 0.1, null, true, false, "\\u00e9\\ud83d\\ude00 \\n\\t\\"\\\\\\/"], "b": {"c": {}}, "": 1}',
+    '{"__proto__": {"x": 1}, "a": 1, "a": 2, "2": 1, "1": 2}',
+    '  [ ]  ', '{}', '"x"', "1", "-0", "1E400", "12345678901234567890", "null", "true",
+    '"\\ud800"', '{"a":"😀é"}',
+  ];
+  for (const text of validos) {
+    const analise = pythonJsonParse(text);
+    assert.equal(analise.ok, true, text);
+    assert.deepEqual(analise.ok && analise.value, JSON.parse(text), text);
+    assert.deepEqual(analise.ok && Object.keys(Object(analise.value)), Object.keys(Object(JSON.parse(text))), text);
+  }
+  const proto = pythonJsonParse('{"__proto__": {"x": 1}}');
+  assert.equal(proto.ok && Object.getPrototypeOf(proto.value), Object.prototype);
+  assert.equal(Object.hasOwn((proto.ok && proto.value) as object, "__proto__"), true);
+
+  const especiais = pythonJsonParse('{"a": [NaN, Infinity, -Infinity], "b": NaN}');
+  assert.equal(especiais.ok, true);
+  const valor = (especiais.ok ? especiais.value : {}) as { a: number[]; b: number };
+  assert.ok(Number.isNaN(valor.a[0]) && Number.isNaN(valor.b));
+  assert.deepEqual(valor.a.slice(1), [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]);
+});
+
 test("corpo JSON malformado devolve 422 json_invalid no formato do legado", async (t) => {
   const app = await NestFactory.create<NestExpressApplication>(EcoModule, {
     logger: false,
@@ -99,6 +123,17 @@ test("corpo JSON malformado devolve 422 json_invalid no formato do legado", asyn
   const valid = await post('{"nome": "a"}');
   assert.equal(valid.status, 201);
   assert.deepEqual(await valid.json(), { nome: "a" });
+
+  for (const literal of ["NaN", "Infinity", "-Infinity"]) {
+    const aceito = await post(`{"nome": "a", "extra": ${literal}}`);
+    assert.equal(aceito.status, 201, literal);
+    assert.deepEqual(await aceito.json(), { nome: "a", extra: null });
+  }
+
+  const naoFinito = await post('{"nome": NaN}');
+  assert.equal(naoFinito.status, 500);
+  assert.equal(naoFinito.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(await naoFinito.text(), "Internal Server Error");
 
   const invalid = await post("{}");
   assert.equal(invalid.status, 422);

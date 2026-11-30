@@ -101,13 +101,18 @@ ENDERECO = dict(
     cep="78455000", logradouro="Avenida das Industrias", numero="100", bairro="Distrito",
     cidade="Lucas do Rio Verde", uf="MT",
 )
-cliente = TestClient(app)
+cliente = TestClient(app, raise_server_exceptions=False)
 casos = []
 
 
 def registrar(nome, metodo, url, resposta, corpo=None):
-    caso = dict(nome=nome, metodo=metodo, url=url, status=resposta.status_code,
-                detail=resposta.json().get("detail"))
+    tipo = resposta.headers.get("content-type", "")
+    if tipo.startswith("application/json"):
+        caso = dict(nome=nome, metodo=metodo, url=url, status=resposta.status_code,
+                    detail=resposta.json().get("detail"))
+    else:
+        caso = dict(nome=nome, metodo=metodo, url=url, status=resposta.status_code, detail=None,
+                    texto=resposta.text, tipo=tipo)
     if corpo is not None:
         caso["corpo"] = corpo
     casos.append(caso)
@@ -118,6 +123,18 @@ def probe_json(descricao, /, **alteracoes):
     texto = json.dumps(dados, ensure_ascii=False)
     registrar(descricao, "POST", "/probe", cliente.post("/probe", content=texto.encode(),
               headers={"content-type": "application/json"}), texto)
+
+
+class Cru(str):
+    """Texto JSON inserido sem aspas, para literais que json.dumps não gera (NaN com sufixo, etc.)."""
+
+
+def valido_com(**alteracoes):
+    campos = {k: v for k, v in {**OK, **alteracoes}.items() if v is not ...}
+    return "{" + ", ".join(
+        f"{json.dumps(k)}: {v if isinstance(v, Cru) else json.dumps(v, ensure_ascii=False)}"
+        for k, v in campos.items()
+    ) + "}"
 
 
 def bruto(nome, url, texto):
@@ -215,7 +232,32 @@ bruto("empresa com endereço texto", "/empresas", '{"nome": "Empresa", "endereco
 bruto("empresa com endereço incompleto", "/empresas", '{"nome": "Empresa", "endereco": {}}')
 bruto("empresa com cep fora do padrão", "/empresas", json.dumps({"nome": "Empresa", "endereco": {**ENDERECO, "cep": "1"}}))
 bruto("empresa com logradouro curto", "/empresas", json.dumps({"nome": "Empresa", "endereco": {**ENDERECO, "logradouro": "a"}}))
+for uf in ("XX", "x", "mt", 5, None):
+    bruto(f"empresa com uf {json.dumps(uf)}", "/empresas",
+          json.dumps({"nome": "Empresa", "endereco": {**ENDERECO, "uf": uf}}))
+bruto("empresa com endereço válido", "/empresas", json.dumps({"nome": "Empresa", "endereco": ENDERECO}))
 bruto("empresa com complemento longo", "/empresas", json.dumps({"nome": "Empresa", "endereco": {**ENDERECO, "complemento": "c" * 101}}))
+
+for texto_literal in ("NaN", "Infinity", "-Infinity"):
+    literal = Cru(texto_literal)
+    bruto(f"preco {texto_literal} aceito", "/probe", valido_com(preco=literal))
+    bruto(f"campo extra {texto_literal} aceito", "/probe", valido_com(extra=literal))
+    bruto(f"nota {texto_literal} fora do limite", "/probe", valido_com(nota=literal))
+    bruto(f"quantidade {texto_literal}", "/probe", valido_com(quantidade=literal))
+    bruto(f"posicao {texto_literal}", "/probe", valido_com(posicao=literal))
+    bruto(f"valor {texto_literal}", "/probe", valido_com(valor=literal))
+    bruto(f"nome {texto_literal}", "/probe", valido_com(nome=literal))
+    bruto(f"ativo {texto_literal}", "/probe", valido_com(ativo=literal))
+    bruto(f"grupo {texto_literal}", "/probe", valido_com(grupo=literal))
+    bruto(f"itens com elemento {texto_literal}", "/probe", valido_com(itens=Cru(f"[{literal}]")))
+    bruto(f"filho {texto_literal}", "/probe", valido_com(filho=literal))
+    bruto(f"campo ausente com extra {texto_literal}", "/probe", valido_com(nome=..., extra=literal))
+bruto("corpo lista com NaN", "/probe", "[NaN, 1]")
+bruto("NaN com sufixo", "/probe", valido_com(preco=Cru("NaNx")))
+bruto("nan minúsculo", "/probe", valido_com(preco=Cru("nan")))
+bruto("-NaN", "/probe", valido_com(preco=Cru("-NaN")))
+bruto("+Infinity", "/probe", valido_com(preco=Cru("+Infinity")))
+bruto("menos separado de Infinity", "/probe", valido_com(preco=Cru("- Infinity")))
 
 consulta("query aceita", "/q?obrig=1")
 consulta("query obrigatória ausente", "/q")
@@ -242,6 +284,7 @@ consulta("query de modelo aceita", "/qd?obrig=1&limite=2")
 
 print("export type Caso = {")
 print("  nome: string; metodo: \"GET\" | \"POST\"; url: string; status: number; detail: unknown; corpo?: string;")
+print("  texto?: string; tipo?: string;")
 print("};\n")
 print("export const casos: Caso[] = [")
 for caso in casos:

@@ -9,6 +9,7 @@ export type Resultado<T> = { ok: true; value: T } | ({ ok: false } & Falha);
 export type Limites = { gt?: number; ge?: number; lt?: number; le?: number };
 export type RegrasDecimal = Limites & { maxDigits?: number; decimalPlaces?: number };
 export type RegrasTexto = { minLength?: number; maxLength?: number; pattern?: RegExp };
+export type RegrasValor = { pattern?: RegExp; valido: (value: string) => boolean; mensagem: string };
 
 const ok = <T>(value: T): Resultado<T> => ({ ok: true, value });
 const falha = (type: string, msg: string, ctx?: Record<string, unknown>): Resultado<never> =>
@@ -185,6 +186,14 @@ export function lerTexto(input: unknown, rules: RegrasTexto = {}): Resultado<str
   return ok(input);
 }
 
+export function lerValor(
+  input: unknown, rules: RegrasValor, texto: RegrasTexto = { pattern: rules.pattern },
+): Resultado<string> {
+  const text = lerTexto(input, texto);
+  if (!text.ok || rules.valido(text.value)) return text;
+  return falha("value_error", `Value error, ${rules.mensagem}`, { error: {} });
+}
+
 export function lerLiteral(input: unknown, values: readonly unknown[], type = "literal_error"): Resultado<unknown> {
   if (values.includes(input)) return ok(input);
   const expected = esperados(values);
@@ -226,6 +235,20 @@ export function IsPydanticDecimal(rules: RegrasDecimal = {}, options?: Validatio
     validator: {
       validate: (value: unknown) => lerDecimal(value, rules).ok,
       defaultMessage: () => "$property must be a valid decimal",
+    },
+  });
+}
+
+export function IsPydanticValueError(rules: RegrasValor, options?: ValidationOptions) {
+  return (target: object, propertyName: string) => registerDecorator({
+    name: "pydanticValueError",
+    target: target.constructor,
+    propertyName,
+    constraints: [rules],
+    options,
+    validator: {
+      validate: (value: unknown) => lerValor(value, rules).ok,
+      defaultMessage: () => rules.mensagem,
     },
   });
 }

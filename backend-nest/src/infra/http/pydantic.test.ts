@@ -108,8 +108,12 @@ test("422 sai igual ao FastAPI/Pydantic do legado", async (t) => {
         body: caso.corpo,
       }),
     });
-    const recebido = response.status === 422 ? (await response.json() as { detail: unknown }).detail : response.status;
-    const esperado = caso.status === 422 ? caso.detail : caso.status;
+    const recebido = caso.texto !== undefined
+      ? { status: response.status, texto: await response.text(), tipo: response.headers.get("content-type") }
+      : response.status === 422 ? (await response.json() as { detail: unknown }).detail : response.status;
+    const esperado = caso.texto !== undefined
+      ? { status: caso.status, texto: caso.texto, tipo: caso.tipo }
+      : caso.status === 422 ? caso.detail : caso.status;
     try {
       assert.deepEqual(recebido, esperado);
     } catch {
@@ -153,6 +157,37 @@ test("os valores aceitos pelo Pydantic são convertidos antes da validação", a
   assert.equal(entity.valor, "12.5");
   assert.equal(entity.ativo, true);
   assert.ok(entity.itens[0] instanceof Filho);
+});
+
+test("float aceita NaN, Infinity e -Infinity como o decoder Python", async (t) => {
+  const received: Probe[] = [];
+
+  @Controller()
+  class Eco {
+    @Post("eco") @HttpCode(200) eco(@Body() input: Probe) {
+      received.push(input);
+    }
+  }
+
+  @Module({ controllers: [Eco] })
+  class EcoModule {}
+
+  const app = await NestFactory.create<NestExpressApplication>(EcoModule, { logger: false, abortOnError: false, bodyParser: false });
+  t.after(() => app.close());
+  legacyJsonBody(app);
+  app.useGlobalFilters(new FastApiExceptionFilter());
+  app.useGlobalPipes(legacyValidation());
+  await app.listen(0, "127.0.0.1");
+  const url = `${await app.getUrl()}/eco`;
+  const corpo = (preco: string, extra = "") => `{"nome": "abc", "quantidade": 1, "posicao": 1, "preco": ${preco}, "valor": "1.5", "ativo": true, "grupo": "admin", "papel": "admin", "codigo": "12345678", "itens": [{"campo": "ab"}]${extra}}`;
+  for (const literal of ["NaN", "Infinity", "-Infinity"]) {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: corpo(literal, `, "texto": "${literal}", "extra": ${literal}`) });
+    assert.equal(response.status, 200, literal);
+  }
+  assert.ok(Number.isNaN(received[0].preco));
+  assert.equal(received[1].preco, Number.POSITIVE_INFINITY);
+  assert.equal(received[2].preco, Number.NEGATIVE_INFINITY);
+  assert.equal(received[0].nome, "abc");
 });
 
 test("leitores reproduzem as regras de conversão do Pydantic", () => {

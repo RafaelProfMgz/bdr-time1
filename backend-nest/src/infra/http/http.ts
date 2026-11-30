@@ -9,8 +9,8 @@ import type { NextFunction, Request, Response } from "express";
 import { getMetadataStorage, ValidationTypes, type ValidationError, type ValidatorOptions } from "class-validator";
 import { logger, requestContext } from "../logging/log";
 import {
-  erro, faltando, lerBooleano, lerDecimal, lerInteiro, lerLista, lerLiteral, lerNumero, lerTexto,
-  type Falha, type Limites, type Loc, type RegrasDecimal, type RegrasTexto, type Resultado,
+  erro, faltando, lerBooleano, lerDecimal, lerInteiro, lerLista, lerLiteral, lerNumero, lerTexto, lerValor,
+  type Falha, type Limites, type Loc, type RegrasDecimal, type RegrasTexto, type RegrasValor, type Resultado,
 } from "./pydantic";
 
 export const ApiPermissao = (permission: string) => ApiExtension("x-permissao", permission);
@@ -28,6 +28,12 @@ export function traceRequest(request: Request, response: Response, next: NextFun
   requestContext.run(id, next);
 }
 
+function naoFinito(value: unknown): boolean {
+  if (typeof value === "number") return !Number.isFinite(value);
+  if (Array.isArray(value)) return value.some(naoFinito);
+  return typeof value === "object" && value !== null && Object.values(value).some(naoFinito);
+}
+
 @Catch()
 export class FastApiExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -39,7 +45,11 @@ export class FastApiExceptionFilter implements ExceptionFilter {
       (body as { detail?: unknown; message?: unknown } | undefined)?.detail ??
       (body as { message?: unknown } | undefined)?.message ?? "Internal Server Error";
     if (status === 401) response.setHeader("WWW-Authenticate", "Bearer");
-    if (status === 500) logger.error("Falha interna na requisição");
+    if (status === 500 || naoFinito(detail)) logger.error("Falha interna na requisição");
+    if (naoFinito(detail)) {
+      response.status(500).type("text/plain").send("Internal Server Error");
+      return;
+    }
     response.status(status).json({ detail });
   }
 }
@@ -51,6 +61,7 @@ type Especificacao = {
   texto: RegrasTexto;
   limites: Limites;
   decimal: RegrasDecimal;
+  valor?: RegrasValor;
   lista: { minLength?: number; maxLength?: number };
   valores: readonly unknown[];
   cada: boolean;
@@ -89,7 +100,10 @@ function especificacoesDe(classe: Classe) {
         spec.texto.pattern = a instanceof RegExp ? a : new RegExp(a as string, b as string | undefined);
         break;
       case "isInt": spec.tipo = "int"; break;
-      case "isNumber": spec.tipo = "float"; break;
+      case "isNumber":
+        spec.tipo = "float";
+        meta.constraints = [{ ...(a as object | undefined), allowNaN: true, allowInfinity: true }];
+        break;
       case "isBoolean": spec.tipo = "bool"; break;
       case "pydanticDecimal": spec.tipo = "decimal"; spec.decimal = a as RegrasDecimal; break;
       case "isDecimal": {
@@ -102,7 +116,10 @@ function especificacoesDe(classe: Classe) {
       case "max": spec.limites.le = a as number; break;
       case "isPositive": spec.limites.gt = 0; break;
       case "isNegative": spec.limites.lt = 0; break;
-      case "isIn": spec.tipo = "literal"; spec.valores = a as unknown[]; break;
+      case "pydanticValueError":
+        spec.tipo = "str"; spec.valor = a as RegrasValor; spec.texto.pattern = (a as RegrasValor).pattern;
+        break;
+      case "isIn": if (spec.valor === undefined) { spec.tipo = "literal"; spec.valores = a as unknown[]; } break;
       case "isEnum": spec.tipo = "enum"; spec.valores = b as unknown[]; break;
       case "isArray": spec.tipo = "list"; break;
       case "arrayMinSize": spec.tipo = "list"; spec.lista.minLength = a as number; break;
@@ -123,7 +140,7 @@ function classificar(spec: Especificacao, input: unknown): Falha | undefined {
   if (spec.cada) return undefined;
   let result: Resultado<unknown>;
   switch (spec.tipo) {
-    case "str": result = lerTexto(input, spec.texto); break;
+    case "str": result = spec.valor ? lerValor(input, spec.valor, spec.texto) : lerTexto(input, spec.texto); break;
     case "int": result = lerInteiro(input, spec.limites); break;
     case "float": result = lerNumero(input, spec.limites); break;
     case "bool": result = lerBooleano(input); break;
@@ -216,11 +233,18 @@ class JsonFailure extends Error {
 }
 
 const JSON_NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/y;
-const JSON_LITERALS = ["null", "true", "false", "NaN", "Infinity", "-Infinity"];
+const JSON_LITERAIS: readonly (readonly [string, unknown])[] = [
+  ["null", null], ["true", true], ["false", false], ["NaN", Number.NaN],
+  ["Infinity", Number.POSITIVE_INFINITY], ["-Infinity", Number.NEGATIVE_INFINITY],
+];
 const JSON_WHITESPACE = " \t\n\r";
-const JSON_ESCAPES = "\"\\/bfnrt";
+const JSON_ESCAPES = new Map([
+  ["\"", "\""], ["\\", "\\"], ["/", "/"], ["b", "\b"], ["f", "\f"], ["n", "\n"], ["r", "\r"], ["t", "\t"],
+]);
 
-export function pythonJsonError(text: string): { error: string; position: number } | undefined {
+export type AnaliseJson = { ok: true; value: unknown } | { ok: false; error: string; position: number };
+
+export function pythonJsonParse(text: string): AnaliseJson {
   let at = 0;
   const fail = (error: string, position = at): never => {
     throw new JsonFailure(error, position);
@@ -229,53 +253,59 @@ export function pythonJsonError(text: string): { error: string; position: number
     while (at < text.length && JSON_WHITESPACE.includes(text[at])) at++;
   };
 
-  function string() {
+  function string(): string {
     const begin = at++;
+    let result = "";
     for (;;) {
       const char = text[at];
-      if (char === undefined) fail("Unterminated string starting at", begin);
+      if (char === undefined) return fail("Unterminated string starting at", begin);
       if (char === "\"") {
         at++;
-        return;
+        return result;
       }
-      if (char < " ") fail("Invalid control character at");
+      if (char < " ") return fail("Invalid control character at");
       if (char !== "\\") {
+        result += char;
         at++;
         continue;
       }
       const escape = text[at + 1];
-      if (escape === undefined) fail("Unterminated string starting at", begin);
+      if (escape === undefined) return fail("Unterminated string starting at", begin);
       if (escape === "u") {
-        if (!/^[0-9a-fA-F]{4}$/.test(text.slice(at + 2, at + 6))) fail("Invalid \\uXXXX escape", at + 1);
+        const hex = text.slice(at + 2, at + 6);
+        if (!/^[0-9a-fA-F]{4}$/.test(hex)) return fail("Invalid \\uXXXX escape", at + 1);
+        result += String.fromCharCode(Number.parseInt(hex, 16));
         at += 6;
-      } else if (JSON_ESCAPES.includes(escape)) {
-        at += 2;
       } else {
-        fail("Invalid \\escape");
+        const decoded = JSON_ESCAPES.get(escape);
+        if (decoded === undefined) return fail("Invalid \\escape");
+        result += decoded;
+        at += 2;
       }
     }
   }
 
-  function object() {
+  function object(): Registro {
     at++;
     skip();
+    const result: Registro = {};
     if (text[at] === "}") {
       at++;
-      return;
+      return result;
     }
     for (;;) {
       if (text[at] !== "\"") fail("Expecting property name enclosed in double quotes");
-      string();
+      const key = string();
       skip();
       if (text[at] !== ":") fail("Expecting ':' delimiter");
       at++;
       skip();
-      value();
+      Object.defineProperty(result, key, { value: value(), enumerable: true, writable: true, configurable: true });
       skip();
       const next = text[at];
       if (next === "}") {
         at++;
-        return;
+        return result;
       }
       if (next !== ",") fail("Expecting ',' delimiter");
       at++;
@@ -283,20 +313,21 @@ export function pythonJsonError(text: string): { error: string; position: number
     }
   }
 
-  function array() {
+  function array(): unknown[] {
     at++;
     skip();
+    const result: unknown[] = [];
     if (text[at] === "]") {
       at++;
-      return;
+      return result;
     }
     for (;;) {
-      value();
+      result.push(value());
       skip();
       const next = text[at];
       if (next === "]") {
         at++;
-        return;
+        return result;
       }
       if (next !== ",") fail("Expecting ',' delimiter");
       at++;
@@ -304,46 +335,56 @@ export function pythonJsonError(text: string): { error: string; position: number
     }
   }
 
-  function value() {
+  function value(): unknown {
     const char = text[at];
     if (char === "\"") return string();
     if (char === "{") return object();
     if (char === "[") return array();
-    const literal = JSON_LITERALS.find((candidate) => text.startsWith(candidate, at));
+    const literal = JSON_LITERAIS.find(([candidate]) => text.startsWith(candidate, at));
     if (literal) {
-      at += literal.length;
-      return;
+      at += literal[0].length;
+      return literal[1];
     }
     JSON_NUMBER.lastIndex = at;
     const number = JSON_NUMBER.exec(text);
     if (!number) return fail("Expecting value");
     at += number[0].length;
+    return Number(number[0]);
   }
 
   try {
     skip();
-    value();
+    const result = value();
     skip();
     if (at < text.length) fail("Extra data");
+    return { ok: true, value: result };
   } catch (error) {
     if (!(error instanceof JsonFailure)) throw error;
-    return { error: error.error, position: Array.from(text.slice(0, error.position)).length };
+    return { ok: false, error: error.error, position: Array.from(text.slice(0, error.position)).length };
   }
-  return undefined;
 }
 
-function jsonDecodeErrors(error: unknown, _request: Request, _response: Response, next: NextFunction) {
+export function pythonJsonError(text: string): { error: string; position: number } | undefined {
+  const analise = pythonJsonParse(text);
+  return analise.ok ? undefined : { error: analise.error, position: analise.position };
+}
+
+function jsonDecodeErrors(error: unknown, request: Request, _response: Response, next: NextFunction) {
   const parse = error as { type?: unknown; body?: unknown };
-  const failure = error instanceof SyntaxError && parse.type === "entity.parse.failed" && typeof parse.body === "string"
-    ? pythonJsonError(parse.body)
+  const analise = error instanceof SyntaxError && parse.type === "entity.parse.failed" && typeof parse.body === "string"
+    ? pythonJsonParse(parse.body)
     : undefined;
-  next(failure ? new UnprocessableEntityException({
+  if (analise?.ok) {
+    request.body = analise.value;
+    return next();
+  }
+  next(analise ? new UnprocessableEntityException({
     detail: [{
       type: "json_invalid",
-      loc: ["body", failure.position],
+      loc: ["body", analise.position],
       msg: "JSON decode error",
       input: {},
-      ctx: { error: failure.error },
+      ctx: { error: analise.error },
     }],
   }) : error);
 }
