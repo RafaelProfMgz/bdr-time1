@@ -1,15 +1,38 @@
 variable "name" { type = string }
 variable "aws_region" { type = string }
 
-variable "image" {
-  description = "Imagem completa, ex.: <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-backend:abc1234"
+variable "app_env" {
+  description = "Valor de APP_ENV lido pelo NestJS."
+  type        = string
+  validation {
+    condition     = contains(["hml", "production"], var.app_env)
+    error_message = "app_env deve ser hml ou production (o NestJS recusa outro valor na AWS)."
+  }
+}
+
+# Imagens completas, referenciadas pelo SHA do commit. O worker usa a imagem da API.
+variable "api_image" {
+  description = "Imagem da API NestJS (e do worker), ex.: <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-api:abc1234"
   type        = string
 }
+variable "indexador_image" { type = string }
+variable "similaridade_image" { type = string }
+variable "processamento_image" { type = string }
+variable "migrate_image" { type = string }
 
 variable "vpc_id" { type = string }
 variable "public_subnet_ids" { type = list(string) }
+variable "private_subnet_ids" { type = list(string) }
+
 variable "alb_sg_id" { type = string }
-variable "ecs_sg_id" { type = string }
+variable "api_sg_id" { type = string }
+variable "worker_sg_id" { type = string }
+variable "indexador_sg_id" { type = string }
+variable "migrate_sg_id" { type = string }
+variable "similaridade_sg_id" { type = string }
+variable "processamento_sg_id" { type = string }
+variable "meili_sg_id" { type = string }
+variable "efs_sg_id" { type = string }
 
 variable "certificate_arn" {
   description = "Certificado ACM do domínio da API. Vazio = só HTTP (apenas para teste inicial)."
@@ -24,12 +47,13 @@ variable "db_port" { type = number }
 variable "db_name" { type = string }
 variable "db_user" { type = string }
 variable "db_master_secret_arn" { type = string }
-variable "jwt_secret_arn" { type = string }
 variable "db_app_user" { type = string }
 variable "db_app_password_arn" { type = string }
-variable "private_subnet_ids" { type = list(string) }
-variable "meili_sg_id" { type = string }
-variable "efs_sg_id" { type = string }
+variable "db_pool_max" {
+  description = "Conexões por tarefa da API. Some os pools de todas as réplicas e compare com max_connections do RDS."
+  type        = number
+  default     = 5
+}
 
 variable "meili_image" {
   description = "Imagem do Meilisearch espelhada no ECR, ex.: <conta>.dkr.ecr.../traco-hml-meilisearch:v1.58.0"
@@ -50,9 +74,16 @@ variable "firebase_credentials_arn" {
   default     = ""
 }
 
+variable "bedrock_modelo" {
+  description = "Perfil de inferência do Bedrock usado pelo planejamento (BEDROCK_MODELO). A permissão da API cobre só este perfil e o modelo de base."
+  type        = string
+  default     = "us.amazon.nova-2-lite-v1:0"
+}
+
 variable "whisper_model" {
-  type    = string
-  default = "base"
+  description = "Modelo do faster-whisper no processamento (tiny, base, small, medium)."
+  type        = string
+  default     = "base"
 }
 
 variable "bucket_name" { type = string }
@@ -62,13 +93,27 @@ variable "queue_arn" { type = string }
 
 variable "api_cpu" {
   type    = number
-  default = 1024
+  default = 512
 }
 
 variable "api_memory" {
-  description = "A transcrição de áudio (faster-whisper) roda na API; 2 GB cobre o modelo base."
+  type    = number
+  default = 1024
+}
+
+variable "api_desired_count" {
+  type    = number
+  default = 2
+  validation {
+    condition     = var.api_desired_count >= 2
+    error_message = "A API exige pelo menos duas tarefas."
+  }
+}
+
+variable "api_stop_timeout" {
+  description = "Segundos entre SIGTERM e SIGKILL na API (máximo do Fargate: 120)."
   type        = number
-  default     = 2048
+  default     = 60
 }
 
 variable "worker_cpu" {
@@ -81,14 +126,18 @@ variable "worker_memory" {
   default = 1024
 }
 
-variable "api_desired_count" {
-  type    = number
-  default = 1
-}
-
 variable "worker_desired_count" {
   type    = number
   default = 1
+  validation {
+    condition     = var.worker_desired_count >= 1
+    error_message = "O worker exige pelo menos uma tarefa."
+  }
+}
+
+variable "worker_stop_timeout" {
+  type    = number
+  default = 60
 }
 
 variable "indexador_cpu" {
@@ -101,6 +150,22 @@ variable "indexador_memory" {
   default = 512
 }
 
+variable "indexador_intervalo_minutos" {
+  description = "Intervalo entre execuções do indexador (--uma-vez), de 1 a 1440 minutos."
+  type        = number
+  default     = 5
+  validation {
+    condition     = var.indexador_intervalo_minutos >= 1 && var.indexador_intervalo_minutos <= 1440 && floor(var.indexador_intervalo_minutos) == var.indexador_intervalo_minutos
+    error_message = "indexador_intervalo_minutos deve ser um inteiro entre 1 e 1440."
+  }
+}
+
+variable "indexador_agendamento_ativo" {
+  description = "Falso pausa o agendamento do indexador sem removê-lo."
+  type        = bool
+  default     = true
+}
+
 variable "meili_cpu" {
   type    = number
   default = 512
@@ -111,6 +176,51 @@ variable "meili_memory" {
   default = 1024
 }
 
+variable "similaridade_cpu" {
+  type    = number
+  default = 512
+}
+
+variable "similaridade_memory" {
+  type    = number
+  default = 1024
+}
+
+variable "similaridade_desired_count" {
+  type    = number
+  default = 2
+  validation {
+    condition     = var.similaridade_desired_count >= 2
+    error_message = "O ranking exige pelo menos duas tarefas."
+  }
+}
+
+variable "processamento_cpu" {
+  description = "CPU própria do processamento: a transcrição de áudio roda em CPU."
+  type        = number
+  default     = 2048
+}
+
+variable "processamento_memory" {
+  type    = number
+  default = 4096
+}
+
+variable "processamento_desired_count" {
+  type    = number
+  default = 1
+  validation {
+    condition     = var.processamento_desired_count >= 1
+    error_message = "O processamento exige pelo menos uma tarefa."
+  }
+}
+
+variable "processamento_stop_timeout" {
+  description = "Tempo para terminar uma transcrição em andamento antes do SIGKILL (máximo do Fargate: 120)."
+  type        = number
+  default     = 120
+}
+
 variable "service_discovery_namespace" {
   description = "Namespace DNS privado da Cloud Map (ex.: traco-hml.local), criado pela CLI"
   type        = string
@@ -118,5 +228,15 @@ variable "service_discovery_namespace" {
 
 variable "meili_registry_arn" {
   description = "ARN do serviço 'meili' na Cloud Map, criado pela CLI"
+  type        = string
+}
+
+variable "similaridade_registry_arn" {
+  description = "ARN do serviço 'similaridade' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)"
+  type        = string
+}
+
+variable "processamento_registry_arn" {
+  description = "ARN do serviço 'processamento' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)"
   type        = string
 }
