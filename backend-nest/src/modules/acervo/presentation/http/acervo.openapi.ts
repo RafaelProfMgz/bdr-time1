@@ -1,4 +1,4 @@
-import { applyDecorators } from "@nestjs/common";
+import { applyDecorators, type Type } from "@nestjs/common";
 import { ApiOperation, ApiParam, ApiProperty, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { ApiPermissao } from "../../../../infra/http/http";
 import { ApiEmpresaAtiva } from "../../../empresa/presentation/http/acesso.http";
@@ -56,9 +56,13 @@ interface Leitura {
   naoEncontrado?: boolean;
   caminho?: Parametro[];
   consulta?: Parametro[];
+  status?: number;
+  resposta?: Type | [Type];
 }
 
-export function ApiLeitura({ operationId, summary, permissao, detalhe, naoEncontrado, caminho = [], consulta = [] }: Leitura) {
+export function ApiLeitura({
+  operationId, summary, permissao, detalhe, naoEncontrado, caminho = [], consulta = [], status = 200, resposta,
+}: Leitura) {
   const erros = [400, 401, 403, ...(naoEncontrado ? [404] : []), 503];
   return applyDecorators(
     ApiOperation({
@@ -71,8 +75,8 @@ export function ApiLeitura({ operationId, summary, permissao, detalhe, naoEncont
       name, required: false, description, schema: description ? { ...schema, description } : schema,
     })),
     ApiEmpresaAtiva(),
-    ApiResponse({ status: 200, description: "Successful Response" }),
-    ...erros.map((status) => ApiResponse({ status, description: DESCRICAO_ERRO[status], type: Erro })),
+    ApiResponse({ status, description: "Successful Response", ...(resposta && { type: resposta }) }),
+    ...erros.map((codigo) => ApiResponse({ status: codigo, description: DESCRICAO_ERRO[codigo], type: Erro })),
     ApiResponse({ status: 422, description: "Validation Error", type: HTTPValidationError }),
   );
 }

@@ -25,3 +25,13 @@ export function pagina(limite?: string, deslocamento?: string, busca?: string) {
   return { busca, limite: Number(inteiro(limite ?? "100", "query", "limite", 500n)),
     deslocamento: Number(inteiro(deslocamento ?? "0", "query", "deslocamento", 1000000n, 0n)) };
 }
+
+export function escalar(valor: unknown): string | undefined {
+  return Array.isArray(valor) ? (valor.at(-1) as string | undefined) : (valor as string | undefined);
+}
+
+export function uuid(input: string, campo: string) {
+  const partes = /^(?:urn:uuid:)?\{?([a-f0-9]{8})-?([a-f0-9]{4})-?([a-f0-9]{4})-?([a-f0-9]{4})-?([a-f0-9]{12})\}?$/i.exec(input);
+  if (!partes) return invalido("uuid_parsing", "path", campo, input, "Input should be a valid UUID");
+  return partes.slice(1).join("-").toLowerCase();
+}
