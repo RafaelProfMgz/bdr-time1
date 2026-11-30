@@ -143,3 +143,77 @@ test("corpo JSON malformado devolve 422 json_invalid no formato do legado", asyn
     detail: [{ type: "missing", loc: ["body", "nome"], msg: "Field required", input: {} }],
   });
 });
+
+async function iniciarEco(t: test.TestContext, limite?: number) {
+  const app = await NestFactory.create<NestExpressApplication>(EcoModule, {
+    logger: false,
+    abortOnError: false,
+    bodyParser: false,
+  });
+  t.after(() => app.close());
+  legacyJsonBody(app, limite);
+  app.useGlobalFilters(new FastApiExceptionFilter());
+  app.useGlobalPipes(legacyValidation());
+  await app.listen(0, "127.0.0.1");
+  return `${await app.getUrl()}/eco`;
+}
+
+const corpoDe = (bytes: number) => {
+  const prefixo = '{"nome": "';
+  const sufixo = '"}';
+  return prefixo + "a".repeat(bytes - prefixo.length - sufixo.length) + sufixo;
+};
+
+test("corpo JSON acima de 100 KB passa com o limite padrão", async (t) => {
+  const url = await iniciarEco(t);
+  for (const kb of [169, 849]) {
+    const resposta = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: corpoDe(kb * 1024),
+    });
+    assert.equal(resposta.status, 201, `${kb} KB`);
+    assert.equal(((await resposta.json()) as { nome: string }).nome.length, kb * 1024 - 12);
+  }
+});
+
+test("corpo acima do limite devolve 413 com detail em JSON, nunca 500", async (t) => {
+  const limite = 5 * 1024 * 1024;
+  const url = await iniciarEco(t);
+  const noLimite = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: corpoDe(limite),
+  });
+  assert.equal(noLimite.status, 201);
+  await noLimite.arrayBuffer();
+
+  const json = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: corpoDe(limite + 1),
+  });
+  assert.equal(json.status, 413);
+  assert.match(json.headers.get("content-type") ?? "", /^application\/json/);
+  const corpo = (await json.json()) as { detail: unknown };
+  assert.equal(typeof corpo.detail, "string");
+  assert.deepEqual(Object.keys(corpo), ["detail"]);
+
+  const formulario = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `nome=${"a".repeat(limite)}`,
+  });
+  assert.equal(formulario.status, 413);
+  assert.equal(typeof ((await formulario.json()) as { detail: unknown }).detail, "string");
+});
+
+test("o limite do corpo é configurável", async (t) => {
+  const url = await iniciarEco(t, 2048);
+  const aceito = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: corpoDe(2048),
+  });
+  assert.equal(aceito.status, 201);
+  await aceito.arrayBuffer();
+  const recusado = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: corpoDe(2049),
+  });
+  assert.equal(recusado.status, 413);
+  assert.match(((await recusado.json()) as { detail: string }).detail, /2048/);
+});

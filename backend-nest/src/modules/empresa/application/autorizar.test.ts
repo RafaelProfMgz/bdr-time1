@@ -28,6 +28,8 @@ class BancoFalso implements RepositorioAcesso {
     return resultado;
   }
 
+  async planos(): Promise<never> { throw new Error("não usado"); }
+
   tx(pendentes: Negado[]): TransacaoAcesso {
     const naoUsado = async (): Promise<never> => { throw new Error("não usado"); };
     return {

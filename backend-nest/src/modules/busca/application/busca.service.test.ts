@@ -442,3 +442,84 @@ test("selecionarCandidatos recusa empresa que não é UUID para não montar filt
   await assert.rejects(busca.selecionarCandidatos('x" OR empresa_id != "', "galpão"), TypeError);
   assert.equal(meili.chamadas.length, 0);
 });
+
+test("itensOrcados: mesmo caminho de itens, sem insumo, só os campos de quem chama", async () => {
+  const comInsumo = { ...item(1, 7, { insumo_id: INSUMO, insumo_codigo: "C-1", insumo_nome: "Concreto" }), empresa: A };
+  const { busca, meili } = montar(
+    { itens: [...itensIndexados(A, [1]), ...itensIndexados(B, [2])] },
+    { itens: [comInsumo, { ...item(2), empresa: B }] },
+  );
+  const resultado = await busca.itensOrcados(ATOR, await acesso(busca), { texto: "concreto", limite: 10 });
+  assert.deepEqual(resultado, {
+    itens: [{ descricao: "Concreto 1", unidade: "m³", quantidade: "10.0000", obra_nome: "Obra 7", nome_arquivo: "planilha.xlsx" }],
+    fator_faixa: null,
+    fornecedores: null,
+  });
+  assert.deepEqual(meili.chamadas[0].corpo.filter, [`empresa_id = "${A}"`]);
+  assert.equal(meili.chamadas[0].corpo.limit, 11);
+  assert.equal(meili.chamadas[0].corpo.offset, 0);
+});
+
+test("itensOrcados: o que o Postgres não confirma ou é de outra empresa não sai, mesmo com o índice ignorando o filtro", async () => {
+  const { busca, meili } = montar(
+    { itens: [...itensIndexados(A, [1]), ...itensIndexados(B, [2])] },
+    { itens: [{ ...item(2), empresa: B }] },
+  );
+  meili.ignorarFiltros = true;
+  const resultado = await busca.itensOrcados(ATOR, await acesso(busca), { texto: "concreto", limite: 10 });
+  assert.deepEqual(resultado.itens, []);
+});
+
+test("itensOrcados: quantidade abre a faixa e fornecedor filtra pelos insumos dele", async () => {
+  const quantidades = [100, 105, 118, 120, 140];
+  const { busca, meili } = montar(
+    { itens: quantidades.map((q, i) => ({ id: i + 1, empresa_id: A, obra_id: 1, descricao: "aço", quantidade: q, insumo_id: INSUMO })) },
+    {
+      itens: quantidades.map((_, i) => ({ ...item(i + 1), empresa: A })),
+      fornecedores: [{ id: "f1", razao_social: "Gerdau Aços Longos S.A.", nome_fantasia: "Gerdau", empresa: A, insumos: [INSUMO] }],
+    },
+  );
+  const resultado = await busca.itensOrcados(ATOR, await acesso(busca), {
+    texto: "aço", quantidade: 120, fornecedor: "gerdau", limite: 20,
+  });
+  assert.equal(resultado.fator_faixa, 1.25);
+  assert.deepEqual(resultado.fornecedores, ["Gerdau"]);
+  assert.equal(resultado.itens.length, 5);
+  assert.deepEqual(meili.chamadas.at(-1)!.corpo.filter, [`empresa_id = "${A}"`, `insumo_id IN ["${INSUMO}"]`, "quantidade 96 TO 150"]);
+});
+
+test("itensOrcados: fornecedor exige insumo:ver", async () => {
+  const { busca, meili } = montar({});
+  await assert.rejects(
+    busca.itensOrcados(ATOR, await acesso(busca, B), { texto: "x", fornecedor: "Gerdau", limite: 10 }),
+    (erro) => erro instanceof ErroAcesso && erro.status === 403,
+  );
+  assert.equal(meili.chamadas.length, 0);
+});
+
+test("itensOrcados: Meilisearch fora do ar vira BuscaIndisponivel, nunca lista vazia", async () => {
+  const { busca, meili } = montar({});
+  meili.indisponivel = true;
+  const a = await acesso(busca);
+  await assert.rejects(busca.itensOrcados(ATOR, a, { texto: "x", limite: 10 }), BuscaIndisponivel);
+  await assert.rejects(busca.itensOrcados(ATOR, a, { texto: "x", quantidade: 3, limite: 10 }), BuscaIndisponivel);
+});
+
+test("itensOrcados: falha do Postgres propaga e nunca vira lista vazia", async () => {
+  const { busca, dados } = montar({ itens: itensIndexados(A, [1]) });
+  dados.itens = async () => { throw new Error("banco fora do ar"); };
+  await assert.rejects(busca.itensOrcados(ATOR, await acesso(busca), { texto: "concreto", limite: 10 }), /banco fora do ar/);
+});
+
+test("itensOrcados recusa empresa fora do formato UUID e limite ou quantidade inválidos", async () => {
+  const { busca, meili } = montar({});
+  const valido = await acesso(busca);
+  await assert.rejects(busca.itensOrcados(ATOR, { ...valido, empresa: 'x" OR empresa_id != "' }, { texto: "x", limite: 10 }), TypeError);
+  for (const limite of [0, -1, 1.5, 1001, Number.NaN]) {
+    await assert.rejects(busca.itensOrcados(ATOR, valido, { texto: "x", limite }), TypeError, String(limite));
+  }
+  for (const quantidade of [0, -3, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await assert.rejects(busca.itensOrcados(ATOR, valido, { texto: "x", quantidade, limite: 10 }), TypeError, String(quantidade));
+  }
+  assert.equal(meili.chamadas.length, 0);
+});
