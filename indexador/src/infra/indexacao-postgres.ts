@@ -10,7 +10,7 @@ import {
   CAMPOS_MEDIDOS, DOCUMENTOS_POR_LOTE, ITENS_POR_ORCAMENTO, STATUS_CONSULTAVEIS, TAMANHO_LOTE,
 } from "../domain/indices";
 
-/** Mesma chave do legado: o Nest e o Python nunca consomem a fila de itens ao mesmo tempo. */
+/** Um consumidor por vez na fila de itens, mesmo que a trava de instância seja contornada. */
 const BLOQUEIO_INDICE = "SELECT pg_advisory_xact_lock(761131914)";
 const PENDENTE = "(indexado_em IS NULL OR indexado_em < atualizado_em)";
 const LIDO_EM = "(metadados #>> '{leitura,em}')";
@@ -36,7 +36,7 @@ function envolver(erro: unknown): unknown {
   return erro;
 }
 
-/** Conexão do dono do banco (como o `migration_url` do legado): lê todas as empresas e grava os marcadores. */
+/** Conexão do papel dono do banco: lê todas as empresas e grava os marcadores. */
 export class IndexacaoPostgres implements DadosIndexacao {
   constructor(private readonly pool: Pick<Pool, "connect" | "query">) {}
 

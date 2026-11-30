@@ -98,7 +98,7 @@ interface Marcado<T> {
   indexado: number | null;
 }
 
-/** PostgreSQL em memória com os mesmos marcadores do legado. Os documentos saem dos construtores do domínio. */
+/** PostgreSQL em memória com os marcadores da fila e de `indexado_em`. Os documentos saem dos construtores do domínio. */
 export class DadosFalsos implements DadosIndexacao {
   /** `consultavel` espelha `status in (aprovado, corrigido)` e documento não superado. */
   itens = new Map<number, { linha: Linha; consultavel: boolean }>();

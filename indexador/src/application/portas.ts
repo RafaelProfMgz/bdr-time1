@@ -1,7 +1,7 @@
 import type { Documento } from "../domain/documentos";
 import type { Indice } from "../domain/indices";
 
-/** Falha de dependência: o ciclo é adiado e repetido, como no legado. */
+/** Falha de dependência: o ciclo é adiado e repetido. */
 export class ErroTransitorio extends Error {}
 
 export class MeiliErro extends ErroTransitorio {
@@ -12,7 +12,7 @@ export class MeiliErro extends ErroTransitorio {
 
 export class BancoErro extends ErroTransitorio {}
 
-/** Um índice do Meilisearch. `caminhoIndice` é `/indexes/<uid>`; os caminhos são absolutos como no legado. */
+/** Um índice do Meilisearch. `caminhoIndice` é `/indexes/<uid>`; os caminhos são absolutos. */
 export interface Meili {
   readonly uid: string;
   readonly caminhoIndice: string;

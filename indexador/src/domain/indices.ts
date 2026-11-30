@@ -13,7 +13,7 @@ export const STATUS_CONSULTAVEIS = ["aprovado", "corrigido"];
 
 export type ConfigIndice = Record<string, unknown>;
 
-/** Idênticas às do indexador legado (`backend/app/indexador_busca.py` e `indexar_historico.py`). */
+/** Configuração dos índices. Mudar um campo aqui reconfigura o Meilisearch na próxima execução. */
 export const CONFIG_INDICES: Record<Indice, ConfigIndice> = {
   itens: {
     searchableAttributes: [...CAMPOS_BUSCA_ITEM, "insumo_codigo", "insumo_nome"],

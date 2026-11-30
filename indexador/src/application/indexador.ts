@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Documento } from "../domain/documentos";
 import { TABELAS_HISTORICO } from "../domain/documentos";
 import { CONFIG_INDICES, INDICES, LOTE_HISTORICO, TAMANHO_LOTE, type Indice } from "../domain/indices";
-import { ErroTransitorio, MeiliErro, type DadosIndexacao, type FonteVarredura, type Indices, type Meili } from "./portas";
+import { MeiliErro, type DadosIndexacao, type FonteVarredura, type Indices, type Meili } from "./portas";
 
 export type Modo = "ativo" | "homologacao";
 export type Totais = Record<Indice, number>;
@@ -31,7 +31,7 @@ function pedacos<T>(lista: T[], tamanho: number) {
 }
 
 /**
- * Porta de `indexador_busca.py` e `indexar_tudo.py`. No modo `ativo` usa os marcadores do legado (fila
+ * Indexador do Meilisearch. No modo `ativo` usa os marcadores já existentes no banco (fila
  * `item_busca_pendente`, `indexado_em`, `metadados.texto_indexado`) e IDs determinísticos: reprocessar
  * regrava os mesmos documentos. No modo `homologacao` não toca em marcador algum: reconstrói um índice com
  * prefixo próprio a partir do Postgres.
@@ -123,24 +123,20 @@ export class Indexador {
     }, LOTE_HISTORICO);
   }
 
-  /** Laço contínuo do indexador. Falha de dependência adia o ciclo; qualquer outra falha derruba o processo. */
-  async executar(continuar: () => boolean): Promise<void> {
+  /** Prepara os índices e processa todas as fontes até não sobrar pendência (ou `continuar` devolver false). */
+  async drenar(continuar: () => boolean): Promise<number> {
     this.exigir("ativo");
+    await this.prepararIndices();
+    let total = 0;
     while (continuar()) {
-      try {
-        await this.prepararIndices();
-        while (continuar()) {
-          if (!(await this.passo())) await this.dormir(2000);
-        }
-      } catch (erro) {
-        if (!(erro instanceof ErroTransitorio)) throw erro;
-        this.saida.warn(`Indexação adiada: ${erro.message}`);
-      }
-      if (continuar()) await this.dormir(5000);
+      const processados = await this.passo();
+      if (!processados) break;
+      total += processados;
     }
+    return total;
   }
 
-  /** Porta de `indexar_tudo`: esvazia os índices, marca tudo e processa até não sobrar pendência. */
+  /** Esvazia os índices, marca tudo e processa até não sobrar pendência. */
   async reindexar(): Promise<{ marcados: Totais; indexados: Totais }> {
     this.exigir("ativo");
     await this.prepararIndices();

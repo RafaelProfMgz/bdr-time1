@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { CONFIG_INDICES } from "../domain/indices";
 import { DadosFalsos, indicesFalsos, ServidorMeiliFalso } from "./dobles";
 import { Indexador, type Modo } from "./indexador";
-import { BancoErro } from "./portas";
+import { BancoErro, MeiliErro } from "./portas";
 
 const A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -45,7 +45,7 @@ function popular(dados: DadosFalsos) {
 
 const docs = (s: ServidorMeiliFalso, uid: string) => s.documentos(uid);
 
-test("cria os índices com a configuração do legado e semeia a fila só quando o índice de itens não existe", async () => {
+test("cria os índices com a configuração esperada e semeia a fila só quando o índice de itens não existe", async () => {
   const { dados, servidor, indexador } = montar();
   popular(dados);
   await indexador.prepararIndices();
@@ -167,24 +167,28 @@ test("homologação e modo ativo geram os mesmos documentos", async () => {
   }
 });
 
-test("falha do Meilisearch ou do banco adia o ciclo e o laço continua; outro erro derruba o processo", async () => {
+test("drenar processa tudo e termina quando não há pendência", async () => {
   const { dados, servidor, indexador } = montar();
   popular(dados);
-  servidor.falhasRestantes = 2;
-  let ciclos = 0;
-  await indexador.executar(() => ++ciclos <= 12);
+  assert.ok(await indexador.drenar(() => true) > 0);
   assert.equal(docs(servidor, "traco_itens").length, 3);
+  assert.equal(await indexador.drenar(() => true), 0);
+});
+
+test("drenar para quando o chamador pede e propaga falha de dependência", async () => {
+  const parado = montar();
+  popular(parado.dados);
+  assert.equal(await parado.indexador.drenar(() => false), 0);
+  assert.deepEqual(parado.servidor.documentos("traco_itens"), []);
+
+  const meili = montar();
+  popular(meili.dados);
+  meili.servidor.falhasRestantes = 1;
+  await assert.rejects(meili.indexador.drenar(() => true), MeiliErro);
 
   const banco = montar();
   banco.dados.indexarItens = async () => { throw new BancoErro("fora do ar"); };
-  popular(banco.dados);
-  let tentativas = 0;
-  await banco.indexador.executar(() => ++tentativas <= 12);
-  assert.deepEqual(banco.servidor.documentos("traco_itens"), []);
-
-  const quebrado = montar();
-  quebrado.dados.indexarItens = async () => { throw new TypeError("bug"); };
-  await assert.rejects(quebrado.indexador.executar(() => true), TypeError);
+  await assert.rejects(banco.indexador.drenar(() => true), BancoErro);
 });
 
 test("reindexar falha se não esvaziar no prazo", async () => {
