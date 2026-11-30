@@ -139,10 +139,18 @@ class AcessoTransacao implements TransacaoAcesso {
     return result.rows;
   }
 
-  async bloquearEmpresa(id: string) {
+  planoDaEmpresa(id: string) {
+    return this.plano(id, "");
+  }
+
+  bloquearEmpresa(id: string) {
+    return this.plano(id, "FOR UPDATE OF e");
+  }
+
+  private async plano(id: string, trava: "" | "FOR UPDATE OF e") {
     const result = await this.client.query<Pick<Plano, "nome" | "max_usuarios">>(`
       SELECT p.nome, p.max_usuarios FROM empresa e JOIN plano p ON p.id = e.plano_id
-      WHERE e.id = $1 AND e.ativa FOR UPDATE OF e
+      WHERE e.id = $1 AND e.ativa ${trava}
     `, [id]);
     return result.rows[0];
   }
