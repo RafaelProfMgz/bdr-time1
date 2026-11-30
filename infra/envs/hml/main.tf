@@ -89,3 +89,67 @@ module "ecs" {
   queue_url   = module.sqs.queue_url
   queue_arn   = module.sqs.queue_arn
 }
+
+# ---------- API NestJS e ranking (desligados por padrão) ----------
+# Com nest_habilitado = false nada abaixo é criado e o ambiente atual não muda.
+module "ecr_nest" {
+  count            = var.nest_habilitado ? 1 : 0
+  source           = "../../modules/ecr"
+  name             = "${local.name}-nest"
+  lifecycle_policy = false
+}
+
+module "ecr_similaridade" {
+  count            = var.nest_habilitado ? 1 : 0
+  source           = "../../modules/ecr"
+  name             = "${local.name}-similaridade"
+  lifecycle_policy = false
+}
+
+module "nest" {
+  count  = var.nest_habilitado ? 1 : 0
+  source = "../../modules/nest"
+
+  name       = local.name
+  app_env    = var.environment
+  aws_region = var.aws_region
+
+  cluster_name            = module.ecs.cluster_name
+  vpc_id                  = module.network.vpc_id
+  public_subnet_ids       = module.network.public_subnet_ids
+  alb_sg_id               = module.network.alb_sg_id
+  legacy_ecs_sg_id        = module.network.ecs_sg_id
+  listener_arn            = module.ecs.api_listener_arn
+  legacy_target_group_arn = module.ecs.api_target_group_arn
+  listener_habilitado     = var.nest_listener_habilitado
+  peso_trafego            = var.nest_peso_trafego
+
+  cors_origins        = var.cors_origins
+  db_host             = module.rds.host
+  db_port             = module.rds.port
+  db_name             = module.rds.db_name
+  db_user             = module.rds.db_user
+  db_app_user         = "traco_app"
+  db_app_password_arn = module.secrets.db_app_password_arn
+  db_pool_max         = var.nest_db_pool_max
+
+  meili_url            = "http://meili.${var.service_discovery_namespace}:7700"
+  meili_index          = "traco_itens"
+  meili_search_key_arn = module.secrets.meili_search_key_arn
+
+  firebase_project_id      = var.firebase_project_id
+  firebase_credentials_arn = var.firebase_credentials_secret_arn
+
+  bucket_name = module.s3.bucket_name
+  bucket_arn  = module.s3.bucket_arn
+  queue_url   = module.sqs.queue_url
+  queue_arn   = module.sqs.queue_arn
+
+  service_discovery_namespace = var.service_discovery_namespace
+  similaridade_registry_arn   = var.similaridade_registry_arn
+
+  nest_image                 = "${module.ecr_nest[0].repository_url}:${var.nest_image_tag}"
+  similaridade_image         = "${module.ecr_similaridade[0].repository_url}:${var.similaridade_image_tag}"
+  nest_desired_count         = var.nest_desired_count
+  similaridade_desired_count = var.similaridade_desired_count
+}

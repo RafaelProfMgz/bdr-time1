@@ -13,3 +13,11 @@ certificate_arn = ""
 
 # Cloud Map criada pela CLI (ver modules/ecs/meili.tf).
 meili_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+
+# API NestJS e ranking (ver infra/RUNBOOK-NEST.md). Desligados por padrão.
+# nest_habilitado           = true
+# nest_image_tag            = "<sha-do-commit>"
+# similaridade_image_tag    = "<sha-do-commit>"
+# similaridade_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+# nest_listener_habilitado  = false
+# nest_peso_trafego         = 0

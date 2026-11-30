@@ -80,3 +80,75 @@ variable "meili_registry_arn" {
   description = "ARN do serviço 'meili' na Cloud Map, criado pela CLI (ver modules/ecs/meili.tf)"
   type        = string
 }
+
+variable "nest_habilitado" {
+  description = "Cria os repositórios ECR e os serviços ECS da API NestJS e do ranking. Desligado, nada disso existe."
+  type        = bool
+  default     = false
+}
+
+variable "nest_image_tag" {
+  description = "SHA curto do commit da imagem da API NestJS no ECR (publicada por scripts/publicar-imagens-nest.sh)."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.nest_habilitado || can(regex("^[0-9a-f]{7,40}$", var.nest_image_tag))
+    error_message = "Com nest_habilitado = true, nest_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "similaridade_image_tag" {
+  description = "SHA curto do commit da imagem do ranking no ECR."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.nest_habilitado || can(regex("^[0-9a-f]{7,40}$", var.similaridade_image_tag))
+    error_message = "Com nest_habilitado = true, similaridade_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "similaridade_registry_arn" {
+  description = "ARN do serviço 'similaridade' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.nest_habilitado || var.similaridade_registry_arn != ""
+    error_message = "Com nest_habilitado = true, similaridade_registry_arn é obrigatório."
+  }
+}
+
+variable "nest_listener_habilitado" {
+  description = "Cria a regra do ALB que divide o tráfego entre o legado e o NestJS. Exige nest_habilitado."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.nest_listener_habilitado || var.nest_habilitado
+    error_message = "nest_listener_habilitado exige nest_habilitado = true."
+  }
+}
+
+variable "nest_peso_trafego" {
+  description = "Percentual do tráfego (0 a 100) enviado ao NestJS quando nest_listener_habilitado = true."
+  type        = number
+  default     = 0
+  validation {
+    condition     = var.nest_peso_trafego >= 0 && var.nest_peso_trafego <= 100 && floor(var.nest_peso_trafego) == var.nest_peso_trafego
+    error_message = "nest_peso_trafego deve ser um inteiro entre 0 e 100."
+  }
+}
+
+variable "nest_desired_count" {
+  type    = number
+  default = 2
+}
+
+variable "similaridade_desired_count" {
+  type    = number
+  default = 2
+}
+
+variable "nest_db_pool_max" {
+  description = "Conexões por tarefa da API NestJS. Some os pools de todas as réplicas e compare com max_connections do RDS."
+  type        = number
+  default     = 5
+}
