@@ -118,7 +118,7 @@ variable "similaridade_registry_arn" {
 }
 
 variable "nest_listener_habilitado" {
-  description = "Cria a regra do ALB que divide o tráfego entre o legado e o NestJS. Exige nest_habilitado."
+  description = "Autoriza a regra do ALB que divide o tráfego entre o legado e o NestJS. Exige nest_habilitado e nest_peso_trafego > 0. Ligar o peso é a troca de tráfego e é decisão do usuário."
   type        = bool
   default     = false
   validation {
@@ -128,9 +128,13 @@ variable "nest_listener_habilitado" {
 }
 
 variable "nest_peso_trafego" {
-  description = "Percentual do tráfego (0 a 100) enviado ao NestJS quando nest_listener_habilitado = true."
+  description = "Percentual do tráfego (0 a 100) enviado ao NestJS. Maior que 0 exige nest_listener_habilitado = true. Ligar o peso é a troca de tráfego e é decisão do usuário."
   type        = number
   default     = 0
+  validation {
+    condition     = var.nest_peso_trafego == 0 || var.nest_listener_habilitado
+    error_message = "nest_peso_trafego > 0 exige nest_listener_habilitado = true."
+  }
   validation {
     condition     = var.nest_peso_trafego >= 0 && var.nest_peso_trafego <= 100 && floor(var.nest_peso_trafego) == var.nest_peso_trafego
     error_message = "nest_peso_trafego deve ser um inteiro entre 0 e 100."
@@ -144,6 +148,10 @@ variable "nest_cidrs_teste" {
   validation {
     condition     = alltrue([for c in var.nest_cidrs_teste : can(cidrhost(c, 0)) && tonumber(split("/", c)[1]) >= 8])
     error_message = "nest_cidrs_teste aceita apenas CIDRs IPv4 válidos com prefixo /8 ou mais específico (nunca 0.0.0.0/0)."
+  }
+  validation {
+    condition     = length(var.nest_cidrs_teste) == 0 || var.nest_habilitado
+    error_message = "nest_cidrs_teste preenchida exige nest_habilitado = true."
   }
   validation {
     condition     = length(var.nest_cidrs_teste) <= 4

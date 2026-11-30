@@ -11,7 +11,7 @@ responsável pelo ambiente.
 | ECR `traco-hml-nest` e `traco-hml-similaridade` | Tags imutáveis, uma por SHA de commit |
 | Serviço ECS `traco-hml-nest` | 2 tarefas Fargate, uma por zona, atrás do target group `traco-hml-nest` no ALB existente |
 | Serviço ECS `traco-hml-similaridade` | 2 tarefas, sem ALB. Endereço interno `http://similaridade.<namespace>:8001` (Cloud Map) |
-| Security groups | `nest`: entrada 8001 só do ALB; saída 5432 só para o RDS, 7700 só para o Meilisearch, 8001 só para o `similaridade` e 443. `similaridade`: entrada 8001 só do `nest`, saída só 443. O grupo `ecs` do legado não é usado. O módulo de rede inclui o `nest` como origem permitida nos grupos do RDS e do Meilisearch (uma origem a mais em cada) |
+| Security groups | `nest`: entrada 8001 só do ALB; saída 5432 só para o RDS, 7700 só para o Meilisearch, 8001 só para o `similaridade` e 443. `similaridade`: entrada 8001 só do `nest`, saída só 443. O grupo `ecs` do legado não é usado. O módulo de rede inclui o `nest` como origem permitida nos grupos do RDS e do Meilisearch (uma regra de entrada a mais em cada) só com `nest_habilitado = true`; desligado, os grupos não mudam |
 | IAM | `nest-execution` (lê só `db-app-password`, `meili-search-key` e a credencial do Firebase), `nest-task` (S3 e SQS como a API legada), `similaridade-execution` (só ECR e logs). O ranking não tem task role |
 | Logs | `/ecs/traco-hml-nest` e `/ecs/traco-hml-similaridade`, retenção de 30 dias (a mesma do legado) |
 | Regra do ALB (prioridade 10) | Necessária para o ECS aceitar o target group. Com `nest_cidrs_teste` vazio (padrão) é uma regra âncora que nunca casa (caminho reservado e IP de origem 192.0.2.1/32, faixa de documentação não roteada): o NestJS não recebe tráfego. Com CIDRs preenchidos, a regra encaminha ao NestJS só quando o IP de origem está nesses CIDRs **e** a requisição traz `X-Traco-Backend: nest`. O cabeçalho sozinho não basta |
@@ -62,15 +62,20 @@ de trocar o tráfego.
 
 Antes: paridade, desempenho e teste de falhas aprovados em homologação (fase 6 do plano).
 
-1. `nest_listener_habilitado = true` com `nest_peso_trafego = 0` cria a regra sem mudar o tráfego.
+**Ligar o peso é a troca de tráfego e é decisão do usuário.** Nenhum agente nem rotina liga o
+peso. A regra por peso só existe com `nest_listener_habilitado = true` **e** `nest_peso_trafego > 0`;
+as duas variáveis precisam ser ligadas juntas (o `validate` recusa uma sem a outra). A regra de
+teste por cabeçalho só existe com `nest_cidrs_teste` preenchida.
+
+1. Com o usuário decidido, defina `nest_listener_habilitado = true` e `nest_peso_trafego` pequeno (por exemplo 5).
 2. Aumente `nest_peso_trafego` por etapas (por exemplo 5, 25, 50, 100), com `apply` a cada passo.
    Em cada etapa acompanhe 5xx, p95, timeouts e a fila SQS/DLQ.
 3. O endereço público não muda. O legado continua rodando durante toda a janela de rollback.
 
 ## Reverter
 
-- Tráfego: `nest_peso_trafego = 0` e `apply` (ou `nest_listener_habilitado = false`). O legado volta
-  a receber 100%. Vale também editar o peso direto na regra do ALB pelo console, se o `apply` demorar.
+- Tráfego: `nest_peso_trafego = 0` e `nest_listener_habilitado = false`, e `apply` (a regra por peso
+  deixa de existir). O legado volta a receber 100%. Vale também editar o peso direto na regra do ALB pelo console, se o `apply` demorar.
 - Imagem: volte `nest_image_tag` ou `similaridade_image_tag` ao SHA anterior e aplique. O circuit
   breaker do ECS já reverte sozinho uma implantação que não estabiliza.
 - Desligar tudo: `nest_habilitado = false` remove os serviços, a regra e os repositórios do ECR

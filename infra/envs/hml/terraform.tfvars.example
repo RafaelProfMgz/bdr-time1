@@ -19,6 +19,7 @@ meili_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-...
 # nest_image_tag            = "<sha-do-commit>"
 # similaridade_image_tag    = "<sha-do-commit>"
 # similaridade_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+# Troca de tráfego: decisão do usuário. Só liga os dois juntos (listener = true e peso > 0).
 # nest_listener_habilitado  = false
 # nest_peso_trafego         = 0
 # CIDRs que podem testar o NestJS com o cabeçalho X-Traco-Backend: nest. Vazio = sem regra de teste.

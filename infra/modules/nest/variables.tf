@@ -33,7 +33,7 @@ variable "listener_arn" {
 variable "legacy_target_group_arn" { type = string }
 
 variable "listener_habilitado" {
-  description = "Cria a regra que encaminha uma fração do tráfego para a API NestJS."
+  description = "Autoriza a regra que encaminha uma fração do tráfego para a API NestJS. A regra só existe também com peso_trafego > 0."
   type        = bool
   default     = false
 }

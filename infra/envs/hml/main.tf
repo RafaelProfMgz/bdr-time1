@@ -8,7 +8,8 @@ module "network" {
   cidr   = var.vpc_cidr
 
   # Só a API NestJS ganha acesso ao RDS e ao Meilisearch; o ranking não acessa nenhum dos dois.
-  nest_sg_ids = var.nest_habilitado ? [module.nest[0].nest_sg_id] : []
+  nest_habilitado = var.nest_habilitado
+  nest_sg_id      = var.nest_habilitado ? module.nest[0].nest_sg_id : ""
 }
 
 module "ecr" {
@@ -157,4 +158,15 @@ module "nest" {
   similaridade_image         = "${module.ecr_similaridade[0].repository_url}:${var.similaridade_image_tag}"
   nest_desired_count         = var.nest_desired_count
   similaridade_desired_count = var.similaridade_desired_count
+}
+
+# Impede a combinação incoerente: autorizar a regra por peso sem definir o peso. A outra direção
+# (peso > 0 sem listener) é validada em nest_peso_trafego.
+resource "terraform_data" "nest_troca_de_trafego" {
+  lifecycle {
+    precondition {
+      condition     = !var.nest_listener_habilitado || var.nest_peso_trafego > 0
+      error_message = "nest_listener_habilitado = true exige nest_peso_trafego > 0. Sem peso a regra não existe."
+    }
+  }
 }

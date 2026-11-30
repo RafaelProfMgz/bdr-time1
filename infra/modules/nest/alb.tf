@@ -70,10 +70,10 @@ resource "aws_lb_listener_rule" "ancora" {
   }
 }
 
-# Troca de tráfego: só existe com listener_habilitado = true. O peso 0 mantém todo o tráfego
-# no legado.
+# Troca de tráfego: decisão explícita. Só existe com listener_habilitado = true E peso_trafego > 0.
+# Sem as duas condições nenhuma requisição chega ao NestJS por esta regra.
 resource "aws_lb_listener_rule" "trafego" {
-  count        = var.listener_habilitado ? 1 : 0
+  count        = var.listener_habilitado && var.peso_trafego > 0 ? 1 : 0
   listener_arn = var.listener_arn
   priority     = 20
 
