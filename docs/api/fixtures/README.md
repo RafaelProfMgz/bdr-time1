@@ -15,8 +15,8 @@ Cada `ranking-*.json` contém o pedido, as candidatas e o resultado do legado: `
 Regere todos os casos com o algoritmo original, sem banco:
 
 ```sh
-cd services/similaridade
+cd workers/similaridade
 uv run python ../../docs/api/fixtures/gerar_casos_ranking.py
 ```
 
-O gerador importa a cópia congelada do algoritmo legado, `services/similaridade/tests/legado/semelhanca_legado.py`, constrói `Chaves` e `ObraReferencia`, executa `ranquear` e grava os JSONs. O caso `ranking-12-candidatas-limite-8.json` preserva a referência da etapa 0.2: `A00` até `A07`, com notas `100, 81, 66, 54, 44, 36, 29, 24`.
+O gerador importa a cópia congelada do algoritmo legado, `workers/similaridade/tests/legado/semelhanca_legado.py`, constrói `Chaves` e `ObraReferencia`, executa `ranquear` e grava os JSONs. O caso `ranking-12-candidatas-limite-8.json` preserva a referência da etapa 0.2: `A00` até `A07`, com notas `100, 81, 66, 54, 44, 36, 29, 24`.

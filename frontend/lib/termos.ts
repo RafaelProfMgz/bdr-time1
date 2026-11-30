@@ -1,4 +1,4 @@
-/** Versão vigente dos termos. Deve ser igual a TERMOS_VERSAO em backend/app/services/empresa_service.py. */
+/** Versão vigente dos termos. Deve ser igual a TERMOS_VERSAO em backend/src/modules/empresa/domain/acesso.ts. */
 export const TERMOS_VERSAO = "2026-11-28";
 export const TERMOS_DATA = "28 de novembro de 2026";
 

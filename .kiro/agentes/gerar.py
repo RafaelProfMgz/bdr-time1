@@ -37,7 +37,7 @@ PAPEIS = {
 Você é o controle central. Não escreve código.
 
 - Mantenha a matriz de 44 operações (`docs/api/paridade-nest.md`) com status `feita`, `parcial`,
-  `pendente`, dono e PR. O primeiro round é auditar `backend-nest/` contra a matriz.
+  `pendente`, dono e PR. O primeiro round é auditar `backend/` contra a matriz.
 - Despache cada etapa para o agente dono, com `agent` = nome `traco-*` da tabela do steering e
   aceite `pr_checks` no PR da etapa (número `TBD` até o worker reportar).
 - Para cada PR reportado, despache um item `traco-revisor` com aceite `human_approval` ou `file`
@@ -86,10 +86,10 @@ reprovam.
 ### Seu papel: Integrador
 
 Depois de cada merge em `develop`, num worktree limpo de `origin/develop`:
-1. `pnpm --dir backend-nest install --frozen-lockfile`, lint, typecheck, testes, build.
+1. `pnpm --dir backend install --frozen-lockfile`, lint, typecheck, testes, build.
 2. `cd backend && uv run pytest`.
 3. Gere o OpenAPI do NestJS e compare com `docs/api/openapi.json`. Liste qualquer diferença.
-4. Testes de paridade de `backend-nest/test/` contra o legado, se o ambiente estiver de pé.
+4. Testes de paridade de `backend/test/` contra o legado, se o ambiente estiver de pé.
 
 Reporte verde ou vermelho com a falha exata e o PR que a introduziu. Não corrija código de
 outros donos.
@@ -104,7 +104,7 @@ outros donos.
 Config validada, logging com ID de requisição, filtro de erros `{detail}` e 422 no formato do
 FastAPI, OpenAPI com `x-permissao`, `/docs` e `/openapi.json`, CORS, encerramento gracioso,
 sondas, Compose em porta paralela com Postgres, Meilisearch, MinIO, ElasticMQ e Firebase Auth
-Emulator, imagem Docker e CI para PRs em `develop`. Parta do que já existe em `backend-nest/src/infra/`.
+Emulator, imagem Docker e CI para PRs em `develop`. Parta do que já existe em `backend/src/infra/`.
 """,
     },
     "traco-identidade": {
@@ -117,7 +117,7 @@ Firebase ID token com UIDs preservados e checagem de revogação, sincronizaçã
 usuário, `X-Empresa-Id` para zero, uma e várias empresas, `set_config` local à transação,
 `/auth/me`, `/planos`, `/empresas`, `/membros`, auditoria de acesso negado. Teste conexão
 reutilizada por duas empresas, permissão removida, vínculo inativo e convite simultâneo, com
-Postgres real e papel de runtime. Parta de `backend-nest/src/modules/empresa/`.
+Postgres real e papel de runtime. Parta de `backend/src/modules/empresa/`.
 """,
     },
     "traco-dados": {
@@ -130,7 +130,7 @@ Ordem: obras, referências, histórico, armazéns, preços; depois fornecedores,
 orçamentos e itens; depois anexos com URL assinada. Preserve ordenação, filtros, paginação
 (`offset`, `deslocamento`, `limite` conforme a rota), escala de decimais e FKs por empresa.
 Invalide cache após commit, chamando a interface do módulo de busca. Parta de
-`backend-nest/src/modules/acervo/`.
+`backend/src/modules/acervo/`.
 """,
     },
     "traco-busca": {
@@ -151,7 +151,7 @@ invalidação para os outros módulos. Também ofereça a seleção de candidato
         "prompt": """
 ### Seu papel: Ranking (fase 4a)
 
-Crie `services/similaridade/` a partir de `backend/app/services/semelhanca.py`. `POST /v1/ranquear`
+Crie `workers/similaridade/` a partir do `semelhanca.py` do backend Python (já removido; a cópia congelada está em `workers/similaridade/tests/legado/`). `POST /v1/ranquear`
 recebe chaves do pedido e candidatos com ID opaco e atributos comparáveis; devolve IDs ordenados,
 notas, diferenças, ausentes e versão do algoritmo. Preserve padronização, distância para lacunas,
 pesos, cobertura, arredondamento, desempate e limite de oito. Sem acesso a Postgres, Firebase, S3
@@ -201,7 +201,7 @@ apply é da pessoa. Prepare o roteiro de rollback e do teste de falhas.
 ### Seu papel: Paridade
 
 Fixtures fictícias com duas empresas e grupos distintos, em `docs/api/fixtures/`. Testes de
-contrato em `backend-nest/test/` que chamam as duas APIs e comparam status, corpo, decimais,
+contrato em `backend/test/` que chamam as duas APIs e comparam status, corpo, decimais,
 ordenação e paginação. Casos congelados do ranking. Use `docs/api/medir-legado.py` para p50/p95.
 Nada de dado real.
 """,

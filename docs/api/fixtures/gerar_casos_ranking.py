@@ -10,13 +10,13 @@ from pathlib import Path
 
 DESTINO = Path(__file__).resolve().parent
 RAIZ = DESTINO.parents[2]
-SERVICO = RAIZ / "services" / "similaridade"
+SERVICO = RAIZ / "workers" / "similaridade"
 sys.path.insert(0, str(SERVICO))
 
 from tests.legado.semelhanca_legado import Chaves, ranquear
 
 FIXTURE_VERSION = "traco-legado-v1"
-ALGORITMO = "services/similaridade/tests/legado/semelhanca_legado.py"
+ALGORITMO = "workers/similaridade/tests/legado/semelhanca_legado.py"
 
 
 @dataclass(frozen=True)

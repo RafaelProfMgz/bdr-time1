@@ -11,18 +11,14 @@ SSH=(ssh -i "$HOME/.ssh/traco-hml.pem" -o StrictHostKeyChecking=accept-new "$HOS
 echo "==> Copiando o código (sem dados, .env locais nem frontend)"
 rsync -az --delete -e "ssh -i $HOME/.ssh/traco-hml.pem -o StrictHostKeyChecking=accept-new" \
   --exclude .git --exclude frontend --exclude node_modules --exclude infra \
-  --exclude 'backend/data' --exclude 'backend/.env' --exclude '.env' \
+  --exclude '.env' \
   --exclude '.venv' --exclude '__pycache__' --exclude '.terraform' \
   "$ROOT/" "$HOST:/opt/traco/"
 
 echo "==> Configuração da instância"
-# Aspas simples de propósito: o $(...) roda na instância, não na máquina local.
-# shellcheck disable=SC2016
-"${SSH[@]}" 'cd /opt/traco && if [ ! -s .env ]; then
-  umask 077; printf "JWT_SECRET=%s\n" "$(head -c 48 /dev/urandom | base64 | tr -d "/+=\n")" > .env
-fi'
+# O .env da raiz fica só na instância (fora do Git) e alimenta o docker-compose.aws.yml.
 if [[ -n "${FIREBASE_PROJECT_ID:-}" ]]; then
-  "${SSH[@]}" "cd /opt/traco && umask 077 && printf 'FIREBASE_PROJECT_ID=%s\n' '$FIREBASE_PROJECT_ID' > backend/.env"
+  "${SSH[@]}" "cd /opt/traco && umask 077 && sed -i '/^FIREBASE_PROJECT_ID=/d' .env 2>/dev/null; printf 'FIREBASE_PROJECT_ID=%s\n' '$FIREBASE_PROJECT_ID' >> .env"
 fi
 if [[ -n "${CORS_ORIGINS:-}" ]]; then
   "${SSH[@]}" "cd /opt/traco && sed -i '/^CORS_ORIGINS=/d' .env && printf 'CORS_ORIGINS=%s\n' '$CORS_ORIGINS' >> .env"

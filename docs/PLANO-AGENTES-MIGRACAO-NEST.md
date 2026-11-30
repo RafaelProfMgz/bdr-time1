@@ -7,10 +7,10 @@ Complementa o [plano de migração](PLANO-MIGRACAO-BACKEND-NEST.md) (o quê e em
 | Item | Estado |
 | --- | --- |
 | Fase 0 | Matriz em `docs/api/paridade-nest.md`, referência em `docs/api/referencia-migracao-nest.md`, `docs/api/medir-legado.py`. Falta conferir fixtures e inventário de processos |
-| Fase 1 | `backend-nest/` existe: config, logging, Postgres, health, integrações |
+| Fase 1 | `backend/` existe: config, logging, Postgres, health, integrações |
 | Fase 2 | Módulo `empresa` iniciado (Firebase, acesso Postgres) |
 | Fase 3 | Módulo `acervo` iniciado (acervo, histórico, orçamentos) |
-| Fases 4, 5, 6 | Não iniciadas. `services/similaridade/` não existe |
+| Fases 4, 5, 6 | Não iniciadas. `workers/similaridade/` não existe |
 
 Primeira tarefa do Maestro: **auditar** o que está pronto contra a matriz (44 operações) e marcar cada linha como `feita`, `parcial` ou `pendente`. Nenhum agente parte do zero em algo que já existe.
 
@@ -46,15 +46,15 @@ Por que assim:
 
    | Dono | Pasta |
    | --- | --- |
-   | Fundação | `backend-nest/src/infra/`, `backend-nest/src/app*.ts`, `docker-compose*.yml`, `.github/` |
-   | Identidade | `backend-nest/src/modules/empresa/` |
-   | Dados | `backend-nest/src/modules/acervo/` e módulos de dados novos |
-   | Busca e cache | `backend-nest/src/modules/busca/`, `backend-nest/src/infra/cache/` |
-   | Ranking | `services/similaridade/` |
-   | Planejar | `backend-nest/src/modules/planejamento/` |
-   | Arquivos e filas | `backend-nest/src/modules/pedidos/`, `worker/`, `indexacao/` |
+   | Fundação | `backend/src/infra/`, `backend/src/app*.ts`, `docker-compose*.yml`, `.github/` |
+   | Identidade | `backend/src/modules/empresa/` |
+   | Dados | `backend/src/modules/acervo/` e módulos de dados novos |
+   | Busca e cache | `backend/src/modules/busca/`, `backend/src/infra/cache/` |
+   | Ranking | `workers/similaridade/` |
+   | Planejar | `backend/src/modules/planejamento/` |
+   | Arquivos e filas | `backend/src/modules/pedidos/`, `worker/`, `indexacao/` |
    | Infra | `infra/`, `scripts/` |
-   | Paridade | `backend-nest/test/`, `docs/api/fixtures/` |
+   | Paridade | `backend/test/`, `docs/api/fixtures/` |
 
 2. **Contrato primeiro.** O OpenAPI e a matriz de paridade são congelados pelo Maestro. Mudar o contrato exige PR próprio, aprovado pelo Revisor e pelo Maestro antes de qualquer código depender dele.
 3. **Um dono para o banco.** O Alembic continua único executor de migrações. Só o Identidade e o Dados propõem migração, e só uma por vez (o Maestro enfileira). Mudança compatível com as duas APIs.

@@ -8,10 +8,12 @@ Ao implementar algo, cite a etapa do plano (ex.: "etapa 2.5") no PR.
 
 | Pasta | O quê | Instruções |
 |---|---|---|
-| `backend/` | API FastAPI + worker SQS, Python 3.12, `uv`, Docker | `backend/CLAUDE.md` |
+| `backend/` | API e worker SQS em NestJS (Node 22, TypeScript, `pnpm`), migrações Prisma, Docker | `backend/CLAUDE.md` |
+| `workers/` | Serviços Python privados, sem rota pública: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, transcrição). Python 3.12, `uv`, Docker | `workers/*/README.md` |
+| `indexador/` | Indexador do Meilisearch (Node, `pnpm`, contêiner próprio) | `indexador/README.md` |
 | `frontend/` | Next.js 16 + TypeScript, roda fora do Docker, deploy na Vercel | `frontend/CLAUDE.md` |
 | `infra/` | Terraform da AWS (ECS Fargate, RDS, S3, SQS) | seção 1.8 do plano |
-| `scripts/` | `deploy-backend.sh`, `setup-github.sh` | |
+| `scripts/` | `deploy-backend.sh`, `seed.sh`, `setup-github.sh` | |
 | `.github/` | CI, template de PR, validador do PR | |
 
 ## Regras de domínio (valem para todo o código)
@@ -36,7 +38,11 @@ Ao implementar algo, cite a etapa do plano (ex.: "etapa 2.5") no PR.
 
 ```bash
 npm install                      # raiz: instala os hooks (Husky)
-docker compose up --build        # só backend: Postgres, Meilisearch, MinIO, ElasticMQ, API (:8000), worker e indexador
-cd backend && uv run pytest      # testes do backend
+docker compose up --build        # Postgres, Meilisearch, MinIO, ElasticMQ, API (:8000), worker, indexador, similaridade e processamento
+cd backend && pnpm install && pnpm test        # testes do backend (pnpm lint e pnpm typecheck antes do PR)
+cd backend && pnpm db:migrate    # migrações Prisma num banco local descartável (DATABASE_URL do papel dono)
+cd backend && pnpm comando:importar-obra <pasta> --criar-empresa NOME   # também comando:extrair-textos, comando:importar-planilhas e comando:popular-ficticio
+cd workers/similaridade && uv run pytest       # idem em workers/processamento
+cd indexador && pnpm install && pnpm test
 cd frontend && npm run dev       # front em :3000 (fora do Docker)
 ```

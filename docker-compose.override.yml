@@ -1,25 +1,7 @@
-# Carregado por docker compose no desenvolvimento local.
-x-api-nest-env: &api-nest-env
-  APP_ENV: local
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
-  DB_HOST: postgres
-  DB_NAME: traco
-  DB_APP_USER: traco_app
-  DB_APP_PASSWORD: traco_app_local
+# Carregado por docker compose no desenvolvimento local: emulador do Firebase Auth para a API e o worker.
+x-firebase-local: &firebase-local
   FIREBASE_PROJECT_ID: demo-traco
   FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
-  MEILI_URL: http://meilisearch:7700
-  MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
-  AWS_REGION: us-east-1
-  AWS_ACCESS_KEY_ID: minio_local
-  AWS_SECRET_ACCESS_KEY: minio_local_secret
-  S3_BUCKET: traco-documentos
-  S3_ENDPOINT_URL: http://minio:9000
-  S3_ENDPOINT_PUBLICO: http://localhost:9000  # URLs assinadas abertas pelo navegador
-  SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
-  SQS_ENDPOINT_URL: http://elasticmq:9324
-  SIMILARIDADE_URL: http://similaridade:8001
-  PROCESSAMENTO_URL: http://processamento:8002
 
 services:
   firebase-auth:
@@ -36,56 +18,13 @@ services:
 
   api:
     environment:
-      FIREBASE_PROJECT_ID: demo-traco
-      FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
-      FIREBASE_CREDENTIALS_JSON: ""
+      <<: *firebase-local
     depends_on:
       firebase-auth: { condition: service_healthy }
 
-  api-nest:
-    profiles: ["nest"]
-    image: traco-backend-nest-local
-    build: ./backend-nest
-    init: true
-    ports: ["127.0.0.1:8001:8001"]
-    environment: *api-nest-env
-    volumes:
-      - meili-busca:/run/traco-meili:ro
-    depends_on:
-      migrate: { condition: service_completed_successfully }
-      meili-init: { condition: service_completed_successfully }
-
-  similaridade:
-    profiles: ["nest"]
-    build: ./services/similaridade
-    init: true
-    restart: unless-stopped
-
-  processamento:
-    profiles: ["nest"]
-    build: ./services/processamento
-    init: true
-    restart: unless-stopped
-    expose: ["8002"]
-    volumes:
-      - whisper-cache:/var/cache/whisper
-
-  worker-nest:
-    profiles: ["nest"]
-    image: traco-backend-nest-local
-    build: ./backend-nest
-    init: true
-    command: ["node", "dist/src/worker/main.js"]
-    restart: "no"
-    stop_grace_period: 30s
-    healthcheck: { disable: true }
+  worker:
     environment:
-      <<: *api-nest-env
-      WORKER_NEST_ATIVO: ${WORKER_NEST_ATIVO:-false}
-    depends_on:
-      migrate: { condition: service_completed_successfully }
-      elasticmq: { condition: service_started }
+      <<: *firebase-local
 
 volumes:
   firebase-auth-data:
-  whisper-cache:

@@ -1,6 +1,6 @@
 {
   "versao_fixture": "traco-legado-v1",
-  "algoritmo": "services/similaridade/tests/legado/semelhanca_legado.py",
+  "algoritmo": "workers/similaridade/tests/legado/semelhanca_legado.py",
   "descricao": "Empates preservam a ordem de entrada porque o legado ordena somente pela nota.",
   "pedido": {
     "tipologia": "Edifício administrativo",

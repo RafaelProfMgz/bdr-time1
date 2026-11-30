@@ -12,24 +12,24 @@ Só o dono escreve na sua pasta. Precisa mudar pasta alheia? Reporte `question` 
 
 | Agente | Pode escrever em |
 | --- | --- |
-| traco-fundacao | `backend-nest/src/infra/`, `backend-nest/src/modules/health/`, `backend-nest/src/app*.ts`, `backend-nest/src/main.ts`, `backend-nest/src/check-integrations.ts`, `backend-nest/` (arquivos da raiz: `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `eslint.config.mjs`, `Dockerfile`), `docker-compose*.yml`, `.github/` |
-| traco-identidade | `backend-nest/src/modules/empresa/` |
-| traco-dados | `backend-nest/src/modules/acervo/` e módulos de dados novos (`historico`, `fornecedores`, `precos`, `arquivos`) |
-| traco-busca | `backend-nest/src/modules/busca/`, `backend-nest/src/infra/cache/` |
-| traco-ranking | `services/similaridade/` |
-| traco-planejar | `backend-nest/src/modules/planejamento/` |
-| traco-arquivos | `backend-nest/src/modules/pedidos/`, `backend-nest/src/worker/`, `backend-nest/src/modules/indexacao/` |
+| traco-fundacao | `backend/src/infra/`, `backend/src/modules/health/`, `backend/src/app*.ts`, `backend/src/main.ts`, `backend/src/check-integrations.ts`, `backend/` (arquivos da raiz: `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `eslint.config.mjs`, `Dockerfile`), `docker-compose*.yml`, `.github/` |
+| traco-identidade | `backend/src/modules/empresa/` |
+| traco-dados | `backend/src/modules/acervo/` e módulos de dados novos (`historico`, `fornecedores`, `precos`, `arquivos`) |
+| traco-busca | `backend/src/modules/busca/`, `backend/src/infra/cache/` |
+| traco-ranking | `workers/similaridade/` |
+| traco-planejar | `backend/src/modules/planejamento/` |
+| traco-arquivos | `backend/src/modules/pedidos/`, `backend/src/worker/`, `backend/src/modules/indexacao/` |
 | traco-infra | `infra/`, `scripts/` |
-| traco-paridade | `backend-nest/test/`, `docs/api/fixtures/` |
+| traco-paridade | `backend/test/`, `docs/api/fixtures/` |
 | traco-escriba | `docs/` |
 | traco-maestro | `docs/api/ledger-migracao.md` (via escriba) |
 | traco-revisor | nada |
 | traco-integrador | nada, salvo correção trivial de CI pedida pelo Maestro |
 
-Testes de unidade ficam ao lado do código do dono. `backend-nest/test/` é só da paridade.
+Testes de unidade ficam ao lado do código do dono. `backend/test/` é só da paridade.
 
 Exceções fixas:
-- O dono de um módulo novo pode acrescentar só a linha de import do seu módulo em `backend-nest/src/app.module.ts`.
+- O dono de um módulo novo pode acrescentar só a linha de import do seu módulo em `backend/src/app.module.ts`.
 - Dependência nova em `package.json` é pedida ao traco-fundacao.
 - Um módulo não importa código interno de outro. Use a interface pública exportada pelo `*.module.ts` do dono.
 
@@ -43,8 +43,7 @@ Ledger vivo: `docs/api/ledger-migracao.md`.
 
 ## Banco
 
-- Alembic é o único executor de migrações. Só `traco-identidade` e `traco-dados` propõem migração, uma por vez, liberada pelo Maestro.
-- Mudança sempre compatível com o backend Python e o NestJS rodando juntos.
+- O Prisma (`backend/prisma/`) é o único executor de migrações. Só `traco-identidade` e `traco-dados` propõem migração, uma por vez, liberada pelo Maestro.
 - A API conecta com o papel de runtime, sem `BYPASSRLS`. `app.empresa_id`, `app.usuario_id` e `app.firebase_uid` são definidos por transação.
 
 ## Git
@@ -64,7 +63,7 @@ Ledger vivo: `docs/api/ledger-migracao.md`.
 
 ## Testes
 
-- Rode só os testes do módulo que você tocou: `pnpm --dir backend-nest test -- <pasta>` ou `cd backend && uv run pytest <arquivo>`.
+- Rode só os testes do módulo que você tocou: `pnpm --dir backend test -- <pasta>` ou `cd workers/<serviço> && uv run pytest <arquivo>`.
 - Suíte completa, build e `docker compose` são do integrador.
 - O usuário autorizou testes e builds para todos os agentes `traco-*`. Não peça de novo.
 
