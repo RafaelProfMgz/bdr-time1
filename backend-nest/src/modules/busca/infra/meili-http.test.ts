@@ -52,7 +52,13 @@ test("estoura o tempo de uma dependência que não responde", async () => {
   const lento = ((_url: string, init: RequestInit) => new Promise<Response>((_, rejeitar) => {
     init.signal!.addEventListener("abort", () => rejeitar(init.signal!.reason));
   })) as unknown as typeof fetch;
-  await assert.rejects(new MeiliHttp(config, 20, lento).buscar("itens", {}), BuscaIndisponivel);
+  // AbortSignal.timeout não segura o event loop: um timer comum mantém o teste vivo até o abort.
+  const vivo = setTimeout(() => undefined, 5000);
+  try {
+    await assert.rejects(new MeiliHttp(config, 20, lento).buscar("itens", {}), BuscaIndisponivel);
+  } finally {
+    clearTimeout(vivo);
+  }
 });
 
 test("sem URL ou sem chave não chama o Meilisearch e indica indisponibilidade", async () => {
