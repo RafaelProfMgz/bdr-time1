@@ -58,6 +58,35 @@ test("tipologia longa mantém a distância por palavras e texto longo sem palavr
   assert.ok(candidatos[1].fundacao !== null && candidatos[1].fundacao.length <= LIMITE_TEXTO && !/[a-z0-9]/.test(candidatos[1].fundacao));
 });
 
+test("textos longos sem palavras só empatam quando o legado os trata como iguais (strip e casefold do texto inteiro)", () => {
+  const sem = (texto: string, campo: "tipologia" | "fundacao") => {
+    const { chaves, candidatos } = prepararEntrada({ ...PEDIDO, [campo]: texto }, [obra("1", { [campo]: "?".repeat(300) })]);
+    return [chaves[campo], candidatos[0][campo]] as string[];
+  };
+  for (const campo of ["tipologia", "fundacao"] as const) {
+    const [pedido, outro] = sem("!".repeat(300), campo);
+    assert.notEqual(pedido, outro, "`!`*300 e `?`*300 são textos diferentes no legado");
+    assert.ok(pedido.length <= LIMITE_TEXTO && outro.length <= LIMITE_TEXTO);
+    assert.ok(!/[a-z0-9]/.test(pedido + outro));
+  }
+  const { chaves, candidatos } = prepararEntrada({ ...PEDIDO, tipologia: "!".repeat(300) }, [
+    obra("1", { tipologia: `  ${"!".repeat(300)}\n` }), obra("2", { tipologia: "!" }), obra("3", { tipologia: "-".repeat(300) }),
+    obra("4", { tipologia: "-" }), obra("5", { tipologia: "Ж".repeat(300) }), obra("6", { tipologia: "ж".repeat(300) }),
+    obra("7", { tipologia: `${" ".repeat(300)}!` }), obra("8", { tipologia: "!".repeat(300) }),
+  ]);
+  const [pedido, aparado, curto, tracos, traco, maiuscula, minuscula, espacos, igual] = [chaves.tipologia, ...candidatos.map((c) => c.tipologia)];
+  assert.equal(aparado, pedido, "só as bordas diferem");
+  assert.equal(igual, pedido);
+  assert.notEqual(curto, pedido, "`!` e `!`*300 são diferentes");
+  assert.equal(espacos, "!");
+  assert.equal(curto, "!");
+  assert.equal(traco, "-");
+  assert.notEqual(tracos, traco, "o código não pode virar o texto curto `-` de outro candidato");
+  assert.notEqual(tracos, pedido);
+  assert.equal(maiuscula, minuscula, "casefold iguala `Ж` e `ж`");
+  assert.notEqual(maiuscula, pedido);
+});
+
 test("texto que não cabe nem codificado é RankingNaoFinito", () => {
   const muitas = Array.from({ length: 400 }, (_, i) => `palavra${i}`).join(" ");
   assert.throws(() => prepararEntrada(PEDIDO, [obra("1", { fundacao: muitas })]), RankingNaoFinito);

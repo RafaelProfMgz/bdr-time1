@@ -11,7 +11,19 @@ type Texto = "tipologia" | "fundacao";
 // Mesmas palavras ignoradas do `semelhanca.py` do legado.
 const IGNORADAS = new Set(["de", "da", "do", "das", "dos", "e", "com", "para", "em", "a", "o"]);
 const GENERICAS_FUNDACAO = new Set(["estaca", "estacas", "fundacao", "tipo"]);
-const SEM_PALAVRAS = "-".repeat(LIMITE_TEXTO - 55);
+// Bordas que o `str.strip()` do Python remove (o `trim` do JS difere em \uFEFF e \x1c-\x1f).
+const BORDAS = /^[\t-\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t-\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+
+/** Chave de igualdade do legado para texto sem palavras: `strip().casefold()`. */
+const chaveSemPalavras = (texto: string) => texto.replace(BORDAS, "").toUpperCase().toLowerCase();
+
+/** Código curto só de `-` e `_` (sem palavra), único por número; pula as chaves que já existem como texto curto no pedido. */
+function codigoSemPalavras(reservadas: Set<string>, usadas: number) {
+  for (let n = usadas + 1; ; n++) {
+    const codigo = [...n.toString(2)].map((bit) => (bit === "1" ? "-" : "_")).join("");
+    if (!reservadas.has(codigo)) return { codigo, proximo: n };
+  }
+}
 
 /** Palavras comparadas pelo legado (`_palavras` e, na fundação, sem as genéricas), na ordem em que aparecem. */
 function palavras(texto: string, campo: Texto) {
@@ -41,18 +53,36 @@ function reduzirMedidas(chaves: AtributosRanking, candidatos: CandidatoRanking[]
 }
 
 /**
- * Texto acima do limite do contrato: o legado só compara o conjunto de palavras (ou o texto inteiro, se não sobra
- * palavra), então cada palavra do campo vira um código curto e igual em todos os textos do pedido.
+ * Texto acima do limite do contrato: o legado só compara o conjunto de palavras, então cada palavra do campo vira um
+ * código curto e igual em todos os textos do pedido. Sem palavra, o legado compara `strip().casefold()` do texto
+ * inteiro: o texto aparado segue se couber, senão recebe um código por chave, distinto de qualquer outra chave.
  */
 function codificarTextos(chaves: AtributosRanking, candidatos: CandidatoRanking[]) {
   for (const campo of ["tipologia", "fundacao"] as const) {
     const todos = [chaves[campo], ...candidatos.map((c) => c[campo])];
     if (!todos.some((t) => t !== null && t.length > LIMITE_TEXTO)) continue;
     const codigos = new Map<string, string>();
+    const semPalavras = new Map<string, string>();
+    const reservadas = new Set(todos.flatMap((t) => {
+      if (t === null || palavras(t, campo).length) return [];
+      const aparada = t.replace(BORDAS, "");
+      return aparada.length > LIMITE_TEXTO ? [] : [chaveSemPalavras(t)];
+    }));
+    let usadas = 0;
     const codificar = (texto: string | null) => {
       if (texto === null) return null;
       const achadas = palavras(texto, campo);
-      if (!achadas.length) return texto.length > LIMITE_TEXTO ? SEM_PALAVRAS : texto;
+      if (!achadas.length) {
+        const aparada = texto.replace(BORDAS, "");
+        if (aparada.length <= LIMITE_TEXTO) return texto.length > LIMITE_TEXTO ? aparada : texto;
+        const chave = chaveSemPalavras(texto);
+        if (!semPalavras.has(chave)) {
+          const { codigo, proximo } = codigoSemPalavras(reservadas, usadas);
+          usadas = proximo;
+          semPalavras.set(chave, codigo);
+        }
+        return semPalavras.get(chave) as string;
+      }
       return achadas.map((p) => {
         if (!codigos.has(p)) codigos.set(p, `x${codigos.size.toString(36)}`);
         return codigos.get(p);
