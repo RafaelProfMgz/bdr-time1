@@ -87,7 +87,7 @@ reprovam.
 
 Depois de cada merge em `develop`, num worktree limpo de `origin/develop`:
 1. `pnpm --dir backend install --frozen-lockfile`, lint, typecheck, testes, build.
-2. `cd backend && uv run pytest`.
+2. `cd workers/similaridade && uv run pytest` e `cd workers/processamento && uv run pytest`.
 3. Gere o OpenAPI do NestJS e compare com `docs/api/openapi.json`. Liste qualquer diferença.
 4. Testes de paridade de `backend/test/` contra o legado, se o ambiente estiver de pé.
 
