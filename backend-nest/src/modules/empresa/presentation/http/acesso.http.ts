@@ -1,5 +1,4 @@
 import { Catch, Injectable, UnprocessableEntityException, createParamDecorator, type ArgumentsHost, type CanActivate, type ExceptionFilter, type ExecutionContext } from "@nestjs/common";
-import { ApiHeader } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { EmpresaService, type Ator } from "../../application/empresa.service";
 import { ErroAcesso } from "../../domain/acesso";
@@ -32,10 +31,6 @@ export const EmpresaAtiva = createParamDecorator((_: unknown, context: Execution
     });
   }
   return uuid.slice(1).join("-").toLowerCase();
-});
-
-export const ApiEmpresaAtiva = () => ApiHeader({
-  name: "x-empresa-id", required: false, schema: { type: "string", format: "uuid" },
 });
 
 @Catch(ErroAcesso)
