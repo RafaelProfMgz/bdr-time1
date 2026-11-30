@@ -141,6 +141,26 @@ flowchart LR
 3. Simular failover do PostgreSQL e encerrar um worker com uma mensagem em processamento. Conferir reconexão, isolamento por empresa, retomada de tarefas e ausência de perda ou duplicação de escritas confirmadas.
 4. Registrar janela de interrupção por operação, erros, p95, atraso de fila, tempo de reposição de réplica e capacidade remanescente. Acordar limites com base no tráfego medido na fase 0. Bloquear a promoção se a queda de um contêiner crítico derrubar o serviço inteiro, se uma falha se propagar para operações independentes ou se houver perda de dados.
 
+## Fase 7 — Transcrição com Amazon Transcribe
+
+Prioridade média, depois da troca de tráfego. Hoje o áudio é transcrito pelo Whisper no serviço privado `workers/processamento` (rota pública `POST /pedidos/transcricao`). Esta fase acrescenta o Amazon Transcribe como provedor configurável, sem rodar reconhecimento de fala na API, e mantém o texto para revisão antes de buscar obras ou gerar orçamento. O assistente Amazon Nova 2 Lite continua só interpretando o pedido depois da transcrição.
+
+**Escopo.** Só gravações concluídas, sem transcrição ao vivo. Provedor por configuração: `whisper` ou `amazon_transcribe`, com o Whisper mantido para reversão. Limites atuais: até 5 minutos e 25 MB, validados também no backend. Nenhuma troca silenciosa de provedor depois de falha. Fora do escopo: transcrição ao vivo, conversa por voz, síntese de fala e envio automático de propostas.
+
+1. **Decidir com o usuário.** Região AWS, retenção dos arquivos temporários, limites de uso e orçamento operacional. Sem essa decisão, nada é criado na AWS.
+2. **Infra.** Bucket S3 privado e criptografado só para áudio temporário, com regra de ciclo de vida conforme a retenção. Permissões IAM da tarefa da API restritas ao Transcribe e a esse bucket. Credenciais só pela função IAM.
+3. **Contrato e registro.** Tarefa de transcrição persistida (migração Prisma) com empresa, solicitante, estado (`aguardando`, `processando`, `concluido`, `falhou`), duração e provedor. Início idempotente por hash do áudio e solicitante, para não criar tarefa nem cobrança duplicada. Consulta do estado e do texto só pela empresa e pelo usuário autorizado, com RLS.
+4. **Fluxo.** O backend valida autenticação, empresa, permissão, formato, tamanho e duração; grava o áudio no bucket; inicia a tarefa no Transcribe (`pt-BR`) e devolve o identificador interno. O frontend acompanha o estado e recebe o texto no campo do pedido. Formatos do `MediaRecorder` são validados e convertidos quando o Transcribe não aceitar.
+5. **Falhas.** Indisponibilidade, limite de espera, áudio sem fala e falha de processamento viram mensagens compreensíveis. Abandonar a espera no frontend não é apresentado como cancelamento da cobrança.
+6. **Limpeza.** Um job remove os arquivos temporários no prazo definido e reconcilia tarefas abandonadas.
+7. **Interface e docs.** Progresso, erros e opção de abandonar a espera no `frontend/components/CampoPedido.tsx` e em `frontend/lib/servico.ts`. Textos sobre onde o áudio é processado.
+8. **Observabilidade.** Duração processada, latência, falhas e consumo por empresa, sem registrar áudio, transcrição ou URL assinada em log.
+9. **Validação.** Ambiente AWS isolado antes de habilitar em produção. Gravações reais com termos de construção, localidades, números e unidades.
+
+**Critérios de aceite.** Áudio em português retorna texto editável; nenhuma busca ou orçamento é enviado sozinho; outra empresa ou usuário sem permissão não acessa tarefa nem resultado; repetir a solicitação não duplica tarefa; áudio inválido, longo demais ou sem fala tem mensagem clara; arquivos temporários somem no prazo; testes cobrem autorização, estados, falhas, repetição e limpeza; a configuração volta ao Whisper.
+
+**Dependências.** Ambiente AWS de testes, permissões IAM, bucket privado e decisão de orçamento e retenção, todos com o usuário. Referências: [idiomas do Amazon Transcribe](https://docs.aws.amazon.com/transcribe/latest/dg/supported-languages.html) e [modalidades do Amazon Nova](https://docs.aws.amazon.com/nova/latest/nova2-userguide/what-is-nova-2.html).
+
 ## Riscos e condições para avançar
 
 | Risco | Validação exigida |
