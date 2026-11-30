@@ -21,13 +21,13 @@ A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou
 | GET | `/busca/itens` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
 | GET | `/busca/orcamentos` | em andamento | — | só `limite` | traco-busca |
 | GET | `/busca/textos` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
-| POST | `/empresas` | feita | E | 422 sem `ctx` nem `type` do Pydantic (R6, resolvido em #48) | traco-identidade |
+| POST | `/empresas` | feita | E | — | traco-identidade |
 | GET | `/empresas/ativa` | feita | E | — | traco-identidade |
 | GET | `/fornecedores` | em andamento | — | — | traco-dados |
 | POST | `/fornecedores` | em andamento | — | 409 em execução | traco-dados |
 | GET | `/fornecedores/{fornecedor_id}` | em andamento | — | — | traco-dados |
-| GET | `/health` | feita | H | — | sem dono no steering (proposto: traco-fundacao) |
-| GET | `/health/ready` | feita | H | — | sem dono no steering (proposto: traco-fundacao) |
+| GET | `/health` | feita | H | — | traco-fundacao |
+| GET | `/health/ready` | feita | H | — | traco-fundacao |
 | GET | `/membros` | feita | E | — | traco-identidade |
 | POST | `/membros` | feita | E | — | traco-identidade |
 | GET | `/obras` | feita | A + `infra/acervo-postgres.ts` | — | traco-dados |
@@ -37,7 +37,7 @@ A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou
 | GET | `/obras/{obra_id}/propostas` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
 | GET | `/obras/{obra_id}/quantitativos` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
 | GET | `/orcamentos` | feita | A + `infra/orcamentos-postgres.ts` | — | traco-dados |
-| POST | `/orcamentos` | pendente | — | 422 com `ctx.max_length` lido pelo front (R6, resolvido em #48) | traco-dados |
+| POST | `/orcamentos` | pendente | — | 422 com `ctx.max_length` lido pelo front | traco-dados |
 | GET | `/orcamentos/{orcamento_id}` | feita | A + `orcamentos-postgres.ts` | — | traco-dados |
 | PATCH | `/orcamentos/{orcamento_id}` | pendente | — | — | traco-dados |
 | POST | `/orcamentos/{orcamento_id}/itens` | pendente | — | — | traco-dados |
@@ -72,10 +72,10 @@ Nas 13 rotas de acervo, o `x-permissao`, o `operationId`, as tags e os status de
 | 2.1 Identidade Firebase | feita | `firebase-identidade.ts` reproduz os erros do legado. Login registrado uma vez por `auth_time` e acesso negado auditado. Integração real passou |
 | 2.2 Contexto por transação | feita | `set_config(..., true)` dentro de `BEGIN`, reaplicado a cada transação. Zero, uma e várias empresas tratadas. Unidade de `autorizar` em #45 |
 | 2.3 Cadastro, planos e membros | feita | Lock por empresa, contagem de vagas e reaproveitamento das contas `traco-membro-`. Firebase consultado fora do lock desde #44 (R4) |
-| 2.4 Isolamento e concorrência | parcial | Integração cobre acesso entre empresas, permissão, cabeçalho e convites simultâneos, nos dois pools (L1-9). Unidade de `autorizar` (#45) amplia a cobertura. Falta acesso cruzado nas rotas do acervo (R3) |
+| 2.4 Isolamento e concorrência | parcial | Integração cobre acesso entre empresas, permissão, cabeçalho e convites simultâneos, nos dois pools (L1-9). Unidade de `autorizar` (#45) amplia a cobertura |
 | 3.1 Leituras e escritas por módulo | parcial | 13 leituras do acervo feitas, com contrato igual ao legado (#46). Escritas de orçamento pendentes. Preços e fornecedores em andamento |
 | 3.2 Anexos | pendente | Nenhuma rota de `/arquivos` |
-| 3.3 Meilisearch | em andamento | Módulo `busca/` (traco-busca) |
+| 3.3 Meilisearch | em andamento | Módulo `busca/` (traco-busca), em #51. Config do Meilisearch em #53, mesclado |
 | 3.4 Cache | pendente | Sem entrega registrada |
 | 3.5 Paridade de leitura e escrita | parcial | Diff semântico de OpenAPI em andamento (L1-7). Falta o schema dos corpos 200 |
 | 4.1 e 4.2 Serviço de similaridade | feita | `services/similaridade/` com `POST /v1/ranquear` (#43). Divergência intencional: entrada que gera diferença não finita dá 422 |
@@ -108,13 +108,14 @@ Os testes de integração de empresa e acervo (`test/*.integration.test.ts`) exi
 
 Em andamento:
 - Diff semântico de OpenAPI para todas as operações implementadas (L1-7, traco-paridade).
-- Busca (etapa 3.3, traco-busca).
-- Preços e fornecedores (etapa 3.1, traco-dados).
-- **#53** (aberto): config do Meilisearch para a API NestJS.
+- Busca (etapa 3.3, traco-busca): #51 aberto.
+- Preços e fornecedores (etapa 3.1, traco-dados): #52 aberto.
+- Limites do parser decimal: #54 aberto.
+- Header `x-empresa-id` e 422 iguais ao contrato (traco-fundacao).
 
 Abertos:
 - R5: medir o custo de `assertReady` em toda transação.
 - R11: ativar rulesets de `develop` e `main`. Só o usuário muda permissões.
 - Status extras no OpenAPI de empresa (traco-identidade).
-- OpenAPI 3.0 ou 3.1, e header `x-empresa-id` (traco-fundacao).
+- OpenAPI 3.0 ou 3.1 (traco-fundacao).
 - Schema dos corpos 200 (etapa 3.5).
