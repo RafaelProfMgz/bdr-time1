@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from processamento import leitura
+from processamento import documento, leitura
 from processamento.config import configuracao
 
 Receive = Callable[[], Awaitable[dict[str, Any]]]
@@ -107,6 +107,12 @@ def health() -> RespostaSaude:
 def texto(arquivo: Annotated[UploadFile, File()]) -> TextoDoPedido:
     conteudo = arquivo.file.read(leitura.TAMANHO_MAXIMO + 1)
     return TextoDoPedido(texto=leitura.ler_arquivo(arquivo.filename or "", conteudo))
+
+
+@app.post("/v1/documento", response_model=documento.Documento)
+def documento_com_origem(arquivo: Annotated[UploadFile, File()]) -> documento.Documento:
+    conteudo = arquivo.file.read(leitura.TAMANHO_MAXIMO + 1)
+    return documento.ler_documento(arquivo.filename or "", conteudo)
 
 
 @app.post("/v1/transcricao", response_model=TextoDoPedido)
