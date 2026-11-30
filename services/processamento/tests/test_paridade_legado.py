@@ -37,11 +37,17 @@ def casos_arquivo():
         ("a.tar.gz", b"x"),
         (
             "pedido.xlsx",
-            xlsx({
-                "Pedido": [["Área", 4800, None], [None, None, None], ["Capacidade", "60 mil t"]],
-                "Vazia": [[None, None]],
-                "Itens": [["Concreto", 1.5, True], [3, "m³"]],
-            }),
+            xlsx(
+                {
+                    "Pedido": [
+                        ["Área", 4800, None],
+                        [None, None, None],
+                        ["Capacidade", "60 mil t"],
+                    ],
+                    "Vazia": [[None, None]],
+                    "Itens": [["Concreto", 1.5, True], [3, "m³"]],
+                }
+            ),
         ),
         ("sem-abas-com-texto.xlsx", xlsx({"A": [[None]], "B": []})),
         ("longo.xlsx", xlsx({"Itens": [[f"item {i}", i] for i in range(700)]})),

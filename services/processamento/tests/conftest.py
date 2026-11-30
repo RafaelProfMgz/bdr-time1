@@ -54,8 +54,7 @@ def pdf(paginas: list[list[str]]) -> bytes:
     kids = " ".join(f"{i} 0 R" for i in ids_paginas).encode()
     objetos[2] = b"<< /Type /Pages /Kids [" + kids + b"] /Count %d >>" % len(paginas)
     objetos[3] = (
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     for numero, linhas in zip(ids_paginas, paginas, strict=True):
         comandos = b"BT /F1 12 Tf 14 TL 50 740 Td "
@@ -68,9 +67,7 @@ def pdf(paginas: list[list[str]]) -> bytes:
             b"/Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % (numero + 1)
         )
         objetos[numero + 1] = (
-            b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(fluxo)
-            + fluxo
-            + b"\nendstream"
+            b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(fluxo) + fluxo + b"\nendstream"
         )
     saida = bytearray(b"%PDF-1.4\n")
     posicoes: dict[int, int] = {}
