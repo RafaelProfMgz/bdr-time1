@@ -1,12 +1,17 @@
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { readConfig, type Config } from "./infra/config/config";
 import { AppModule } from "./app.module";
-import { FastApiExceptionFilter, legacyValidation, traceRequest } from "./infra/http/http";
+import { FastApiExceptionFilter, legacyJsonBody, legacyValidation, traceRequest } from "./infra/http/http";
 import { logger } from "./infra/logging/log";
 
 export async function createApi(config: Config = readConfig()) {
-  const app = await NestFactory.create(AppModule.register(config), { logger, abortOnError: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), {
+    logger,
+    abortOnError: false,
+    bodyParser: false,
+  });
 
   app.use(traceRequest);
   app.enableCors({
@@ -16,6 +21,7 @@ export async function createApi(config: Config = readConfig()) {
     allowedHeaders: ["Authorization", "Content-Type", "X-Empresa-Id", "X-Request-Id"],
     exposedHeaders: ["X-Request-Id"],
   });
+  legacyJsonBody(app);
   app.useGlobalFilters(new FastApiExceptionFilter());
   app.useGlobalPipes(legacyValidation());
   SwaggerModule.setup("docs", app, () => SwaggerModule.createDocument(app,
