@@ -51,7 +51,12 @@ function limites(value: number, rules: Limites): Resultado<number> {
 const INTEIRO = /^[+-]?\d+(?:_\d+)*(?:\.0+)?$/;
 const FLOAT = /^[+-]?(?:\d+(?:_\d+)*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const FLOAT_ESPECIAL = /^[+-]?(?:inf|infinity|nan)$/i;
-const DECIMAL = /^([+-]?)(\d+(?:_\d+)*)?(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
+const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
+const DECIMAL_ESPECIAL = /^[+-]?(?:inf|infinity|s?nan\d*)$/i;
+const ESPACO_PYTHON = /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/;
+const DIGITO_UNICODE = /\p{Nd}/u;
+const EXPOENTE_MAXIMO = 999999999999999999n;
+const EXPOENTE_MINIMO = -1999999999999999997n;
 const VERDADEIRO = new Set(["1", "on", "t", "true", "y", "yes"]);
 const FALSO = new Set(["0", "off", "f", "false", "n", "no"]);
 
@@ -103,54 +108,88 @@ export function lerBooleano(input: unknown): Resultado<boolean> {
   return falha("bool_type", "Input should be a valid boolean");
 }
 
-type Decimal = { sign: bigint; coefficient: bigint; exponent: number; digits: number };
+type Decimal = { negativo: boolean; digitos: string; expoente: bigint };
+
+function aparar(text: string) {
+  let inicio = 0;
+  let fim = text.length;
+  while (inicio < fim && ESPACO_PYTHON.test(text[inicio])) inicio++;
+  while (fim > inicio && ESPACO_PYTHON.test(text[fim - 1])) fim--;
+  return text.slice(inicio, fim);
+}
+
+function digitosAscii(text: string) {
+  if (!DIGITO_UNICODE.test(text)) return text;
+  return text.replace(/\p{Nd}/gu, (char) => {
+    const code = char.codePointAt(0) as number;
+    let inicio = code;
+    while (DIGITO_UNICODE.test(String.fromCodePoint(inicio - 1))) inicio--;
+    return String((code - inicio) % 10);
+  });
+}
 
 function decompor(text: string): Decimal | undefined {
   const match = DECIMAL.exec(text);
   if (!match) return undefined;
-  const [, sign, whole = "", fraction = "", exponent = "0"] = match;
-  if (!whole && !fraction) return undefined;
-  const digits = `${whole}${fraction}`.replaceAll("_", "").replace(/^0+(?=\d)/, "");
-  return {
-    sign: sign === "-" ? -1n : 1n,
-    coefficient: BigInt(digits),
-    exponent: Number(exponent) - fraction.length,
-    digits: digits.length,
-  };
+  const [, sinal, inteira, fracao = "", literal = "0"] = match;
+  if (!inteira && !fracao) return undefined;
+  const expoenteLiteral = literal.replace(/^[+-]?0*/, "");
+  if (expoenteLiteral.length > 19) return undefined;
+  const todos = `${inteira}${fracao}`.replace(/^0+(?=\d)/, "");
+  const expoente = BigInt(`${literal.startsWith("-") ? "-" : ""}${expoenteLiteral || "0"}`) - BigInt(fracao.length);
+  if (expoente < EXPOENTE_MINIMO || expoente + BigInt(todos.length) - 1n > EXPOENTE_MAXIMO) return undefined;
+  let fim = todos.length;
+  while (fim > 1 && todos[fim - 1] === "0") fim--;
+  if (todos[0] === "0") return { negativo: false, digitos: "0", expoente: 0n };
+  return { negativo: sinal === "-", digitos: todos.slice(0, fim), expoente: expoente + BigInt(todos.length - fim) };
 }
 
+const ordem = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 function comparar(a: Decimal, b: Decimal) {
-  const scale = Math.min(a.exponent, b.exponent);
-  const left = a.sign * a.coefficient * 10n ** BigInt(a.exponent - scale);
-  const right = b.sign * b.coefficient * 10n ** BigInt(b.exponent - scale);
-  return left < right ? -1 : left > right ? 1 : 0;
+  const zeroA = a.digitos === "0";
+  const zeroB = b.digitos === "0";
+  const sinalA = zeroA ? 0 : a.negativo ? -1 : 1;
+  const sinalB = zeroB ? 0 : b.negativo ? -1 : 1;
+  if (sinalA !== sinalB) return sinalA < sinalB ? -1 : 1;
+  if (sinalA === 0) return 0;
+  const ordemA = BigInt(a.digitos.length) + a.expoente;
+  const ordemB = BigInt(b.digitos.length) + b.expoente;
+  let magnitude: number;
+  if (ordemA !== ordemB) magnitude = ordemA < ordemB ? -1 : 1;
+  else {
+    const largura = Math.max(a.digitos.length, b.digitos.length);
+    magnitude = ordem(a.digitos.padEnd(largura, "0"), b.digitos.padEnd(largura, "0"));
+  }
+  return sinalA * magnitude;
 }
 
 export function lerDecimal(input: unknown, rules: RegrasDecimal = {}): Resultado<string> {
   let text: string;
   if (typeof input === "number") text = Number.isFinite(input) ? String(input) : "nan";
-  else if (typeof input === "string") text = input.trim();
+  else if (typeof input === "string") text = digitosAscii(aparar(input)).replaceAll("_", "");
   else return falha("decimal_type", "Decimal input should be an integer, float, string or Decimal object");
   const value = decompor(text);
   if (!value) {
-    return FLOAT_ESPECIAL.test(text)
+    return DECIMAL_ESPECIAL.test(text)
       ? falha("finite_number", "Input should be a finite number")
       : falha("decimal_parsing", "Input should be a valid decimal");
   }
-  const decimals = value.exponent < 0 ? -value.exponent : 0;
-  const total = value.exponent >= 0 ? value.digits + value.exponent : Math.max(value.digits, decimals);
+  const tamanho = BigInt(value.digitos.length);
+  const decimals = value.expoente < 0n ? -value.expoente : 0n;
+  const total = value.expoente >= 0n ? tamanho + value.expoente : tamanho > decimals ? tamanho : decimals;
   const { maxDigits, decimalPlaces } = rules;
-  if (maxDigits !== undefined && total > maxDigits) {
+  if (maxDigits !== undefined && total > BigInt(maxDigits)) {
     return falha("decimal_max_digits",
       `Decimal input should have no more than ${maxDigits} ${plural(maxDigits, "digit", "digits")} in total`,
       { max_digits: maxDigits });
   }
-  if (decimalPlaces !== undefined && decimals > decimalPlaces) {
+  if (decimalPlaces !== undefined && decimals > BigInt(decimalPlaces)) {
     return falha("decimal_max_places",
       `Decimal input should have no more than ${decimalPlaces} decimal ${plural(decimalPlaces, "place", "places")}`,
       { decimal_places: decimalPlaces });
   }
-  if (maxDigits !== undefined && decimalPlaces !== undefined && total - decimals > maxDigits - decimalPlaces) {
+  if (maxDigits !== undefined && decimalPlaces !== undefined && total - decimals > BigInt(maxDigits - decimalPlaces)) {
     const whole = maxDigits - decimalPlaces;
     return falha("decimal_whole_digits",
       `Decimal input should have no more than ${whole} ${plural(whole, "digit", "digits")} before the decimal point`,
@@ -160,11 +199,10 @@ export function lerDecimal(input: unknown, rules: RegrasDecimal = {}): Resultado
     const limit = rules[key];
     if (limit === undefined) continue;
     const reference = decompor(String(limit)) as Decimal;
-    const order = comparar(value, reference);
-    const passed = test(order, 0);
+    const passed = test(comparar(value, reference), 0);
     if (!passed) return falha(TIPO_DO_LIMITE[key], `Input should be ${text_} ${limit}`, { [key]: limit });
   }
-  return ok(text.replaceAll("_", ""));
+  return ok(text);
 }
 
 export function lerTexto(input: unknown, rules: RegrasTexto = {}): Resultado<string> {

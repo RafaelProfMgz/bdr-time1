@@ -1,23 +1,11 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiParam, ApiProperty, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { ApiPermissao } from "../../../../infra/http/http";
-import { ApiEmpresaAtiva } from "../../../empresa/presentation/http/acesso.http";
+import { ApiHeaderEmpresa, ApiResposta422 } from "../../../../infra/http/openapi";
 import { inteiroJsonLiteral } from "../../infra/inteiro-json";
 
 export class Erro {
   @ApiProperty({ example: "exige a permissão orcamento:criar" }) detail!: string;
-}
-
-export class ValidationError {
-  @ApiProperty({ type: "array", items: { oneOf: [{ type: "string" }, { type: "integer" }] } }) loc!: (string | number)[];
-  @ApiProperty() msg!: string;
-  @ApiProperty() type!: string;
-  @ApiProperty({ required: false, description: "Valor recebido" }) input?: unknown;
-  @ApiProperty({ required: false, type: Object }) ctx?: Record<string, unknown>;
-}
-
-export class HTTPValidationError {
-  @ApiProperty({ type: [ValidationError], required: false }) detail?: ValidationError[];
 }
 
 const DESCRICAO_ERRO: Record<number, string> = {
@@ -70,9 +58,9 @@ export function ApiLeitura({ operationId, summary, permissao, detalhe, naoEncont
     ...consulta.map(({ name, description, schema }) => ApiQuery({
       name, required: false, description, schema: description ? { ...schema, description } : schema,
     })),
-    ApiEmpresaAtiva(),
+    ApiHeaderEmpresa(),
     ApiResponse({ status: 200, description: "Successful Response" }),
     ...erros.map((status) => ApiResponse({ status, description: DESCRICAO_ERRO[status], type: Erro })),
-    ApiResponse({ status: 422, description: "Validation Error", type: HTTPValidationError }),
+    ApiResposta422(),
   );
 }

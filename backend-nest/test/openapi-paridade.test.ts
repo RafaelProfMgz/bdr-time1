@@ -155,38 +155,8 @@ function divergencia(
 }
 
 const HASH_AUSENTE = "eb045d78d273107348b0300c01d29b7552d622abbc6faf81b3ec55359aa9950c";
-const HASH_HEADER_CONTRATO = "6e1686e564e932154a537e88d743d2ca2ad926a7faf2bea675d775a6e5b9835e";
-const HASH_HEADER_NEST = "f9a6cbdec08a85f916a8062b008bb963eee79a0ded089989808370bee850bb45";
-const HASH_422_CONTRATO = "b76c3bd084a857a25c49de481023dc7806ace918cadde2889dec7c82bc2e6adb";
-const HASH_422_DADOS = "7ba1665f2211cde80ea1cbd41ca7f1c601ad6f80ca66380ff41caf83689466f0";
-const HASH_422_IDENTIDADE = "fce7b9e10eb583b288d2765d6506dbc0febbee9ebd815894e2cc5eb86d03e7e4";
 
 const DIVERGENCIAS_ABERTAS: readonly DivergenciaAberta[] = [
-  ...[
-    ["GET /armazens", "traco-dados"],
-    ["GET /armazens/{armazem_id}", "traco-dados"],
-    ["GET /empresas/ativa", "traco-identidade"],
-    ["GET /membros", "traco-identidade"],
-    ["POST /membros", "traco-identidade"],
-    ["GET /obras", "traco-dados"],
-    ["GET /obras/{obra_id}", "traco-dados"],
-    ["GET /obras/{obra_id}/historico", "traco-dados"],
-    ["GET /obras/{obra_id}/orcamento", "traco-dados"],
-    ["GET /obras/{obra_id}/propostas", "traco-dados"],
-    ["GET /obras/{obra_id}/quantitativos", "traco-dados"],
-    ["GET /orcamentos", "traco-dados"],
-    ["GET /orcamentos/{orcamento_id}", "traco-dados"],
-    ["GET /propostas", "traco-dados"],
-    ["GET /referencias", "traco-dados"],
-    ["GET /referencias/{obra_id}", "traco-dados"],
-  ].map(([operacao, dono]) => divergencia(
-    `${operacao} parâmetro header x-empresa-id schema`,
-    dono,
-    "L1-7",
-    "anyOf [string uuid, null] com título e descrição no contrato; string uuid no NestJS",
-    HASH_HEADER_CONTRATO,
-    HASH_HEADER_NEST,
-  )),
   ...[
     ["GET /armazens", "87d6fb86c4726040976c6401b84c6d0077aa8f0b399529006d1b14d085bd4e9d"],
     ["GET /armazens/{armazem_id}", "6185078f27146446a48709f76af353d7d62cba8f2343565e69f6d3bd24f41828"],
@@ -208,32 +178,6 @@ const DIVERGENCIAS_ABERTAS: readonly DivergenciaAberta[] = [
     "schema de resposta ainda não modelado no NestJS",
     esperadoHash,
     HASH_AUSENTE,
-  )),
-  ...[
-    ["GET /armazens", "traco-dados", HASH_422_DADOS],
-    ["GET /armazens/{armazem_id}", "traco-dados", HASH_422_DADOS],
-    ["POST /empresas", "traco-identidade", HASH_422_IDENTIDADE],
-    ["GET /empresas/ativa", "traco-identidade", HASH_422_IDENTIDADE],
-    ["GET /membros", "traco-identidade", HASH_422_IDENTIDADE],
-    ["POST /membros", "traco-identidade", HASH_422_IDENTIDADE],
-    ["GET /obras", "traco-dados", HASH_422_DADOS],
-    ["GET /obras/{obra_id}", "traco-dados", HASH_422_DADOS],
-    ["GET /obras/{obra_id}/historico", "traco-dados", HASH_422_DADOS],
-    ["GET /obras/{obra_id}/orcamento", "traco-dados", HASH_422_DADOS],
-    ["GET /obras/{obra_id}/propostas", "traco-dados", HASH_422_DADOS],
-    ["GET /obras/{obra_id}/quantitativos", "traco-dados", HASH_422_DADOS],
-    ["GET /orcamentos", "traco-dados", HASH_422_DADOS],
-    ["GET /orcamentos/{orcamento_id}", "traco-dados", HASH_422_DADOS],
-    ["GET /propostas", "traco-dados", HASH_422_DADOS],
-    ["GET /referencias", "traco-dados", HASH_422_DADOS],
-    ["GET /referencias/{obra_id}", "traco-dados", HASH_422_DADOS],
-  ].map(([operacao, dono, atualHash]) => divergencia(
-    `${operacao} status 422 schema`,
-    dono,
-    "etapa 3.5",
-    "schema de resposta 422 ainda não modelado no NestJS",
-    HASH_422_CONTRATO,
-    atualHash,
   )),
   divergencia(
     "POST /empresas requestBody content application/json schema",
