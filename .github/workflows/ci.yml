@@ -25,6 +25,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       nest: ${{ steps.filter.outputs.nest }}
+      similaridade: ${{ steps.filter.outputs.similaridade }}
       frontend: ${{ steps.filter.outputs.frontend }}
       infra: ${{ steps.filter.outputs.infra }}
     steps:
@@ -40,6 +41,9 @@ jobs:
             nest:
               - 'backend-nest/**'
               - 'docker-compose.override.yml'
+              - '.github/workflows/ci.yml'
+            similaridade:
+              - 'services/similaridade/**'
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
@@ -186,6 +190,30 @@ jobs:
       - run: docker compose --profile nest config --quiet
         working-directory: .
 
+  similaridade:
+    name: Similaridade · lint, testes e imagem
+    needs: changes
+    if: needs.changes.outputs.similaridade == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/similaridade
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/similaridade/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Ruff (lint)
+        run: uv run ruff check --output-format=github .
+      - name: Ruff (formatação)
+        run: uv run ruff format --check .
+      - name: Pytest
+        run: uv run pytest -q
+      - run: docker build .
+
   frontend:
     name: Frontend · lint, tipos e build
     needs: changes
@@ -246,7 +274,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, pr-rules, security, backend, backend-build, nest, frontend, infra]
+    needs: [changes, pr-rules, security, backend, backend-build, nest, similaridade, frontend, infra]
     runs-on: ubuntu-latest
     steps:
       - name: Verificar resultado dos jobs
