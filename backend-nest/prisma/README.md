@@ -1,0 +1,65 @@
+# Migrações do banco (Prisma)
+
+O Prisma substitui o Alembic como executor de migrações. As migrações são SQL escrito à mão em
+`migrations/`, porque RLS, papéis, `GRANT`, funções, gatilhos e índices parciais não saem do `schema.prisma`.
+
+| Arquivo | Função |
+| --- | --- |
+| `migrations/0_base/migration.sql` | Schema inteiro do head do Alembic (revisão `0018`), papel `traco_app`, grants, RLS, funções, gatilhos e dados iniciais (planos, grupos, permissões). |
+| `schema.prisma` | Espelho do banco gerado por `prisma db pull`. A fonte da verdade é o SQL das migrações. |
+| `prisma.config.ts` | Lê a URL de `DATABASE_URL`. |
+| `migrar.mjs` e `Dockerfile` | Serviço `migrate` do Compose: `prisma migrate deploy` e senha do papel do app. |
+
+O papel `traco_app` é criado sem senha, porque o Git não guarda segredo. Quem define a senha é o
+`migrar.mjs` (`DB_APP_PASSWORD`) ou, fora do Compose, o `ALTER ROLE` abaixo.
+
+## Banco novo (local, descartável)
+
+```sh
+cd backend-nest
+# DATABASE_URL: URL de conexão do papel dono do Postgres local, com os valores DB_* do docker-compose.yml
+pnpm db:migrate        # prisma migrate deploy
+```
+
+No Compose isso já acontece no serviço `migrate` (`docker compose up`).
+
+## Banco que já está no head do Alembic (homologação e produção)
+
+O usuário roda estes passos, nesta ordem. O agente nunca os executa.
+
+1. **Backup** do banco (snapshot do RDS ou `pg_dump`).
+2. Confirme que o banco está no head do Alembic: `SELECT version_num FROM alembic_version;` deve devolver `0018`.
+   Se devolver outra revisão, rode `alembic upgrade head` do `backend/` antes.
+3. Marque a base como aplicada, sem executar o SQL:
+
+   ```sh
+   cd backend-nest
+   # DATABASE_URL: URL de conexão do papel dono do banco de destino, vinda do Secrets Manager
+   pnpm exec prisma migrate resolve --applied 0_base --config prisma/prisma.config.ts
+   pnpm db:status   # deve dizer "Database schema is up to date!"
+   ```
+
+4. Se o papel do app não tiver a senha esperada pela API: `ALTER ROLE traco_app PASSWORD '<senha>';`
+5. Migrações novas (`1_...`, `2_...`) entram com `pnpm db:migrate` (`prisma migrate deploy`), também a cargo do usuário nesses bancos.
+6. A tabela `alembic_version` fica no banco sem uso. Remova-a só depois de a produção rodar estável no Prisma.
+
+Ordem entre ambientes: homologação inteira (passos 1 a 5, depois a validação da API) antes de produção. O deploy do NestJS só sobe depois de `prisma migrate status` mostrar o banco atualizado.
+
+## Migração nova
+
+1. Crie `migrations/<n>_<descricao>/migration.sql` com o SQL (`n` cresce de 1 em 1; nunca edite uma migração já aplicada).
+2. Aplique num banco local descartável com `pnpm db:migrate`.
+3. Atualize o espelho: `pnpm exec prisma db pull --config prisma/prisma.config.ts` e revise o diff.
+   `db pull` não traz RLS, grants, funções e gatilhos; eles ficam só no SQL.
+4. Só um agente por vez mexe em migração (liberado pelo Maestro).
+
+## Equivalência com o Alembic
+
+A `0_base` foi provada contra o head do Alembic com `pg_dump --schema-only` dos dois bancos (sem comentários nem tabela de controle) e comparação dos dados iniciais. Para repetir, suba dois Postgres vazios, rode `alembic upgrade head` num e `pnpm db:migrate` no outro e compare:
+
+```sh
+dump() { docker exec "$1" pg_dump -U traco -d traco --schema-only \
+  | grep -v -E '^(--|\\restrict|\\unrestrict)' \
+  | awk 'BEGIN{RS="";ORS="\n\n"} !/(alembic_version|_prisma_migrations)/'; }
+diff <(dump pg-alembic) <(dump pg-prisma) && echo "diff vazio"
+```

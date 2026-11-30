@@ -22,8 +22,6 @@ services:
   elasticmq: *restart
   meilisearch: *restart
 
-  migrate:
-    environment: *env-aws
   meili-init:
     environment: *env-aws
 
