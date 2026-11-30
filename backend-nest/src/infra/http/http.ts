@@ -174,7 +174,8 @@ function issues(errors: ValidationError[], prefix: Loc, parent: unknown): object
     if (!constraints) return nested;
     if (input === undefined) return [faltando(loc, parent ?? null)];
     const spec = error.target ? especificacoesDe(error.target.constructor as Classe).get(property) : undefined;
-    const failure = (spec && classificar(spec, input)) ?? ("nestedValidation" in constraints ? MODELO_ESPERADO : undefined);
+    const medido = spec?.tipo === "str" && typeof error.value === "string" ? error.value : input;
+    const failure = (spec && classificar(spec, medido)) ?? ("nestedValidation" in constraints ? MODELO_ESPERADO : undefined);
     const own = erro(loc, input, failure ?? { type: "value_error", msg: Object.values(constraints)[0] });
     if (failure?.type === "too_long" || failure?.type === "list_type") return [own];
     return failure?.type === "too_short" && nested.length ? nested : [own, ...nested];
