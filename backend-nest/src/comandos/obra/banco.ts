@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import type { PostgresService } from "../../infra/database/postgres.service";
+import { origemDoLote, semValores } from "../erro-banco";
 import { LOTE, type Item } from "./planilha";
 
 export interface Cliente {
@@ -87,12 +88,24 @@ export interface Origem {
 
 const COLUNAS_ITEM = `aba, linha, codigo, descricao, descricao_normalizada, unidade, quantidade, coeficiente, custo_unitario, custo_total`;
 
+/** Executa o INSERT de um lote; falha do banco sai só com código, tabela e origem do lote (a mensagem do driver traz valores de célula). */
+async function inserirLote(
+  c: Cliente, tabela: string, origem: readonly { aba: string; linha: number }[], sql: string, valores: unknown[],
+) {
+  try {
+    return await c.query(sql, valores);
+  } catch (erro) {
+    throw semValores(erro, tabela, origemDoLote(origem));
+  }
+}
+
 /** Item por origem (documento, aba, linha): reprocessar não duplica nem altera o que já existe (nem o que foi revisado). */
 export async function inserirItens(c: Cliente, o: Origem, itens: readonly { aba: string; item: Item }[]): Promise<number> {
   let novos = 0;
   for (let i = 0; i < itens.length; i += LOTE) {
     const lote = itens.slice(i, i + LOTE);
-    const r = await c.query(
+    const r = await inserirLote(
+      c, "item_planilha", lote.map((x) => ({ aba: x.aba, linha: x.item.linha })),
       `INSERT INTO item_planilha (empresa_id, obra_id, documento_id, ${COLUNAS_ITEM}, status)
        SELECT $1::uuid, $2::int, $3::int, t.aba, t.linha, t.codigo, t.descricao, t.dn, t.unidade,
               t.q::numeric, t.c::numeric, t.cu::numeric, t.ct::numeric, 'pendente'
@@ -123,7 +136,8 @@ export async function inserirLinhasBrutas(c: Cliente, o: Origem, linhas: readonl
   let novas = 0;
   for (let i = 0; i < linhas.length; i += LOTE) {
     const lote = linhas.slice(i, i + LOTE);
-    const r = await c.query(
+    const r = await inserirLote(
+      c, "planilha_linha", lote,
       `INSERT INTO planilha_linha (empresa_id, obra_id, documento_id, aba, linha, valores)
        SELECT $1::uuid, $2::int, $3::int, t.aba, t.linha, t.valores::jsonb
        FROM unnest($4::text[], $5::int[], $6::text[]) AS t(aba, linha, valores)

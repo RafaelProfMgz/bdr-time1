@@ -5,7 +5,7 @@ import { descobrirDelimitador, ErroCsv, lerCsv } from "./csv";
 import { ErroDeUso } from "./erros";
 import { EXT_PLANILHA, extensaoMinuscula } from "./arquivos";
 import { type Linha, type Valor } from "./planilha";
-import { ArquivoRecusado, PDF_SEM_TEXTO, type LeitorDeTexto } from "./processamento";
+import { LeituraTruncada, type LeitorDeDocumento } from "./processamento";
 import { ESPACO_CLASSE, cortar, linhasDoTexto, strip, sufixo, tamanho } from "./texto";
 import { lerDecimal } from "./decimal";
 import { arvore, descendentes, type No } from "./xml";
@@ -264,20 +264,26 @@ function lerHtml(caminho: string): Leitura {
 }
 
 export interface Leitores {
-  processamento: LeitorDeTexto;
+  processamento: LeitorDeDocumento;
 }
 
+/**
+ * PDF vai ao serviço de processamento: página de cada trecho, metadados e tabelas de itens como o legado. Conteúdo cortado
+ * por limite do serviço é erro explícito do arquivo; nada é gravado, para não parecer que o PDF foi lido inteiro.
+ */
 async function lerPdf(caminho: string, leitores: Leitores): Promise<Leitura> {
-  const leitura = nova("pdf");
-  let texto: string;
-  try {
-    texto = await leitores.processamento.texto(".pdf", readFileSync(caminho));
-  } catch (erro) {
-    if (erro instanceof ArquivoRecusado && PDF_SEM_TEXTO.test(erro.message)) return leitura;
-    throw erro;
+  const lido = await leitores.processamento.documento(".pdf", readFileSync(caminho));
+  if (lido.truncado) {
+    throw new LeituraTruncada("o serviço de processamento cortou o conteúdo por limite de páginas, linhas ou caracteres; nada foi gravado");
   }
-  // O serviço devolve o texto sem a página de origem: a página fica nula, nunca presumida.
-  leitura.partes = blocos(texto);
+  const leitura = nova("pdf");
+  leitura.paginas = lido.paginas;
+  leitura.metadados = lido.metadados;
+  leitura.partes = lido.partes.map((p): [number | null, string] => [p.pagina, p.texto]);
+  for (const tabela of lido.tabelas) {
+    const linhas = tabela.linhas.map((l): Linha => [l.linha, l.celulas.map(celulaBr)]);
+    if (linhas.length) leitura.tabelas.push([tabela.rotulo, linhas]);
+  }
   return leitura;
 }
 

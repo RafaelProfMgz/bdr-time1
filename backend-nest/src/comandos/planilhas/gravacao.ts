@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
+import { origemDoLote, semValores } from "../erro-banco";
 import { cortar } from "./celulas";
 import type { Extraido, Registro } from "./extracao";
 
@@ -277,8 +278,14 @@ export async function gravar(
     }
     somar(resumo.lidos, tabela, linhas.length);
     for (let i = 0; i < linhas.length; i += LOTE) {
-      const { rows } = await db.query(SQL[tabela] as string, [JSON.stringify(linhas.slice(i, i + LOTE))]);
-      somar(resumo.gravados, tabela, rows.length);
+      const lote = linhas.slice(i, i + LOTE);
+      try {
+        const { rows } = await db.query(SQL[tabela] as string, [JSON.stringify(lote)]);
+        somar(resumo.gravados, tabela, rows.length);
+      } catch (erro) {
+        // A mensagem do `pg` traz o valor da célula: saem só o código, a tabela e a origem do lote.
+        throw semValores(erro, tabela, origemDoLote(lote as { aba: string; linha: number }[]));
+      }
     }
   }
 }

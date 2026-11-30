@@ -5,6 +5,7 @@
 //
 // Ambiente: DB_HOST, DB_PORT, DB_NAME, DB_APP_USER, DB_APP_PASSWORD (papel de runtime).
 // Lê .xlsx e .xlsm pelo nome da aba; .xlsb é recusado com erro no resumo (converta para .xlsx).
+// Arquivo acima de PLANILHAS_TAMANHO_MAX_MB (padrão 50) vira erro do arquivo, sem ser lido. Sai com 1 se algum arquivo deu erro.
 // Todo registro guarda a origem (documento, aba, linha) e nasce `pendente`. Valor ausente ou
 // inválido fica NULL. Rodar de novo não duplica: cada registro é único pela origem.
 import { executar } from "./planilhas/importar";

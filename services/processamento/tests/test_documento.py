@@ -90,11 +90,18 @@ def test_pdf_sem_texto_devolve_partes_vazias_com_as_paginas(client):
     assert corpo["truncado"] is False
 
 
-def test_pdf_acima_de_50_paginas_le_50_e_marca_truncado(client, tmp_path):
-    conteudo = pdf([[f"pagina {i}"] for i in range(1, 53)])
-    corpo = enviar(client, "muitas.pdf", conteudo).json()
-    assert corpo["paginas"] == 52
-    assert [p["pagina"] for p in corpo["partes"]] == list(range(1, 51))
+def test_pdf_de_ate_500_paginas_e_lido_inteiro(client):
+    corpo = enviar(client, "muitas.pdf", pdf([[f"p{i}"] for i in range(1, 61)])).json()
+    assert corpo["paginas"] == 60
+    assert [p["pagina"] for p in corpo["partes"]] == list(range(1, 61))
+    assert corpo["truncado"] is False
+
+
+def test_pdf_acima_do_limite_de_paginas_le_o_limite_e_marca_truncado(client, monkeypatch):
+    monkeypatch.setattr(documento, "LIMITE_PAGINAS_PDF", 5)
+    corpo = enviar(client, "muitas.pdf", pdf([[f"p{i}"] for i in range(1, 8)])).json()
+    assert corpo["paginas"] == 7
+    assert [p["pagina"] for p in corpo["partes"]] == [1, 2, 3, 4, 5]
     assert corpo["truncado"] is True
 
 
@@ -248,7 +255,8 @@ def test_texto_continua_devolvendo_so_o_texto(client):
     assert list(resposta.json()) == ["texto"]
 
 
-def test_documento_usa_os_mesmos_limites_do_texto():
+def test_documento_usa_os_limites_do_texto_e_as_500_paginas_do_legado():
     assert documento.LIMITE_CARACTERES == leitura.LIMITE_CARACTERES == 20_000
     assert documento.LIMITE_LINHAS_PLANILHA == leitura.LIMITE_LINHAS_PLANILHA == 500
-    assert documento.LIMITE_PAGINAS_PDF == leitura.LIMITE_PAGINAS_PDF == 50
+    assert leitura.LIMITE_PAGINAS_PDF == 50  # o `/v1/texto` não mudou
+    assert documento.LIMITE_PAGINAS_PDF == 500  # o legado lê até 500 páginas
