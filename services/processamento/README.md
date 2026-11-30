@@ -23,6 +23,47 @@ devolvem `{"texto": "..."}`.
 - Campo ausente: 422 com lista de erros (`type`, `loc`, `msg`, sem `input`).
 - Corpo acima do limite: 413. Sem vaga de transcrição: 503 com `Retry-After`.
 
+`POST /v1/documento` (multipart, campo `arquivo`) devolve as partes do arquivo com a origem de cada
+trecho. Mesmos formatos, limites e mensagens de erro do `/v1/texto`, que não mudou. Porte da
+extração do legado (`backend/app/extrair_textos.py`): texto por página do PDF com pypdfium2, tabelas
+de itens com pdfplumber, blocos de 4.000 caracteres em TXT e MD, aba e linha em XLSX e CSV.
+
+```json
+{
+  "metodo": "pdf",
+  "paginas": 4,
+  "metadados": {"title": "...", "author": "..."},
+  "partes": [
+    {"parte": 1, "pagina": 1, "aba": null, "linha": null, "texto": "..."}
+  ],
+  "tabelas": [
+    {
+      "pagina": 2,
+      "indice": 1,
+      "rotulo": "pág 2 · tabela 1",
+      "linhas": [{"linha": 1, "celulas": ["Descrição", "Unid.", null]}]
+    }
+  ],
+  "truncado": false
+}
+```
+
+- `metodo`: extensão sem ponto (`pdf`, `xlsx`, `csv`, `txt`, `md`).
+- `paginas`: total de páginas do PDF (pode passar de 50); `null` nos demais formatos.
+- `metadados`: metadados do PDF com chaves em minúsculas, valores de até 300 caracteres e sem os
+  vazios; `{}` nos demais.
+- `partes`: `parte` é a ordem (1, 2, ...). PDF: `pagina` (1-based) e só as páginas com texto.
+  XLSX e CSV: uma parte por linha com conteúdo, com `aba` (no CSV, o nome do arquivo sem extensão)
+  e `linha` (número da linha na aba, as vazias contam). TXT e MD: blocos sem `pagina`, `aba` ou
+  `linha`. O que não se aplica ao formato é `null`.
+- `tabelas`: só PDF. Páginas com cabeçalho de itens (descrição e unidade ou quantidade), em PDF de
+  até 30 páginas, como no legado. `linha` é a posição na tabela (as vazias contam, não saem);
+  `celulas` é o texto da célula sem espaços nas pontas, `null` se vazia. Números ficam como texto.
+- `truncado`: `true` se algo ficou de fora por limite (mais de 50 páginas, mais de 500 linhas com
+  conteúdo por aba, ou mais de 20.000 caracteres somando as partes).
+- Arquivo sem texto (PDF digitalizado, TXT vazio): 200 com `partes` vazio. Quem importa decide.
+  PDF ilegível: 422 como no `/v1/texto`.
+
 ## Configuração
 
 | Variável | Padrão | O quê |
@@ -45,7 +86,9 @@ uv run pytest                          # inclui paridade com o código legado
 docker build -t traco-processamento .  # sobe em :8002
 ```
 
-`tests/legado/pedido_legado.py` é cópia congelada de `backend/app/services/pedido.py`, usada como
-oráculo. Enquanto o arquivo original existir, um teste exige que as duas sejam idênticas. Os testes
+`tests/legado/pedido_legado.py` é cópia congelada de `backend/app/services/pedido.py`, e
+`tests/legado/extracao_legada.py` das definições de `extrair_textos.py` e `importar_obra.py` que o
+`/v1/documento` porta. Servem de oráculo. Enquanto os originais existirem, testes exigem que as
+cópias sejam idênticas. Os testes
 geram PDF, XLSX, CSV e TXT fictícios e não baixam o modelo Whisper (o modelo é substituído por um
 dublê).

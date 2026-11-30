@@ -19,6 +19,7 @@ TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB
 TAMANHO_MAXIMO_AUDIO = 25 * 1024 * 1024  # 25 MB, uns 20 min de áudio comprimido
 LIMITE_CARACTERES = 20_000  # mesmo limite de pedido_texto no orçamento
 LIMITE_LINHAS_PLANILHA = 500
+LIMITE_PAGINAS_PDF = 50
 
 
 class ArquivoInvalido(Exception):  # noqa: N818
@@ -46,7 +47,7 @@ def _ler_pdf(conteudo: bytes) -> str:
 
     try:
         with pdfplumber.open(io.BytesIO(conteudo)) as pdf:
-            paginas = [pagina.extract_text() or "" for pagina in pdf.pages[:50]]
+            paginas = [pagina.extract_text() or "" for pagina in pdf.pages[:LIMITE_PAGINAS_PDF]]
     except Exception as exc:  # pdfplumber levanta vários tipos para PDF corrompido
         raise ArquivoInvalido(
             "Não consegui abrir o PDF. Confira se o arquivo não está corrompido."
@@ -106,14 +107,20 @@ def _ler_csv(conteudo: bytes) -> str:
     return "\n".join(linhas)
 
 
-def ler_arquivo(nome: str, conteudo: bytes) -> str:
-    """Devolve o texto do arquivo do pedido. Nada é guardado: o texto volta para o front."""
+def validar_arquivo(nome: str, conteudo: bytes) -> str:
+    """Confere formato e tamanho e devolve a extensão em minúsculas, com o ponto."""
     extensao = PurePath(nome or "").suffix.lower()
     if extensao not in FORMATOS_ACEITOS:
         aceitos = ", ".join(f.removeprefix(".").upper() for f in FORMATOS_ACEITOS)
         raise ArquivoInvalido(f"Formato {extensao or 'desconhecido'} não aceito. Envie {aceitos}.")
     if len(conteudo) > TAMANHO_MAXIMO:
         raise ArquivoInvalido("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.")
+    return extensao
+
+
+def ler_arquivo(nome: str, conteudo: bytes) -> str:
+    """Devolve o texto do arquivo do pedido. Nada é guardado: o texto volta para o front."""
+    extensao = validar_arquivo(nome, conteudo)
     if extensao == ".pdf":
         texto = _ler_pdf(conteudo)
     elif extensao == ".xlsx":
