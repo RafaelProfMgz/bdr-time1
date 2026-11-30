@@ -324,10 +324,10 @@ Escopos: `backend`, `frontend`, `infra`, `ci`, `docs`.
 | PR | Backend: Ruff, formatação e pytest; build e hadolint da imagem Docker | jobs **Backend** |
 | PR | Frontend: ESLint, TypeScript e `next build` | job **Frontend** |
 | PR | Infra: `terraform fmt`, `validate`, tflint e shellcheck | job **Infra** |
-| Merge | Check **CI ok** verde, 1 aprovação, conversas resolvidas, só squash | Ruleset do GitHub |
+| Merge | Check **CI ok** verde, aprovações e conversas resolvidas | Rulesets do GitHub |
 | Push no GitHub | Secret scanning com push protection | Settings → Security |
 
-Os jobs de backend, frontend e infra só rodam quando a pasta correspondente mudou. O check **CI ok** junta todos os resultados e é o único exigido no merge.
+Os jobs por componente rodam quando seus arquivos relevantes mudam. O check **CI ok** junta todos os resultados e é o único exigido no merge.
 
 Os hooks locais avisam cedo, mas podem ser contornados. Quem garante as regras é o ruleset do GitHub e o CI.
 
@@ -339,14 +339,19 @@ gh auth login
 APROVACOES=0 ./scripts/setup-github.sh    # se o time preferir só o CI
 ```
 
-O script:
-- cria o ruleset `proteger-main`, que exige PR com o check **CI ok** e bloqueia push direto, force push e exclusão da branch;
-- ativa o **secret scanning** e o **push protection** em Settings → Security;
-- deixa o merge só por squash e apaga a branch depois do merge.
+Abra PRs de trabalho para `develop`. Depois de validar a versão em homologação, abra o
+PR de promoção de `develop` para `main` no mesmo repositório. Use merge commit na
+promoção para manter o histórico comum entre as branches nas próximas entregas.
+
+O script configura os rulesets de `develop` e `main`, com squash na integração e
+merge commit na promoção. Ambos exigem PR com **CI ok** e protegem contra exclusão
+e force push. O script também desativa a exclusão automática de branches após o merge
+e solicita a ativação de secret scanning, push protection e reporte privado.
 
 Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Advanced Security.
 
 ## Deploy
 
 - **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
-- **Backend:** `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+- **Backend:** valide o artefato de `develop` em homologação antes do PR de promoção. Use `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh` para o ambiente `traco-hml`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+- **NestJS em paralelo:** consulte [Execução local e evidências da migração](docs/api/referencia-migracao-nest.md).
