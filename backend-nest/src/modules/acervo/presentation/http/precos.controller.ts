@@ -4,7 +4,7 @@ import type { Ator } from "../../../empresa/application/empresa.service";
 import { AtorAtual, EmpresaAtiva, ErroAcessoFilter, FirebaseGuard } from "../../../empresa/presentation/http/acesso.http";
 import { PrecosService } from "../../application/precos.service";
 import { ApiLeitura, BUSCA, ID_BIGINT, paginaDaObra } from "./acervo.openapi";
-import { escalar, inteiro, invalido, pagina } from "./parametros.http";
+import { escalar, inteiro, pagina } from "./parametros.http";
 import { RevisaoPrecoDto } from "./precos.dto";
 import { PaginaPrecos, PrecoDetalhe } from "./precos.response";
 
@@ -29,13 +29,7 @@ export class PrecosController {
   listar(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Query("busca") busca?: string | string[],
     @Query("categoria") categoria?: string | string[], @Query("limite") limite?: string | string[],
     @Query("deslocamento") deslocamento?: string | string[]) {
-    const categoriaInformada = escalar(categoria);
-    if (categoriaInformada !== undefined && [...categoriaInformada].length > 40) {
-      invalido("string_too_long", "query", "categoria", categoriaInformada, "String should have at most 40 characters");
-    }
-    return this.precos.listar(ator, empresa, {
-      ...pagina(escalar(limite), escalar(deslocamento), escalar(busca)), categoria: categoriaInformada,
-    });
+    return this.precos.listar(ator, empresa, pagina(escalar(limite), escalar(deslocamento), escalar(busca), { categoria: escalar(categoria) }));
   }
 
   @Get("precos/:preco_id")
