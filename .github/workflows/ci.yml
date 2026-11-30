@@ -26,6 +26,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       nest: ${{ steps.filter.outputs.nest }}
       similaridade: ${{ steps.filter.outputs.similaridade }}
+      processamento: ${{ steps.filter.outputs.processamento }}
       frontend: ${{ steps.filter.outputs.frontend }}
       infra: ${{ steps.filter.outputs.infra }}
     steps:
@@ -44,6 +45,9 @@ jobs:
               - '.github/workflows/ci.yml'
             similaridade:
               - 'services/similaridade/**'
+              - '.github/workflows/ci.yml'
+            processamento:
+              - 'services/processamento/**'
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
@@ -215,6 +219,29 @@ jobs:
         run: uv run pytest -q
       - run: docker build .
 
+  processamento:
+    name: Processamento · lint, testes e imagem
+    needs: changes
+    if: needs.changes.outputs.processamento == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/processamento
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: services/processamento/uv.lock
+      - run: uv python install 3.12.16
+      - run: uv sync --frozen
+      - name: Ruff (lint)
+        run: uv run ruff check --output-format=github .
+      - name: Pytest
+        run: uv run pytest -q
+      - run: docker build .
+
   frontend:
     name: Frontend · lint, tipos e build
     needs: changes
@@ -276,7 +303,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, pr-rules, security, backend, backend-build, nest, similaridade, frontend, infra]
+    needs: [changes, pr-rules, security, backend, backend-build, nest, similaridade, processamento, frontend, infra]
     runs-on: ubuntu-latest
     env:
       EVENTO: ${{ github.event_name }}
@@ -287,11 +314,13 @@ jobs:
       R_BACKEND_BUILD: ${{ needs.backend-build.result }}
       R_NEST: ${{ needs.nest.result }}
       R_SIMILARIDADE: ${{ needs.similaridade.result }}
+      R_PROCESSAMENTO: ${{ needs.processamento.result }}
       R_FRONTEND: ${{ needs.frontend.result }}
       R_INFRA: ${{ needs.infra.result }}
       F_BACKEND: ${{ needs.changes.outputs.backend }}
       F_NEST: ${{ needs.changes.outputs.nest }}
       F_SIMILARIDADE: ${{ needs.changes.outputs.similaridade }}
+      F_PROCESSAMENTO: ${{ needs.changes.outputs.processamento }}
       F_FRONTEND: ${{ needs.changes.outputs.frontend }}
       F_INFRA: ${{ needs.changes.outputs.infra }}
     steps:
@@ -321,6 +350,7 @@ jobs:
           exigir backend-build "$R_BACKEND_BUILD" "$F_BACKEND"
           exigir nest "$R_NEST" "$F_NEST"
           exigir similaridade "$R_SIMILARIDADE" "$F_SIMILARIDADE"
+          exigir processamento "$R_PROCESSAMENTO" "$F_PROCESSAMENTO"
           exigir frontend "$R_FRONTEND" "$F_FRONTEND"
           exigir infra "$R_INFRA" "$F_INFRA"
           [ "$falhas" -eq 0 ] || exit 1

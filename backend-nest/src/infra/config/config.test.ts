@@ -163,3 +163,38 @@ test("credencial inválida do Bedrock falha sem citar o valor", () => {
     );
   }
 });
+
+test("processamento e endpoint público do S3 usam os padrões dos módulos sem variáveis", () => {
+  const config = readConfig(env, missingFile);
+  assert.equal(config.processamentoUrl, undefined);
+  assert.equal(config.processamentoTimeoutMs, 30_000);
+  assert.equal(config.processamentoTranscricaoTimeoutMs, 300_000);
+  assert.equal(config.s3EndpointPublico, undefined);
+});
+
+test("PROCESSAMENTO_URL é normalizada e recusa credenciais, consulta e esquema alheio", () => {
+  assert.equal(readConfig({ ...env, PROCESSAMENTO_URL: " http://processamento:8002 " }, missingFile).processamentoUrl,
+    "http://processamento:8002/");
+  assert.equal(readConfig({ ...env, PROCESSAMENTO_URL: "   " }, missingFile).processamentoUrl, undefined);
+  for (const value of ["processamento", "ftp://processamento", "http://u:p@processamento", "http://processamento/?a=1", "http://processamento/#x"]) {
+    assert.throws(() => readConfig({ ...env, PROCESSAMENTO_URL: value }, missingFile), /PROCESSAMENTO_URL/, value);
+  }
+});
+
+test("prazos do processamento são inteiros dentro da faixa", () => {
+  const config = readConfig({ ...env, PROCESSAMENTO_TIMEOUT_MS: "9000", PROCESSAMENTO_TRANSCRICAO_TIMEOUT_MS: "600000" }, missingFile);
+  assert.deepEqual([config.processamentoTimeoutMs, config.processamentoTranscricaoTimeoutMs], [9000, 600_000]);
+  for (const name of ["PROCESSAMENTO_TIMEOUT_MS", "PROCESSAMENTO_TRANSCRICAO_TIMEOUT_MS"]) {
+    for (const value of ["0", "1800001", "5s", ""]) {
+      assert.throws(() => readConfig({ ...env, [name]: value }, missingFile), new RegExp(name), `${name}=${value}`);
+    }
+  }
+});
+
+test("S3_ENDPOINT_PUBLICO é opcional e recusa credenciais e esquema alheio", () => {
+  assert.equal(readConfig({ ...env, S3_ENDPOINT_PUBLICO: "http://localhost:9000" }, missingFile).s3EndpointPublico,
+    "http://localhost:9000/");
+  for (const value of ["localhost:9000", "ftp://localhost", "http://u:p@localhost:9000"]) {
+    assert.throws(() => readConfig({ ...env, S3_ENDPOINT_PUBLICO: value }, missingFile), /S3_ENDPOINT_PUBLICO/, value);
+  }
+});
