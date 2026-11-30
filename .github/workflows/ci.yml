@@ -202,9 +202,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
         with:
+          version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: services/similaridade/uv.lock
-      - run: uv python install 3.12
+      - run: uv python install 3.12.16
       - run: uv sync --frozen
       - name: Ruff (lint)
         run: uv run ruff check --output-format=github .
@@ -269,17 +270,58 @@ jobs:
       - name: shellcheck
         run: shellcheck scripts/*.sh
 
-  # Único check exigido na proteção da main. Passa se todos os jobs passaram ou foram
-  # pulados por não haver mudança na área correspondente.
+  # Único check exigido na proteção da main. Cada job de área só pode estar pulado quando o filtro
+  # correspondente de "Detectar mudanças" for false; filtro true exige success. Falha e cancelamento
+  # nunca passam.
   ci-ok:
     name: CI ok
     if: always()
     needs: [changes, pr-rules, security, backend, backend-build, nest, similaridade, frontend, infra]
     runs-on: ubuntu-latest
+    env:
+      EVENTO: ${{ github.event_name }}
+      R_CHANGES: ${{ needs.changes.result }}
+      R_PR_RULES: ${{ needs.pr-rules.result }}
+      R_SECURITY: ${{ needs.security.result }}
+      R_BACKEND: ${{ needs.backend.result }}
+      R_BACKEND_BUILD: ${{ needs.backend-build.result }}
+      R_NEST: ${{ needs.nest.result }}
+      R_SIMILARIDADE: ${{ needs.similaridade.result }}
+      R_FRONTEND: ${{ needs.frontend.result }}
+      R_INFRA: ${{ needs.infra.result }}
+      F_BACKEND: ${{ needs.changes.outputs.backend }}
+      F_NEST: ${{ needs.changes.outputs.nest }}
+      F_SIMILARIDADE: ${{ needs.changes.outputs.similaridade }}
+      F_FRONTEND: ${{ needs.changes.outputs.frontend }}
+      F_INFRA: ${{ needs.changes.outputs.infra }}
     steps:
       - name: Verificar resultado dos jobs
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
-          echo "::error::Algum job falhou: ${{ toJSON(needs.*.result) }}"
-          exit 1
-      - run: echo "Todos os jobs passaram."
+          falhas=0
+          # exigir <job> <resultado> <filtro>: filtro true exige success; false exige skipped;
+          # "-" (sem filtro) exige success.
+          exigir() {
+            local job="$1" resultado="$2" filtro="$3" esperado
+            case "$filtro" in
+              true | -) esperado=success ;;
+              false) esperado=skipped ;;
+              *) esperado="" ;;
+            esac
+            if [ -z "$esperado" ] || [ "$resultado" != "$esperado" ]; then
+              echo "::error::$job: resultado '$resultado', esperado '${esperado:-?}' (filtro '$filtro')"
+              falhas=1
+            fi
+          }
+          pr_filtro=false
+          [ "$EVENTO" = "pull_request" ] && pr_filtro=true
+          exigir changes "$R_CHANGES" -
+          exigir pr-rules "$R_PR_RULES" "$pr_filtro"
+          exigir security "$R_SECURITY" -
+          exigir backend "$R_BACKEND" "$F_BACKEND"
+          exigir backend-build "$R_BACKEND_BUILD" "$F_BACKEND"
+          exigir nest "$R_NEST" "$F_NEST"
+          exigir similaridade "$R_SIMILARIDADE" "$F_SIMILARIDADE"
+          exigir frontend "$R_FRONTEND" "$F_FRONTEND"
+          exigir infra "$R_INFRA" "$F_INFRA"
+          [ "$falhas" -eq 0 ] || exit 1
+          echo "Todos os jobs passaram ou foram pulados com o filtro falso."
