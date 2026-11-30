@@ -1,0 +1,243 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { test } from "node:test";
+import { Module, type INestApplication } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { FastApiExceptionFilter, legacyValidation } from "../../../../infra/http/http";
+import { EmpresaService, type Ator } from "../../../empresa/application/empresa.service";
+import { ErroAcesso } from "../../../empresa/domain/acesso";
+import { AcessoPostgres } from "../../../empresa/infra/acesso-postgres";
+import { PedidosService } from "../../application/pedidos.service";
+import { TAMANHO_MAXIMO, TAMANHO_MAXIMO_AUDIO } from "../../domain/pedido";
+import { ProcessamentoHttp } from "../../infra/processamento-http";
+import { PedidosController } from "./pedidos.controller";
+
+const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const ATOR = { uid: "u", usuario: { id: "1", email: "a@x.com", nome: null }, origem: {} } as unknown as Ator;
+const PERMISSOES: Record<string, string[]> = { [A]: ["orcamento:criar"], [B]: ["orcamento:ver"] };
+const AUTH = { Authorization: "Bearer valido", "X-Empresa-Id": A };
+
+type Recebida = { caminho: string; tipo: string; corpo: string };
+type Resposta = { status: number; corpo: unknown } | "derrubar" | "demorar";
+
+async function subirServico(resposta: () => Resposta) {
+  const recebidas: Recebida[] = [];
+  const servidor = createServer((req: IncomingMessage, res: ServerResponse) => {
+    const pedacos: Buffer[] = [];
+    req.on("data", (pedaco: Buffer) => pedacos.push(pedaco));
+    req.on("end", () => {
+      recebidas.push({
+        caminho: req.url ?? "", tipo: req.headers["content-type"] ?? "", corpo: Buffer.concat(pedacos).toString("latin1"),
+      });
+      const decisao = resposta();
+      if (decisao === "derrubar") return void req.socket.destroy();
+      if (decisao === "demorar") return;
+      res.writeHead(decisao.status, { "Content-Type": "application/json" }).end(JSON.stringify(decisao.corpo));
+    });
+  });
+  await new Promise<void>((ok) => servidor.listen(0, "127.0.0.1", ok));
+  const { port } = servidor.address() as AddressInfo;
+  return {
+    recebidas, url: `http://127.0.0.1:${port}/`,
+    fechar: () => { servidor.closeAllConnections(); servidor.close(); },
+  };
+}
+
+async function subir(url: string | undefined, timeoutTextoMs = 2000) {
+  const autorizacoes: Array<{ empresa?: string; permissao?: string }> = [];
+  const empresas = {
+    autenticar: async (token?: string) => {
+      if (token !== "Bearer valido") throw new ErroAcesso(401, "Não autenticado");
+      return ATOR;
+    },
+    autorizar: async (_tx: unknown, _ator: Ator, empresa?: string, permissao?: string) => {
+      autorizacoes.push({ empresa, permissao });
+      if (!empresa) throw new ErroAcesso(400, "Informe a empresa no header X-Empresa-Id");
+      if (!PERMISSOES[empresa]) return { erro: new ErroAcesso(403, "Você não tem acesso a esta empresa") };
+      if (!PERMISSOES[empresa].includes(permissao ?? "")) return { erro: new ErroAcesso(403, "Sem permissão") };
+      return { empresa: { id: empresa } };
+    },
+  };
+  const acesso = { transacaoComCliente: async <T>(executar: (tx: unknown) => Promise<T>) => executar({}) };
+  const config = { url, timeoutTextoMs, timeoutTranscricaoMs: timeoutTextoMs };
+
+  @Module({
+    controllers: [PedidosController],
+    providers: [
+      { provide: EmpresaService, useValue: empresas },
+      { provide: AcessoPostgres, useValue: acesso },
+      { provide: PedidosService, useValue: new PedidosService(new ProcessamentoHttp(config)) },
+    ],
+  })
+  class Teste {}
+  const app: INestApplication = await NestFactory.create(Teste, { logger: false, abortOnError: false });
+  app.useGlobalFilters(new FastApiExceptionFilter());
+  app.useGlobalPipes(legacyValidation());
+  await app.listen(0, "127.0.0.1");
+  const { port } = app.getHttpServer().address() as AddressInfo;
+
+  const enviar = async (caminho: string, corpo: BodyInit | undefined, cabecalhos: Record<string, string> = AUTH) => {
+    const resposta = await fetch(`http://127.0.0.1:${port}${caminho}`, { method: "POST", body: corpo, headers: cabecalhos });
+    return { status: resposta.status, corpo: await resposta.json() as unknown, cabecalhos: resposta.headers };
+  };
+  const formulario = (campo: string, conteudo: Uint8Array | string, nome: string) => {
+    const form = new FormData();
+    form.append(campo, new Blob([typeof conteudo === "string" ? conteudo : new Uint8Array(conteudo)]), nome);
+    return form;
+  };
+  return { app, autorizacoes, enviar, formulario };
+}
+
+test("arquivo: encaminha ao processamento e devolve o texto como o legado", async (t) => {
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "Silo de 700 m2" } }));
+  const { app, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+
+  const resposta = await enviar("/pedidos/arquivo", formulario("arquivo", "Silo de 700 m2", "pedido.TXT"));
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(resposta.corpo, { texto: "Silo de 700 m2" });
+  assert.equal(servico.recebidas.length, 1);
+  const [recebida] = servico.recebidas;
+  assert.equal(recebida.caminho, "/v1/texto");
+  assert.match(recebida.tipo, /^multipart\/form-data; boundary=/);
+  assert.match(recebida.corpo, /name="arquivo"; filename="arquivo\.txt"/);
+  assert.match(recebida.corpo, /Silo de 700 m2/);
+  assert.doesNotMatch(recebida.corpo, /pedido\.TXT/);
+});
+
+test("transcricao: encaminha o áudio e devolve o texto", async (t) => {
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "Silo metálico" } }));
+  const { app, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+
+  const resposta = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array([1, 2, 3]), "fala.webm"));
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(resposta.corpo, { texto: "Silo metálico" });
+  assert.equal(servico.recebidas[0].caminho, "/v1/transcricao");
+  assert.match(servico.recebidas[0].corpo, /name="audio"/);
+});
+
+test("acesso: sem token 401, sem permissão 403 e empresa ambígua 400, sempre antes de ler o arquivo", async (t) => {
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "x" } }));
+  const { app, autorizacoes, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+  const invalido = () => formulario("arquivo", "x", "pedido.exe");
+
+  const semToken = await enviar("/pedidos/arquivo", invalido(), { "X-Empresa-Id": A });
+  assert.equal(semToken.status, 401);
+  assert.equal(semToken.cabecalhos.get("www-authenticate"), "Bearer");
+  assert.deepEqual(semToken.corpo, { detail: "Não autenticado" });
+
+  const semPermissao = await enviar("/pedidos/arquivo", invalido(), { ...AUTH, "X-Empresa-Id": B });
+  assert.equal(semPermissao.status, 403);
+  assert.deepEqual(semPermissao.corpo, { detail: "Sem permissão" });
+  assert.deepEqual(autorizacoes.at(-1), { empresa: B, permissao: "orcamento:criar" });
+
+  const semEmpresa = await enviar("/pedidos/transcricao", formulario("audio", "x", "f.webm"), { Authorization: "Bearer valido" });
+  assert.equal(semEmpresa.status, 400);
+
+  const empresaInvalida = await enviar("/pedidos/arquivo", invalido(), { ...AUTH, "X-Empresa-Id": "abc" });
+  assert.equal(empresaInvalida.status, 422);
+  assert.deepEqual(empresaInvalida.corpo, {
+    detail: [{ type: "uuid_parsing", loc: ["header", "x-empresa-id"], msg: "Input should be a valid UUID", input: "abc" }],
+  });
+  assert.equal(servico.recebidas.length, 0);
+});
+
+test("arquivo: formato, tamanho e campo ausente são 422 do legado e não chegam ao processamento", async (t) => {
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "x" } }));
+  const { app, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+
+  const formato = await enviar("/pedidos/arquivo", formulario("arquivo", "x", "pedido.docx"));
+  assert.equal(formato.status, 422);
+  assert.deepEqual(formato.corpo, { detail: "Formato .docx não aceito. Envie PDF, XLSX, CSV, TXT, MD." });
+
+  const semExtensao = await enviar("/pedidos/arquivo", formulario("arquivo", "x", "sem-extensao"));
+  assert.deepEqual(semExtensao.corpo, { detail: "Formato desconhecido não aceito. Envie PDF, XLSX, CSV, TXT, MD." });
+
+  const grande = "Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.";
+  const umByteAcima = await enviar("/pedidos/arquivo", formulario("arquivo", new Uint8Array(TAMANHO_MAXIMO + 1), "g.txt"));
+  assert.deepEqual([umByteAcima.status, umByteAcima.corpo], [422, { detail: grande }]);
+  const muitoAcima = await enviar("/pedidos/arquivo", formulario("arquivo", new Uint8Array(TAMANHO_MAXIMO + 1024 * 1024), "g.txt"));
+  assert.deepEqual([muitoAcima.status, muitoAcima.corpo], [422, { detail: grande }]);
+
+  const ausente = { detail: [{ type: "missing", loc: ["body", "arquivo"], msg: "Field required", input: null }] };
+  const outroCampo = await enviar("/pedidos/arquivo", formulario("outro", "x", "pedido.txt"));
+  assert.deepEqual([outroCampo.status, outroCampo.corpo], [422, ausente]);
+  const json = await enviar("/pedidos/arquivo", JSON.stringify({}), { ...AUTH, "Content-Type": "application/json" });
+  assert.deepEqual([json.status, json.corpo], [422, ausente]);
+  const vazio = await enviar("/pedidos/arquivo", undefined);
+  assert.deepEqual([vazio.status, vazio.corpo], [422, ausente]);
+
+  assert.equal(servico.recebidas.length, 0);
+});
+
+test("arquivo: 10 MB exatos seguem para o processamento", async (t) => {
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "ok" } }));
+  const { app, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+
+  const resposta = await enviar("/pedidos/arquivo", formulario("arquivo", new Uint8Array(TAMANHO_MAXIMO), "g.txt"));
+  assert.deepEqual([resposta.status, resposta.corpo], [200, { texto: "ok" }]);
+  assert.equal(servico.recebidas.length, 1);
+});
+
+test("transcricao: áudio vazio, acima de 25 MB e campo ausente", async (t) => {
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "x" } }));
+  const { app, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+
+  const vazio = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array(0), "f.webm"));
+  assert.deepEqual([vazio.status, vazio.corpo], [422, { detail: "Nenhum áudio recebido." }]);
+  const grande = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array(TAMANHO_MAXIMO_AUDIO + 1), "f.webm"));
+  assert.deepEqual([grande.status, grande.corpo], [422, { detail: "Áudio maior que 25 MB. Grave um trecho menor." }]);
+  const ausente = await enviar("/pedidos/transcricao", formulario("arquivo", "x", "f.webm"));
+  assert.deepEqual([ausente.status, ausente.corpo], [
+    422, { detail: [{ type: "missing", loc: ["body", "audio"], msg: "Field required", input: null }] },
+  ]);
+  assert.equal(servico.recebidas.length, 0);
+});
+
+test("a mensagem de recusa do processamento chega igual ao cliente", async (t) => {
+  const servico = await subirServico(() => ({
+    status: 422, corpo: { detail: "O PDF não tem texto selecionável (parece digitalizado). Cole o texto do pedido." },
+  }));
+  const { app, enviar, formulario } = await subir(servico.url);
+  t.after(async () => { await app.close(); servico.fechar(); });
+
+  const resposta = await enviar("/pedidos/arquivo", formulario("arquivo", "%PDF", "scan.pdf"));
+  assert.deepEqual([resposta.status, resposta.corpo], [
+    422, { detail: "O PDF não tem texto selecionável (parece digitalizado). Cole o texto do pedido." },
+  ]);
+});
+
+test("processamento fora do ar, com erro, lento ou sem URL: 503 com detail, nunca texto vazio", async (t) => {
+  const indisponivel = { detail: "Serviço temporariamente indisponível" };
+
+  const com500 = await subirServico(() => ({ status: 500, corpo: { detail: "boom" } }));
+  const a = await subir(com500.url);
+  const derrubado = await subirServico(() => "derrubar");
+  const b = await subir(derrubado.url);
+  const lento = await subirServico(() => "demorar");
+  const c = await subir(lento.url, 100);
+  const semUrl = await subir(undefined);
+  const parado = await subirServico(() => ({ status: 200, corpo: { texto: "x" } }));
+  const fechada = parado.url;
+  parado.fechar();
+  const d = await subir(fechada);
+  t.after(async () => {
+    for (const { app } of [a, b, c, semUrl, d]) await app.close();
+    for (const servico of [com500, derrubado, lento]) servico.fechar();
+  });
+
+  for (const { enviar, formulario } of [a, b, c, semUrl, d]) {
+    const arquivo = await enviar("/pedidos/arquivo", formulario("arquivo", "x", "p.txt"));
+    assert.deepEqual([arquivo.status, arquivo.corpo], [503, indisponivel]);
+    const audio = await enviar("/pedidos/transcricao", formulario("audio", "x", "f.webm"));
+    assert.deepEqual([audio.status, audio.corpo], [503, indisponivel]);
+  }
+});
