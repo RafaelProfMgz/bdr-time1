@@ -4,7 +4,7 @@ Status usados: `feita`, `em andamento`, `parcial` e `pendente`.
 
 ## 1. Matriz das 44 operações
 
-Legenda de Onde: `E` = `backend-nest/src/modules/empresa/presentation/http/empresa.controller.ts`, `A` = `backend-nest/src/modules/acervo/presentation/http/acervo.controller.ts`, `Hi` = `backend-nest/src/modules/acervo/presentation/http/historico.controller.ts`, `H` = `backend-nest/src/modules/health/presentation/http/health.controller.ts`.
+Legenda de Onde: `E` = `backend-nest/src/modules/empresa/presentation/http/empresa.controller.ts`, `A` = `backend-nest/src/modules/acervo/presentation/http/acervo.controller.ts`, `Hi` = `backend-nest/src/modules/acervo/presentation/http/historico.controller.ts`, `H` = `backend-nest/src/modules/health/presentation/http/health.controller.ts`, `B` = `backend-nest/src/modules/busca/presentation/http/busca.controller.ts`, `P` = `backend-nest/src/modules/acervo/presentation/http/precos.controller.ts`, `F` = `backend-nest/src/modules/acervo/presentation/http/fornecedores.controller.ts`.
 
 A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou ainda não tem teste.
 
@@ -17,15 +17,15 @@ A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou
 | POST | `/arquivos/{documento_id}/confirmar` | pendente | — | 409 em execução | traco-dados (steering) |
 | GET | `/arquivos/{documento_id}/url` | pendente | — | `expira_em_segundos` 300 | traco-dados (steering) |
 | GET | `/auth/me` | feita | E | — | traco-identidade |
-| GET | `/busca/historico` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
-| GET | `/busca/itens` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
-| GET | `/busca/orcamentos` | em andamento | — | só `limite` | traco-busca |
-| GET | `/busca/textos` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
+| GET | `/busca/historico` | feita | B + `infra/busca-postgres.ts` | `offset`/`proximo_offset` | traco-busca |
+| GET | `/busca/itens` | feita | B + `infra/busca-postgres.ts` | `offset`/`proximo_offset` | traco-busca |
+| GET | `/busca/orcamentos` | feita | B + `infra/busca-postgres.ts` | só `limite` | traco-busca |
+| GET | `/busca/textos` | feita | B + `infra/busca-postgres.ts` | `offset`/`proximo_offset` | traco-busca |
 | POST | `/empresas` | feita | E | — | traco-identidade |
 | GET | `/empresas/ativa` | feita | E | — | traco-identidade |
-| GET | `/fornecedores` | em andamento | — | — | traco-dados |
-| POST | `/fornecedores` | em andamento | — | 409 em execução | traco-dados |
-| GET | `/fornecedores/{fornecedor_id}` | em andamento | — | — | traco-dados |
+| GET | `/fornecedores` | feita | F + `infra/fornecedores-postgres.ts` | — | traco-dados |
+| POST | `/fornecedores` | feita | F + `infra/fornecedores-postgres.ts` | 409 em execução | traco-dados |
+| GET | `/fornecedores/{fornecedor_id}` | feita | F + `infra/fornecedores-postgres.ts` | — | traco-dados |
 | GET | `/health` | feita | H | — | traco-fundacao |
 | GET | `/health/ready` | feita | H | — | traco-fundacao |
 | GET | `/membros` | feita | E | — | traco-identidade |
@@ -48,9 +48,9 @@ A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou
 | POST | `/planejamento/assistente` | pendente | — | Bedrock | traco-planejar |
 | POST | `/planejamento/semelhantes` | pendente | — | Depende de `services/similaridade/` (existe desde #43) e do módulo `planejamento` | traco-planejar (+ traco-ranking) |
 | GET | `/planos` | feita | E | — | traco-identidade |
-| GET | `/precos` | em andamento | — | `limite`/`deslocamento` | traco-dados |
-| GET | `/precos/{preco_id}` | em andamento | — | — | traco-dados |
-| POST | `/precos/{preco_id}/revisao` | em andamento | — | `insumo:gerenciar` | traco-dados |
+| GET | `/precos` | feita | P + `infra/precos-postgres.ts` | `limite`/`deslocamento` | traco-dados |
+| GET | `/precos/{preco_id}` | feita | P + `infra/precos-postgres.ts` | — | traco-dados |
+| POST | `/precos/{preco_id}/revisao` | feita | P + `infra/precos-postgres.ts` | `insumo:gerenciar` | traco-dados |
 | GET | `/propostas` | feita | A + `orcamentos-postgres.ts` | — | traco-dados |
 | GET | `/referencias` | feita | A + `acervo-postgres.ts` | — | traco-dados |
 | GET | `/referencias/{obra_id}` | feita | A + `acervo-postgres.ts` | — | traco-dados |
@@ -73,9 +73,9 @@ Nas 13 rotas de acervo, o `x-permissao`, o `operationId`, as tags e os status de
 | 2.2 Contexto por transação | feita | `set_config(..., true)` dentro de `BEGIN`, reaplicado a cada transação. Zero, uma e várias empresas tratadas. Unidade de `autorizar` em #45 |
 | 2.3 Cadastro, planos e membros | feita | Lock por empresa, contagem de vagas e reaproveitamento das contas `traco-membro-`. Firebase consultado fora do lock desde #44 (R4) |
 | 2.4 Isolamento e concorrência | parcial | Integração cobre acesso entre empresas, permissão, cabeçalho e convites simultâneos, nos dois pools (L1-9). Unidade de `autorizar` (#45) amplia a cobertura |
-| 3.1 Leituras e escritas por módulo | parcial | 13 leituras do acervo feitas, com contrato igual ao legado (#46). Escritas de orçamento pendentes. Preços e fornecedores em andamento |
+| 3.1 Leituras e escritas por módulo | parcial | 13 leituras do acervo feitas, com contrato igual ao legado (#46). Preços e fornecedores feitos em #52. Escritas de orçamento em andamento (traco-dados) |
 | 3.2 Anexos | pendente | Nenhuma rota de `/arquivos` |
-| 3.3 Meilisearch | em andamento | Módulo `busca/` (traco-busca), em #51. Config do Meilisearch em #53, mesclado |
+| 3.3 Meilisearch | feita | Módulo `busca/` (traco-busca) em #51. Config do Meilisearch em #53 |
 | 3.4 Cache | pendente | Sem entrega registrada |
 | 3.5 Paridade de leitura e escrita | parcial | Diff semântico de OpenAPI feito em #50 (L1-7). Falta o schema dos corpos 200 |
 | 4.1 e 4.2 Serviço de similaridade | feita | `services/similaridade/` com `POST /v1/ranquear` (#43). Divergência intencional: entrada que gera diferença não finita dá 422 |
@@ -106,9 +106,20 @@ Os testes de integração de empresa e acervo (`test/*.integration.test.ts`) exi
 
 ## 5. Próximos itens
 
-Em andamento:
-- Busca (etapa 3.3, traco-busca): #51 aberto.
-- Preços e fornecedores (etapa 3.1, traco-dados): #52 aberto.
+Em andamento (lote 4):
+- Planejamento (traco-planejar).
+- Escritas de orçamento (traco-dados).
+- OpenAPI de empresa (traco-identidade).
+- Worker SQS (traco-arquivos).
+- Terraform ECS desligado (traco-infra).
+- Suíte completa (traco-integrador).
+
+Pendentes:
+- Anexos `/arquivos` (etapa 3.2).
+- Cache (etapa 3.4).
+- Schemas dos corpos 200 (etapa 3.5).
+- Pedidos (etapas 5.1 e 5.2), comandos de operação (5.3) e indexação (5.5).
+- Homologação e troca (etapas 6.2 a 6.5).
 
 Abertos:
 - R5: medir o custo de `assertReady` em toda transação.
