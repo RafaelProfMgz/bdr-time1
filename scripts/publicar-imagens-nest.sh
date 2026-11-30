@@ -1,54 +1,62 @@
 #!/usr/bin/env bash
-# Publica no ECR as imagens da API NestJS e do ranking, com o SHA do commit como tag.
-#   build → push das duas imagens; imprime as tags para o terraform.tfvars.
-# Não roda o terraform apply completo nem troca o tráfego (ver infra/RUNBOOK-NEST.md).
+# Publica no ECR as cinco imagens do corte, com o SHA do commit como tag:
+#   api (backend/), migrate (backend/prisma/Dockerfile), indexador (indexador/),
+#   similaridade (workers/similaridade/) e processamento (workers/processamento/).
+# Não roda terraform apply nem troca o tráfego (ver infra/RUNBOOK-NEST.md, passos 2 e 3).
 # Uso: AWS_PROFILE=hackalucas1 ./scripts/publicar-imagens-nest.sh
-# Pré-requisitos: nest_habilitado = true e similaridade_registry_arn no terraform.tfvars.
+# Pré-requisito: repositórios criados (runbook, passo 2: terraform apply -target=module.repos).
+# A última linha da saída padrão é o SHA publicado.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TF_DIR="$ROOT/infra/envs/hml"
-tf() { terraform -chdir="$TF_DIR" "$@"; }
 
-if ! grep -Eq '^[[:space:]]*nest_habilitado[[:space:]]*=[[:space:]]*true' "$TF_DIR/terraform.tfvars"; then
-  echo "Defina nest_habilitado = true em infra/envs/hml/terraform.tfvars antes de publicar." >&2
-  exit 1
-fi
-
-if [[ -n "$(git -C "$ROOT" status --porcelain backend workers/similaridade)" ]]; then
-  echo "Há mudanças não commitadas em backend/ ou workers/similaridade/. Faça commit antes." >&2
+if [[ -n "$(git -C "$ROOT" status --porcelain backend indexador workers)" ]]; then
+  echo "Há mudanças não commitadas em backend/, indexador/ ou workers/. Faça commit antes." >&2
   exit 1
 fi
 
 TAG="$(git -C "$ROOT" rev-parse --short HEAD)"
 
-# Com o state vazio, "terraform output -raw" sai com código 0 e saída vazia: testar o valor.
-if [[ -z "$(tf output -raw ecr_nest_url 2>/dev/null)" || -z "$(tf output -raw ecr_similaridade_url 2>/dev/null)" ]]; then
-  echo "==> Primeira vez: criando só os repositórios do ECR"
-  tf apply -target='module.ecr_nest' -target='module.ecr_similaridade' \
-    -var "nest_image_tag=$TAG" -var "similaridade_image_tag=$TAG"
-fi
+# Com o state vazio, "terraform output" sai com código 0 e saída vazia: testar o valor.
+REPOS="$(terraform -chdir="$TF_DIR" output -json ecr_repositorios 2>/dev/null || true)"
+for nome in api indexador similaridade processamento migrate; do
+  if [[ -z "$(jq -r ".$nome // empty" <<<"${REPOS:-null}" 2>/dev/null)" ]]; then
+    echo "Repositório ECR '$nome' não existe no state. Rode o passo 2 do infra/RUNBOOK-NEST.md." >&2
+    exit 1
+  fi
+done
 
-NEST_URL="$(tf output -raw ecr_nest_url)"
-SIMILARIDADE_URL="$(tf output -raw ecr_similaridade_url)"
-REGISTRY="${NEST_URL%%/*}"
+url() { jq -r ".$1" <<<"$REPOS"; }
+REGISTRY="$(url api)"
+REGISTRY="${REGISTRY%%/*}"
 
 existe_no_ecr() { aws ecr describe-images --repository-name "${1#*/}" --image-ids imageTag="$2" >/dev/null 2>&1; }
-aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >&2
 
-publicar() { # url, contexto
-  echo "==> Imagem $1:$TAG"
-  if existe_no_ecr "$1" "$TAG"; then
-    echo "    já existe no ECR, pulando build"
+publicar() { # nome, contexto, [argumentos extras do docker build]
+  local u; u="$(url "$1")"
+  echo "==> Imagem $u:$TAG" >&2
+  if existe_no_ecr "$u" "$TAG"; then
+    echo "    já existe no ECR, pulando build" >&2
   else
-    docker build --platform linux/amd64 -t "$1:$TAG" "$2"
-    docker push "$1:$TAG"
+    docker build --platform linux/amd64 "${@:3}" -t "$u:$TAG" "$2" >&2
+    docker push "$u:$TAG" >&2
   fi
 }
 
-publicar "$NEST_URL" "$ROOT/backend"
-publicar "$SIMILARIDADE_URL" "$ROOT/workers/similaridade"
+publicar api           "$ROOT/backend"
+publicar migrate       "$ROOT/backend" -f "$ROOT/backend/prisma/Dockerfile"
+publicar indexador     "$ROOT/indexador"
+publicar similaridade  "$ROOT/workers/similaridade"
+publicar processamento "$ROOT/workers/processamento"
 
-echo "==> Publicado. Em infra/envs/hml/terraform.tfvars:"
-echo "    nest_image_tag         = \"$TAG\""
-echo "    similaridade_image_tag = \"$TAG\""
+cat >&2 <<MSG
+==> Publicado. Em infra/envs/hml/terraform.tfvars:
+    api_image_tag           = "$TAG"
+    migrate_image_tag       = "$TAG"
+    indexador_image_tag     = "$TAG"
+    similaridade_image_tag  = "$TAG"
+    processamento_image_tag = "$TAG"
+MSG
+echo "$TAG"

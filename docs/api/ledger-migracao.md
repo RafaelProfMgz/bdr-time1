@@ -2,6 +2,14 @@
 
 Estado atual da migração do backend Python para NestJS. Atualizado no fim de cada fase. Contrato: `docs/api/openapi.json` e `docs/api/paridade-nest.md`.
 
+## Estado final
+
+- Corte feito no código e na infra pelos PRs #76 (infra) e #77 (código). O backend Python não existe mais; o NestJS responde na porta 8000 com o mesmo contrato. A troca na AWS segue `infra/RUNBOOK-NEST.md` e é do usuário.
+- Estrutura: `backend/` (NestJS), `workers/similaridade/` e `workers/processamento/` (Python privados), `indexador/` (Node, contêiner próprio, agendado) e `frontend/`.
+- Migrações pelo Prisma (`backend/prisma/`), com a `0_base` no lugar das revisões do Alembic. Bancos que já estavam no head `0018` do Alembic registram a `0_base` com `migrate resolve --applied`.
+- Imagens: cinco repositórios ECR com tag imutável por SHA (`api`, `indexador`, `similaridade`, `processamento`, `migrate`). O worker usa a imagem da API. `scripts/publicar-imagens-nest.sh` publica e `scripts/deploy-backend.sh` faz os deploys seguintes.
+- Os clientes `pg` exigem TLS do RDS (`force_ssl`). As tarefas ECS definem `PGSSLMODE=no-verify`: o TLS é obrigatório, mas o certificado do RDS não é verificado.
+
 ## Matriz das 44 operações
 
 Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/`. Onde indica o módulo que contém a rota. Dono é o agente que responde pelo módulo.
@@ -57,13 +65,14 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 
 | Fase | Status | Pendente |
 | --- | --- | --- |
-| 0. Preparação | quase feita | 0.2 medição em homologação. 0.4 rulesets do GitHub, que dependem do usuário. |
+| 0. Preparação | quase feita | 0.2 medição em homologação (ainda não feita). 0.4 rulesets do GitHub, que dependem do usuário. |
 | 1. Fundação | feita | 1.4 ensaio de atualização a partir da revisão de homologação. |
 | 2. Identidade e acesso | feita | Nenhuma. |
-| 3. Leitura e escrita | quase feita | 3.4 cache. 3.5 schemas de resposta 200 das 13 rotas de acervo. |
+| 3. Leitura e escrita | quase feita | 3.4 cache (não feito). 3.5 schemas de resposta 200 das 13 rotas de acervo. |
 | 4. Ranking e planejamento | feita | Nenhuma. |
 | 5. Arquivos, worker e indexação | parcial | 5.1, 5.2 (`workers/processamento`) e 5.4 (worker SQS desligado por `WORKER_NEST_ATIVO`) feitas. 5.3 comandos de importação e seeds. 5.5 indexação. |
-| 6. Homologação e troca | parcial | 6.1 parcial: Terraform desligado em `infra/` (#56). Compose e CI dos serviços feitos (#62, #65). 6.2 a 6.5 dependem do usuário: apply, troca de tráfego, `main` e deploy. |
+| 6. Homologação e troca | parcial | Código, Compose, CI e Terraform do corte feitos (#76, #77). 6.2 a 6.5 dependem do usuário: apply, migração, troca de tráfego, `main` e deploy. |
+| 7. Transcrição (Transcribe) | aguardando | Depende da decisão do usuário sobre região, retenção e orçamento. |
 
 ## Divergências intencionais do legado
 
@@ -77,4 +86,8 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 
 - `ruff format --check` no job de processamento.
 - O `sha256` é único globalmente, o que revela existência de conteúdo entre empresas. A correção exige migração para `(empresa_id, sha256)`.
+- Planilhas `.xls` e `.xlsb` não têm leitor.
+- O indexador conecta ao RDS com o usuário mestre, em vez de um papel próprio com o mínimo de permissões.
+- `api_port` está definido duas vezes: em `infra/modules/network/` (variável, padrão 8000) e em `infra/modules/ecs/` (local, 8000). Trocar um sem o outro quebra o security group ou o target group.
+- A imagem `migrate` (`backend/prisma/Dockerfile`) não é construída no CI; só os scripts de publicação a constroem.
 - Os módulos `pedidos` e `arquivos` leem variáveis de ambiente direto, em vez de `src/infra/config/`.

@@ -1,6 +1,6 @@
 # Migrações do banco (Prisma)
 
-O Prisma substitui o Alembic como executor de migrações. As migrações são SQL escrito à mão em
+O Prisma é o executor de migrações (substituiu o Alembic, que saiu do repositório no corte). As migrações são SQL escrito à mão em
 `migrations/`, porque RLS, papéis, `GRANT`, funções, gatilhos e índices parciais não saem do `schema.prisma`.
 
 | Arquivo | Função |
@@ -29,7 +29,8 @@ O usuário roda estes passos, nesta ordem. O agente nunca os executa.
 
 1. **Backup** do banco (snapshot do RDS ou `pg_dump`).
 2. Confirme que o banco está no head do Alembic: `SELECT version_num FROM alembic_version;` deve devolver `0018`.
-   Se devolver outra revisão, rode `alembic upgrade head` do `backend/` antes.
+   Se devolver outra revisão, não siga: o Alembic não está mais no repositório, então volte ao commit anterior
+   ao corte (PRs #76 e #77) para rodar `alembic upgrade head`.
 3. Marque a base como aplicada, sem executar o SQL:
 
    ```sh
@@ -55,7 +56,7 @@ Ordem entre ambientes: homologação inteira (passos 1 a 5, depois a validação
 
 ## Equivalência com o Alembic
 
-A `0_base` foi provada contra o head do Alembic com `pg_dump --schema-only` dos dois bancos (sem comentários nem tabela de controle) e comparação dos dados iniciais. Para repetir, suba dois Postgres vazios, rode `alembic upgrade head` num e `pnpm db:migrate` no outro e compare:
+A `0_base` foi provada contra o head do Alembic com `pg_dump --schema-only` dos dois bancos (sem comentários nem tabela de controle) e comparação dos dados iniciais, antes do corte. O Alembic não está mais no repositório. Para repetir a prova, faça checkout do commit anterior aos PRs #76 e #77 num worktree, suba dois Postgres vazios, rode `alembic upgrade head` (em `backend/`, naquele commit) num e `pnpm db:migrate` (em `backend/`, na `develop`) no outro e compare:
 
 ```sh
 dump() { docker exec "$1" pg_dump -U traco -d traco --schema-only \

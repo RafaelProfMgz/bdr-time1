@@ -92,31 +92,15 @@ e `-similaridade` movido de `module.ecr_similaridade[0]`. Confirme e aplique.
 
 ### 3. Publicar as imagens (por SHA)
 
-Na raiz do repositório:
+Na raiz do repositório, com tudo commitado em `backend/`, `indexador/` e `workers/`:
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"
-TAG=$(git rev-parse --short HEAD)
-REPOS=$(terraform -chdir=infra/envs/hml output -json ecr_repositorios)
-REGISTRY=$(echo "$REPOS" | jq -r '.api' | cut -d/ -f1)
-aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
-
-publicar() { # nome, contexto, [-f dockerfile]
-  local url; url=$(echo "$REPOS" | jq -r ".$1")
-  if aws ecr describe-images --repository-name "${url#*/}" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
-    echo "$1:$TAG já existe, pulando"; return
-  fi
-  docker build --platform linux/amd64 "${@:3}" -t "$url:$TAG" "$2"
-  docker push "$url:$TAG"
-}
-
-publicar api           backend
-publicar migrate       backend -f backend/prisma/Dockerfile
-publicar indexador     indexador
-publicar similaridade  workers/similaridade
-publicar processamento workers/processamento
-echo "$TAG"
+./scripts/publicar-imagens-nest.sh
 ```
+
+O script lê os URLs de `terraform output ecr_repositorios`, publica as cinco imagens com o SHA do
+commit como tag (as que já existem no ECR são puladas) e imprime as tags. Ele não roda
+`terraform apply`.
 
 A imagem `migrate` usa `backend/` como contexto e `backend/prisma/Dockerfile` como arquivo. No
 `terraform.tfvars` coloque a tag impressa nas cinco variáveis `*_image_tag` e saia dos
@@ -274,4 +258,4 @@ Em seguida:
 
 - Esvazie e remova à mão os repositórios `traco-hml-backend` e `traco-hml-nest` quando não precisar mais das imagens.
 - A tabela `alembic_version` fica sem uso no banco. Remova-a só depois de a produção rodar estável no Prisma.
-- Os scripts `scripts/deploy-backend.sh` e `scripts/publicar-imagens-nest.sh` assumem o desenho anterior (uma imagem, `image_tag`, `meili-init`) e não servem para este corte.
+- Os deploys seguintes usam `scripts/deploy-backend.sh`: publica as imagens, roda `terraform apply` com as tags, executa a tarefa `migrate` (`prisma migrate deploy`) e espera os serviços estabilizarem. O corte em si segue os passos acima, não o script.
