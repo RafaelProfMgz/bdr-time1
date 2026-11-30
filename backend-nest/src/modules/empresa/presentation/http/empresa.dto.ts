@@ -2,6 +2,7 @@ import { Type, Transform } from "class-transformer";
 import { IsDefined, IsIn, IsObject, IsOptional, IsString, Length, Matches, MaxLength, ValidateNested } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { GRUPOS, type Endereco } from "../../domain/acesso";
+import { IsPydanticValueError } from "../../../../infra/http/pydantic";
 
 class EnderecoDto implements Endereco {
   @ApiProperty() @Matches(/^[0-9]{8}$/) cep!: string;
@@ -10,7 +11,11 @@ class EnderecoDto implements Endereco {
   @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() @MaxLength(100) complemento: string | null = null;
   @ApiProperty() @IsString() @Length(2, 120) bairro!: string;
   @ApiProperty() @IsString() @Length(2, 120) cidade!: string;
-  @ApiProperty() @IsIn("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" "))
+  @ApiProperty() @IsPydanticValueError({
+    pattern: /^[A-Z]{2}$/,
+    valido: (uf) => "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ").includes(uf),
+    mensagem: "UF inexistente",
+  })
   uf!: string;
 }
 

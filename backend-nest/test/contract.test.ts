@@ -116,7 +116,7 @@ test("respostas HTTP 422 e 204 e extensão de permissão", async (t) => {
   });
   assert.equal(invalid.status, 422);
   assert.deepEqual(await invalid.json(), {
-    detail: [{ type: "missing", loc: ["body", "nome"], msg: "Field required" }],
+    detail: [{ type: "missing", loc: ["body", "nome"], msg: "Field required", input: {} }],
   });
 
   const deleted = await fetch(`${base}/contrato`, { method: "DELETE" });
