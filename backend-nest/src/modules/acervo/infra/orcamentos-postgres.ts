@@ -9,7 +9,7 @@ const campos = `o.id, o.codigo, o.titulo, o.status,
     THEN to_char(o.criado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS')
     ELSE to_char(o.criado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')
   END || 'Z' AS criado_em,
-  ${autor} AS autor, CASE WHEN $2 THEN o.total END AS total`;
+  CASE WHEN $2 THEN o.total END AS total, ${autor} AS autor`;
 
 export class OrcamentosPostgres {
   constructor(
@@ -21,10 +21,11 @@ export class OrcamentosPostgres {
 
   async listar(limite: number) {
     const { rows } = await this.client.query(`
-      SELECT ${campos}, c.nome AS cliente,
+      SELECT ${campos},
         (SELECT count(*)::int FROM orcamento_item i WHERE i.empresa_id = o.empresa_id AND i.orcamento_id = o.id) AS n_itens,
         (SELECT count(*)::int FROM orcamento_item i WHERE i.empresa_id = o.empresa_id AND i.orcamento_id = o.id
-          AND i.custo_unitario IS NULL) AS itens_sem_custo
+          AND i.custo_unitario IS NULL) AS itens_sem_custo,
+        c.nome AS cliente
       FROM orcamento o LEFT JOIN cliente c ON c.id = o.cliente_id AND c.empresa_id = o.empresa_id
       WHERE o.empresa_id = $1 ORDER BY o.criado_em DESC, o.id DESC LIMIT $3
     `, [this.empresa, this.precos, limite]);
@@ -49,8 +50,8 @@ export class OrcamentosPostgres {
       FROM orcamento_item WHERE empresa_id = $1 AND orcamento_id = $2 ORDER BY ordem, id
     `, [this.empresa, id, this.precos])).rows;
     const origens = this.projetos && itens.length ? (await this.client.query<{ orcamento_item_id: string }>(`
-      SELECT og.orcamento_item_id, i.id::text AS item_planilha_id, o.id AS obra_id, o.nome AS obra_nome,
-             d.nome_arquivo, d.revisao, i.aba, i.linha
+      SELECT og.orcamento_item_id, d.nome_arquivo, d.revisao, i.aba, i.linha,
+             i.id::text AS item_planilha_id, o.id AS obra_id, o.nome AS obra_nome
       ${documentosRevisados}
       JOIN orcamento_item_origem og ON og.item_planilha_id = i.id AND og.empresa_id = i.empresa_id
       JOIN obra o ON o.id = i.obra_id AND o.empresa_id = i.empresa_id
@@ -63,7 +64,9 @@ export class OrcamentosPostgres {
       grupo.push(origem);
       porItem.set(orcamento_item_id, grupo);
     }
-    return { ...orcamento, n_itens: 0, itens_sem_custo: 0, cliente: null, referencias,
+    const { id: orcamentoId, codigo, titulo, status, criado_em, total, autor, pedido_texto, observacao } = orcamento;
+    return { id: orcamentoId, codigo, titulo, status, criado_em, total, autor, n_itens: 0, itens_sem_custo: 0, cliente: null,
+      pedido_texto, observacao, referencias,
       itens: itens.map((item) => ({ ...item, origens: porItem.get(item.id) ?? [] })),
       pode_ver_precos: this.precos };
   }

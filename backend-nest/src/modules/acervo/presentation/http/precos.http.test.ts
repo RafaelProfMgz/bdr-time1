@@ -161,7 +161,9 @@ test("GET /fornecedores/{id} normaliza o UUID e recusa texto que não é UUID", 
   const invalido = await chamar("GET", "/fornecedores/xyz");
   assert.equal(invalido.status, 422);
   assert.deepEqual((corpo(invalido).detail as { loc: string[]; type: string }[])[0], {
-    type: "uuid_parsing", loc: ["path", "fornecedor_id"], msg: "Input should be a valid UUID", input: "xyz",
+    type: "uuid_parsing", loc: ["path", "fornecedor_id"], input: "xyz",
+    msg: "Input should be a valid UUID, invalid character: found `x` at 0",
+    ctx: { error: "invalid character: found `x` at 0" },
   });
   assert.equal(chamadas.length, 1);
 });
