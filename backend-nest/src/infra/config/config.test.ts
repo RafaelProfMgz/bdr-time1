@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { inspect } from "node:util";
 import { readConfig } from "./config";
 
 const env = {
@@ -82,5 +83,83 @@ test("limite do corpo HTTP tem padrão de 5 MiB e aceita HTTP_MAX_CORPO_BYTES v�
   assert.equal(readConfig({ ...env, HTTP_MAX_CORPO_BYTES: "1048576" }, missingFile).httpMaxCorpoBytes, 1048576);
   for (const value of ["0", "-1", "5MB", "", "67108865"]) {
     assert.throws(() => readConfig({ ...env, HTTP_MAX_CORPO_BYTES: value }, missingFile), /HTTP_MAX_CORPO_BYTES/);
+  }
+});
+
+test("similaridade e Bedrock usam os padrões do legado sem variáveis", () => {
+  const config = readConfig(env, missingFile);
+  assert.equal(config.similaridadeUrl, undefined);
+  assert.equal(config.similaridadeTimeoutMs, 5000);
+  assert.equal(config.similaridadeMaxCorpoBytes, 1_048_576);
+  assert.equal(config.similaridadeMaxRespostaBytes, 262_144);
+  assert.equal(config.bedrockModelo, "us.amazon.nova-2-lite-v1:0");
+  assert.equal(config.bedrockRegion, "us-east-1");
+  assert.equal(config.bedrockAccessKeyId, undefined);
+  assert.equal(config.bedrockSecretAccessKey, undefined);
+  assert.equal(config.bedrockApiKey, undefined);
+});
+
+test("SIMILARIDADE_URL é normalizada e recusa credenciais, consulta e esquema alheio", () => {
+  assert.equal(readConfig({ ...env, SIMILARIDADE_URL: " http://similaridade:8001 " }, missingFile).similaridadeUrl,
+    "http://similaridade:8001/");
+  assert.equal(readConfig({ ...env, SIMILARIDADE_URL: "   " }, missingFile).similaridadeUrl, undefined);
+  for (const value of ["similaridade", "ftp://similaridade", "http://u:p@similaridade", "http://similaridade/?a=1", "http://similaridade/#x"]) {
+    assert.throws(() => readConfig({ ...env, SIMILARIDADE_URL: value }, missingFile), /SIMILARIDADE_URL/, value);
+  }
+});
+
+test("limites da similaridade são inteiros dentro da faixa", () => {
+  const config = readConfig({
+    ...env, SIMILARIDADE_TIMEOUT_MS: "9000", SIMILARIDADE_MAX_CORPO_BYTES: "2048", SIMILARIDADE_MAX_RESPOSTA_BYTES: "4096",
+  }, missingFile);
+  assert.deepEqual(
+    [config.similaridadeTimeoutMs, config.similaridadeMaxCorpoBytes, config.similaridadeMaxRespostaBytes],
+    [9000, 2048, 4096],
+  );
+  const faixas: [string, string][] = [
+    ["SIMILARIDADE_TIMEOUT_MS", "60001"], ["SIMILARIDADE_MAX_CORPO_BYTES", "16777217"],
+    ["SIMILARIDADE_MAX_RESPOSTA_BYTES", "0"], ["SIMILARIDADE_TIMEOUT_MS", "5s"],
+  ];
+  for (const [name, value] of faixas) {
+    assert.throws(() => readConfig({ ...env, [name]: value }, missingFile), new RegExp(name), name);
+  }
+});
+
+test("modelo e região do Bedrock são validados", () => {
+  const config = readConfig({ ...env, BEDROCK_MODELO: "us.amazon.nova-pro-v1:0", BEDROCK_REGION: "sa-east-1" }, missingFile);
+  assert.equal(config.bedrockModelo, "us.amazon.nova-pro-v1:0");
+  assert.equal(config.bedrockRegion, "sa-east-1");
+  assert.equal(readConfig({ ...env, BEDROCK_MODELO: "  ", BEDROCK_REGION: "" }, missingFile).bedrockRegion, "us-east-1");
+  assert.throws(() => readConfig({ ...env, BEDROCK_REGION: "Brasil" }, missingFile), /BEDROCK_REGION/);
+  assert.throws(() => readConfig({ ...env, BEDROCK_MODELO: "modelo com espaço" }, missingFile), /BEDROCK_MODELO/);
+});
+
+test("credenciais do Bedrock ficam opcionais, são recortadas e nunca aparecem em texto, JSON ou inspect", () => {
+  const config = readConfig({
+    ...env,
+    BEDROCK_AWS_ACCESS_KEY_ID: " id-bedrock-teste ",
+    BEDROCK_AWS_SECRET_ACCESS_KEY: "segredo-bedrock-teste",
+    AWS_BEDROCK_KEY: "token-bedrock-teste",
+  }, missingFile);
+  assert.equal(config.bedrockAccessKeyId?.revelar(), "id-bedrock-teste");
+  assert.equal(config.bedrockSecretAccessKey?.revelar(), "segredo-bedrock-teste");
+  assert.equal(config.bedrockApiKey?.revelar(), "token-bedrock-teste");
+  const exposicoes = [
+    JSON.stringify(config), inspect(config, { depth: null }), String(config.bedrockApiKey),
+    `${config.bedrockSecretAccessKey}`, JSON.stringify({ config }),
+  ].join("\n");
+  for (const segredo of ["id-bedrock-teste", "segredo-bedrock-teste", "token-bedrock-teste"]) {
+    assert.ok(!exposicoes.includes(segredo), segredo);
+  }
+});
+
+test("credencial inválida do Bedrock falha sem citar o valor", () => {
+  const segredo = "segredo\ncom-quebra";
+  for (const name of ["BEDROCK_AWS_ACCESS_KEY_ID", "BEDROCK_AWS_SECRET_ACCESS_KEY", "AWS_BEDROCK_KEY"]) {
+    assert.throws(
+      () => readConfig({ ...env, [name]: segredo }, missingFile),
+      (error: Error) => error.message.includes(name) && !error.message.includes("segredo") && !error.message.includes("quebra"),
+      name,
+    );
   }
 });

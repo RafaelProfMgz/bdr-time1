@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { Segredo } from "./segredo";
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];
@@ -48,6 +49,36 @@ function httpUrl(value: string, name: string) {
     throw new Error(`${name} exige uma URL HTTP ou HTTPS sem credenciais`);
   }
   return url;
+}
+
+const BEDROCK_REGIAO = /^[a-z]{2}(?:-[a-z]+)+-\d+$/;
+const BEDROCK_MODELO = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
+
+function similaridadeUrl(value: string | undefined) {
+  if (!value?.trim()) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    throw new Error("SIMILARIDADE_URL exige uma URL HTTP ou HTTPS");
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error("SIMILARIDADE_URL exige uma URL HTTP ou HTTPS sem credenciais, consulta ou fragmento");
+  }
+  return url.href.endsWith("/") ? url.href : `${url.href}/`;
+}
+
+function textoOpcional(env: NodeJS.ProcessEnv, name: string, fallback: string, pattern: RegExp) {
+  const value = env[name]?.trim() || fallback;
+  if (!pattern.test(value)) throw new Error(`${name} tem formato inválido`);
+  return value;
+}
+
+function segredoOpcional(env: NodeJS.ProcessEnv, name: string) {
+  const value = env[name]?.trim();
+  if (!value) return undefined;
+  if (/[\x00-\x20\x7f]/.test(value)) throw new Error(`${name} contém caracteres inválidos`);
+  return new Segredo(value);
 }
 
 export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_FILE) {
@@ -109,6 +140,15 @@ export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_F
     meiliSearchKey: meiliSearchKey(env, searchKeyFile),
     meiliIndexPrefix,
     meiliTimeoutMs: integer(env, "MEILI_TIMEOUT_MS", 5000, 30000),
+    similaridadeUrl: similaridadeUrl(env.SIMILARIDADE_URL),
+    similaridadeTimeoutMs: integer(env, "SIMILARIDADE_TIMEOUT_MS", 5000, 60000),
+    similaridadeMaxCorpoBytes: integer(env, "SIMILARIDADE_MAX_CORPO_BYTES", 1_048_576, 16_777_216),
+    similaridadeMaxRespostaBytes: integer(env, "SIMILARIDADE_MAX_RESPOSTA_BYTES", 262_144, 16_777_216),
+    bedrockModelo: textoOpcional(env, "BEDROCK_MODELO", "us.amazon.nova-2-lite-v1:0", BEDROCK_MODELO),
+    bedrockRegion: textoOpcional(env, "BEDROCK_REGION", "us-east-1", BEDROCK_REGIAO),
+    bedrockAccessKeyId: segredoOpcional(env, "BEDROCK_AWS_ACCESS_KEY_ID"),
+    bedrockSecretAccessKey: segredoOpcional(env, "BEDROCK_AWS_SECRET_ACCESS_KEY"),
+    bedrockApiKey: segredoOpcional(env, "AWS_BEDROCK_KEY"),
   };
 }
 
