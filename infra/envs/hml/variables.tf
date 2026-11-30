@@ -137,6 +137,20 @@ variable "nest_peso_trafego" {
   }
 }
 
+variable "nest_cidrs_teste" {
+  description = "CIDRs autorizados a chamar o NestJS pelo cabeçalho X-Traco-Backend: nest. Vazio (padrão): nenhuma regra de teste existe e o NestJS não recebe tráfego público."
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = alltrue([for c in var.nest_cidrs_teste : can(cidrhost(c, 0)) && tonumber(split("/", c)[1]) >= 8])
+    error_message = "nest_cidrs_teste aceita apenas CIDRs IPv4 válidos com prefixo /8 ou mais específico (nunca 0.0.0.0/0)."
+  }
+  validation {
+    condition     = length(var.nest_cidrs_teste) <= 4
+    error_message = "nest_cidrs_teste aceita no máximo 4 CIDRs (o ALB limita a 5 condições por regra, uma é o cabeçalho)."
+  }
+}
+
 variable "nest_desired_count" {
   type    = number
   default = 2

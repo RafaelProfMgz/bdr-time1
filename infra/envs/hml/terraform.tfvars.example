@@ -21,3 +21,5 @@ meili_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-...
 # similaridade_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
 # nest_listener_habilitado  = false
 # nest_peso_trafego         = 0
+# CIDRs que podem testar o NestJS com o cabeçalho X-Traco-Backend: nest. Vazio = sem regra de teste.
+# nest_cidrs_teste          = ["203.0.113.10/32"]

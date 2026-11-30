@@ -15,9 +15,16 @@ resource "aws_lb_target_group" "nest" {
   }
 }
 
-# Um target group só pode ser usado por um serviço depois de associado a um listener. Esta regra
-# casa apenas requisições com o cabeçalho abaixo; sem ele, nada muda para os clientes atuais.
+# O ECS só aceita um target group associado a um listener. Duas regras mutuamente exclusivas:
+#
+# - `teste` existe só com cidrs_teste preenchida. Casa o cabeçalho X-Traco-Backend: nest E o IP
+#   de origem dentro dos CIDRs (o ALB é a borda, então o IP é o do cliente e não pode ser forjado
+#   pelo cabeçalho X-Forwarded-For). Sem CIDR, sem regra.
+# - `ancora` existe sem CIDRs. Nunca casa: exige um caminho reservado E o IP de origem
+#   192.0.2.1/32 (TEST-NET-1, RFC 5737, não roteado na internet). Serve só para o ECS aceitar
+#   o target group.
 resource "aws_lb_listener_rule" "teste" {
+  count        = length(var.cidrs_teste) > 0 ? 1 : 0
   listener_arn = var.listener_arn
   priority     = 10
 
@@ -27,9 +34,38 @@ resource "aws_lb_listener_rule" "teste" {
   }
 
   condition {
+    source_ip {
+      values = var.cidrs_teste
+    }
+  }
+
+  condition {
     http_header {
       http_header_name = "X-Traco-Backend"
       values           = ["nest"]
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "ancora" {
+  count        = length(var.cidrs_teste) == 0 ? 1 : 0
+  listener_arn = var.listener_arn
+  priority     = 10
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.nest.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/__nest-sem-trafego__"]
+    }
+  }
+
+  condition {
+    source_ip {
+      values = ["192.0.2.1/32"]
     }
   }
 }

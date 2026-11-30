@@ -6,6 +6,9 @@ module "network" {
   source = "../../modules/network"
   name   = local.name
   cidr   = var.vpc_cidr
+
+  # Só a API NestJS ganha acesso ao RDS e ao Meilisearch; o ranking não acessa nenhum dos dois.
+  nest_sg_ids = var.nest_habilitado ? [module.nest[0].nest_sg_id] : []
 }
 
 module "ecr" {
@@ -118,11 +121,13 @@ module "nest" {
   vpc_id                  = module.network.vpc_id
   public_subnet_ids       = module.network.public_subnet_ids
   alb_sg_id               = module.network.alb_sg_id
-  legacy_ecs_sg_id        = module.network.ecs_sg_id
+  rds_sg_id               = module.network.rds_sg_id
+  meili_sg_id             = module.network.meili_sg_id
   listener_arn            = module.ecs.api_listener_arn
   legacy_target_group_arn = module.ecs.api_target_group_arn
   listener_habilitado     = var.nest_listener_habilitado
   peso_trafego            = var.nest_peso_trafego
+  cidrs_teste             = var.nest_cidrs_teste
 
   cors_origins        = var.cors_origins
   db_host             = module.rds.host

@@ -11,10 +11,10 @@ responsável pelo ambiente.
 | ECR `traco-hml-nest` e `traco-hml-similaridade` | Tags imutáveis, uma por SHA de commit |
 | Serviço ECS `traco-hml-nest` | 2 tarefas Fargate, uma por zona, atrás do target group `traco-hml-nest` no ALB existente |
 | Serviço ECS `traco-hml-similaridade` | 2 tarefas, sem ALB. Endereço interno `http://similaridade.<namespace>:8001` (Cloud Map) |
-| Security groups | `nest`: entrada 8001 só do ALB. `similaridade`: entrada 8001 só do `nest`, saída só 443. A API herda também o grupo `ecs` do legado para alcançar RDS e Meilisearch |
+| Security groups | `nest`: entrada 8001 só do ALB; saída 5432 só para o RDS, 7700 só para o Meilisearch, 8001 só para o `similaridade` e 443. `similaridade`: entrada 8001 só do `nest`, saída só 443. O grupo `ecs` do legado não é usado. O módulo de rede inclui o `nest` como origem permitida nos grupos do RDS e do Meilisearch (uma origem a mais em cada) |
 | IAM | `nest-execution` (lê só `db-app-password`, `meili-search-key` e a credencial do Firebase), `nest-task` (S3 e SQS como a API legada), `similaridade-execution` (só ECR e logs). O ranking não tem task role |
 | Logs | `/ecs/traco-hml-nest` e `/ecs/traco-hml-similaridade`, retenção de 30 dias (a mesma do legado) |
-| Regra do ALB (prioridade 10) | Encaminha ao NestJS só quando a requisição traz o cabeçalho `X-Traco-Backend: nest`. Necessária para o ECS aceitar o target group |
+| Regra do ALB (prioridade 10) | Necessária para o ECS aceitar o target group. Com `nest_cidrs_teste` vazio (padrão) é uma regra âncora que nunca casa (caminho reservado e IP de origem 192.0.2.1/32, faixa de documentação não roteada): o NestJS não recebe tráfego. Com CIDRs preenchidos, a regra encaminha ao NestJS só quando o IP de origem está nesses CIDRs **e** a requisição traz `X-Traco-Backend: nest`. O cabeçalho sozinho não basta |
 
 Sondas: o contêiner usa `/health` (reinicia a tarefa travada). O ALB usa `/health/ready` (tira do
 rodízio a tarefa sem banco; se todas falharem, o ALB volta a enviar a todas). `stopTimeout` de 60 s
@@ -43,12 +43,16 @@ de trocar o tráfego.
    com o SHA do commit e imprime as tags.
 4. Coloque as tags impressas em `nest_image_tag` e `similaridade_image_tag` no `terraform.tfvars`.
 5. Confira o plano e aplique: `terraform -chdir=infra/envs/hml plan`, depois `apply`. O plano
-   deve criar apenas recursos novos. Os módulos existentes só ganham outputs.
-6. Valide pelo ALB, sem tocar no tráfego atual:
+   deve criar recursos novos e alterar só duas regras de entrada: o RDS (5432) e o Meilisearch
+   (7700) ganham o grupo `nest` como origem. Os demais módulos só ganham outputs.
+6. Para validar pelo ALB, libere só o seu IP público: `nest_cidrs_teste = ["<seu-ip>/32"]` (até 4
+   CIDRs, nunca `0.0.0.0/0`) e aplique. Sem esse passo o cabeçalho é ignorado. Depois:
 
    ```bash
    curl -H 'X-Traco-Backend: nest' "http://$(terraform -chdir=infra/envs/hml output -raw alb_dns_name)/health/ready"
    ```
+
+   Ao terminar, esvazie `nest_cidrs_teste` e aplique: a regra de teste some e volta a âncora.
 
    Confirme duas tarefas saudáveis no target group `traco-hml-nest` e nas duas zonas.
 7. Dimensione o RDS: some `nest_db_pool_max` × tarefas da API NestJS com os pools do legado e

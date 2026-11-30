@@ -12,9 +12,18 @@ variable "public_subnet_ids" {
   }
 }
 variable "alb_sg_id" { type = string }
-variable "legacy_ecs_sg_id" {
-  description = "Security group das tarefas do legado. A API NestJS o herda para alcançar o RDS e o Meilisearch sem alterar as regras existentes."
+variable "rds_sg_id" {
+  description = "Security group do RDS. A API NestJS só abre conexão para ele na porta 5432."
   type        = string
+}
+variable "meili_sg_id" {
+  description = "Security group do Meilisearch. A API NestJS só abre conexão para ele na porta 7700."
+  type        = string
+}
+variable "cidrs_teste" {
+  description = "CIDRs autorizados a usar o cabeçalho X-Traco-Backend: nest. Vazio: nenhuma regra de teste."
+  type        = list(string)
+  default     = []
 }
 
 variable "listener_arn" {

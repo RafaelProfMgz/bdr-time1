@@ -90,7 +90,7 @@ resource "aws_ecs_service" "nest" {
 
   network_configuration {
     subnets          = var.public_subnet_ids
-    security_groups  = [aws_security_group.nest.id, var.legacy_ecs_sg_id]
+    security_groups  = [aws_security_group.nest.id]
     assign_public_ip = true
   }
 

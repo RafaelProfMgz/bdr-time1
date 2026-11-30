@@ -6,6 +6,11 @@
 
 variable "name" { type = string }
 variable "cidr" { type = string }
+variable "nest_sg_ids" {
+  description = "Security groups da API NestJS autorizados a abrir conexão com o RDS e o Meilisearch. Vazio mantém as regras atuais."
+  type        = list(string)
+  default     = []
+}
 
 data "aws_availability_zones" "available" {
   state = "available"
@@ -114,7 +119,7 @@ resource "aws_security_group" "rds" {
     from_port       = 5432
     to_port         = 5432
     protocol        = "tcp"
-    security_groups = [aws_security_group.ecs.id]
+    security_groups = concat([aws_security_group.ecs.id], var.nest_sg_ids)
   }
 }
 
@@ -127,7 +132,7 @@ resource "aws_security_group" "meili" {
     from_port       = 7700
     to_port         = 7700
     protocol        = "tcp"
-    security_groups = [aws_security_group.ecs.id]
+    security_groups = concat([aws_security_group.ecs.id], var.nest_sg_ids)
   }
   egress {
     from_port   = 0
