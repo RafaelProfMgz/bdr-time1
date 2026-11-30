@@ -12,6 +12,7 @@ locals {
     { name = "DB_HOST", value = var.db_host },
     { name = "DB_PORT", value = tostring(var.db_port) },
     { name = "DB_NAME", value = var.db_name },
+    { name = "PGSSLMODE", value = "no-verify" },
     { name = "DB_APP_USER", value = var.db_app_user },
     { name = "DB_POOL_MAX", value = tostring(var.db_pool_max) },
     { name = "S3_BUCKET", value = var.bucket_name },
@@ -39,6 +40,7 @@ locals {
     { name = "DB_HOST", value = var.db_host },
     { name = "DB_PORT", value = tostring(var.db_port) },
     { name = "DB_NAME", value = var.db_name },
+    { name = "PGSSLMODE", value = "no-verify" },
     { name = "DB_USER", value = var.db_user },
   ]
 
