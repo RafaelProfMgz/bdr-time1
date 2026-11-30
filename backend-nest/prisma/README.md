@@ -17,7 +17,7 @@ O papel `traco_app` é criado sem senha, porque o Git não guarda segredo. Quem 
 
 ```sh
 cd backend-nest
-export DATABASE_URL=postgresql://traco:traco_local@127.0.0.1:5432/traco
+# DATABASE_URL: URL de conexão do papel dono do Postgres local, com os valores DB_* do docker-compose.yml
 pnpm db:migrate        # prisma migrate deploy
 ```
 
@@ -34,7 +34,7 @@ O usuário roda estes passos, nesta ordem. O agente nunca os executa.
 
    ```sh
    cd backend-nest
-   export DATABASE_URL='postgresql://<dono>:<senha>@<host>:5432/<banco>'
+   # DATABASE_URL: URL de conexão do papel dono do banco de destino, vinda do Secrets Manager
    pnpm exec prisma migrate resolve --applied 0_base --config prisma/prisma.config.ts
    pnpm db:status   # deve dizer "Database schema is up to date!"
    ```
