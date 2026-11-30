@@ -4,8 +4,8 @@ import { formatarFixo } from "../domain/arredondamento";
 import {
   BuscaIndisponivel, CAMPOS_BUSCA_ITEM, CAMPOS_FAIXA, FATORES_FAIXA, LIMITE_CANDIDATAS, LIMITE_PAGINACAO,
   MARCA_FIM, MARCA_INICIO, MINIMO_CANDIDATAS, STATUS_HISTORICO_CONSULTAVEL, TIPOS_HISTORICO, UUID,
-  chaveHistorico, type Acesso, type Indice, type Medidas, type ResultadoBuscaHistorico,
-  type ResultadoBuscaItens, type ResultadoBuscaTextos, type TipoHistorico, type OrcamentoResumo,
+  chaveHistorico, type Acesso, type Indice, type Medidas, type ParametrosItensOrcados, type ResultadoBuscaHistorico,
+  type ResultadoBuscaItens, type ResultadoItensOrcados, type ResultadoBuscaTextos, type TipoHistorico, type OrcamentoResumo,
 } from "../domain/busca";
 import type { BuscaDados, Meili } from "./portas";
 
@@ -138,6 +138,29 @@ export class BuscaService {
       proximo_offset: hits.length > p.limite ? p.offset + p.limite : null,
       fator_faixa: faixa.fator,
       fornecedores,
+    };
+  }
+
+  /**
+   * Itens revisados para outros módulos: o mesmo caminho de `itens` (filtro de empresa no índice, confirmação no
+   * Postgres), sem obra nem insumo, na primeira página e só com os campos que o chamador usa.
+   */
+  async itensOrcados(ator: Ator, acesso: Acesso, p: ParametrosItensOrcados): Promise<ResultadoItensOrcados> {
+    if (!UUID.test(acesso.empresa)) throw new TypeError("empresa deve ser um UUID em minúsculas");
+    if (!Number.isSafeInteger(p.limite) || p.limite < 1 || p.limite > LIMITE_PAGINACAO) {
+      throw new TypeError(`limite deve ser um inteiro entre 1 e ${LIMITE_PAGINACAO}`);
+    }
+    if (p.quantidade !== undefined && !(Number.isFinite(p.quantidade) && p.quantidade > 0)) {
+      throw new TypeError("quantidade deve ser um número finito maior que zero");
+    }
+    const r = await this.itens(ator, acesso, {
+      q: p.texto, limite: p.limite, offset: 0, quantidade: p.quantidade, fornecedor: p.fornecedor,
+    });
+    return {
+      itens: r.itens.map(({ descricao, unidade, quantidade, obra_nome, nome_arquivo }) =>
+        ({ descricao, unidade, quantidade, obra_nome, nome_arquivo })),
+      fator_faixa: r.fator_faixa,
+      fornecedores: r.fornecedores,
     };
   }
 

@@ -47,6 +47,27 @@ export interface ItemEncontrado {
   insumo_nome: string | null;
 }
 
+export interface ItemOrcado {
+  descricao: string;
+  unidade: string | null;
+  quantidade: string | null;
+  obra_nome: string;
+  nome_arquivo: string;
+}
+
+export interface ParametrosItensOrcados {
+  texto: string;
+  quantidade?: number;
+  fornecedor?: string;
+  limite: number;
+}
+
+export interface ResultadoItensOrcados {
+  itens: ItemOrcado[];
+  fator_faixa: number | null;
+  fornecedores: string[] | null;
+}
+
 export interface ResultadoBuscaItens {
   itens: ItemEncontrado[];
   proximo_offset: number | null;
