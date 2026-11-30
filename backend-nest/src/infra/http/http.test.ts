@@ -103,6 +103,6 @@ test("corpo JSON malformado devolve 422 json_invalid no formato do legado", asyn
   const invalid = await post("{}");
   assert.equal(invalid.status, 422);
   assert.deepEqual(await invalid.json(), {
-    detail: [{ type: "missing", loc: ["body", "nome"], msg: "Field required" }],
+    detail: [{ type: "missing", loc: ["body", "nome"], msg: "Field required", input: {} }],
   });
 });
