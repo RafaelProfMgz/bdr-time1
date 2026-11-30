@@ -1,0 +1,219 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "finalidade": "Massa fictícia de paridade para autenticação, isolamento, busca, ranking e orçamento.",
+  "empresas": [
+    {
+      "id_fixture": "empresa-aurora",
+      "nome": "Aurora Estruturas Fictícias",
+      "usuarios": [
+        {
+          "id_fixture": "usuario-aurora-admin",
+          "nome": "Lia Duarte",
+          "email": "lia.aurora@example.test",
+          "grupo": "administrador"
+        },
+        {
+          "id_fixture": "usuario-aurora-engenheiro",
+          "nome": "Caio Nunes",
+          "email": "caio.aurora@example.test",
+          "grupo": "engenheiro"
+        },
+        {
+          "id_fixture": "usuario-aurora-leitor",
+          "nome": "Mara Luz",
+          "email": "mara.aurora@example.test",
+          "grupo": "leitor"
+        }
+      ],
+      "obras": [
+        {
+          "id_fixture": "obra-aurora-galpao",
+          "nome": "Galpão Neblina",
+          "tipologia": "Galpão industrial",
+          "cidade": "Vila Inventada",
+          "uf": "MG",
+          "area_m2": "1200.0000",
+          "capacidade": "480.0000",
+          "fundacao": "Estaca hélice contínua",
+          "itens_busca": [
+            "Argamassa estrutural fictícia",
+            "Painel metálico sintético"
+          ],
+          "referencias": [
+            {
+              "descricao": "Base de comparação para galpão",
+              "disciplina": "Estruturas",
+              "revisao": "R1"
+            }
+          ]
+        },
+        {
+          "id_fixture": "obra-aurora-reservatorio",
+          "nome": "Reservatório Prisma",
+          "tipologia": "Reservatório",
+          "cidade": "Orla de Íris",
+          "uf": "MG",
+          "area_m2": "0.0000",
+          "capacidade": "850.0000",
+          "fundacao": "Radier",
+          "itens_busca": [
+            "Impermeabilizante fictício",
+            "Válvula de ensaio sintética"
+          ],
+          "referencias": [
+            {
+              "descricao": "Memória de materiais do reservatório",
+              "disciplina": "Hidráulica",
+              "revisao": "R2"
+            }
+          ]
+        },
+        {
+          "id_fixture": "obra-aurora-armazem",
+          "nome": "Armazém Horizonte",
+          "tipologia": "Armazém graneleiro",
+          "cidade": "Campo de Vidro",
+          "uf": "GO",
+          "area_m2": "3000.0000",
+          "capacidade": "15000.0000",
+          "fundacao": "Radier",
+          "itens_busca": [
+            "Correia transportadora fictícia",
+            "Chapa de proteção sintética"
+          ],
+          "referencias": [
+            {
+              "descricao": "Referência para volume e fundação",
+              "disciplina": "Civil",
+              "revisao": "R1"
+            }
+          ]
+        }
+      ],
+      "orcamentos": [
+        {
+          "id_fixture": "orcamento-aurora-galpao",
+          "titulo": "Orçamento fictício do Galpão Neblina",
+          "status": "rascunho",
+          "obra_fixture": "obra-aurora-galpao",
+          "itens": [
+            {
+              "descricao": "Argamassa estrutural fictícia",
+              "unidade": "kg",
+              "quantidade": "12.5000",
+              "custo_unitario": "9.7500",
+              "n_obras": 1
+            },
+            {
+              "descricao": "Painel metálico sintético",
+              "unidade": "m2",
+              "quantidade": "40.0000",
+              "custo_unitario": "58.2000",
+              "n_obras": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id_fixture": "empresa-boreal",
+      "nome": "Boreal Obras de Ensaio",
+      "usuarios": [
+        {
+          "id_fixture": "usuario-boreal-admin",
+          "nome": "Nico Vale",
+          "email": "nico.boreal@example.test",
+          "grupo": "administrador"
+        },
+        {
+          "id_fixture": "usuario-boreal-orcamentista",
+          "nome": "Iris Melo",
+          "email": "iris.boreal@example.test",
+          "grupo": "orcamentista"
+        }
+      ],
+      "obras": [
+        {
+          "id_fixture": "obra-boreal-centro",
+          "nome": "Centro Logístico Sombra",
+          "tipologia": "Centro logístico",
+          "cidade": "Porto de Papel",
+          "uf": "SP",
+          "area_m2": "4800.0000",
+          "capacidade": null,
+          "fundacao": "Sapata corrida",
+          "itens_busca": [
+            "Perfil dobrado fictício",
+            "Conector de teste sintético"
+          ],
+          "referencias": [
+            {
+              "descricao": "Referência exclusiva da empresa Boreal",
+              "disciplina": "Estruturas",
+              "revisao": "R1"
+            }
+          ]
+        },
+        {
+          "id_fixture": "obra-boreal-edificio",
+          "nome": "Edifício Miragem",
+          "tipologia": "Edifício administrativo",
+          "cidade": "Serra de Giz",
+          "uf": "SP",
+          "area_m2": "900.0000",
+          "capacidade": null,
+          "fundacao": null,
+          "itens_busca": [
+            "Divisória acústica fictícia",
+            "Luminária de ensaio"
+          ],
+          "referencias": [
+            {
+              "descricao": "Referência de acabamento administrativo",
+              "disciplina": "Arquitetura",
+              "revisao": "R3"
+            }
+          ]
+        },
+        {
+          "id_fixture": "obra-boreal-silo",
+          "nome": "Silo Limiar",
+          "tipologia": "Silo metálico",
+          "cidade": "Vale sem Mapa",
+          "uf": "MT",
+          "area_m2": "1800.0000",
+          "capacidade": "7200.0000",
+          "fundacao": "Estaca raiz",
+          "itens_busca": [
+            "Chapa galvanizada fictícia",
+            "Sensor de nível sintético"
+          ],
+          "referencias": [
+            {
+              "descricao": "Referência de silo isolada por empresa",
+              "disciplina": "Industrial",
+              "revisao": "R1"
+            }
+          ]
+        }
+      ],
+      "orcamentos": [
+        {
+          "id_fixture": "orcamento-boreal-edificio",
+          "titulo": "Orçamento fictício do Edifício Miragem",
+          "status": "validado",
+          "obra_fixture": "obra-boreal-edificio",
+          "itens": [
+            {
+              "descricao": "Divisória acústica fictícia",
+              "unidade": "m2",
+              "quantidade": "75.0000",
+              "custo_unitario": "41.3000",
+              "n_obras": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

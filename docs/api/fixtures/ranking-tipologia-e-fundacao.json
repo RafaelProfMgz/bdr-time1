@@ -1,0 +1,110 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "backend/app/services/semelhanca.py",
+  "descricao": "Tipologia e fundação diferentes entram na distância categórica do algoritmo legado.",
+  "pedido": {
+    "tipologia": "Galpão industrial",
+    "area": 1200,
+    "capacidade": null,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": "Estaca hélice contínua",
+    "uf": null
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Galpão hélice",
+      "tipologia": "Galpão industrial",
+      "cidade": null,
+      "uf": null,
+      "ano": null,
+      "area_m2": "1200",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": "Hélice contínua",
+      "arquivo": null,
+      "id_fixture": "F00"
+    },
+    {
+      "id": 2,
+      "nome": "Galpão sapata",
+      "tipologia": "Galpão industrial",
+      "cidade": null,
+      "uf": null,
+      "ano": null,
+      "area_m2": "1200",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "F01"
+    },
+    {
+      "id": 3,
+      "nome": "Silo hélice",
+      "tipologia": "Silo metálico",
+      "cidade": null,
+      "uf": null,
+      "ano": null,
+      "area_m2": "1200",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": "Estaca hélice contínua",
+      "arquivo": null,
+      "id_fixture": "F02"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "F00",
+      "F01",
+      "F02"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "F00",
+        "nota": 100,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "F01",
+        "nota": 61,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "F02",
+        "nota": 49,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      }
+    ]
+  }
+}
