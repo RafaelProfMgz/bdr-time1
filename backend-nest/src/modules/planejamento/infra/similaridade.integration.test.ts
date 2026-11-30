@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { RankingNaoFinito, atributosDaObra, atributosDoPedido, type Chaves, type ObraReferencia } from "../domain/planejamento";
-import { lerConfigPlanejamento } from "./config-planejamento";
 import { SimilaridadeHttp } from "./similaridade-http";
 
 // Integração com o serviço real: `cd services/similaridade && uv run uvicorn similaridade.main:app --port 8011`
@@ -27,7 +26,7 @@ function chaves(pedido: Fixture["pedido"]): Chaves {
   };
 }
 
-const cliente = () => new SimilaridadeHttp({ ...lerConfigPlanejamento({}).similaridade, url: `${url}/`.replace(/\/\/$/, "/") });
+const cliente = () => new SimilaridadeHttp({ timeoutMs: 5000, maxCorpoBytes: 1_048_576, maxRespostaBytes: 262_144, url: `${url}/`.replace(/\/\/$/, "/") });
 
 for (const nome of readdirSync(PASTA).filter((n) => /^ranking-.*\.json$/.test(n)).sort()) {
   test(`serviço de similaridade reproduz ${nome}`, opcoes, async () => {

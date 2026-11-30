@@ -3,7 +3,15 @@ import type { Ranking } from "../application/portas";
 import {
   RankingIndisponivel, RankingNaoFinito, type AtributosRanking, type CandidatoRanking, type ResultadoRanking,
 } from "../domain/planejamento";
-import type { ConfigSimilaridade } from "./config-planejamento";
+import { prepararEntrada } from "./entrada-similaridade";
+
+export interface ConfigSimilaridade {
+  /** Base do serviço privado. Sem ela a similaridade responde indisponível. */
+  url?: string;
+  timeoutMs: number;
+  maxCorpoBytes: number;
+  maxRespostaBytes: number;
+}
 
 const MSG_NAO_FINITO = "Value error, entrada sem saída numérica válida";
 
@@ -42,11 +50,20 @@ function resultados(corpo: unknown): ResultadoRanking[] {
   });
 }
 
-function naoFinito(corpo: unknown) {
-  if (!registro(corpo) || !Array.isArray(corpo.detail)) return false;
-  return corpo.detail.some((item: unknown) => registro(item) && item.type === "value_error"
-    && Array.isArray(item.loc) && item.loc.length === 1 && item.loc[0] === "body"
-    && typeof item.msg === "string" && item.msg.startsWith(MSG_NAO_FINITO));
+/** Problema só da lista (quantidade ou ids repetidos): não depende dos valores, então segue como indisponibilidade. */
+const daLista = (item: Registro) => Array.isArray(item.loc) && item.loc.length === 2
+  && item.loc[0] === "body" && item.loc[1] === "candidatos";
+
+/**
+ * 422 por valor: saída não finita ou entrada que o contrato recusa. O legado calcula com qualquer valor, então
+ * essa recusa chega ao cliente como erro de validação do pedido, não como serviço fora do ar.
+ */
+function recusaPorValor(corpo: unknown) {
+  if (!registro(corpo) || !Array.isArray(corpo.detail) || !corpo.detail.length) return false;
+  return corpo.detail.every((item: unknown) => registro(item) && typeof item.type === "string" && !daLista(item))
+    || corpo.detail.some((item: unknown) => registro(item) && item.type === "value_error"
+      && Array.isArray(item.loc) && item.loc.length === 1 && item.loc[0] === "body"
+      && typeof item.msg === "string" && item.msg.startsWith(MSG_NAO_FINITO));
 }
 
 /** Cliente do serviço privado `services/similaridade` (`POST /v1/ranquear`), com timeout e limite de corpo nos dois sentidos. */
@@ -56,7 +73,7 @@ export class SimilaridadeHttp implements Ranking {
   async ranquear(chaves: AtributosRanking, candidatos: CandidatoRanking[]): Promise<ResultadoRanking[]> {
     const { url, timeoutMs, maxCorpoBytes, maxRespostaBytes } = this.config;
     if (!url) return this.falhar("SIMILARIDADE_URL não configurada");
-    const corpo = JSON.stringify({ chaves, candidatos });
+    const corpo = JSON.stringify(prepararEntrada(chaves, candidatos));
     if (Buffer.byteLength(corpo) > maxCorpoBytes) return this.falhar("corpo acima do limite do ranking");
     let status: number;
     let texto: string;
@@ -88,7 +105,7 @@ export class SimilaridadeHttp implements Ranking {
         return this.falhar((erro as Error).message);
       }
     }
-    if (status === 422 && naoFinito(json)) throw new RankingNaoFinito();
+    if (status === 422 && recusaPorValor(json)) throw new RankingNaoFinito();
     return this.falhar(`status ${status}`);
   }
 

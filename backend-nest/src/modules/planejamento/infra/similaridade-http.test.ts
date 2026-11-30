@@ -3,7 +3,6 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { RankingIndisponivel, RankingNaoFinito, type AtributosRanking } from "../domain/planejamento";
-import { lerConfigPlanejamento } from "./config-planejamento";
 import { SimilaridadeHttp } from "./similaridade-http";
 
 type Tratador = (corpo: string, req: IncomingMessage, res: ServerResponse) => void;
@@ -64,6 +63,25 @@ test("422 de entrada sem saída finita vira RankingNaoFinito; outro 422 e 503 s�
   await assert.rejects(cliente.ranquear(CHAVES, CANDIDATOS), RankingIndisponivel);
 });
 
+test("422 por valor recusado pelo contrato (medida ou texto) é erro de validação, não indisponibilidade", async (t) => {
+  const recusas = [
+    { type: "less_than_equal", loc: ["body", "candidatos", 0, "area"], msg: "Input should be less than or equal to 1000000000000000", ctx: { le: 1e15 } },
+    { type: "string_too_long", loc: ["body", "candidatos", 0, "fundacao"], msg: "String should have at most 255 characters", ctx: { max_length: 255 } },
+  ];
+  const s = await servidor((_, __, res) => json(res, 422, { detail: recusas }));
+  t.after(s.fechar);
+  await assert.rejects(new SimilaridadeHttp(config(s.url)).ranquear(CHAVES, CANDIDATOS), RankingNaoFinito);
+});
+
+test("medida acima de 1e15 e texto acima de 255 chegam ao serviço dentro do contrato", async (t) => {
+  let recebido: { candidatos: { area: number; fundacao: string }[] } | undefined;
+  const s = await servidor((corpo, _, res) => { recebido = JSON.parse(corpo); json(res, 200, { versao_algoritmo: "x", resultados: [] }); });
+  t.after(s.fechar);
+  const grandes = [{ ...CANDIDATOS[0], area: 4e20, fundacao: `Radier ${"liso ".repeat(80)}` }];
+  await new SimilaridadeHttp(config(s.url, { maxCorpoBytes: 100_000 })).ranquear({ ...CHAVES, fundacao: "Radier" }, grandes);
+  assert.ok(recebido && Math.abs(recebido.candidatos[0].area) <= 1e15 && recebido.candidatos[0].fundacao.length <= 255);
+});
+
 test("timeout, resposta grande, corpo grande, serviço fora do ar e URL ausente são indisponibilidade", async (t) => {
   const lento = await servidor((_, __, res) => setTimeout(() => json(res, 200, { versao_algoritmo: "x", resultados: [] }), 2000));
   t.after(lento.fechar);
@@ -83,18 +101,4 @@ test("timeout, resposta grande, corpo grande, serviço fora do ar e URL ausente 
 
   await assert.rejects(new SimilaridadeHttp(config("http://127.0.0.1:9/")).ranquear(CHAVES, CANDIDATOS), RankingIndisponivel);
   await assert.rejects(new SimilaridadeHttp({ ...config(""), url: undefined }).ranquear(CHAVES, CANDIDATOS), RankingIndisponivel);
-});
-
-test("configuração do Planejar: padrões do legado e validação das variáveis", () => {
-  assert.deepEqual(lerConfigPlanejamento({}), {
-    similaridade: { url: undefined, timeoutMs: 5000, maxCorpoBytes: 1_048_576, maxRespostaBytes: 262_144 },
-    bedrock: { modelo: "us.amazon.nova-2-lite-v1:0", regiao: "us-east-1", chaveId: "", segredo: "", token: "" },
-  });
-  const c = lerConfigPlanejamento({ SIMILARIDADE_URL: "http://similaridade.interno:8001", SIMILARIDADE_TIMEOUT_MS: "800", BEDROCK_MODELO: "m" });
-  assert.equal(c.similaridade.url, "http://similaridade.interno:8001/");
-  assert.equal(c.similaridade.timeoutMs, 800);
-  assert.equal(c.bedrock.modelo, "m");
-  assert.throws(() => lerConfigPlanejamento({ SIMILARIDADE_URL: "ftp://x" }));
-  assert.throws(() => lerConfigPlanejamento({ SIMILARIDADE_URL: "http://u:p@x" }));
-  assert.throws(() => lerConfigPlanejamento({ SIMILARIDADE_TIMEOUT_MS: "0" }));
 });
