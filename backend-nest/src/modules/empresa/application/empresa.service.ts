@@ -1,0 +1,121 @@
+import { randomUUID } from "node:crypto";
+import { ErroAcesso, TERMOS_VERSAO, type NovaEmpresa, type Usuario, type Vinculo } from "../domain/acesso";
+import type { Identidade, Origem, RepositorioAcesso, TransacaoAcesso } from "./portas";
+
+export type Ator = { uid: string; usuario: Usuario; origem: Origem };
+
+export class EmpresaService {
+  constructor(private readonly identidade: Identidade, private readonly repositorio: RepositorioAcesso) {}
+
+  async autenticar(token: string | undefined, origem: Origem): Promise<Ator> {
+    const bearer = /^Bearer[ \t]+(\S+)$/i.exec(token ?? "");
+    if (!bearer) throw new ErroAcesso(401, "Não autenticado");
+    const sessao = await this.identidade.verificar(bearer[1]);
+    const usuario = await this.repositorio.transacao(async (tx) => {
+      await tx.contexto(sessao.uid);
+      const usuario = await tx.sincronizar(sessao);
+      await tx.contexto(sessao.uid, usuario.id);
+      await tx.registrarLogin(sessao, usuario.id, origem);
+      return usuario;
+    });
+    return { uid: sessao.uid, usuario, origem };
+  }
+
+  perfil(ator: Ator) {
+    return this.repositorio.transacao(async (tx) => {
+      await tx.contexto(ator.uid, ator.usuario.id);
+      return { usuario: ator.usuario, empresas: await tx.vinculos(ator.usuario.id) };
+    });
+  }
+
+  planos() {
+    return this.repositorio.transacao((tx) => tx.planos());
+  }
+
+  cadastrar(ator: Ator, dados: NovaEmpresa) {
+    return this.repositorio.transacao(async (tx) => {
+      await tx.contexto(ator.uid, ator.usuario.id);
+      const planoId = await tx.planoAtivo(dados.plano);
+      if (!planoId) throw new ErroAcesso(400, "Escolha um plano disponível para a empresa.");
+      const grupo = await tx.grupoPadrao("admin");
+      if (!grupo) throw new ErroAcesso(400, "Dados iniciais ausentes: rode as migrações");
+      if (dados.termos_versao != null && dados.termos_versao !== TERMOS_VERSAO) {
+        throw new ErroAcesso(400, "Os termos de uso mudaram. Recarregue a página e aceite a versão atual");
+      }
+      const id = randomUUID();
+      await tx.contexto(ator.uid, ator.usuario.id, id);
+      const empresa = await tx.criarEmpresa(id, planoId, ator.usuario.id, dados);
+      await tx.vincular(id, ator.usuario, grupo, "admin", ator.usuario.id);
+      return empresa;
+    });
+  }
+
+  detalhe(ator: Ator, empresaId?: string) {
+    return this.comEmpresa(ator, empresaId, undefined, async (tx, empresa) => {
+      const detalhe = await tx.detalhar(empresa.id);
+      if (!detalhe) throw new ErroAcesso(404, "Empresa não encontrada");
+      return { ...detalhe, grupo: empresa.grupo, pode_gerenciar_membros: empresa.permissoes.includes("membro:gerenciar") };
+    });
+  }
+
+  membros(ator: Ator, empresaId?: string) {
+    return this.comEmpresa(ator, empresaId, "membro:gerenciar", (tx, empresa) => tx.membros(empresa.id));
+  }
+
+  adicionarMembro(ator: Ator, empresaId: string | undefined, dados: { email: string; nome?: string | null; grupo: string }) {
+    return this.comEmpresa(ator, empresaId, "membro:gerenciar", async (tx, empresa) => {
+      const plano = await tx.bloquearEmpresa(empresa.id);
+      if (!plano) throw new ErroAcesso(404, "Empresa não encontrada");
+      const grupoId = await tx.grupoPadrao(dados.grupo);
+      if (!grupoId) throw new ErroAcesso(400, "Perfil de acesso não encontrado");
+      if (plano.max_usuarios !== null && await tx.contarAtivos(empresa.id) >= plano.max_usuarios) {
+        throw new ErroAcesso(409, `O plano ${plano.nome} atingiu o limite de ${plano.max_usuarios} usuários ativos.`);
+      }
+      const conta = await this.identidade.obterOuCriar(dados.email, dados.nome?.trim() || null);
+      await tx.contexto(conta.uid);
+      const usuario = await tx.sincronizar(conta);
+      await tx.contexto(ator.uid, ator.usuario.id, empresa.id);
+      return tx.vincular(empresa.id, usuario, grupoId, dados.grupo, ator.usuario.id);
+    });
+  }
+
+  private async comEmpresa<T>(
+    ator: Ator,
+    empresaId: string | undefined,
+    permissao: string | undefined,
+    executar: (tx: TransacaoAcesso, empresa: Vinculo) => Promise<T>,
+  ): Promise<T> {
+    const resultado = await this.repositorio.transacao(async (tx) => {
+      const autorizado = await this.autorizar(tx, ator, empresaId, permissao);
+      if ("erro" in autorizado) return { erro: autorizado.erro };
+      return { valor: await executar(tx, autorizado.empresa) };
+    });
+    if ("erro" in resultado && resultado.erro) throw resultado.erro;
+    return resultado.valor as T;
+  }
+
+  async autorizar(tx: TransacaoAcesso, ator: Ator, empresaId?: string, permissao?: string):
+    Promise<{ empresa: Vinculo } | { erro: ErroAcesso }> {
+    await tx.contexto(ator.uid, ator.usuario.id);
+    const vinculos = await tx.vinculos(ator.usuario.id);
+    if (!empresaId && vinculos.length > 1) throw new ErroAcesso(400, "Informe a empresa no header X-Empresa-Id");
+    const escolhido = empresaId ? vinculos.find((empresa) => empresa.id === empresaId) : vinculos[0];
+    if (!escolhido) {
+      if (!empresaId) throw new ErroAcesso(403, "Você ainda não participa de nenhuma empresa");
+      await tx.registrarNegado(ator.uid, ator.usuario.id, empresaId, "sem_vinculo", ator.origem.ip);
+      return { erro: new ErroAcesso(403, "Você não tem acesso a esta empresa") };
+    }
+    await tx.contexto(ator.uid, ator.usuario.id, escolhido.id);
+    const [empresa] = await tx.vinculos(ator.usuario.id, escolhido.id);
+    if (!empresa) {
+      await tx.registrarNegado(ator.uid, ator.usuario.id, escolhido.id, "sem_vinculo", ator.origem.ip);
+      return { erro: new ErroAcesso(403, "Você não tem acesso a esta empresa") };
+    }
+    if (permissao && !empresa.permissoes.includes(permissao)) {
+      await tx.registrarNegado(ator.uid, ator.usuario.id, empresa.id, `sem_permissao:${permissao}`, ator.origem.ip);
+      return { erro: new ErroAcesso(403, "Sem permissão") };
+    }
+    return { empresa };
+  }
+
+}

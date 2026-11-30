@@ -33,9 +33,14 @@ def secoes(body: str) -> dict[str, str]:
     return resultado
 
 
-def validar(branch: str, title: str, body: str) -> list[str]:
+def validar(
+    branch: str, title: str, body: str, *, base: str = "", mesmo_repo: bool = False
+) -> list[str]:
     erros = []
-    if not BRANCH_RE.match(branch):
+    if base == "main":
+        if branch != "develop" or not mesmo_repo:
+            erros.append("A main recebe somente PR de promoção da develop deste repositório.")
+    elif not BRANCH_RE.match(branch):
         erros.append(
             f"Branch '{branch}' fora do padrão <tipo>/<descricao-em-kebab-case>, "
             f"tipos: {TIPOS.replace('|', ', ')}. Ex.: feat/importar-planilhas"
@@ -60,6 +65,9 @@ def main() -> int:
         os.environ.get("PR_BRANCH", ""),
         os.environ.get("PR_TITLE", ""),
         os.environ.get("PR_BODY", "") or "",
+        base=os.environ.get("PR_BASE", ""),
+        mesmo_repo=bool(os.environ.get("PR_BASE_REPO"))
+        and os.environ.get("PR_BASE_REPO") == os.environ.get("PR_HEAD_REPO"),
     )
     if erros:
         print("O PR não segue as regras do repositório (ver README.md, seção Como contribuir):\n")
