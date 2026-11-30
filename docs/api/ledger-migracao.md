@@ -4,14 +4,14 @@ Status usados: `feita`, `em andamento`, `parcial` e `pendente`.
 
 ## 1. Matriz das 44 operações
 
-Legenda de Onde: `E` = `backend-nest/src/modules/empresa/presentation/http/empresa.controller.ts`, `A` = `backend-nest/src/modules/acervo/presentation/http/acervo.controller.ts`, `H` = `backend-nest/src/modules/health/presentation/http/health.controller.ts`.
+Legenda de Onde: `E` = `backend-nest/src/modules/empresa/presentation/http/empresa.controller.ts`, `A` = `backend-nest/src/modules/acervo/presentation/http/acervo.controller.ts`, `Hi` = `backend-nest/src/modules/acervo/presentation/http/historico.controller.ts`, `H` = `backend-nest/src/modules/health/presentation/http/health.controller.ts`.
 
 A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou ainda não tem teste.
 
 | Método | Caminho | Status | Onde | Lacuna | Dono |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/armazens` | feita | A + `infra/historico-postgres.ts` | — | traco-dados |
-| GET | `/armazens/{armazem_id}` | feita | A + `historico-postgres.ts` | — | traco-dados |
+| GET | `/armazens` | feita | Hi + `infra/historico-postgres.ts` | — | traco-dados |
+| GET | `/armazens/{armazem_id}` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
 | GET | `/arquivos` | pendente | — | — | traco-dados (steering) · ver R10 |
 | POST | `/arquivos` | pendente | — | Upload por URL assinada | traco-dados (steering) |
 | POST | `/arquivos/{documento_id}/confirmar` | pendente | — | 409 em execução | traco-dados (steering) |
@@ -21,7 +21,7 @@ A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou
 | GET | `/busca/itens` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
 | GET | `/busca/orcamentos` | em andamento | — | só `limite` | traco-busca |
 | GET | `/busca/textos` | em andamento | — | `offset`/`proximo_offset` | traco-busca |
-| POST | `/empresas` | feita | E | 422 sem `ctx` nem `type` do Pydantic (R6, em #48) | traco-identidade |
+| POST | `/empresas` | feita | E | 422 sem `ctx` nem `type` do Pydantic (R6, resolvido em #48) | traco-identidade |
 | GET | `/empresas/ativa` | feita | E | — | traco-identidade |
 | GET | `/fornecedores` | em andamento | — | — | traco-dados |
 | POST | `/fornecedores` | em andamento | — | 409 em execução | traco-dados |
@@ -32,12 +32,12 @@ A coluna Lacuna lista o que ainda diverge do legado (`docs/api/openapi.json`) ou
 | POST | `/membros` | feita | E | — | traco-identidade |
 | GET | `/obras` | feita | A + `infra/acervo-postgres.ts` | — | traco-dados |
 | GET | `/obras/{obra_id}` | feita | A + `acervo-postgres.ts` | — | traco-dados |
-| GET | `/obras/{obra_id}/historico` | feita | A + `historico-postgres.ts` | — | traco-dados |
-| GET | `/obras/{obra_id}/orcamento` | feita | A + `historico-postgres.ts` | — | traco-dados |
-| GET | `/obras/{obra_id}/propostas` | feita | A + `historico-postgres.ts` | — | traco-dados |
-| GET | `/obras/{obra_id}/quantitativos` | feita | A + `historico-postgres.ts` | — | traco-dados |
+| GET | `/obras/{obra_id}/historico` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
+| GET | `/obras/{obra_id}/orcamento` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
+| GET | `/obras/{obra_id}/propostas` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
+| GET | `/obras/{obra_id}/quantitativos` | feita | Hi + `historico-postgres.ts` | — | traco-dados |
 | GET | `/orcamentos` | feita | A + `infra/orcamentos-postgres.ts` | — | traco-dados |
-| POST | `/orcamentos` | pendente | — | 422 com `ctx.max_length` lido pelo front (R6, em #48) | traco-dados |
+| POST | `/orcamentos` | pendente | — | 422 com `ctx.max_length` lido pelo front (R6, resolvido em #48) | traco-dados |
 | GET | `/orcamentos/{orcamento_id}` | feita | A + `orcamentos-postgres.ts` | — | traco-dados |
 | PATCH | `/orcamentos/{orcamento_id}` | pendente | — | — | traco-dados |
 | POST | `/orcamentos/{orcamento_id}/itens` | pendente | — | — | traco-dados |
@@ -62,7 +62,7 @@ Nas 13 rotas de acervo, o `x-permissao`, o `operationId`, as tags e os status de
 | Etapa | Status | Evidência |
 | --- | --- | --- |
 | 0.1 Matriz de contratos | feita | `docs/api/paridade-nest.md` tem as 44 linhas. Proxy, multipart, decimais e datas estão em "Fronteiras HTTP" |
-| 0.2 Cenários de referência | feita | Fixtures `traco-legado-v1` e casos congelados do ranking em `docs/api/fixtures/` (#42). `docs/api/medir-legado.py` e os p50/p95 estão em `referencia-migracao-nest.md`. O volume de candidatas em homologação não foi medido |
+| 0.2 Cenários de referência | parcial | Fixtures `traco-legado-v1` e casos congelados do ranking em `docs/api/fixtures/` (#42). `docs/api/medir-legado.py` e os p50/p95 estão em `referencia-migracao-nest.md`. Pendente: medição em homologação (volume de candidatos, p50 e p95 fora do ambiente local) |
 | 0.3 Inventário de processos e dados | feita (documentada) | A cadeia de migrações do legado vai até `backend/migrations/versions/20261129_0018_*`. O worker só registra o ID. `infra/` não declara `multi_az` |
 | 0.4 Integração em `develop` | parcial | `.github/workflows/ci.yml` tem o job `NestJS · lint, tipos, contrato e imagem` e o job de similaridade, com o agregador `CI ok` (#47). Rulesets do GitHub ainda vazios (R11) |
 | 1.1 App TypeScript | feita | Bootstrap NestJS mesclado em #41, com R1 e R2 resolvidos |
@@ -87,30 +87,30 @@ Nas 13 rotas de acervo, o `x-permissao`, o `operationId`, as tags e os status de
 
 Os comandos rodam em `backend-nest/`: `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build`. O job `NestJS · lint, tipos, contrato e imagem` do CI cobre lint, tipos, contrato e a imagem Docker.
 
-Os testes de integração de empresa e acervo (`test/*.integration.test.ts`) exigem `TRACO_INTEGRATION_URL`. Sem essa variável, são pulados.
+Os testes de integração de empresa e acervo (`test/*.integration.test.ts`) exigem `TRACO_INTEGRATION_URL` e `TRACO_EMULATOR_URL`. Sem essas variáveis, são pulados.
 
 ## 4. Riscos
 
 - **R1 (resolvido em #41):** `backend-nest/` está versionado na `develop`.
 - **R2 (resolvido em #41):** typecheck do acervo corrigido.
-- **R3 (aberto):** A integração real do acervo passou, mas nenhum teste cobre acesso cruzado nas 13 rotas de acervo. Filtro por `empresa_id` e RLS seguem como defesa em profundidade.
+- **R3 (resolvido em #41):** #41 adicionou o teste de isolamento entre empresas nas 13 rotas de acervo (`backend-nest/test/acervo.integration.test.ts`, commit d9ae142). Filtro por `empresa_id` e RLS seguem como defesa em profundidade.
 - **R4 (resolvido em #44):** o convite consulta o Firebase fora do lock.
 - **R5 (aberto):** `assertReady` roda em toda transação. A latência não foi medida contra o p50 do legado.
-- **R6 (em andamento, #48):** o 422 não tinha `ctx` nem `type` do Pydantic. Fecha quando #48 for mergeado.
+- **R6 (resolvido em #48):** o 422 passa a ter `ctx` e `type` do Pydantic.
 - **R7 (resolvido em #46):** o OpenAPI do acervo é igual ao legado.
 - **R8 (resolvido em #46):** as datas de propostas do acervo usam UTC.
 - **R9 (resolvido em #46):** os IDs do acervo saem como inteiros exatos.
-- **R10 (parcial):** O steering atribui ao traco-fundacao `src/modules/health/`, a `src/check-integrations.ts`, `Dockerfile`, `tsconfig.json`, `eslint.config.mjs` e `pnpm-lock.yaml`. O módulo `arquivos` aparece como pasta do traco-dados, e o dono dele precisa de confirmação.
+- **R10 (resolvido):** O steering define o dono de cada caminho de código, inclusive `src/modules/health/`, `src/check-integrations.ts`, `Dockerfile`, `tsconfig.json`, `eslint.config.mjs` e `pnpm-lock.yaml` (traco-fundacao), e o módulo `arquivos` (traco-dados). A exceção de `app.module.ts` para a linha de import de módulo novo também está definida.
 - **R11 (aberto):** O GitHub não tem rulesets (`rulesets` = `[]`). A fila serial e o check `CI ok` não são impostos. Só o usuário muda permissões.
 - **Não verificado:** o formato de erro do NestJS para JSON inválido e para rota inexistente. O FastAPI devolve 422 `json_invalid` e "Not Found".
 
 ## 5. Próximos itens
 
 Em andamento:
-- **#48** (aberto): 422 no formato completo do Pydantic (R6). NaN fora de campo float vira 422 explícito, divergência intencional.
 - Diff semântico de OpenAPI para todas as operações implementadas (L1-7, traco-paridade).
 - Busca (etapa 3.3, traco-busca).
 - Preços e fornecedores (etapa 3.1, traco-dados).
+- **#53** (aberto): config do Meilisearch para a API NestJS.
 
 Abertos:
 - R5: medir o custo de `assertReady` em toda transação.
