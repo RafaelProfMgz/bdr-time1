@@ -1,4 +1,5 @@
 import type { Fila, MensagemFila } from "./fila";
+import { ErroMensagem } from "./mensagem";
 
 export interface Log {
   log(mensagem: string): void;
@@ -39,7 +40,9 @@ export class Consumidor {
     try {
       await this.processar(mensagem.corpo);
     } catch (erro) {
-      this.log.error(`Falha ao processar mensagem ${mensagem.id ?? "None"}: ${descrever(erro)}`);
+      const motivo = erro instanceof ErroMensagem ? erro.codigo : "falha_no_handler";
+      const tamanho = Buffer.byteLength(mensagem.corpo);
+      this.log.error(`Falha ao processar mensagem ${mensagem.id ?? "None"} (corpo de ${tamanho} bytes): ${motivo}`);
       return;
     }
     try {

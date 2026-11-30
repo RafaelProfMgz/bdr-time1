@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Consumidor } from "./consumidor";
 import { FilaFalsa, mensagem } from "./fila-falsa";
+import { criarHandlers, processarMensagem } from "./mensagem";
 
 function log() {
   const erros: string[] = [];
@@ -28,7 +29,7 @@ test("falha do handler não apaga e o consumo continua", async () => {
   await consumidor.executar();
   assert.deepEqual(fila.apagadas, ["r2"]);
   assert.equal(erros.length, 1);
-  assert.match(erros[0], /m1.*quebrou/);
+  assert.match(erros[0], /m1.*falha_no_handler/);
 });
 
 test("reentrega: a mensagem que falhou é processada de novo e então apagada", async () => {
@@ -100,4 +101,37 @@ test("encerramento durante a espera após erro acorda o laço na hora", async ()
   consumidor.parar();
   await laco;
   assert.equal(fila.recebimentos, 1);
+});
+
+test("corpo inválido não vaza o conteúdo em log nem em erro", async () => {
+  const marcador = "MARCADOR-SECRETO-9f3a";
+  const corpos = [
+    `{"tipo":"processar_documento","${marcador}":`,
+    `${marcador}`,
+    JSON.stringify({ tipo: marcador, payload: {} }),
+    JSON.stringify({ tipo: 5, extra: marcador }),
+    JSON.stringify({ tipo: "processar_documento", payload: [marcador] }),
+    JSON.stringify([marcador]),
+  ];
+  const saidas: string[] = [];
+  const handlers = criarHandlers((texto) => saidas.push(texto));
+  for (const corpo of corpos) {
+    await processarMensagem(corpo, handlers).catch((erro: unknown) => {
+      assert.ok(erro instanceof Error);
+      saidas.push(erro.message, String(erro), erro.stack ?? "");
+      assert.ok(erro.cause === undefined);
+    });
+  }
+  const logs: string[] = [];
+  const fila = new FilaFalsa([corpos.map((corpo, i) => mensagem(corpo, `r${i}`, `m${i}`))], () => consumidor.parar());
+  const consumidor = new Consumidor(fila, (corpo) => processarMensagem(corpo, handlers), {
+    log: (texto) => logs.push(texto),
+    error: (texto) => logs.push(texto),
+  });
+  await consumidor.executar();
+  assert.equal(logs.length, corpos.length);
+  assert.deepEqual(fila.apagadas, []);
+  for (const saida of [...saidas, ...logs]) assert.ok(!saida.includes(marcador), saida);
+  assert.match(logs[0], /^Falha ao processar mensagem m0 \(corpo de \d+ bytes\): mensagem_invalida$/);
+  assert.match(logs[2], /: tipo_desconhecido$/);
 });

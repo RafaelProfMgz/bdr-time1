@@ -7,11 +7,26 @@ function texto(valor: unknown) {
   return typeof valor === "string" ? valor : JSON.stringify(valor);
 }
 
-function objeto(valor: unknown, descricao: string): Payload {
+export class ErroMensagem extends Error {
+  constructor(readonly codigo: "mensagem_invalida" | "tipo_desconhecido") {
+    super(codigo);
+    this.name = "ErroMensagem";
+  }
+}
+
+function objeto(valor: unknown): Payload {
   if (typeof valor !== "object" || valor === null || Array.isArray(valor)) {
-    throw new Error(`${descricao} deve ser um objeto JSON`);
+    throw new ErroMensagem("mensagem_invalida");
   }
   return valor as Payload;
+}
+
+function lerJson(corpo: string): unknown {
+  try {
+    return JSON.parse(corpo);
+  } catch {
+    throw new ErroMensagem("mensagem_invalida");
+  }
 }
 
 export function criarHandlers(registrar: Registro): Record<string, Handler> {
@@ -23,11 +38,11 @@ export function criarHandlers(registrar: Registro): Record<string, Handler> {
 }
 
 export async function processarMensagem(corpo: string, handlers: Record<string, Handler>) {
-  const mensagem = objeto(JSON.parse(corpo), "A mensagem");
+  const mensagem = objeto(lerJson(corpo));
   const tipo = mensagem.tipo;
   if (typeof tipo !== "string" || !Object.hasOwn(handlers, tipo)) {
-    throw new Error(`Tipo de mensagem desconhecido: ${texto(tipo ?? "")}`);
+    throw new ErroMensagem("tipo_desconhecido");
   }
-  const payload = "payload" in mensagem ? objeto(mensagem.payload, "O payload") : {};
+  const payload = "payload" in mensagem ? objeto(mensagem.payload) : {};
   await handlers[tipo](payload);
 }
