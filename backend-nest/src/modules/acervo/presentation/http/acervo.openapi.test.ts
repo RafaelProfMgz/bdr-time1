@@ -126,10 +126,10 @@ test("armazem_id aceita até 9223372036854775807 e recusa 9223372036854775808 co
   await assert.rejects(() => Promise.resolve().then(() => controller.armazem(ator, undefined, "9223372036854775808")), (erro) => {
     assert.ok(erro instanceof UnprocessableEntityException);
     assert.equal(erro.getStatus(), 422);
-    assert.deepEqual(erro.getResponse(), { detail: [{
-      type: "less_than_equal", loc: ["path", "armazem_id"], input: "9223372036854775808",
-      msg: "Input should be less than or equal to 9223372036854775807",
-    }] });
+    assert.equal(JSON.stringify(erro.getResponse()),
+      '{"detail":[{"type":"less_than_equal","loc":["path","armazem_id"],'
+      + '"msg":"Input should be less than or equal to 9223372036854775807","input":"9223372036854775808",'
+      + '"ctx":{"le":9223372036854775807}}]}');
     return true;
   });
   assert.equal(consultas.length, 1);

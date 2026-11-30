@@ -32,7 +32,7 @@ export class AcervoController {
   obra(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined,
     @Param("obra_id") id: string, @Query("offset") offset?: string) {
     return this.acervo.consultar(ator, empresa, { tipo: "obra", id: obraId(id),
-      offset: Number(inteiro(offset ?? "0", "query", "offset", 2147483647n, 0n)) });
+      offset: Number(inteiro(offset ?? "0", "query", "offset", 2147483647n, { ge: 0n })) });
   }
 
   @Get("referencias")
@@ -61,7 +61,7 @@ export class AcervoController {
       schema: { type: "integer", default: 10, minimum: 1, maximum: 500 } }],
   })
   orcamentos(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Query("limite") limite?: string) {
-    return this.acervo.consultar(ator, empresa, { tipo: "orcamentos", limite: Number(inteiro(limite ?? "10", "query", "limite", 500n)) });
+    return this.acervo.consultar(ator, empresa, { tipo: "orcamentos", limite: Number(inteiro(limite ?? "10", "query", "limite", 500n, { ge: 1n })) });
   }
 
   @Get("orcamentos/:orcamento_id")
