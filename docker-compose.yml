@@ -1,7 +1,7 @@
 # Ambiente local do backend: Postgres, Meilisearch, MinIO (S3), ElasticMQ (SQS), API, worker e indexador.
 # Uso: docker compose up --build  ->  API em http://localhost:8000/docs
 # O frontend roda fora do Docker (cd frontend && npm run dev) e vai para a Vercel.
-# Firebase: FIREBASE_PROJECT_ID e FIREBASE_CREDENTIALS_JSON vêm de backend/.env (ignorado pelo git).
+# O Compose carrega docker-compose.override.yml no ambiente local para usar o emulador do Firebase Auth.
 # Os demais valores abaixo têm precedência sobre o backend/.env.
 
 x-backend: &backend

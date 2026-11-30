@@ -1,0 +1,24 @@
+# Carregado por docker compose no desenvolvimento local.
+services:
+  firebase-auth:
+    build: ./firebase-local
+    init: true
+    ports: ["127.0.0.1:9099:9099"]
+    volumes: [firebase-auth-data:/dados]
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9099/').then(r => { if (!r.ok) process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    environment:
+      FIREBASE_PROJECT_ID: demo-traco
+      FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+      FIREBASE_CREDENTIALS_JSON: ""
+    depends_on:
+      firebase-auth: { condition: service_healthy }
+
+volumes:
+  firebase-auth-data:

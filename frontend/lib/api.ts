@@ -1,15 +1,14 @@
 import type { PlanoDaEmpresa } from "@/lib/empresa";
 
-const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-const CHAVE_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-const EMULADOR_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.replace(/\/$/, "");
-
-const PROJETO_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+export const firebaseLocal = process.env.NODE_ENV === "development";
+const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || (firebaseLocal ? "http://localhost:8000" : undefined);
+const CHAVE_FIREBASE = firebaseLocal ? "demo-traco" : process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+const PROJETO_FIREBASE = firebaseLocal ? "demo-traco" : process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 const DOMINIO_AUTH_FIREBASE =
-  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
+  (!firebaseLocal && process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN) ||
+  (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
 
-export const firebaseConfigurado = Boolean(CHAVE_FIREBASE || EMULADOR_FIREBASE);
-export const firebaseLocal = Boolean(EMULADOR_FIREBASE);
+export const firebaseConfigurado = Boolean(CHAVE_FIREBASE);
 
 type AuthFirebase = import("firebase/auth").Auth;
 let authFirebase: Promise<AuthFirebase> | null = null;
@@ -27,7 +26,7 @@ function obterAuth(): Promise<AuthFirebase> {
       indexedDBLocalPersistence, initializeAuth,
     } = await import("firebase/auth");
     const app = getApps()[0] ?? initializeApp({
-      apiKey: CHAVE_FIREBASE || "emulator",
+      apiKey: CHAVE_FIREBASE,
       authDomain: DOMINIO_AUTH_FIREBASE,
       projectId: PROJETO_FIREBASE,
     });
@@ -35,7 +34,7 @@ function obterAuth(): Promise<AuthFirebase> {
       persistence: [indexedDBLocalPersistence, browserLocalPersistence],
       popupRedirectResolver: browserPopupRedirectResolver,
     });
-    if (EMULADOR_FIREBASE && !auth.emulatorConfig) connectAuthEmulator(auth, EMULADOR_FIREBASE, { disableWarnings: true });
+    if (firebaseLocal) connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     return auth;
   })();
   return authFirebase;
