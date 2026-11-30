@@ -4,8 +4,9 @@ import type { Config } from "./infra/config/config";
 import { HealthModule } from "./modules/health/health.module";
 import { EmpresaModule } from "./modules/empresa/empresa.module";
 import { AcervoModule } from "./modules/acervo/acervo.module";
+import { BuscaModule } from "./modules/busca/busca.module";
 
-@Module({ imports: [HealthModule, EmpresaModule, AcervoModule] })
+@Module({ imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule] })
 export class AppModule {
   static register(config: Config): DynamicModule {
     return { module: AppModule, imports: [ConfigModule.register(config)] };
