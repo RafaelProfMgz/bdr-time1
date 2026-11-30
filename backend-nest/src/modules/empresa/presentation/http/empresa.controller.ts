@@ -1,15 +1,13 @@
 import { Body, Controller, Get, Post, UseFilters, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiPermissao } from "../../../../infra/http/http";
+import { ApiHeaderEmpresa, ApiResposta422 } from "../../../../infra/http/openapi";
 import { EmpresaService, type Ator } from "../../application/empresa.service";
-import { ApiEmpresaAtiva, AtorAtual, EmpresaAtiva, ErroAcessoFilter, FirebaseGuard } from "./acesso.http";
+import { AtorAtual, EmpresaAtiva, ErroAcessoFilter, FirebaseGuard } from "./acesso.http";
 import { EmpresaDto, MembroDto } from "./empresa.dto";
 import { EmpresaDetalhe, EmpresaOut, MeOut, MembroOut, PlanoOut } from "./empresa.response";
 
 const erro = { type: "object", required: ["detail"], properties: { detail: { type: "string" } } };
-const validacao = { type: "object", required: ["detail"], properties: {
-  detail: { type: "array", items: { type: "object", additionalProperties: true } },
-} };
 
 @ApiTags("auth")
 @ApiBearerAuth("HTTPBearer")
@@ -48,7 +46,7 @@ export class EmpresaController {
   @ApiResponse({ status: 201, type: EmpresaOut })
   @ApiResponse({ status: 400, schema: erro })
   @ApiResponse({ status: 401, schema: erro })
-  @ApiResponse({ status: 422, schema: validacao })
+  @ApiResposta422()
   @ApiResponse({ status: 503, schema: erro })
   @ApiBearerAuth("HTTPBearer")
   @UseGuards(FirebaseGuard)
@@ -62,10 +60,10 @@ export class EmpresaController {
   @ApiResponse({ status: 400, schema: erro })
   @ApiResponse({ status: 401, schema: erro })
   @ApiResponse({ status: 403, schema: erro })
-  @ApiResponse({ status: 422, schema: validacao })
+  @ApiResposta422()
   @ApiResponse({ status: 503, schema: erro })
   @ApiBearerAuth("HTTPBearer")
-  @ApiEmpresaAtiva()
+  @ApiHeaderEmpresa()
   @UseGuards(FirebaseGuard)
   detalhe(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa?: string) {
     return this.empresas.detalhe(ator, empresa);
@@ -74,7 +72,7 @@ export class EmpresaController {
 
 @ApiTags("empresas")
 @ApiBearerAuth("HTTPBearer")
-@ApiEmpresaAtiva()
+@ApiHeaderEmpresa()
 @UseFilters(ErroAcessoFilter)
 @UseGuards(FirebaseGuard)
 @Controller("membros")
@@ -87,7 +85,7 @@ export class MembroController {
   @ApiResponse({ status: 400, schema: erro })
   @ApiResponse({ status: 401, schema: erro })
   @ApiResponse({ status: 403, schema: erro })
-  @ApiResponse({ status: 422, schema: validacao })
+  @ApiResposta422()
   @ApiResponse({ status: 503, schema: erro })
   @ApiPermissao("membro:gerenciar")
   membros(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa?: string) {
@@ -101,7 +99,7 @@ export class MembroController {
   @ApiResponse({ status: 401, schema: erro })
   @ApiResponse({ status: 403, schema: erro })
   @ApiResponse({ status: 409, schema: erro })
-  @ApiResponse({ status: 422, schema: validacao })
+  @ApiResposta422()
   @ApiResponse({ status: 503, schema: erro })
   @ApiPermissao("membro:gerenciar")
   adicionar(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Body() dados: MembroDto) {

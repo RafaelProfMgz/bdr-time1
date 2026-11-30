@@ -1,4 +1,4 @@
-import { ApiProperty, ApiSchema } from "@nestjs/swagger";
+import { ApiExtraModels, ApiProperty, ApiSchema, getSchemaPath } from "@nestjs/swagger";
 
 export const STATUS_REVISAO = ["pendente", "aprovado", "corrigido", "rejeitado"];
 
@@ -12,6 +12,7 @@ export class Origem {
   @ApiProperty({ type: "integer", nullable: true, required: false }) coluna?: number | null;
 }
 
+@ApiExtraModels(Origem)
 export class PrecoReferencia {
   @ApiProperty({ type: "integer", nullable: true }) id!: number | null;
   @ApiProperty({ enum: ["planilha", "fornecedor"] }) fonte!: string;
@@ -24,7 +25,7 @@ export class PrecoReferencia {
   @texto() fornecedor!: string | null;
   @ApiProperty({ type: String, format: "date", nullable: true }) vigente_desde!: string | null;
   @ApiProperty({ enum: STATUS_REVISAO, nullable: true }) status!: string | null;
-  @ApiProperty({ type: Origem, nullable: true }) origem!: Origem | null;
+  @ApiProperty({ anyOf: [{ $ref: getSchemaPath(Origem) }, { type: "null" }] }) origem!: Origem | null;
 }
 
 export class PaginaPrecos {
@@ -37,8 +38,7 @@ export class CelulaOrigem {
   @ApiProperty({ type: "integer" }) coluna!: number;
   @texto() cabecalho!: string | null;
   @ApiProperty({
-    nullable: true,
-    anyOf: [{ type: "string" }, { type: "number" }, { type: "integer" }, { type: "boolean" }],
+    anyOf: [{ type: "string" }, { type: "number" }, { type: "integer" }, { type: "boolean" }, { type: "null" }],
   }) valor!: string | number | boolean | null;
 }
 

@@ -33,23 +33,6 @@ const DIVERGENCIAS: Record<string, { motivo: string; preco_unitario: string }> =
   },
 };
 
-type Erro422 = { type: string; msg: string; input: unknown; ctx?: { min_length?: number } };
-
-/**
- * O legado aparta os espaços antes de medir o texto, então "   " é string_too_short. O pipe de infra/http
- * classifica o texto como chegou, vê comprimento suficiente e devolve value_error sem ctx, com a mesma msg.
- * Quando a infra classificar o valor já aparado, este mapeamento deve falhar e ser removido.
- */
-function esperadoPeloPipe(detail: unknown) {
-  return (detail as Erro422[]).map((erro) => {
-    const { input, ctx } = erro;
-    const minimo = ctx?.min_length;
-    if (erro.type !== "string_too_short" || typeof input !== "string" || minimo === undefined) return erro;
-    if ([...input].length < minimo || [...input.trim()].length >= minimo) return erro;
-    return { type: "value_error", msg: erro.msg, input: erro.input, loc: (erro as unknown as { loc: unknown }).loc };
-  });
-}
-
 async function subir() {
   const planos: PlanoRevisao[] = [];
   const fornecedores: object[] = [];
@@ -107,7 +90,7 @@ test("os 422 de preços e fornecedores são os do legado (type, loc, msg, input 
     const texto = await resposta.text();
     if (caso.status === 422) {
       assert.equal(resposta.status, 422, texto);
-      assert.deepEqual(JSON.parse(texto).detail, esperadoPeloPipe(caso.detail));
+      assert.deepEqual(JSON.parse(texto).detail, caso.detail);
       return;
     }
     const aceito = caso.aceito as Aceito | undefined;

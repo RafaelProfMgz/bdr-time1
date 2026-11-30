@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional, ApiSchema, getSchemaPath } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
 import { IsPydanticDecimal } from "../../../../infra/http/pydantic";
@@ -19,8 +19,7 @@ export class CorrecaoPrecoDto {
   @IsOptional() @Transform(aparar) @IsString(textoValido) @MaxLength(20, comprimentoMaximo(20)) unidade?: string | null;
 
   @ApiPropertyOptional({
-    nullable: true,
-    anyOf: [{ type: "number", minimum: 0, exclusiveMaximum: 1e13 as never }, { type: "string" }],
+    anyOf: [{ type: "null" }, { type: "number", minimum: 0, exclusiveMaximum: 1e13 as never }, { type: "string" }],
   })
   @IsOptional() @IsPydanticDecimal({ ge: 0, lt: 1e13 }) preco_unitario?: string | null;
 
@@ -28,6 +27,7 @@ export class CorrecaoPrecoDto {
   @IsOptional() @Transform(aparar) @IsString(textoValido) @MaxLength(20, comprimentoMaximo(20)) centro_custo_codigo?: string | null;
 }
 
+@ApiExtraModels(CorrecaoPrecoDto)
 @ApiSchema({ name: "RevisaoPreco", description: "Revisão humana de um preço da planilha. Corrigir e rejeitar exigem justificativa." })
 export class RevisaoPrecoDto {
   @ApiProperty({ enum: ACOES })
@@ -37,6 +37,6 @@ export class RevisaoPrecoDto {
   @IsOptional() @Transform(aparar) @IsString(textoValido) @MinLength(5, comprimentoMinimo(5)) @MaxLength(500, comprimentoMaximo(500))
   justificativa?: string | null;
 
-  @ApiPropertyOptional({ type: CorrecaoPrecoDto, nullable: true })
+  @ApiPropertyOptional({ anyOf: [{ $ref: getSchemaPath(CorrecaoPrecoDto) }, { type: "null" }] })
   @IsOptional() @IsObject() @ValidateNested() @Type(() => CorrecaoPrecoDto) correcao?: CorrecaoPrecoDto | null;
 }
