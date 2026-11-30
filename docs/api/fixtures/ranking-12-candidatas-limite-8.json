@@ -1,0 +1,323 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "backend/app/services/semelhanca.py",
+  "descricao": "Caso de referência da etapa 0.2: 12 candidatas e somente oito resultados.",
+  "pedido": {
+    "tipologia": "Galpão",
+    "area": 1000,
+    "capacidade": null,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": null,
+    "uf": null
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Galpão A00",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1000",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A00"
+    },
+    {
+      "id": 2,
+      "nome": "Galpão A01",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1008",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A01"
+    },
+    {
+      "id": 3,
+      "nome": "Galpão A02",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1016",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A02"
+    },
+    {
+      "id": 4,
+      "nome": "Galpão A03",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1024",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A03"
+    },
+    {
+      "id": 5,
+      "nome": "Galpão A04",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1032",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A04"
+    },
+    {
+      "id": 6,
+      "nome": "Galpão A05",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1040",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A05"
+    },
+    {
+      "id": 7,
+      "nome": "Galpão A06",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1048",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A06"
+    },
+    {
+      "id": 8,
+      "nome": "Galpão A07",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1056",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A07"
+    },
+    {
+      "id": 9,
+      "nome": "Galpão A08",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1064",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A08"
+    },
+    {
+      "id": 10,
+      "nome": "Galpão A09",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1072",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A09"
+    },
+    {
+      "id": 11,
+      "nome": "Galpão A10",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1080",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A10"
+    },
+    {
+      "id": 12,
+      "nome": "Galpão A11",
+      "tipologia": "Galpão",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1088",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "A11"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "A00",
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "A00",
+        "nota": 100,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A01",
+        "nota": 81,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.8
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A02",
+        "nota": 66,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 1.6
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A03",
+        "nota": 54,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 2.4
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A04",
+        "nota": 44,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 3.2
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A05",
+        "nota": 36,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 4.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A06",
+        "nota": 29,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 4.8
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "A07",
+        "nota": 24,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 5.6000000000000005
+          }
+        ],
+        "ausentes": []
+      }
+    ]
+  }
+}

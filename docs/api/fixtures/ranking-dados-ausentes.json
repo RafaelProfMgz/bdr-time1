@@ -1,0 +1,146 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "backend/app/services/semelhanca.py",
+  "descricao": "Campos não identificados permanecem ausentes e reduzem a cobertura.",
+  "pedido": {
+    "tipologia": "Galpão industrial",
+    "area": 1000,
+    "capacidade": 50,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": "Sapata corrida",
+    "uf": null
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Galpão completo",
+      "tipologia": "Galpão industrial",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1000",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "50",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "M00"
+    },
+    {
+      "id": 2,
+      "nome": "Galpão sem capacidade",
+      "tipologia": "Galpão industrial",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "1000",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "M01"
+    },
+    {
+      "id": 3,
+      "nome": "Galpão sem área",
+      "tipologia": "Galpão industrial",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": null,
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "50",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "M02"
+    },
+    {
+      "id": 4,
+      "nome": "Galpão sem dados",
+      "tipologia": "Galpão industrial",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": null,
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "M03"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "M00",
+      "M01",
+      "M02",
+      "M03"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "M00",
+        "nota": 100,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "M01",
+        "nota": 86,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": [
+          "Capacidade"
+        ]
+      },
+      {
+        "id_fixture": "M02",
+        "nota": 86,
+        "diferencas": [
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": [
+          "Área construída"
+        ]
+      },
+      {
+        "id_fixture": "M03",
+        "nota": 64,
+        "diferencas": [],
+        "ausentes": [
+          "Área construída",
+          "Capacidade",
+          "Tipo de fundação"
+        ]
+      }
+    ]
+  }
+}

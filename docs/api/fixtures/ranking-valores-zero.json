@@ -1,0 +1,120 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "backend/app/services/semelhanca.py",
+  "descricao": "Zero é um valor informado e não uma lacuna.",
+  "pedido": {
+    "tipologia": "Reservatório",
+    "area": 0,
+    "capacidade": 0,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": null,
+    "uf": null
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Reservatório zero",
+      "tipologia": "Reservatório",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "0",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "0",
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "Z00"
+    },
+    {
+      "id": 2,
+      "nome": "Reservatório com área",
+      "tipologia": "Reservatório",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "100",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "0",
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "Z01"
+    },
+    {
+      "id": 3,
+      "nome": "Reservatório sem capacidade",
+      "tipologia": "Reservatório",
+      "cidade": "Vila Inventada",
+      "uf": "MG",
+      "ano": 2025,
+      "area_m2": "0",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "Z02"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "Z00",
+      "Z02",
+      "Z01"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "Z00",
+        "nota": 100,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "Z02",
+        "nota": 83,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": [
+          "Capacidade"
+        ]
+      },
+      {
+        "id_fixture": "Z01",
+        "nota": 22,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      }
+    ]
+  }
+}
