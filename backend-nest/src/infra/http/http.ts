@@ -28,12 +28,6 @@ export function traceRequest(request: Request, response: Response, next: NextFun
   requestContext.run(id, next);
 }
 
-function naoFinito(value: unknown): boolean {
-  if (typeof value === "number") return !Number.isFinite(value);
-  if (Array.isArray(value)) return value.some(naoFinito);
-  return typeof value === "object" && value !== null && Object.values(value).some(naoFinito);
-}
-
 @Catch()
 export class FastApiExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -45,11 +39,7 @@ export class FastApiExceptionFilter implements ExceptionFilter {
       (body as { detail?: unknown; message?: unknown } | undefined)?.detail ??
       (body as { message?: unknown } | undefined)?.message ?? "Internal Server Error";
     if (status === 401) response.setHeader("WWW-Authenticate", "Bearer");
-    if (status === 500 || naoFinito(detail)) logger.error("Falha interna na requisição");
-    if (naoFinito(detail)) {
-      response.status(500).type("text/plain").send("Internal Server Error");
-      return;
-    }
+    if (status === 500) logger.error("Falha interna na requisição");
     response.status(status).json({ detail });
   }
 }
@@ -185,9 +175,7 @@ function issues(errors: ValidationError[], prefix: Loc, parent: unknown): object
     if (input === undefined) return [faltando(loc, parent ?? null)];
     const spec = error.target ? especificacoesDe(error.target.constructor as Classe).get(property) : undefined;
     const failure = (spec && classificar(spec, input)) ?? ("nestedValidation" in constraints ? MODELO_ESPERADO : undefined);
-    const own = failure ? erro(loc, input, failure) : {
-      type: "value_error", loc, msg: Object.values(constraints)[0], input,
-    };
+    const own = erro(loc, input, failure ?? { type: "value_error", msg: Object.values(constraints)[0] });
     if (failure?.type === "too_long" || failure?.type === "list_type") return [own];
     return failure?.type === "too_short" && nested.length ? nested : [own, ...nested];
   });

@@ -13,7 +13,7 @@ import { EmpresaDto, MembroDto } from "../../modules/empresa/presentation/http/e
 import { FastApiExceptionFilter, legacyJsonBody, legacyValidation } from "./http";
 import { casos } from "./pydantic.casos";
 import {
-  IsPydanticDecimal, lerBooleano, lerDecimal, lerInteiro, lerLista, lerLiteral, lerNumero, lerTexto, parametro, type Resultado,
+  IsPydanticDecimal, serializavel, lerBooleano, lerDecimal, lerInteiro, lerLista, lerLiteral, lerNumero, lerTexto, parametro, type Resultado,
 } from "./pydantic";
 
 enum Papel { admin = "admin", comercial = "comercial" }
@@ -108,12 +108,8 @@ test("422 sai igual ao FastAPI/Pydantic do legado", async (t) => {
         body: caso.corpo,
       }),
     });
-    const recebido = caso.texto !== undefined
-      ? { status: response.status, texto: await response.text(), tipo: response.headers.get("content-type") }
-      : response.status === 422 ? (await response.json() as { detail: unknown }).detail : response.status;
-    const esperado = caso.texto !== undefined
-      ? { status: caso.status, texto: caso.texto, tipo: caso.tipo }
-      : caso.status === 422 ? caso.detail : caso.status;
+    const recebido = response.status === 422 ? (await response.json() as { detail: unknown }).detail : response.status;
+    const esperado = caso.status === 422 ? caso.detail : caso.status;
     try {
       assert.deepEqual(recebido, esperado);
     } catch {
@@ -121,6 +117,16 @@ test("422 sai igual ao FastAPI/Pydantic do legado", async (t) => {
     }
   }
   assert.deepEqual(divergencias, []);
+});
+
+test("casos de divergência intencional esperam 422 e citam o motivo", () => {
+  const intencionais = casos.filter((caso) => caso.divergencia !== undefined);
+  assert.ok(intencionais.length > 0);
+  for (const caso of intencionais) {
+    assert.equal(caso.status, 422, caso.nome);
+    assert.match(caso.corpo ?? "", /NaN|Infinity/, caso.nome);
+    assert.match(JSON.stringify(caso.detail), /"(NaN|Infinity|-Infinity)"/, caso.nome);
+  }
 });
 
 test("os valores aceitos pelo Pydantic são convertidos antes da validação", async (t) => {
@@ -198,6 +204,14 @@ test("leitores reproduzem as regras de conversão do Pydantic", () => {
   assert.deepEqual(lerInteiro(true), { ok: true, value: 1 });
   for (const text of ["1.50", "1e2", "", "1.", ".5", "0x10", "٣"]) assert.equal(falha(lerInteiro(text)), "int_parsing", text);
   assert.equal(falha(lerInteiro(1.5)), "int_from_float");
+  for (const naoFinito of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.equal(falha(lerInteiro(naoFinito)), "finite_number");
+    assert.equal(falha(lerDecimal(naoFinito)), "finite_number");
+    assert.equal(falha(lerTexto(naoFinito)), "string_type");
+  }
+  assert.deepEqual(serializavel({ a: [Number.NaN, 1], b: { c: -Infinity }, d: Infinity }), { a: ["NaN", 1], b: { c: "-Infinity" }, d: "Infinity" });
+  const limpo = { a: [1, "x"] };
+  assert.equal(serializavel(limpo), limpo);
   assert.equal(falha(lerInteiro(null)), "int_type");
   assert.deepEqual(lerNumero("1e3"), { ok: true, value: 1000 });
   assert.deepEqual(lerNumero(".5"), { ok: true, value: 0.5 });

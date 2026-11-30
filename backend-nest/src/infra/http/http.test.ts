@@ -131,9 +131,11 @@ test("corpo JSON malformado devolve 422 json_invalid no formato do legado", asyn
   }
 
   const naoFinito = await post('{"nome": NaN}');
-  assert.equal(naoFinito.status, 500);
-  assert.equal(naoFinito.headers.get("content-type"), "text/plain; charset=utf-8");
-  assert.equal(await naoFinito.text(), "Internal Server Error");
+  assert.equal(naoFinito.status, 422);
+  assert.match(naoFinito.headers.get("content-type") ?? "", /^application\/json/);
+  assert.deepEqual(await naoFinito.json(), {
+    detail: [{ type: "string_type", loc: ["body", "nome"], msg: "Input should be a valid string", input: "NaN" }],
+  });
 
   const invalid = await post("{}");
   assert.equal(invalid.status, 422);

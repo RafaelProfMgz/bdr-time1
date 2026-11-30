@@ -9,11 +9,15 @@ Os modelos `Probe`, `Filho` e as rotas `/q` e `/p/{obra_id}` espelham as classes
 """
 
 import json
+import math
 from decimal import Decimal
 from enum import Enum
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, Path, Query
+from fastapi import FastAPI, Path, Query, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
@@ -54,6 +58,25 @@ class Consulta(BaseModel):
 
 
 app = FastAPI()
+
+SANITIZAR = False
+
+
+def sem_nao_finitos(valor):
+    if isinstance(valor, float) and not math.isfinite(valor):
+        return "NaN" if math.isnan(valor) else ("Infinity" if valor > 0 else "-Infinity")
+    if isinstance(valor, list):
+        return [sem_nao_finitos(item) for item in valor]
+    if isinstance(valor, dict):
+        return {chave: sem_nao_finitos(item) for chave, item in valor.items()}
+    return valor
+
+
+@app.exception_handler(RequestValidationError)
+async def validacao(request: Request, exc: RequestValidationError):
+    if not SANITIZAR:
+        return await request_validation_exception_handler(request, exc)
+    return JSONResponse(status_code=422, content={"detail": sem_nao_finitos(exc.errors())})
 
 
 @app.post("/probe")
@@ -105,16 +128,20 @@ cliente = TestClient(app, raise_server_exceptions=False)
 casos = []
 
 
-def registrar(nome, metodo, url, resposta, corpo=None):
-    tipo = resposta.headers.get("content-type", "")
-    if tipo.startswith("application/json"):
-        caso = dict(nome=nome, metodo=metodo, url=url, status=resposta.status_code,
-                    detail=resposta.json().get("detail"))
-    else:
-        caso = dict(nome=nome, metodo=metodo, url=url, status=resposta.status_code, detail=None,
-                    texto=resposta.text, tipo=tipo)
+DIVERGENCIA = (
+    "O legado devolve 500 text/plain porque o JSONResponse do FastAPI serializa com allow_nan=False. "
+    "O Nest devolve 422 no formato Pydantic, com NaN/Infinity/-Infinity do input como texto."
+)
+
+
+def registrar(nome, metodo, url, resposta, corpo=None, divergencia=False):
+    assert resposta.headers["content-type"].startswith("application/json"), (nome, resposta.status_code)
+    caso = dict(nome=nome, metodo=metodo, url=url, status=resposta.status_code,
+                detail=resposta.json().get("detail"))
     if corpo is not None:
         caso["corpo"] = corpo
+    if divergencia:
+        caso["divergencia"] = DIVERGENCIA
     casos.append(caso)
 
 
@@ -138,7 +165,17 @@ def valido_com(**alteracoes):
 
 
 def bruto(nome, url, texto):
+    global SANITIZAR
     r = cliente.post(url, content=texto.encode(), headers={"content-type": "application/json"})
+    if r.status_code == 500:
+        SANITIZAR = True
+        try:
+            r = cliente.post(url, content=texto.encode(), headers={"content-type": "application/json"})
+        finally:
+            SANITIZAR = False
+        assert r.status_code == 422, (nome, r.status_code)
+        registrar(nome, "POST", url, r, texto, divergencia=True)
+        return
     registrar(nome, "POST", url, r, texto)
 
 
@@ -252,6 +289,15 @@ for texto_literal in ("NaN", "Infinity", "-Infinity"):
     bruto(f"itens com elemento {texto_literal}", "/probe", valido_com(itens=Cru(f"[{literal}]")))
     bruto(f"filho {texto_literal}", "/probe", valido_com(filho=literal))
     bruto(f"campo ausente com extra {texto_literal}", "/probe", valido_com(nome=..., extra=literal))
+for texto_literal in ("NaN", "Infinity", "-Infinity"):
+    literal = Cru(texto_literal)
+    bruto(f"vários erros com {texto_literal}", "/probe",
+          valido_com(nome="a", quantidade=literal, ativo="y", nota=literal))
+    bruto(f"item com campo {texto_literal}", "/probe", valido_com(itens=Cru(f'[{{"campo": {literal}}}]')))
+    bruto(f"item sem campo com extra {texto_literal}", "/probe", valido_com(itens=Cru(f'[{{"extra": {literal}}}]')))
+    bruto(f"membro com e-mail {texto_literal}", "/membros", f'{{"email": {literal}, "grupo": "admin"}}')
+    bruto(f"empresa com cep {texto_literal}", "/empresas",
+          json.dumps({"nome": "Empresa", "endereco": {**ENDERECO, "cep": ...}}, default=str).replace('"Ellipsis"', texto_literal))
 bruto("corpo lista com NaN", "/probe", "[NaN, 1]")
 bruto("NaN com sufixo", "/probe", valido_com(preco=Cru("NaNx")))
 bruto("nan minúsculo", "/probe", valido_com(preco=Cru("nan")))
@@ -284,7 +330,7 @@ consulta("query de modelo aceita", "/qd?obrig=1&limite=2")
 
 print("export type Caso = {")
 print("  nome: string; metodo: \"GET\" | \"POST\"; url: string; status: number; detail: unknown; corpo?: string;")
-print("  texto?: string; tipo?: string;")
+print("  divergencia?: string;")
 print("};\n")
 print("export const casos: Caso[] = [")
 for caso in casos:

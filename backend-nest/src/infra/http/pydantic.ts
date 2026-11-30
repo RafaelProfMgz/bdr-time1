@@ -59,6 +59,7 @@ export function lerInteiro(input: unknown, rules: Limites = {}): Resultado<numbe
   let value: number;
   if (typeof input === "boolean") value = Number(input);
   else if (typeof input === "number") {
+    if (!Number.isFinite(input)) return falha("finite_number", "Input should be a finite number");
     if (!Number.isInteger(input)) {
       return falha("int_from_float", "Input should be a valid integer, got a number with a fractional part");
     }
@@ -219,11 +220,30 @@ export function lerLista(input: unknown, rules: { minLength?: number; maxLength?
 
 export type Loc = (string | number)[];
 
+const naoFinito = (value: unknown): boolean => {
+  if (typeof value === "number") return !Number.isFinite(value);
+  if (Array.isArray(value)) return value.some(naoFinito);
+  return typeof value === "object" && value !== null && Object.values(value).some(naoFinito);
+};
+
+const textoNaoFinito = (value: number) => (Number.isNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity");
+
+export function serializavel(value: unknown): unknown {
+  if (!naoFinito(value)) return value;
+  if (typeof value === "number") return textoNaoFinito(value);
+  if (Array.isArray(value)) return value.map(serializavel);
+  const copy: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as object)) {
+    Object.defineProperty(copy, key, { value: serializavel(item), enumerable: true, writable: true, configurable: true });
+  }
+  return copy;
+}
+
 export const faltando = (loc: Loc, input: unknown = null) =>
-  ({ type: "missing", loc, msg: "Field required", input });
+  ({ type: "missing", loc, msg: "Field required", input: serializavel(input) });
 
 export const erro = (loc: Loc, input: unknown, { type, msg, ctx }: Falha) =>
-  ({ type, loc, msg, input, ...(ctx ? { ctx } : {}) });
+  ({ type, loc, msg, input: serializavel(input), ...(ctx ? { ctx } : {}) });
 
 export function IsPydanticDecimal(rules: RegrasDecimal = {}, options?: ValidationOptions) {
   return (target: object, propertyName: string) => registerDecorator({
