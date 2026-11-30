@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
-      nest: ${{ steps.filter.outputs.nest }}
+      indexador: ${{ steps.filter.outputs.indexador }}
       similaridade: ${{ steps.filter.outputs.similaridade }}
       processamento: ${{ steps.filter.outputs.processamento }}
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -37,17 +37,17 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
-              - 'docker-compose.yml'
+              - 'docker-compose*.yml'
               - '.github/workflows/ci.yml'
-            nest:
-              - 'backend-nest/**'
-              - 'docker-compose.override.yml'
+            indexador:
+              - 'indexador/**'
+              - 'docker-compose*.yml'
               - '.github/workflows/ci.yml'
             similaridade:
-              - 'services/similaridade/**'
+              - 'workers/similaridade/**'
               - '.github/workflows/ci.yml'
             processamento:
-              - 'services/processamento/**'
+              - 'workers/processamento/**'
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
@@ -110,89 +110,54 @@ jobs:
         run: gitleaks git --redact --verbose --exit-code 1 .
 
   backend:
-    name: Backend · lint e testes
+    name: Backend · lint, tipos, contrato e imagem
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    # Postgres real: os testes de RLS e de autenticação criam um banco temporário nele.
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: traco
-          POSTGRES_USER: traco
-          POSTGRES_PASSWORD: traco_ci
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U traco -d traco"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DB_HOST: localhost
-      DB_PORT: "5432"
-      DB_USER: traco
-      DB_PASSWORD: traco_ci
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv python install 3.12
-      - run: uv sync --frozen
-      - name: Ruff (lint)
-        run: uv run ruff check --output-format=github .
-      - name: Ruff (formatação)
-        run: uv run ruff format --check .
-      - name: Pytest
-        run: uv run pytest -q
-
-  backend-build:
-    name: Backend · build da imagem Docker
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: hadolint/hadolint-action@v3.5.0
-        with:
-          dockerfile: backend/Dockerfile
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: backend
-          push: false
-          platforms: linux/amd64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  nest:
-    name: NestJS · lint, tipos, contrato e imagem
-    needs: changes
-    if: needs.changes.outputs.nest == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend-nest
-    steps:
-      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
-          package_json_file: backend-nest/package.json
+          package_json_file: backend/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend-nest/pnpm-lock.yaml
+          cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: docker build .
-      - run: docker compose --profile nest config --quiet
+      - run: docker compose config --quiet
         working-directory: .
+
+  indexador:
+    name: Indexador · lint, tipos, testes e imagem
+    needs: changes
+    if: needs.changes.outputs.indexador == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: indexador
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: indexador/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: indexador/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: docker build .
 
   similaridade:
     name: Similaridade · lint, testes e imagem
@@ -201,14 +166,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/similaridade
+        working-directory: workers/similaridade
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
         with:
           version: "0.13.10"
           enable-cache: true
-          cache-dependency-glob: services/similaridade/uv.lock
+          cache-dependency-glob: workers/similaridade/uv.lock
       - run: uv python install 3.12.16
       - run: uv sync --frozen
       - name: Ruff (lint)
@@ -226,14 +191,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/processamento
+        working-directory: workers/processamento
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
         with:
           version: "0.13.10"
           enable-cache: true
-          cache-dependency-glob: services/processamento/uv.lock
+          cache-dependency-glob: workers/processamento/uv.lock
       - run: uv python install 3.12.16
       - run: uv sync --frozen
       - name: Ruff (lint)
@@ -303,7 +268,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, pr-rules, security, backend, backend-build, nest, similaridade, processamento, frontend, infra]
+    needs: [changes, pr-rules, security, backend, indexador, similaridade, processamento, frontend, infra]
     runs-on: ubuntu-latest
     env:
       EVENTO: ${{ github.event_name }}
@@ -311,14 +276,13 @@ jobs:
       R_PR_RULES: ${{ needs.pr-rules.result }}
       R_SECURITY: ${{ needs.security.result }}
       R_BACKEND: ${{ needs.backend.result }}
-      R_BACKEND_BUILD: ${{ needs.backend-build.result }}
-      R_NEST: ${{ needs.nest.result }}
+      R_INDEXADOR: ${{ needs.indexador.result }}
       R_SIMILARIDADE: ${{ needs.similaridade.result }}
       R_PROCESSAMENTO: ${{ needs.processamento.result }}
       R_FRONTEND: ${{ needs.frontend.result }}
       R_INFRA: ${{ needs.infra.result }}
       F_BACKEND: ${{ needs.changes.outputs.backend }}
-      F_NEST: ${{ needs.changes.outputs.nest }}
+      F_INDEXADOR: ${{ needs.changes.outputs.indexador }}
       F_SIMILARIDADE: ${{ needs.changes.outputs.similaridade }}
       F_PROCESSAMENTO: ${{ needs.changes.outputs.processamento }}
       F_FRONTEND: ${{ needs.changes.outputs.frontend }}
@@ -347,8 +311,7 @@ jobs:
           exigir pr-rules "$R_PR_RULES" "$pr_filtro"
           exigir security "$R_SECURITY" -
           exigir backend "$R_BACKEND" "$F_BACKEND"
-          exigir backend-build "$R_BACKEND_BUILD" "$F_BACKEND"
-          exigir nest "$R_NEST" "$F_NEST"
+          exigir indexador "$R_INDEXADOR" "$F_INDEXADOR"
           exigir similaridade "$R_SIMILARIDADE" "$F_SIMILARIDADE"
           exigir processamento "$R_PROCESSAMENTO" "$F_PROCESSAMENTO"
           exigir frontend "$R_FRONTEND" "$F_FRONTEND"
