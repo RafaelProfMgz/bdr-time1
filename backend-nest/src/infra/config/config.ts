@@ -54,16 +54,16 @@ function httpUrl(value: string, name: string) {
 const BEDROCK_REGIAO = /^[a-z]{2}(?:-[a-z]+)+-\d+$/;
 const BEDROCK_MODELO = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 
-function similaridadeUrl(value: string | undefined) {
+function urlBase(value: string | undefined, name: string) {
   if (!value?.trim()) return undefined;
   let url: URL;
   try {
     url = new URL(value.trim());
   } catch {
-    throw new Error("SIMILARIDADE_URL exige uma URL HTTP ou HTTPS");
+    throw new Error(`${name} exige uma URL HTTP ou HTTPS`);
   }
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("SIMILARIDADE_URL exige uma URL HTTP ou HTTPS sem credenciais, consulta ou fragmento");
+    throw new Error(`${name} exige uma URL HTTP ou HTTPS sem credenciais, consulta ou fragmento`);
   }
   return url.href.endsWith("/") ? url.href : `${url.href}/`;
 }
@@ -140,10 +140,14 @@ export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_F
     meiliSearchKey: meiliSearchKey(env, searchKeyFile),
     meiliIndexPrefix,
     meiliTimeoutMs: integer(env, "MEILI_TIMEOUT_MS", 5000, 30000),
-    similaridadeUrl: similaridadeUrl(env.SIMILARIDADE_URL),
+    similaridadeUrl: urlBase(env.SIMILARIDADE_URL, "SIMILARIDADE_URL"),
     similaridadeTimeoutMs: integer(env, "SIMILARIDADE_TIMEOUT_MS", 5000, 60000),
     similaridadeMaxCorpoBytes: integer(env, "SIMILARIDADE_MAX_CORPO_BYTES", 1_048_576, 16_777_216),
     similaridadeMaxRespostaBytes: integer(env, "SIMILARIDADE_MAX_RESPOSTA_BYTES", 262_144, 16_777_216),
+    processamentoUrl: urlBase(env.PROCESSAMENTO_URL, "PROCESSAMENTO_URL"),
+    processamentoTimeoutMs: integer(env, "PROCESSAMENTO_TIMEOUT_MS", 30_000, 1_800_000),
+    processamentoTranscricaoTimeoutMs: integer(env, "PROCESSAMENTO_TRANSCRICAO_TIMEOUT_MS", 300_000, 1_800_000),
+    s3EndpointPublico: optionalUrl("S3_ENDPOINT_PUBLICO"),
     bedrockModelo: textoOpcional(env, "BEDROCK_MODELO", "us.amazon.nova-2-lite-v1:0", BEDROCK_MODELO),
     bedrockRegion: textoOpcional(env, "BEDROCK_REGION", "us-east-1", BEDROCK_REGIAO),
     bedrockAccessKeyId: segredoOpcional(env, "BEDROCK_AWS_ACCESS_KEY_ID"),

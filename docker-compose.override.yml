@@ -15,9 +15,11 @@ x-api-nest-env: &api-nest-env
   AWS_SECRET_ACCESS_KEY: minio_local_secret
   S3_BUCKET: traco-documentos
   S3_ENDPOINT_URL: http://minio:9000
+  S3_ENDPOINT_PUBLICO: http://localhost:9000  # URLs assinadas abertas pelo navegador
   SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
   SQS_ENDPOINT_URL: http://elasticmq:9324
   SIMILARIDADE_URL: http://similaridade:8001
+  PROCESSAMENTO_URL: http://processamento:8002
 
 services:
   firebase-auth:
@@ -59,6 +61,15 @@ services:
     init: true
     restart: unless-stopped
 
+  processamento:
+    profiles: ["nest"]
+    build: ./services/processamento
+    init: true
+    restart: unless-stopped
+    expose: ["8002"]
+    volumes:
+      - whisper-cache:/var/cache/whisper
+
   worker-nest:
     profiles: ["nest"]
     image: traco-backend-nest-local
@@ -77,3 +88,4 @@ services:
 
 volumes:
   firebase-auth-data:
+  whisper-cache:
