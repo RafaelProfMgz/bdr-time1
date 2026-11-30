@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PoolClient } from "pg";
 import { HistoricoPostgres } from "./historico-postgres";
-import { comIdInteiro, inteiroJson } from "./inteiro-json";
+import { comIdInteiro, inteiroJson, inteiroJsonLiteral } from "./inteiro-json";
 
 const BIGINT_MAXIMO = "9223372036854775807";
 const ACIMA_DO_SEGURO = "9007199254740993";
@@ -13,6 +13,12 @@ test("inteiroJson serializa como inteiro JSON, inclusive acima de 2^53", () => {
   assert.equal(JSON.stringify({ id: inteiroJson(ACIMA_DO_SEGURO) }), `{"id":${ACIMA_DO_SEGURO}}`);
   assert.equal(JSON.stringify({ id: inteiroJson(BIGINT_MAXIMO) }), `{"id":${BIGINT_MAXIMO}}`);
   assert.equal(JSON.stringify({ id: inteiroJson("-3") }), '{"id":-3}');
+});
+
+test("inteiroJsonLiteral preserva o literal exato depois de clonar o documento", () => {
+  const documento = { schema: { maximum: inteiroJsonLiteral(BIGINT_MAXIMO) } };
+  assert.equal(JSON.stringify(documento), `{"schema":{"maximum":${BIGINT_MAXIMO}}}`);
+  assert.throws(() => inteiroJsonLiteral("1.5"), /Inteiro inválido/);
 });
 
 test("inteiroJson recusa texto que não é inteiro", () => {

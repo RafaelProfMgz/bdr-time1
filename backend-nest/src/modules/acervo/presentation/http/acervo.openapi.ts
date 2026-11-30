@@ -2,6 +2,7 @@ import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiParam, ApiProperty, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { ApiPermissao } from "../../../../infra/http/http";
 import { ApiEmpresaAtiva } from "../../../empresa/presentation/http/acesso.http";
+import { inteiroJsonLiteral } from "../../infra/inteiro-json";
 
 export class Erro {
   @ApiProperty({ example: "exige a permissão orcamento:criar" }) detail!: string;
@@ -36,7 +37,7 @@ interface Parametro {
 
 export const ID_OBRA: Esquema = { type: "integer", minimum: 1, maximum: 2147483647 };
 
-export const ID_BIGINT: Esquema = { type: "integer", minimum: 1, maximum: Number(2n ** 63n - 1n) };
+export const ID_BIGINT: Esquema = { type: "integer", minimum: 1, maximum: inteiroJsonLiteral("9223372036854775807") };
 
 export function paginaDaObra(padrao = 100): Parametro[] {
   return [
