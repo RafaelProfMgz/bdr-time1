@@ -6,6 +6,7 @@ import { Indexador } from "../application/indexador";
 import { INDICES, SUFIXOS } from "../domain/indices";
 import { IndexacaoPostgres } from "./indexacao-postgres";
 import { criarIndices } from "./meili-indexacao";
+import { TravaPostgres } from "./trava-postgres";
 
 // Integração real, com o PostgreSQL do Compose (migrações aplicadas) e um Meilisearch descartável.
 // TRACO_POSTGRES_HOST (+ _PORT, _USER, _PASSWORD, _DB) e TRACO_INDEXACAO_MEILI_URL / TRACO_INDEXACAO_MEILI_KEY (chave mestra).
@@ -61,16 +62,20 @@ async function meili(metodo: string, caminho: string, corpo?: unknown) {
   return await resposta.json() as Record<string, unknown>;
 }
 
-async function porEmpresa(sufixo: string) {
-  const resposta = await meili("POST", `/indexes/${prefixo}${sufixo}/search`, { q: "", limit: 0, facets: ["empresa_id"] });
+async function porEmpresa(sufixo: string, base = prefixo) {
+  const resposta = await meili("POST", `/indexes/${base}${sufixo}/search`, { q: "", limit: 0, facets: ["empresa_id"] });
   return (resposta.facetDistribution as { empresa_id: Record<string, number> }).empresa_id;
 }
 
-const indexador = () => new Indexador(
+const prefixoAtivo = `${prefixo}_a`;
+const indexador = (modo: "homologacao" | "ativo" = "homologacao") => new Indexador(
   new IndexacaoPostgres(dono),
-  criarIndices({ url: meiliUrl ?? "", chave: meiliChave, timeoutMs: 5000 }, prefixo),
-  { modo: "homologacao" },
+  criarIndices({ url: meiliUrl ?? "", chave: meiliChave, timeoutMs: 5000 }, modo === "ativo" ? prefixoAtivo : prefixo),
+  { modo },
 );
+const sufixos: Record<string, string> = {
+  itens: "", textos: "_textos", obras: "_obras", orcamentos: "_orcamentos", historico: "_historico",
+};
 
 before(async () => {
   if (opcoes.skip) return;
@@ -83,7 +88,10 @@ after(async () => {
     await dono.end();
     return;
   }
-  for (const indice of INDICES) await meili("DELETE", `/indexes/${prefixo}${SUFIXOS[indice]}`);
+  for (const indice of INDICES) {
+    await meili("DELETE", `/indexes/${prefixo}${SUFIXOS[indice]}`);
+    await meili("DELETE", `/indexes/${prefixoAtivo}${SUFIXOS[indice]}`);
+  }
   await dono.query("DELETE FROM empresa WHERE id = ANY($1::uuid[])", [[empresas.A, empresas.B]]);
   await dono.end();
 });
@@ -92,16 +100,13 @@ test("homologação indexa cada empresa só com os seus documentos e reprocessar
   const antes = Number((await dono.query("SELECT count(*) AS n FROM item_busca_pendente")).rows[0].n);
   await indexador().homologar();
   await indexador().homologar();
-  const sufixos: Record<string, string> = {
-    itens: "", textos: "_textos", obras: "_obras", orcamentos: "_orcamentos", historico: "_historico",
-  };
   for (const [nome, sufixo] of Object.entries(sufixos)) {
     const contagem = await porEmpresa(sufixo);
     for (const empresa of Object.values(empresas)) {
       assert.equal(contagem[empresa], esperado[nome as keyof typeof esperado], `${nome}: ${empresa}`);
     }
   }
-  // Os marcadores do legado ficam como estavam: a homologação não consome a fila.
+  // Os marcadores ficam como estavam: a homologação não consome a fila.
   assert.equal(Number((await dono.query("SELECT count(*) AS n FROM item_busca_pendente")).rows[0].n), antes);
 });
 
@@ -114,4 +119,38 @@ test("o filtro por empresa_id do índice de itens nunca devolve documento de out
     "SELECT id::text FROM item_planilha WHERE empresa_id = $1 AND status IN ('aprovado', 'corrigido')", [empresas.A],
   )).rows.map((r: { id: string }) => r.id).sort();
   assert.deepEqual(ids, doBanco);
+});
+
+test("modo ativo drena os marcadores e a contagem por empresa no Meilisearch bate com a do banco", opcoes, async () => {
+  const ativo = indexador("ativo");
+  assert.ok(await ativo.drenar(() => true) > 0);
+  assert.equal(await ativo.drenar(() => true), 0);
+  const consultaveis = (await dono.query(
+    `SELECT i.empresa_id, count(*)::int AS n FROM item_planilha i JOIN documento d ON d.id = i.documento_id
+     WHERE i.empresa_id = ANY($1::uuid[]) AND i.status IN ('aprovado', 'corrigido') AND d.status <> 'superado' GROUP BY i.empresa_id`,
+    [[empresas.A, empresas.B]],
+  )).rows as { empresa_id: string; n: number }[];
+  const itens = await porEmpresa("", prefixoAtivo);
+  for (const { empresa_id, n } of consultaveis) assert.equal(itens[empresa_id], n, `itens no banco: ${empresa_id}`);
+  for (const [nome, sufixo] of Object.entries(sufixos)) {
+    const contagem = await porEmpresa(sufixo, prefixoAtivo);
+    for (const empresa of Object.values(empresas)) {
+      assert.equal(contagem[empresa], esperado[nome as keyof typeof esperado], `${nome}: ${empresa}`);
+    }
+  }
+  assert.equal(Number((await dono.query("SELECT count(*) AS n FROM item_busca_pendente")).rows[0].n), 0);
+});
+
+test("a trava no Postgres impede duas instâncias ao mesmo tempo", opcoes, async () => {
+  const config = {
+    host, port: Number(process.env.TRACO_POSTGRES_PORT ?? "5432"), database: process.env.TRACO_POSTGRES_DB ?? "traco",
+    user: process.env.TRACO_POSTGRES_USER ?? "traco", password: process.env.TRACO_POSTGRES_PASSWORD ?? "traco_local",
+  };
+  const primeira = new TravaPostgres(config);
+  const segunda = new TravaPostgres(config);
+  assert.equal(await primeira.tentar(), true);
+  assert.equal(await segunda.tentar(), false);
+  await primeira.liberar();
+  assert.equal(await segunda.tentar(), true);
+  await segunda.liberar();
 });

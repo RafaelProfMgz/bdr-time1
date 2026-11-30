@@ -9,7 +9,7 @@ export const STATUS_BRUTO = "bruto";
 
 const decimal = (valor: unknown) => (valor === null || valor === undefined ? null : Number(valor));
 
-/** Mesma regra de `numero_do_campo` do legado: vírgula decimal, só valor finito e positivo. */
+/** Aceita vírgula decimal (o ponto é milhar) e só devolve valor finito e positivo. */
 export function numeroDoCampo(valor: string | null | undefined): number | null {
   if (valor === null || valor === undefined) return null;
   const texto = valor.includes(",") ? valor.trim().replaceAll(".", "").replace(",", ".") : valor.trim();
