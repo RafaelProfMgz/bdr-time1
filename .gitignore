@@ -14,8 +14,7 @@ __pycache__/
 !.env.example
 
 # Documentos de amostra da BDR (confidenciais, não versionar)
-backend/data/*
-!backend/data/.gitkeep
+backend/data/
 
 # Terraform
 **/.terraform/

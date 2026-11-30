@@ -6,15 +6,18 @@
 #
 # Só a API fica exposta (porta 80); Postgres, MinIO, ElasticMQ e Meilisearch continuam
 # presos em 127.0.0.1 e na rede interna do Docker. O security group libera só 80 e SSH.
-# JWT_SECRET vem do arquivo .env da raiz, gerado na instância (fora do Git).
+# Com -f explícito o Compose não carrega docker-compose.override.yml: nada do emulador do
+# Firebase entra aqui. FIREBASE_PROJECT_ID e, se houver, FIREBASE_CREDENTIALS_JSON vêm do
+# arquivo .env da raiz, gerado na instância (fora do Git).
 
 x-restart: &restart
   restart: unless-stopped
 
 x-env-aws: &env-aws
   APP_ENV: hml
-  JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env da instância}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?defina FIREBASE_PROJECT_ID no .env da instância}
+  FIREBASE_CREDENTIALS_JSON: ${FIREBASE_CREDENTIALS_JSON:-}
 
 services:
   postgres: *restart
@@ -22,16 +25,10 @@ services:
   elasticmq: *restart
   meilisearch: *restart
 
-  meili-init:
-    environment: *env-aws
-
   api:
     <<: *restart
     environment: *env-aws
     ports: ["80:8000"]
 
   worker:
-    environment: *env-aws
-
-  indexador-busca:
     environment: *env-aws

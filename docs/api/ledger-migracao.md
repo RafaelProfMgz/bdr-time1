@@ -4,7 +4,7 @@ Estado atual da migração do backend Python para NestJS. Atualizado no fim de c
 
 ## Matriz das 44 operações
 
-Todas as 44 operações estão implementadas no NestJS, em `backend-nest/src/modules/`. Onde indica o módulo que contém a rota. Dono é o agente que responde pelo módulo.
+Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/`. Onde indica o módulo que contém a rota. Dono é o agente que responde pelo módulo.
 
 | Método | Caminho | Status | Onde | Dono |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Todas as 44 operações estão implementadas no NestJS, em `backend-nest/src/mod
 | 2. Identidade e acesso | feita | Nenhuma. |
 | 3. Leitura e escrita | quase feita | 3.4 cache. 3.5 schemas de resposta 200 das 13 rotas de acervo. |
 | 4. Ranking e planejamento | feita | Nenhuma. |
-| 5. Arquivos, worker e indexação | parcial | 5.1, 5.2 (`services/processamento`) e 5.4 (worker SQS desligado por `WORKER_NEST_ATIVO`) feitas. 5.3 comandos de importação e seeds. 5.5 indexação. |
+| 5. Arquivos, worker e indexação | parcial | 5.1, 5.2 (`workers/processamento`) e 5.4 (worker SQS desligado por `WORKER_NEST_ATIVO`) feitas. 5.3 comandos de importação e seeds. 5.5 indexação. |
 | 6. Homologação e troca | parcial | 6.1 parcial: Terraform desligado em `infra/` (#56). Compose e CI dos serviços feitos (#62, #65). 6.2 a 6.5 dependem do usuário: apply, troca de tráfego, `main` e deploy. |
 
 ## Divergências intencionais do legado

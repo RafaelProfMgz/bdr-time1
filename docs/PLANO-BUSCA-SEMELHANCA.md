@@ -62,7 +62,7 @@ texto, 26 obras, 55 orçamentos). 94 testes no backend.
 - Testes: mesmo resultado do ranking atual do front para os mesmos dados.
 
 **Resultado (29/11/2026):** `POST /planejamento/semelhantes` (permissão `obra:ver`) em
-`app/services/semelhanca.py`, com o scikit-learn na mesma imagem do backend. Ajustes em relação
+`semelhanca.py`, com o scikit-learn na mesma imagem do backend (hoje em `workers/similaridade/`). Ajustes em relação
 ao desenho acima:
 - Fluxo: Meilisearch (`<índice>_obras`, filtro empresa + tipologia, devolve só `id`) →
   Postgres com RLS confere empresa e tipologia e traz os campos revisados → scikit-learn

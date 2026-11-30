@@ -19,16 +19,24 @@ Rode só os blocos das pastas alteradas. Pare no primeiro erro, corrija e rode d
 
 ```bash
 cd backend
-uv sync --frozen
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -q
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
 ```
 
 Se mudou `Dockerfile` ou dependências e o Docker estiver disponível: `docker build backend`.
-Se mudou `docker-compose.yml`: `docker compose config -q` na raiz.
-Se mudou rota ou schema: `uv run python -m app.scripts.exportar_openapi` e commit de `docs/api/openapi.json`.
-Se mudou modelo em `app/models/`, confirme que existe migração nova em `migrations/versions/`.
+Se mudou `docker-compose*.yml`: `docker compose config -q` na raiz.
+Se mudou rota ou schema: o contrato é `docs/api/openapi.json`, congelado; mudança nele vai em PR próprio.
+Se mudou o banco: migração nova em `backend/prisma/migrations/<n>_<descricao>/migration.sql`.
+
+## 2b. Indexador e workers Python (`indexador/**`, `workers/**`)
+
+```bash
+cd indexador && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test
+cd workers/similaridade && uv sync --frozen && uv run ruff check . && uv run ruff format --check . && uv run pytest -q
+cd workers/processamento && uv sync --frozen && uv run ruff check . && uv run pytest -q
+```
 
 ## 3. Frontend (`frontend/**`)
 

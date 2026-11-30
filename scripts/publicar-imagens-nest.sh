@@ -15,8 +15,8 @@ if ! grep -Eq '^[[:space:]]*nest_habilitado[[:space:]]*=[[:space:]]*true' "$TF_D
   exit 1
 fi
 
-if [[ -n "$(git -C "$ROOT" status --porcelain backend-nest services/similaridade)" ]]; then
-  echo "Há mudanças não commitadas em backend-nest/ ou services/similaridade/. Faça commit antes." >&2
+if [[ -n "$(git -C "$ROOT" status --porcelain backend workers/similaridade)" ]]; then
+  echo "Há mudanças não commitadas em backend/ ou workers/similaridade/. Faça commit antes." >&2
   exit 1
 fi
 
@@ -46,8 +46,8 @@ publicar() { # url, contexto
   fi
 }
 
-publicar "$NEST_URL" "$ROOT/backend-nest"
-publicar "$SIMILARIDADE_URL" "$ROOT/services/similaridade"
+publicar "$NEST_URL" "$ROOT/backend"
+publicar "$SIMILARIDADE_URL" "$ROOT/workers/similaridade"
 
 echo "==> Publicado. Em infra/envs/hml/terraform.tfvars:"
 echo "    nest_image_tag         = \"$TAG\""

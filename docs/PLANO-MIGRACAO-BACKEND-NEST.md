@@ -62,7 +62,7 @@ flowchart LR
   Worker --> Search
 ```
 
-- Durante a coexistência, manter o backend legado em `backend/` e criar a API em `backend-nest/`, com código em `src/`. Criar o contêiner de similaridade em `services/similaridade/`. Usar Node LTS e propor pnpm com lockfile próprio para o NestJS, preservando o gerenciador do frontend nesta migração.
+- Estrutura final após o corte: API NestJS em `backend/`, com código em `src/`; serviços Python privados em `workers/similaridade/` e `workers/processamento/`; indexador em `indexador/`. Usar Node LTS e propor pnpm com lockfile próprio para o NestJS, preservando o gerenciador do frontend nesta migração.
 - Organizar a API em módulos por domínio. Controllers traduzem HTTP, serviços aplicam as regras de negócio e repositórios executam consultas no contexto autorizado. Usar guards de identidade e permissão, DTOs validados e um filtro global para preservar o formato de erros do FastAPI. [Documentação do NestJS sobre migração de aplicações](https://docs.nestjs.com/migrating/spring-boot)
 - Começar com `pg` e consultas parametrizadas nas áreas sensíveis ao RLS. Avaliar um ORM na fundação somente se o protótipo comprovar transações com o mesmo cliente, precisão decimal e compatibilidade com o esquema atual. A decisão vale também para workers que escrevem dados multiempresa.
 - Usar cache compartilhado pelo NestJS para leituras selecionadas, com Redis como opção a validar em homologação. Meilisearch continua sendo índice de busca. PostgreSQL é a fonte de verdade para dados e permissões.
@@ -106,7 +106,7 @@ flowchart LR
 
 ## Fase 4 — Extrair o scikit-learn e migrar o Planejar
 
-1. **Isolar o algoritmo em Python.** Portar o núcleo de `backend/app/services/semelhanca.py` para o contêiner privado com dependências travadas. Preservar padronização numérica, distância para lacunas, pesos, cobertura, arredondamento, desempate e o limite atual de oito resultados.
+1. **Isolar o algoritmo em Python.** Portar o núcleo de `semelhanca.py`, do backend Python, para o contêiner privado com dependências travadas. Preservar padronização numérica, distância para lacunas, pesos, cobertura, arredondamento, desempate e o limite atual de oito resultados.
 2. **Versionar a chamada interna.** Propor `POST /v1/ranquear` com chaves estruturadas do pedido e candidatos contendo identificador opaco e apenas atributos comparáveis. Retornar identificadores ordenados, notas, diferenças, campos ausentes e versão do algoritmo. Usar `null` na fronteira JSON para ausências. Limitar corpo e concorrência com base na medição da fase 0, preservando o conjunto de candidatos que o algoritmo usa para ajustar a escala.
 3. **Concentrar a orquestração no NestJS.** Buscar candidatos no Meilisearch, carregar no PostgreSQL apenas referências autorizadas e chamar o FastAPI pela rede privada. O NestJS recompõe `obra`, `fator_faixa` e a resposta pública. O serviço privado recebe apenas valores para o cálculo e roda sem acesso ao PostgreSQL, Firebase, S3 ou rotas públicas.
 4. **Migrar o assistente.** Portar o fluxo do Bedrock, a transformação de informações do pedido, as lacunas e os limites atuais. Na chamada ao ranking, definir timeout e resposta de indisponibilidade compatível com a API pública. Preservar distinção entre ranking vazio e falha de dependência.

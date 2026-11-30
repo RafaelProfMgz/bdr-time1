@@ -1,5 +1,7 @@
 # Referência da migração do backend
 
+> **Corte feito.** O backend Python (FastAPI, Alembic, worker e indexador) foi removido: `backend/` é o NestJS e a API responde na porta 8000 do Compose. A Fase 0 abaixo registra o legado como ele era no commit `26ff253` (use `git show 26ff253:<caminho>` para ler `backend/app/`, `backend/migrations/` e `docs/api/medir-legado.py`). Os comandos das Fases 1 e 2 já usam os nomes finais dos serviços.
+
 ## Fase 0
 
 A [matriz de paridade](paridade-nest.md) registra as 44 operações em 38 caminhos. O legado medido está em `4e1f5a1fb214669ca841e3058f479761fc461f98`.
@@ -10,7 +12,7 @@ A [matriz de paridade](paridade-nest.md) registra as 44 operações em 38 caminh
 | PostgreSQL | Proprietário `traco` no Compose, usado por Alembic e por comandos operacionais legados. `traco_app` é o papel da API sem superusuário nem BYPASSRLS. Leituras por empresa dependem do contexto transacional. O Terraform do RDS ainda não declara Multi-AZ. |
 | Meilisearch | `traco_itens` usa `item_busca_pendente`; `traco_itens_textos` usa marcadores em textos de documentos; `traco_itens_obras`, `traco_itens_orcamentos` e `traco_itens_historico` comparam `indexado_em` a `atualizado_em`. A inicialização cria chaves restritas de busca e escrita. O ECS declara uma tarefa Meili e uma de indexação. |
 | S3 e MinIO | Bucket local `traco-documentos`; homologação usa `documents_bucket_name` no Terraform. Anexos passam por URL PUT assinada, confirmação por metadados do objeto e URL GET assinada. |
-| SQS e ElasticMQ | `traco-extracao` e `traco-extracao-dlq` no Compose, visibilidade de 300 s e limite de três recebimentos. O [worker](../../backend/app/worker.py) consome `tipo` e `payload`. O handler `processar_documento` registra o ID e retorna. O processo confirma a mensagem depois que o handler retorna. |
+| SQS e ElasticMQ | `traco-extracao` e `traco-extracao-dlq` no Compose, visibilidade de 300 s e limite de três recebimentos. O worker do Python (removido no corte) consumia `tipo` e `payload`. O handler `processar_documento` registra o ID e retorna. O processo confirma a mensagem depois que o handler retorna. |
 | Importação | `app.importar_obra` registra arquivos e itens de obra. `app.importar_planilhas_gestao` registra dados das planilhas operacionais. `app.popular_bdr` coordena a importação da base BDR e liberação de acesso. `app.popular_ficticio` gera dados sintéticos. |
 | Extração e indexação | `app.extrair_textos` extrai textos de documentos. `app.indexador_busca` drena mudanças de itens e atualiza textos, obras, orçamentos e histórico. `app.indexar_historico` processa os registros de gestão. `app.indexar_tudo` faz a reconciliação e reconstrução em lotes. |
 
@@ -71,16 +73,16 @@ Na arquitetura final, o NestJS é o dono do acesso ao PostgreSQL, das permissõe
 ## Fase 1
 
 ```sh
-docker compose --profile nest up -d --build api api-nest
-curl -fsS http://localhost:8001/health
-curl -fsS http://localhost:8001/health/ready
-docker compose exec api-nest node dist/src/check-integrations.js
+docker compose up -d --build api
+curl -fsS http://localhost:8000/health
+curl -fsS http://localhost:8000/health/ready
+docker compose exec api node dist/src/check-integrations.js
 ```
 
-O legado usa a porta 8000. O NestJS usa 8001, com Swagger em `/docs` e as operações disponíveis em `/openapi.json`. A sonda `/health` verifica o processo, e `/health/ready` valida o banco com o papel de runtime e verifica se a tabela de referência tem RLS ativo. Use a primeira para o roteamento que deve continuar durante falhas externas. O diagnóstico separado verifica Firebase Auth Emulator, Meili, MinIO e ElasticMQ. O perfil local mantém Alembic como executor de migração.
+O NestJS usa a porta 8000 (durante a coexistência usou 8001), com Swagger em `/docs` e as operações disponíveis em `/openapi.json`. A sonda `/health` verifica o processo, e `/health/ready` valida o banco com o papel de runtime e verifica se a tabela de referência tem RLS ativo. Use a primeira para o roteamento que deve continuar durante falhas externas. O diagnóstico separado verifica Firebase Auth Emulator, Meili, MinIO e ElasticMQ. O perfil local mantém Alembic como executor de migração.
 
 ```sh
-cd backend-nest
+cd backend
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
@@ -97,9 +99,9 @@ O NestJS implementa `GET /auth/me`, `GET /planos`, `POST /empresas`, `GET /empre
 Para rodar o teste com PostgreSQL e Firebase Auth Emulator no projeto Compose descartável:
 
 ```sh
-docker compose -p traco-migracao --profile nest up -d --build api api-nest
-cd backend-nest
-TRACO_INTEGRATION_URL=http://localhost:8001 \
+docker compose -p traco-migracao up -d --build api
+cd backend
+TRACO_INTEGRATION_URL=http://localhost:8000 \
 TRACO_EMULATOR_URL=http://localhost:9099 pnpm test
 ```
 

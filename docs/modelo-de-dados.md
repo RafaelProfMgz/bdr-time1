@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Implementação em `backend/app/models/` e `backend/migrations/versions/`. A parte de acesso (empresa, usuário, grupos, permissões, logs) segue a especificação de [migrations/README.md](migrations/README.md).
+Implementação em `backend/prisma/migrations/` (SQL) e `backend/prisma/schema.prisma` (espelho). A parte de acesso (empresa, usuário, grupos, permissões, logs) segue a especificação de [migrations/README.md](migrations/README.md).
 
 ## Regras do modelo
 
