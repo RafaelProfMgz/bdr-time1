@@ -179,34 +179,6 @@ const DIVERGENCIAS_ABERTAS: readonly DivergenciaAberta[] = [
     esperadoHash,
     HASH_AUSENTE,
   )),
-  divergencia(
-    "POST /empresas requestBody content application/json schema",
-    "traco-identidade",
-    "etapa 3.5",
-    "schema do corpo de criação ainda não modelado integralmente no NestJS",
-    "d19bbeb26ff06073fb99fe457e31fccd7a14ac25b63c97432e65a7165dd2cda5",
-    "b9eb50c2135d3c544f69bfda4726ec87877efe7b6fab93b52f5020f1a90543d6",
-  ),
-  divergencia(
-    "POST /membros requestBody content application/json schema",
-    "traco-identidade",
-    "etapa 3.5",
-    "schema do corpo de criação ainda não modelado integralmente no NestJS",
-    "c78425bcfe56f929a69f9c84e2e5ac4709d0f6b22755696f985606ee93084ef7",
-    "d20115aeec4fc3f13efe722c0cfe4d86311060c3df2797b52aed2a53a8dddea0",
-  ),
-  ...[
-    ["POST /empresas status 400"],
-    ["POST /membros status 409"],
-    ["GET /planos status 503"],
-  ].map(([chave]) => divergencia(
-    chave,
-    "traco-identidade",
-    "L1-7",
-    "status de erro ainda não declarado no NestJS",
-    HASH_AUSENTE,
-    "244078ee4bec827f39edd485182f2796fc5370c344e0def759b392fb61891ad9",
-  )),
 ];
 
 const env = {

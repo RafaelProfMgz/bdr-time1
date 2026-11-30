@@ -24,6 +24,7 @@ class BancoFalso implements RepositorioAcesso {
   membros = new Map<string, boolean>([[ADMIN.id, true]]);
   negados: Negado[] = [];
   falhasNoVinculo = 0;
+  falhaNosPlanos?: Error;
   private fila = Promise.resolve();
 
   async transacao<T>(executar: (tx: TransacaoAcesso) => Promise<T>): Promise<T> {
@@ -40,6 +41,11 @@ class BancoFalso implements RepositorioAcesso {
       tx.soltar?.();
       this.abertas--;
     }
+  }
+
+  async planos() {
+    if (this.falhaNosPlanos) throw this.falhaNosPlanos;
+    return [{ codigo: "free", nome: "Free", max_usuarios: 1 }];
   }
 
   async travar() {
@@ -259,5 +265,18 @@ describe("EmpresaService.adicionarMembro", () => {
     await rejeita(service.adicionarMembro(ATOR, EMPRESA, convite("x@exemplo.test")), 403, "Sem permissão");
     assert.equal(firebase.chamadas, 0);
     assert.deepEqual(banco.negados, [{ empresaId: EMPRESA, motivo: "sem_permissao:membro:gerenciar" }]);
+  });
+});
+
+describe("EmpresaService.planos", () => {
+  test("lista os planos sem exigir autenticação", async () => {
+    const { service } = montar();
+    assert.deepEqual(await service.planos(), [{ codigo: "free", nome: "Free", max_usuarios: 1 }]);
+  });
+
+  test("falha do banco não vira 503, como no legado", async () => {
+    const { banco, service } = montar();
+    banco.falhaNosPlanos = Object.assign(new Error("conexão recusada"), { code: "ECONNREFUSED" });
+    await assert.rejects(service.planos(), (error: unknown) => !(error instanceof ErroAcesso));
   });
 });

@@ -28,4 +28,5 @@ export interface TransacaoAcesso {
 
 export interface RepositorioAcesso {
   transacao<T>(executar: (tx: TransacaoAcesso) => Promise<T>): Promise<T>;
+  planos(): Promise<Plano[]>;
 }
