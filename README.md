@@ -13,7 +13,9 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 
 | Pasta | Conteúdo |
 |---|---|
-| `backend/` | API FastAPI + worker de extração (Python 3.12, `uv`, Docker) |
+| `backend/` | API e worker em NestJS (Node 22, TypeScript, `pnpm`, Docker) e migrações Prisma (`backend/prisma/`) |
+| `workers/` | Serviços Python privados: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, transcrição). Python 3.12, `uv`, Docker |
+| `indexador/` | Indexador do Meilisearch (Node, `pnpm`, contêiner próprio) |
 | `frontend/` | Next.js 16 + TypeScript (Vercel) |
 | `infra/` | Terraform da AWS (ECS Fargate, RDS, S3, SQS, Secrets Manager) |
 | `scripts/` | Deploy do backend e configuração do GitHub |
@@ -28,8 +30,9 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 |---|---|---|---|
 | Git | 2.30+ | Versionamento e hooks | Todos |
 | Node.js + npm | 22 (ver `.nvmrc`) | Hooks do Git (Husky) e frontend | Todos |
-| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, Meilisearch, S3, fila, API e worker localmente (o frontend roda fora) | Todos |
-| uv | mais recente | Python 3.12, dependências, lint e testes do backend | Quem mexe em `backend/` |
+| pnpm | 10 (via `corepack enable`) | Dependências e testes de `backend/` e `indexador/` | Quem mexe em `backend/` ou `indexador/` |
+| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, Meilisearch, S3, fila, API, worker, indexador e workers Python localmente (o frontend roda fora) | Todos |
+| uv | mais recente | Python 3.12, dependências, lint e testes dos workers | Quem mexe em `workers/` |
 | Terraform | 1.10+ (CI usa 1.17.2) | Infra da AWS e `terraform fmt` no commit | Quem mexe em `infra/` |
 | AWS CLI | v2 | Deploy do backend | Quem faz deploy |
 | GitHub CLI (`gh`) | 2.x | Abrir PR pelo terminal e configurar o repositório | Opcional; obrigatório para o admin |
@@ -70,7 +73,13 @@ sudo usermod -aG docker "$USER"      # permite usar docker sem sudo
 # https://www.docker.com/products/docker-desktop/
 ```
 
-**uv** (backend)
+**pnpm** (backend e indexador)
+
+```bash
+corepack enable      # usa a versão de pnpm declarada em cada package.json
+```
+
+**uv** (workers Python)
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh    # Linux
@@ -129,7 +138,8 @@ brew install shellcheck tflint gitleaks          # macOS
 git --version
 node --version          # v22.x
 docker run --rm hello-world && docker compose version
-uv --version            # backend
+pnpm --version          # backend e indexador
+uv --version            # workers
 terraform version       # infra
 aws --version           # deploy
 ```
@@ -141,7 +151,10 @@ git clone git@github.com:RafaelProfMgz/traco-time.git && cd traco-time
 
 npm install                          # raiz: instala os hooks do Git (Husky). Obrigatório.
 (cd frontend && npm ci)              # dependências do front
-(cd backend && uv sync)              # dependências do back (inclui ruff e pytest)
+(cd backend && pnpm install)         # dependências da API NestJS
+(cd indexador && pnpm install)       # dependências do indexador
+(cd workers/similaridade && uv sync) # dependências do serviço de ranking (inclui ruff e pytest)
+(cd workers/processamento && uv sync)
 ```
 
 ### 5. Rodar localmente
@@ -154,12 +167,14 @@ estiver cadastrado, siga a configuração do Docker Engine e entre de novo na se
 Na raiz do repositório, execute:
 
 ```bash
-docker compose up
+docker compose up --build
 ```
 
-O Compose sobe a API, o worker, o indexador, o PostgreSQL, o Meilisearch e os serviços
-locais de armazenamento (MinIO), fila (ElasticMQ) e autenticação (Firebase Auth Emulator).
-Ele também aplica as migrações e cria o índice.
+O Compose sobe a API NestJS (porta 8000), o worker, o indexador, os serviços Python
+`similaridade` e `processamento`, o PostgreSQL, o Meilisearch e os serviços locais de
+armazenamento (MinIO), fila (ElasticMQ) e autenticação (Firebase Auth Emulator).
+O serviço `migrate` aplica as migrações do Prisma e o `meili-init` cria as chaves do Meilisearch;
+o indexador cria os índices.
 O frontend roda fora do Docker, direto no Node (em produção vai para a Vercel):
 
 ```bash
@@ -188,18 +203,19 @@ e abra **Planejar** (`/projetar`).
 Uma empresa nova vê resultados quando tem itens de planilha aprovados ou corrigidos.
 O dashboard e as fichas consultam obras e orçamentos cadastrados para a empresa ativa.
 
-Para rodar a API fora do Docker com hot reload, mantendo o resto no compose:
+Para rodar a API fora do Docker, mantendo o resto no compose:
 
 ```bash
-docker compose up -d postgres minio minio-init elasticmq meilisearch firebase-auth
+docker compose up -d postgres migrate minio minio-init elasticmq meilisearch meili-init firebase-auth similaridade processamento
 cd backend
-cp -n .env.example .env
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+pnpm install
+pnpm build && pnpm start
 ```
 
-Se já houver um `backend/.env`, configure `APP_ENV=local`, `FIREBASE_PROJECT_ID=demo-traco`
-e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`.
+Exporte antes as variáveis do bloco `x-backend-env` do `docker-compose.yml` apontando para
+`localhost` (portas de cada serviço no quadro acima), `APP_ENV=local`,
+`FIREBASE_PROJECT_ID=demo-traco` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`. A chave de busca
+do Meilisearch vem de `MEILI_SEARCH_KEY` (fora do Docker não existe o volume das chaves).
 
 #### Busca com Meilisearch
 
@@ -211,12 +227,12 @@ Em **Planejar**, busque um item pela descrição ou pelo nome e código do insum
 quando seu perfil tiver `insumo:ver`. A API usa `GET /busca/itens` e exige `projeto:ver`.
 O Swagger permite filtrar por `obra_id` e `insumo_id` usando um ID token do Firebase e o
 header `X-Empresa-Id` quando houver mais de uma empresa. Cada resultado inclui a origem na
-planilha. A migração `0007` atualiza os vínculos já existentes.
+planilha.
 
 Em outro host Docker, rode o serviço com a mesma imagem, chave mestra e volume persistente.
 Se a API e o indexador estiverem em outra máquina, disponibilize o Meilisearch em rede privada
 com HTTPS e configure `MEILI_URL` nessa rede. Passe `MEILI_SEARCH_KEY` à API e `MEILI_INDEX_KEY`
-ao indexador (`python -m app.indexador_busca`). O indexador usa as variáveis `DB_*` do usuário
+ao indexador (`indexador/`, `node dist/main.js --intervalo 5`). O indexador usa as variáveis `DB_*` do usuário
 dono para ler entre empresas e consumir a fila interna. Mantenha esse processo em um ambiente
 com acesso privado ao Postgres. Se o volume precisar ser recriado, reinicie o indexador para
 reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com Docker](https://www.meilisearch.com/docs/resources/self_hosting/getting_started/docker)
@@ -225,12 +241,13 @@ reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com D
 
 | Onde | Comando | O quê |
 |---|---|---|
-| `backend/` | `uv run pytest -q` | Testes |
-| `backend/` | `uv run ruff check --fix . && uv run ruff format .` | Lint e formatação |
-| `backend/` | `uv add <pacote>` | Nova dependência (nunca editar `uv.lock` à mão) |
-| `backend/` | `uv run python -m app.popular_ficticio --recriar --email <seu-email> --simular-revisao` | Popula a empresa "Demo (dados fictícios)" com Faker e dá acesso a você (entre no app uma vez antes) |
-| raiz | `./scripts/seed.sh "<pasta da obra>" --cliente "<cliente>" --email <seu-email>` | Migrações + seed da BDR + reindexação completa do Meilisearch (precisa do `docker compose up -d`) |
-| `backend/` | `uv run python -m app.popular_bdr "<pasta da obra>" --cliente "<cliente>" --email <seu-email> --remover-ficticios` | Monta a empresa BDR a partir da pasta de uma obra real: importa, lê as propostas (PTC) e o conteúdo dos documentos (PDF, DOCX, DOC, CSV, TXT, XLS, DXF; DWG só metadados) e dá acesso a você. Tudo nasce `pendente` |
+| `backend/` | `pnpm test` | Testes (`pnpm lint` e `pnpm typecheck` antes do PR) |
+| `backend/` | `pnpm db:migrate` | Aplica as migrações do Prisma num banco local descartável (veja `backend/prisma/README.md`) |
+| `backend/` | `pnpm comando:popular-ficticio --recriar --email <seu-email> --simular-revisao` | Popula a empresa "Demo (dados fictícios)" e dá acesso a você (entre no app uma vez antes) |
+| `backend/` | `pnpm comando:importar-obra "<pasta da obra>" --criar-empresa "<empresa>"` | Importa a pasta de uma obra real. Tudo nasce `pendente`. Seguem `comando:extrair-textos` (lê o conteúdo dos documentos, precisa do serviço `processamento`) e `comando:importar-planilhas` |
+| raiz | `./scripts/seed.sh "<pasta da obra>" --criar-empresa "<empresa>"` | Migrações + importação da obra + reindexação completa do Meilisearch (precisa do `docker compose up -d`) |
+| `indexador/` | `pnpm install && pnpm lint && pnpm typecheck && pnpm test` | Checks do indexador |
+| `workers/similaridade/`, `workers/processamento/` | `uv run ruff check && uv run pytest` | Lint e testes dos serviços Python |
 | `frontend/` | `npm run lint && npm run typecheck && npm run build` | Mesmos checks do CI |
 | raiz | `terraform fmt -recursive infra` | Formatar Terraform |
 | raiz | `docker compose down -v` | Parar tudo e apagar os dados locais |
@@ -321,7 +338,8 @@ Escopos: `backend`, `frontend`, `infra`, `ci`, `docs`.
 | `git push` | Bloqueia push para a `main` | `.husky/pre-push` |
 | PR | Branch, título e template preenchido | job **Regras do PR** |
 | PR | Segredos no histórico (gitleaks) e arquivos `.env` versionados | job **Segurança** |
-| PR | Backend: Ruff, formatação e pytest; build e hadolint da imagem Docker | jobs **Backend** |
+| PR | Backend: ESLint, tipos, testes de contrato e build da imagem Docker | job **Backend** |
+| PR | Indexador e workers Python: lint, tipos, testes e build da imagem | jobs **Indexador**, **Similaridade** e **Processamento** |
 | PR | Frontend: ESLint, TypeScript e `next build` | job **Frontend** |
 | PR | Infra: `terraform fmt`, `validate`, tflint e shellcheck | job **Infra** |
 | Merge | Check **CI ok** verde, aprovações e conversas resolvidas | Rulesets do GitHub |
