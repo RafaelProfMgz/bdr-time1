@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ArmazenamentoS3, enderecoPublico } from "./armazenamento-s3";
+import { ArmazenamentoS3 } from "./armazenamento-s3";
 
 const AWS = { region: "us-east-1", bucket: "traco-documentos", s3Endpoint: "http://minio:9000/", queueUrl: undefined, sqsEndpoint: undefined };
 const CHAVE = "empresas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/arquivos/abc.pdf";
 
-function armazenamento(env: NodeJS.ProcessEnv = {}) {
+function armazenamento(s3EndpointPublico?: string) {
   process.env.AWS_ACCESS_KEY_ID = "chave";
   process.env.AWS_SECRET_ACCESS_KEY = "segredo";
-  return new ArmazenamentoS3(AWS, 100, env);
+  return new ArmazenamentoS3(AWS, 100, s3EndpointPublico);
 }
 
 test("a URL de leitura é de caminho, no endpoint público, e vale o tempo pedido", async () => {
-  const s3 = armazenamento({ S3_ENDPOINT_PUBLICO: "http://localhost:9000" });
+  const s3 = armazenamento("http://localhost:9000/");
   const url = new URL(await s3.urlDeLeitura(CHAVE, 300));
   assert.equal(url.origin, "http://localhost:9000");
   assert.equal(url.pathname, `/traco-documentos/${CHAVE}`);
@@ -28,7 +28,7 @@ test("sem endpoint público a URL usa o endpoint do S3", async () => {
 });
 
 test("a URL de envio vale 15 min, assina o Content-Type e não fixa o checksum de um corpo vazio", async () => {
-  const s3 = armazenamento({ S3_ENDPOINT_PUBLICO: "http://localhost:9000" });
+  const s3 = armazenamento("http://localhost:9000/");
   const com = new URL(await s3.urlDeEnvio(CHAVE, "application/pdf"));
   assert.equal(com.searchParams.get("X-Amz-Expires"), "900");
   assert.match(com.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-type/);
@@ -36,15 +36,6 @@ test("a URL de envio vale 15 min, assina o Content-Type e não fixa o checksum d
   const sem = new URL(await s3.urlDeEnvio(CHAVE, null));
   assert.doesNotMatch(sem.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-type/);
   s3.onApplicationShutdown();
-});
-
-test("o endereço público precisa ser uma URL HTTP(S) sem credenciais", () => {
-  assert.equal(enderecoPublico({}), undefined);
-  assert.equal(enderecoPublico({ S3_ENDPOINT_PUBLICO: "  " }), undefined);
-  assert.equal(enderecoPublico({ S3_ENDPOINT_PUBLICO: "https://s3.example.test" }), "https://s3.example.test/");
-  for (const invalido of ["localhost:9000", "ftp://x.test", "http://u:p@x.test", "texto"]) {
-    assert.throws(() => enderecoPublico({ S3_ENDPOINT_PUBLICO: invalido }), /S3_ENDPOINT_PUBLICO/, invalido);
-  }
 });
 
 function comResposta(erro: unknown) {
