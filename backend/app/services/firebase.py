@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import uuid
 from functools import lru_cache
 from typing import Any
@@ -33,7 +34,10 @@ def _app() -> firebase_admin.App:
     if not cfg.firebase_project_id:
         raise RuntimeError("FIREBASE_PROJECT_ID não configurado")
     cred: credentials.Base = _SemCredencial()
-    if cfg.firebase_credentials_json:
+    if cfg.firebase_auth_emulator_host:
+        # O SDK lê o endereço no ambiente do processo, inclusive quando veio do .env.
+        os.environ["FIREBASE_AUTH_EMULATOR_HOST"] = cfg.firebase_auth_emulator_host
+    elif cfg.firebase_credentials_json:
         cred = credentials.Certificate(json.loads(cfg.firebase_credentials_json))
     # Sem service account, a validação usa só as chaves públicas do Google (sem checar revogação).
     # Com FIREBASE_AUTH_EMULATOR_HOST definido, o SDK aceita os tokens do emulador local.
@@ -45,7 +49,11 @@ def _app() -> firebase_admin.App:
 def verificar_token(token: str) -> dict[str, Any]:
     """Devolve as claims do ID token ou lança NaoAutenticado (401)."""
     cfg = get_settings()
-    checar = cfg.firebase_check_revoked and bool(cfg.firebase_credentials_json)
+    checar = (
+        cfg.firebase_check_revoked
+        and not cfg.firebase_auth_emulator_host
+        and bool(cfg.firebase_credentials_json)
+    )
     try:
         # Tolerância de relógio: o front chama a API logo após receber o token e, se o relógio do
         # servidor estiver um pouco atrás do Google, o token ainda "não vale" ("used too early").

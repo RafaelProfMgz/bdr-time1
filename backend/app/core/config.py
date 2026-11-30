@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -9,7 +9,7 @@ from sqlalchemy.engine import URL
 class Settings(BaseSettings):
     """Configuração lida apenas de variáveis de ambiente (ou de um .env local)."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     app_name: str = "traco-api"
     app_env: str = "local"
@@ -47,6 +47,7 @@ class Settings(BaseSettings):
 
     # Firebase Authentication: o backend só valida o ID token. Login, senha e sessão ficam lá.
     firebase_project_id: str = ""
+    firebase_auth_emulator_host: str = ""
     # JSON da service account (conteúdo, não caminho). Na AWS vem do Secrets Manager.
     # Sem ela o token é validado pela assinatura, mas não dá para checar revogação.
     firebase_credentials_json: str = Field(default="", repr=False)
@@ -66,6 +67,12 @@ class Settings(BaseSettings):
     aws_bedrock_key: str = Field(default="", repr=False)
     bedrock_region: str = "us-east-1"
     bedrock_modelo: str = "us.amazon.nova-2-lite-v1:0"
+
+    @model_validator(mode="after")
+    def validar_ambiente_do_firebase(self) -> "Settings":
+        if self.firebase_auth_emulator_host and self.app_env != "local":
+            raise ValueError("FIREBASE_AUTH_EMULATOR_HOST exige APP_ENV=local")
+        return self
 
     @property
     def meili_index_textos(self) -> str:

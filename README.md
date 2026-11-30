@@ -157,31 +157,33 @@ Na raiz do repositório, execute:
 docker compose up
 ```
 
-O Compose sobe só o backend: API, worker, indexador, PostgreSQL, Meilisearch e os serviços
-locais de armazenamento (MinIO) e fila (ElasticMQ). Ele também aplica as migrações e cria o índice.
+O Compose sobe a API, o worker, o indexador, o PostgreSQL, o Meilisearch e os serviços
+locais de armazenamento (MinIO), fila (ElasticMQ) e autenticação (Firebase Auth Emulator).
+Ele também aplica as migrações e cria o índice.
 O frontend roda fora do Docker, direto no Node (em produção vai para a Vercel):
 
 ```bash
 cd frontend
-cp .env.example .env.local   # preencha NEXT_PUBLIC_FIREBASE_API_KEY
-npm ci && npm run dev
+npm run dev
 ```
 
-O login usa um projeto Firebase real. Antes do `docker compose up`, copie `backend/.env.example`
-para `backend/.env` (ignorado pelo git) e preencha `FIREBASE_PROJECT_ID` e `FIREBASE_CREDENTIALS_JSON`.
-O compose lê esse arquivo; os endereços de banco, S3, fila e Meilisearch continuam definidos no compose.
-Passo a passo em [docs/autenticacao-firebase.md](docs/autenticacao-firebase.md).
+O cadastro local usa o projeto fictício `demo-traco` e aceita um e-mail de teste, como
+`teste@example.com`, e uma senha fictícia. As contas ficam no volume `firebase-auth-data`,
+com exportação quando o emulador é encerrado normalmente. Se você já tem um `frontend/.env.local`,
+confirme que `NEXT_PUBLIC_API_URL` aponta para a API local.
+[Configuração de autenticação](docs/autenticacao-firebase.md)
 
 | Serviço | Endereço |
 |---|---|
 | Frontend (`npm run dev`) | http://localhost:3000 |
 | API (Swagger) | http://localhost:8000/docs |
+| Firebase Auth Emulator | http://127.0.0.1:9099 |
 | Health | http://localhost:8000/health e `/health/ready` (com banco) |
 | Meilisearch | http://localhost:7700 |
 | MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
 | Postgres | `localhost:5432`, banco/usuário `traco`, senha `traco_local` |
 
-Entre com um usuário do projeto Firebase configurado. Depois, selecione ou crie uma empresa
+Abra **Criar conta** para cadastrar um usuário de teste. Depois, selecione ou crie uma empresa
 e abra **Planejar** (`/projetar`).
 Uma empresa nova vê resultados quando tem itens de planilha aprovados ou corrigidos.
 O dashboard e as fichas consultam obras e orçamentos cadastrados para a empresa ativa.
@@ -189,11 +191,15 @@ O dashboard e as fichas consultam obras e orçamentos cadastrados para a empresa
 Para rodar a API fora do Docker com hot reload, mantendo o resto no compose:
 
 ```bash
-docker compose up -d postgres minio minio-init elasticmq meilisearch
-cd backend && cp .env.example .env
+docker compose up -d postgres minio minio-init elasticmq meilisearch firebase-auth
+cd backend
+cp -n .env.example .env
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
+
+Se já houver um `backend/.env`, configure `APP_ENV=local`, `FIREBASE_PROJECT_ID=demo-traco`
+e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`.
 
 #### Busca com Meilisearch
 

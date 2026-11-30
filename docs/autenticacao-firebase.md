@@ -2,6 +2,21 @@
 
 O login acontece no Firebase (e-mail e senha, Google, Microsoft). O backend só recebe o **ID token**, valida e descobre quem é a pessoa, em quais empresas está e o que pode fazer. Desenho completo e regras: [migrations/README.md](migrations/README.md).
 
+## Desenvolvimento local
+
+`docker compose up` inicia o Firebase Auth Emulator para o projeto fictício `demo-traco`.
+`npm run dev`, em `frontend`, conecta o navegador ao emulador em `http://127.0.0.1:9099`.
+Crie a conta de teste na tela de cadastro. O projeto local usa e-mail e senha fictícios e
+dispensa configuração de chave web e conta de serviço.
+
+Para executar a API no host, inicie `docker compose up -d firebase-auth` e use
+`APP_ENV=local`, `FIREBASE_PROJECT_ID=demo-traco` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`
+em `backend/.env`. A API rejeita essa configuração do emulador nos outros ambientes.
+As contas são exportadas para o volume do emulador durante o encerramento normal.
+[Documentação do Firebase Auth Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth)
+
+## Firebase na Vercel e na AWS
+
 ## 1. Criar e configurar o projeto no Firebase
 
 1. [console.firebase.google.com](https://console.firebase.google.com) → **Adicionar projeto**. Anote o **ID do projeto** (ex.: `traco-mvp`).
@@ -18,7 +33,7 @@ O login acontece no Firebase (e-mail e senha, Google, Microsoft). O backend só 
 
 ## 2. Configurar o backend
 
-Em `backend/.env` (lido pelo `docker compose` e pelo `uv run`). No front, a chave web vai em `frontend/.env.local` (`NEXT_PUBLIC_FIREBASE_API_KEY`) e, na Vercel, nas variáveis do projeto:
+Configure o ID do projeto no backend e a chave web `NEXT_PUBLIC_FIREBASE_API_KEY` nas variáveis do projeto da Vercel.
 
 ```bash
 FIREBASE_PROJECT_ID=traco-mvp
@@ -30,7 +45,6 @@ FIREBASE_CREDENTIALS_JSON='{"type":"service_account",...}'
 |---|---|
 | `FIREBASE_PROJECT_ID` | Toda rota protegida falha (obrigatória) |
 | `FIREBASE_CREDENTIALS_JSON` | O token é validado pela assinatura, mas sessão revogada e conta desativada no Firebase não são barradas até o token expirar (até 1 h) |
-| `FIREBASE_AUTH_EMULATOR_HOST` | Usa o projeto real. Com `localhost:9099`, aceita tokens do emulador local |
 
 Na AWS, `FIREBASE_CREDENTIALS_JSON` vem do Secrets Manager.
 
