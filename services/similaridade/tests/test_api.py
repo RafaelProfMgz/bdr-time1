@@ -172,3 +172,83 @@ def test_concorrencia_esgotada_devolve_503(client, monkeypatch):
     assert resposta.status_code == 503
     assert resposta.headers["retry-after"] == "1"
     assert isinstance(resposta.json()["detail"], str)
+
+
+def _resposta_sem_nulos(valor) -> bool:
+    if isinstance(valor, dict):
+        return all(_resposta_sem_nulos(v) for v in valor.values())
+    if isinstance(valor, list):
+        return all(_resposta_sem_nulos(v) for v in valor)
+    return valor is not None
+
+
+@pytest.mark.parametrize("pedida", [1e-310, 5e-324, -1e-310, 1e-300])
+def test_diferenca_nao_finita_e_422_e_nao_null(client, pedida):
+    corpo = pedido_json(
+        Chaves(tipologia="Silo", area=pedida),
+        [candidato("obra-1", "Silo", area=1.0)],
+    )
+    resposta = post(client, corpo)
+    if resposta.status_code == 200:
+        assert _resposta_sem_nulos(resposta.json()["resultados"][0]["comparados"])
+        return
+    assert resposta.status_code == 422
+    detalhe = resposta.json()["detail"]
+    assert isinstance(detalhe, list)
+    assert detalhe[0]["type"] == "value_error"
+    assert "obra-1" in detalhe[0]["msg"]
+    assert "input" not in detalhe[0]
+
+
+def test_subnormal_pedido_com_candidato_unitario_e_422(client):
+    corpo = pedido_json(
+        Chaves(tipologia="Silo", area=1e-310), [candidato("obra-1", "Silo", area=1.0)]
+    )
+    resposta = post(client, corpo)
+    assert resposta.status_code == 422
+    assert "Área construída" in resposta.json()["detail"][0]["msg"]
+
+
+def test_diferenca_que_estoura_no_extremo_e_422(client):
+    corpo = pedido_json(
+        Chaves(tipologia="Silo", largura=1e-300), [candidato("a", "Silo", largura=1e15)]
+    )
+    resposta = post(client, corpo)
+    assert resposta.status_code == 422
+    assert "Largura" in resposta.json()["detail"][0]["msg"]
+
+
+def test_um_candidato_nao_finito_recusa_o_pedido_inteiro(client):
+    corpo = pedido_json(
+        Chaves(tipologia="Silo", area=1e-310),
+        [candidato("ok", "Silo", area=1e-310), candidato("ruim", "Silo", area=1.0)],
+    )
+    resposta = post(client, corpo)
+    assert resposta.status_code == 422
+    assert "ruim" in resposta.json()["detail"][0]["msg"]
+
+
+@pytest.mark.parametrize(
+    "pedida, candidata",
+    [
+        (1e-200, 1e15),
+        (1e-15, 1.0),
+        (1.0, 1e-310),
+        (1.0, 5e-324),
+        (-1e15, 1e15),
+        (1e15, -1e15),
+        (0.0, 1e-310),
+        (1e-310, 1e-310),
+        (5e-324, 5e-324),
+        (1e-300, 1e-300),
+    ],
+)
+def test_extremos_nunca_geram_null_nem_erro_interno(client, pedida, candidata):
+    corpo = pedido_json(
+        Chaves(tipologia="Silo", area=pedida, altura=pedida),
+        [candidato("a", "Silo", area=candidata, altura=candidata)],
+    )
+    resposta = post(client, corpo)
+    assert resposta.status_code in (200, 422)
+    if resposta.status_code == 200:
+        assert _resposta_sem_nulos(resposta.json()["resultados"])

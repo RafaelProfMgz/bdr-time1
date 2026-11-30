@@ -11,6 +11,7 @@ from similaridade.algoritmo import (
     VERSAO_ALGORITMO,
     Candidato,
     Chaves,
+    SaidaNaoFinita,
     ranquear,
 )
 from similaridade.config import configuracao
@@ -140,6 +141,17 @@ def ranquear_candidatos(pedido: PedidoRanqueamento) -> RespostaRanqueamento:
             Chaves(**pedido.chaves.model_dump()),
             [Candidato(**c.model_dump()) for c in pedido.candidatos],
         )
+    except SaidaNaoFinita as erro:
+        raise HTTPException(
+            status_code=422,
+            detail=[
+                {
+                    "type": "value_error",
+                    "loc": ["body"],
+                    "msg": f"Value error, entrada sem saída numérica válida: {erro}",
+                }
+            ],
+        ) from erro
     finally:
         _vagas.release()
 

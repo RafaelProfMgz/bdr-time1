@@ -41,7 +41,9 @@ Resposta (até 8 resultados, do mais para o menos semelhante; empate mantém a o
   reduz a nota.
 - `candidatos` é o conjunto inteiro: a escala é ajustada nele, então não fatie nem pagine.
 - `id` é opaco, único no pedido e devolvido sem alteração.
-- Entrada inválida: 422 com lista de erros (`type`, `loc`, `msg`, sem `input`). Corpo acima do
+- Entrada inválida: 422 com lista de erros (`type`, `loc`, `msg`, sem `input`). Também é 422
+  a entrada finita cujo cálculo gera número não finito (por exemplo `area` 1e-310 no pedido e 1,0
+  no candidato): o serviço nunca devolve `null` no lugar de um valor calculado. Corpo acima do
   limite: 413. Candidatos acima do limite: 422. Sem vaga de cálculo: 503 com `Retry-After`.
 - Lista vazia de candidatos devolve `resultados: []` com 200.
 

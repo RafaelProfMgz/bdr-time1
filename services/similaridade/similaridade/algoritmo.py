@@ -53,6 +53,10 @@ ROTULOS = {
 LIMITE_RESULTADOS = 8
 
 
+class SaidaNaoFinita(ValueError):
+    """A entrada, ainda que finita, não produz uma saída com todos os números finitos."""
+
+
 @dataclass(frozen=True)
 class Chaves:
     tipologia: str
@@ -149,15 +153,21 @@ def ranquear(chaves: Chaves, acervo: list[Candidato]) -> list[Semelhante]:
     if numericos and escalaveis.any():
         # Ajustado só nos candidatos; o fit ignora NaN e usa desvio populacional (ddof=0).
         colunas = np.flatnonzero(escalaveis)
-        escala = StandardScaler().fit(obras[:, colunas])
+        try:
+            escala = StandardScaler().fit(obras[:, colunas])
+        except ValueError as erro:
+            raise SaidaNaoFinita("a padronização das medidas não é finita") from erro
         # Variância zero (uma obra só, ou todas iguais): a diferença passa a ser relativa ao
         # valor, não em unidade bruta.
         constantes = escala.var_ == 0
         escala.scale_[constantes] = np.where(
             escala.mean_[constantes] != 0, np.abs(escala.mean_[constantes]), 1.0
         )
-        obras[:, colunas] = escala.transform(obras[:, colunas])
-        pedido[:, colunas] = escala.transform(pedido[:, colunas])
+        try:
+            obras[:, colunas] = escala.transform(obras[:, colunas])
+            pedido[:, colunas] = escala.transform(pedido[:, colunas])
+        except ValueError as erro:
+            raise SaidaNaoFinita("a padronização das medidas não é finita") from erro
 
     # Categóricos: o pedido é 0 e a obra é 0 (igual), 1 (diferente) ou NaN (não identificado).
     for k, campo in enumerate(categoricos, start=len(numericos)):
@@ -173,23 +183,34 @@ def ranquear(chaves: Chaves, acervo: list[Candidato]) -> list[Semelhante]:
         obras[i, t] = distancia_tipologia(chaves.tipologia, obra.tipologia)
 
     repeticoes = [REPETICOES[c] for c in campos]
-    distancias = (
-        nan_euclidean_distances(
-            pedido.repeat(repeticoes, axis=1), obras.repeat(repeticoes, axis=1)
-        )[0]
-        / FATOR_REPETICAO
-    )
+    try:
+        distancias = (
+            nan_euclidean_distances(
+                pedido.repeat(repeticoes, axis=1), obras.repeat(repeticoes, axis=1)
+            )[0]
+            / FATOR_REPETICAO
+        )
+    except ValueError as erro:
+        raise SaidaNaoFinita("a distância entre as medidas não é finita") from erro
 
     resultado = []
     for i, obra in enumerate(candidatos):
         presentes = ~np.isnan(obras[i])
         if not presentes.any():
             continue
+        if not math.isfinite(distancias[i]):
+            raise SaidaNaoFinita(f"a distância do candidato {obra.id!r} não é finita")
         comparados = []
         for j, campo in enumerate(numericos):
             if presentes[j]:
                 q, o = getattr(chaves, campo), getattr(obra, campo)
-                comparados.append(Comparado(ROTULOS[campo], 0.0 if q == 0 else (o - q) / q * 100))
+                diferenca = 0.0 if q == 0 else (o - q) / q * 100
+                if not math.isfinite(diferenca):
+                    raise SaidaNaoFinita(
+                        f"a diferença percentual de {ROTULOS[campo]} do candidato {obra.id!r} "
+                        "não é finita"
+                    )
+                comparados.append(Comparado(ROTULOS[campo], diferenca))
         ausentes = [ROTULOS[c] for j, c in enumerate(campos) if not presentes[j]]
         # Falta de dado não pode valer como semelhança: a nota cai até a metade conforme os
         # campos pedidos que a obra não tem (pelo peso de cada um).
