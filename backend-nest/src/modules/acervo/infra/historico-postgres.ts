@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import type { Consulta } from "../application/acervo.service";
 import { ErroAcesso } from "../../empresa/domain/acesso";
+import { comIdInteiro } from "./inteiro-json";
 
 const origem = `json_build_object('documento_id', r.documento_id, 'nome_arquivo', d.nome_arquivo,
   'aba', r.aba, 'linha', r.linha, 'coluna', null)`;
@@ -11,8 +12,8 @@ export class HistoricoPostgres {
   constructor(private readonly client: PoolClient, private readonly empresa: string, private readonly precos: boolean) {}
 
   async armazens(id?: string, obra?: number) {
-    return (await this.client.query<{ origem: { documento_id: number; aba: string; linha: number } }>(`
-      SELECT r.id::double precision AS id, r.obra_id, o.nome AS obra_nome, r.obra_referencia, r.ano,
+    const { rows } = await this.client.query<{ id: string; origem: { documento_id: number; aba: string; linha: number } }>(`
+      SELECT r.id::text AS id, r.obra_id, o.nome AS obra_nome, r.obra_referencia, r.ano,
              r.parede, r.vao, r.comprimento, r.projeto, r.tipo, r.produto, r.area,
              r.capacidade, r.tipo_estaca, r.peso_aco_total, r.taxa_aco_m2, r.status, ${origem} AS origem
       FROM armazem_graneleiro r
@@ -20,7 +21,8 @@ export class HistoricoPostgres {
       LEFT JOIN obra o ON o.id = r.obra_id AND o.empresa_id = r.empresa_id
       WHERE r.empresa_id = $1 AND ($2::bigint IS NULL OR r.id = $2) AND ($3::integer IS NULL OR r.obra_id = $3)
       ORDER BY r.ano DESC NULLS LAST, r.obra_referencia, r.id
-    `, [this.empresa, id ?? null, obra ?? null])).rows;
+    `, [this.empresa, id ?? null, obra ?? null]);
+    return rows.map(comIdInteiro);
   }
 
   async armazem(id: string) {
@@ -69,8 +71,8 @@ export class HistoricoPostgres {
 
   async propostas(id: number) {
     await this.verificarObra(id);
-    return (await this.client.query(`
-      SELECT r.id::double precision AS id, r.ano, r.numero, r.codificacao, r.cliente, r.descricao,
+    const { rows } = await this.client.query<{ id: string }>(`
+      SELECT r.id::text AS id, r.ano, r.numero, r.codificacao, r.cliente, r.descricao,
              r.municipio, r.uf, r.solicitacao::text, r.entrega::text, r.data_fechamento::text,
              r.status_orcamento, r.revisao, r.categoria, r.segmento, r.tipo, r.prazo_contratado,
              r.orcamentista, r.area_m2, r.aco_civil_kg, r.aco_ca_kg, r.concreto_m3, r.pre_moldado_m3,
@@ -78,7 +80,8 @@ export class HistoricoPostgres {
              CASE WHEN $3 THEN r.custo_direto END AS custo_direto, r.observacao, r.status, ${origem} AS origem
       FROM controle_proposta r ${juntarDocumento} WHERE r.empresa_id = $1 AND r.obra_id = $2
       ORDER BY r.ano DESC NULLS LAST, r.numero DESC NULLS LAST, r.id
-    `, [this.empresa, id, this.precos])).rows;
+    `, [this.empresa, id, this.precos]);
+    return rows.map(comIdInteiro);
   }
 
   async pagina(consulta: Extract<Consulta, { tipo: "quantitativos" | "planilha" }>) {
@@ -94,7 +97,7 @@ export class HistoricoPostgres {
     const total = (await this.client.query<{ total: number }>(
       `SELECT count(*)::int AS total FROM ${tabela} r WHERE ${filtro}`, valores,
     )).rows[0].total;
-    const comuns = "r.id::double precision AS id, r.nivel, r.item, r.codigo_gc, r.descricao, r.unidade, r.status";
+    const comuns = "r.id::text AS id, r.nivel, r.item, r.codigo_gc, r.descricao, r.unidade, r.status";
     const colunas = fonte
       ? "r.quantidade, r.memorial_parametro, r.memorial_unidade, r.memorial_valor, r.memorial_texto"
       : "r.unidade_construtiva, r.etapa, r.subetapa, r.quantidade_orcada, r.quantidade_projeto, r.tipo_desvio";
@@ -103,11 +106,11 @@ export class HistoricoPostgres {
         "eletromecanica", "venda_unitaria", "venda_total"]
       : ["preco_unitario_orcado", "valor_orcado", "valor_projeto"];
     const valoresVisiveis = camposPreco.map((campo) => `CASE WHEN $8 THEN r.${campo} END AS ${campo}`).join(", ");
-    const itens = (await this.client.query(`
+    const itens = (await this.client.query<{ id: string }>(`
       SELECT ${comuns}, ${colunas}, ${valoresVisiveis}, ${origem} AS origem
       FROM ${tabela} r ${juntarDocumento} WHERE ${filtro}
       ORDER BY r.documento_id, r.linha LIMIT $6 OFFSET $7
-    `, [...valores, consulta.limite, consulta.deslocamento, this.precos])).rows;
+    `, [...valores, consulta.limite, consulta.deslocamento, this.precos])).rows.map(comIdInteiro);
     return { ...(fonte && { fonte }), total, itens, pode_ver_precos: this.precos };
   }
 
