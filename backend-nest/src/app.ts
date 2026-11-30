@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { readConfig, type Config } from "./infra/config/config";
 import { AppModule } from "./app.module";
 import { FastApiExceptionFilter, legacyJsonBody, legacyValidation, traceRequest } from "./infra/http/http";
+import { registrarSchemasPadrao } from "./infra/http/openapi";
 import { logger } from "./infra/logging/log";
 
 export async function createApi(config: Config = readConfig()) {
@@ -24,12 +25,12 @@ export async function createApi(config: Config = readConfig()) {
   legacyJsonBody(app);
   app.useGlobalFilters(new FastApiExceptionFilter());
   app.useGlobalPipes(legacyValidation());
-  SwaggerModule.setup("docs", app, () => SwaggerModule.createDocument(app,
+  SwaggerModule.setup("docs", app, () => registrarSchemasPadrao(SwaggerModule.createDocument(app,
     new DocumentBuilder().setTitle("Traço API").setVersion("0.1.0").addBearerAuth({ type: "http", scheme: "bearer" }, "HTTPBearer").build(), {
       operationIdFactory: (_, method) => ({
         health: "health_health_get",
         ready: "ready_health_ready_get",
       })[method] ?? method,
-    }), { jsonDocumentUrl: "openapi.json", raw: ["json"] });
+    })), { jsonDocumentUrl: "openapi.json", raw: ["json"] });
   return app;
 }
