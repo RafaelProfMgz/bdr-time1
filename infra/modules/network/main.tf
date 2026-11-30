@@ -6,6 +6,16 @@
 
 variable "name" { type = string }
 variable "cidr" { type = string }
+variable "nest_habilitado" {
+  description = "Cria as regras de entrada do NestJS no RDS e no Meilisearch. Falso: os grupos ficam como antes."
+  type        = bool
+  default     = false
+}
+variable "nest_sg_id" {
+  description = "Security group da API NestJS autorizado a abrir conexão com o RDS e o Meilisearch. Só é lido com nest_habilitado = true."
+  type        = string
+  default     = ""
+}
 
 data "aws_availability_zones" "available" {
   state = "available"
@@ -116,6 +126,16 @@ resource "aws_security_group" "rds" {
     protocol        = "tcp"
     security_groups = [aws_security_group.ecs.id]
   }
+  dynamic "ingress" {
+    for_each = var.nest_habilitado ? [var.nest_sg_id] : []
+    content {
+      description     = "API NestJS"
+      from_port       = 5432
+      to_port         = 5432
+      protocol        = "tcp"
+      security_groups = [ingress.value]
+    }
+  }
 }
 
 resource "aws_security_group" "meili" {
@@ -128,6 +148,16 @@ resource "aws_security_group" "meili" {
     to_port         = 7700
     protocol        = "tcp"
     security_groups = [aws_security_group.ecs.id]
+  }
+  dynamic "ingress" {
+    for_each = var.nest_habilitado ? [var.nest_sg_id] : []
+    content {
+      description     = "API NestJS"
+      from_port       = 7700
+      to_port         = 7700
+      protocol        = "tcp"
+      security_groups = [ingress.value]
+    }
   }
   egress {
     from_port   = 0

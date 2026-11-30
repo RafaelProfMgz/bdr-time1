@@ -5,9 +5,10 @@ import { HealthModule } from "./modules/health/health.module";
 import { EmpresaModule } from "./modules/empresa/empresa.module";
 import { AcervoModule } from "./modules/acervo/acervo.module";
 import { BuscaModule } from "./modules/busca/busca.module";
+import { ArquivosModule } from "./modules/arquivos/arquivos.module";
 import { PedidosModule } from "./modules/pedidos/pedidos.module";
 
-@Module({ imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule, PedidosModule] })
+@Module({ imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule, ArquivosModule, PedidosModule] })
 export class AppModule {
   static register(config: Config): DynamicModule {
     return { module: AppModule, imports: [ConfigModule.register(config)] };
