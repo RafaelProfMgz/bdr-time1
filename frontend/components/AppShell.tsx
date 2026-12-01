@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="conteudo"
           tabIndex={-1}
           key={`${sessao.email}:${empresa?.id ?? ""}`}
-          className="min-w-0 bg-background outline-none"
+          className="min-w-0 bg-background outline-none xl:pr-[var(--painel-reservado,0px)]"
         >
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8">
             {children}

@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { Suspense, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 
 const LARGURAS = { sm: "24rem", md: "32rem", lg: "44rem" } as const;
@@ -75,6 +75,17 @@ function PainelLateralInterno({
   const aberto = Boolean(valor);
   const exibido = valor ?? ultimo;
   const comprimento = largura in LARGURAS ? LARGURAS[largura as keyof typeof LARGURAS] : largura;
+
+  // Lateral: reserva a largura do painel à direita da página (lida por AppShell) em vez de sobrepor o conteúdo.
+  const reservar = lateral && aberto;
+  useEffect(() => {
+    if (!reservar) return;
+    const raiz = document.documentElement;
+    raiz.style.setProperty("--painel-reservado", `min(100vw, ${comprimento})`);
+    return () => {
+      raiz.style.removeProperty("--painel-reservado");
+    };
+  }, [reservar, comprimento]);
 
   function fechar() {
     escrever({ [parametro]: null, ...Object.fromEntries(limparAoFechar.map((c) => [c, null])) });

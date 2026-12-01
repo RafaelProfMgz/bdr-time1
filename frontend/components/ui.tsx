@@ -142,8 +142,8 @@ const TOM_SITUACAO: Record<string, string> = {
   rascunho: "border border-border-input bg-transparent text-foreground",
   validado: "bg-[color-mix(in_srgb,var(--foreground)_12%,var(--surface))] text-foreground",
   enviado: "bg-primary-soft text-primary",
-  aprovado: "bg-success/10 text-success",
-  recusado: "bg-danger/10 text-danger",
+  aprovado: "bg-success/5 text-success",
+  recusado: "bg-danger/5 text-danger",
 };
 
 /** Situação do orçamento: cor e texto juntos (a cor nunca é o único sinal). */

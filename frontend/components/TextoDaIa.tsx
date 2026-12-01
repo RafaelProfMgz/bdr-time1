@@ -141,7 +141,7 @@ export function TextoDaIa({ texto }: { texto: string }) {
   return (
     <section aria-label="Resposta da IA, não validada" className="overflow-hidden rounded-md border border-dashed border-border-input">
       <p className="border-b border-dashed border-border-input bg-surface-muted px-3 py-1.5 text-xs font-medium text-muted">
-        Resposta da IA, não validada. Confira os valores antes de usar.
+        Resposta da IA, não validada. Valores marcados como estimativa não vêm de obras do acervo; confira-os antes de usar.
       </p>
       <div className="p-3">
         <Conteudo texto={texto} />

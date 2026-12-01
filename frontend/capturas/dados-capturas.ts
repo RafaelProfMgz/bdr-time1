@@ -1,4 +1,4 @@
-import { DETALHES, EMPRESA, USUARIO, type Rota } from "../e2e/api-simulada";
+import { EMPRESA, USUARIO, type Rota } from "../e2e/api-simulada";
 
 const origem = (arq: string, aba: string, linha: number, coluna: number | null = null) => ({ documento_id: 7, nome_arquivo: arq, aba, linha, coluna });
 
@@ -29,7 +29,6 @@ const itensDe = (o: (typeof OBRAS)[number]) => MATERIAIS.map(([descricao, unidad
   nome_arquivo: `orcamento-${o.id}.xlsx`, revisao: "R01", aba: "Orçamento", linha: 10 + k,
 }));
 const DETALHE_OBRA = Object.fromEntries(OBRAS.map((o) => [String(o.id), { ...o, itens: itensDe(o) }]));
-Object.assign(DETALHES, DETALHE_OBRA);
 
 const ARMAZENS = OBRAS.filter((o) => o.tipologia === "Armazém graneleiro").map((o, i) => ({
   id: i + 1, obra_id: o.id, obra_nome: o.nome, obra_referencia: `AG-${o.ano}-${String(i + 1).padStart(2, "0")}`, ano: o.ano,
