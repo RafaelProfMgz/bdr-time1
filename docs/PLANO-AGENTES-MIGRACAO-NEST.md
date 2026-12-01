@@ -16,29 +16,29 @@ Primeira tarefa do Maestro: **auditar** o que está pronto contra a matriz (44 o
 
 ## Papéis e modelos
 
-Só modelos Claude: `claude-opus-5.5` (2.0), `claude-sonnet-5.5` (1.3), `claude-haiku-5.5` (0.06). O número é o custo relativo. Nenhum modelo GPT, em nenhum papel, nem pelo modo `auto`: todo agente roda com o modelo Claude escrito explicitamente.
+Todo bot roda em `claude-opus-5.5`; o que muda por papel é o esforço de raciocínio (`low`, `medium`, `high`), passado em `reasoning_effort` no disparo. Teto de 300 créditos por ação (lote). Só modelos Claude, nenhum modelo GPT, em nenhum papel, nem pelo modo `auto`: todo agente roda com o modelo escrito explicitamente.
 
-| Bot | Função | Modelo | Escreve código? |
+| Bot | Função | Modelo e esforço | Escreve código? |
 | --- | --- | --- | --- |
-| **Maestro** | Visão central. Mantém o ledger, a matriz de paridade, o grafo de dependências e a fila de merge. Decide o que cada bot pega. Resolve conflitos de contrato | `claude-opus-5.5` | Não (só `docs/`) |
-| **Revisor** | **Só code-review.** Um por lote, somente leitura. Emite aprovado ou lista de achados | `claude-haiku-5.5`; `claude-sonnet-5.5` para RLS, segredos e infra | Não |
-| **Integrador** | Roda a suíte completa e o diff de OpenAPI em `develop` depois de cada merge. Detecta quebra cruzada entre módulos | `claude-sonnet-5.5` | Só correção trivial de CI |
-| **Fundação** | Fase 1: config, erros `{detail}`, OpenAPI, Compose, CI | `claude-sonnet-5.5` | Sim |
-| **Identidade** | Fase 2: Firebase, empresa, RLS por transação, auditoria | `claude-opus-5.5` | Sim |
-| **Dados** | Fase 3: CRUD, anexos, paginação, decimais | `claude-sonnet-5.5` | Sim |
-| **Busca e cache** | Fase 3: Meilisearch, cache-aside, invalidação | `claude-sonnet-5.5` | Sim |
-| **Ranking** | Fase 4: serviço FastAPI privado com scikit-learn, `POST /v1/ranquear` | `claude-sonnet-5.5` | Sim |
-| **Planejar** | Fase 4: orquestração NestJS, Bedrock, assistente | `claude-opus-5.5` | Sim |
-| **Arquivos e filas** | Fase 5: pedidos, parsers, transcrição, worker SQS, indexação | `claude-sonnet-5.5` | Sim |
-| **Infra** | Fase 6: ECS, ALB, ECR, Terraform, rollback, teste de falhas | `claude-sonnet-5.5` | Sim |
-| **Paridade** | Escreve e roda os testes de contrato e de ranking congelado contra o legado | `claude-sonnet-5.5` | Só testes |
-| **Escriba** | Atualiza matriz, runbooks e docs depois de cada merge | `claude-haiku-5.5` | Só `docs/` |
+| **Maestro** | Visão central. Mantém o ledger, a matriz de paridade, o grafo de dependências e a fila de merge. Decide o que cada bot pega. Resolve conflitos de contrato | `claude-opus-5.5`, `medium` | Não (só `docs/`) |
+| **Revisor** | **Só code-review.** Um por lote, somente leitura. Emite aprovado ou lista de achados | `claude-opus-5.5`, `medium`; `high` para RLS, segredos e infra; `low` na re-revisão do diff da correção | Não |
+| **Integrador** | Roda a suíte completa e o diff de OpenAPI em `develop` depois de cada merge. Detecta quebra cruzada entre módulos | `claude-opus-5.5`, `medium` | Só correção trivial de CI |
+| **Fundação** | Fase 1: config, erros `{detail}`, OpenAPI, Compose, CI | `claude-opus-5.5`, `medium` | Sim |
+| **Identidade** | Fase 2: Firebase, empresa, RLS por transação, auditoria | `claude-opus-5.5`, `high` | Sim |
+| **Dados** | Fase 3: CRUD, anexos, paginação, decimais | `claude-opus-5.5`, `high` | Sim |
+| **Busca e cache** | Fase 3: Meilisearch, cache-aside, invalidação | `claude-opus-5.5`, `medium` | Sim |
+| **Ranking** | Fase 4: serviço FastAPI privado com scikit-learn, `POST /v1/ranquear` | `claude-opus-5.5`, `medium` | Sim |
+| **Planejar** | Fase 4: orquestração NestJS, Bedrock, assistente | `claude-opus-5.5`, `high` | Sim |
+| **Arquivos e filas** | Fase 5: pedidos, parsers, transcrição, worker SQS, indexação | `claude-opus-5.5`, `medium` | Sim |
+| **Infra** | Fase 6: ECS, ALB, ECR, Terraform, rollback, teste de falhas | `claude-opus-5.5`, `medium` | Sim |
+| **Paridade** | Escreve e roda os testes de contrato e de ranking congelado contra o legado | `claude-opus-5.5`, `medium` | Só testes |
+| **Escriba** | Atualiza matriz, runbooks e docs depois de cada merge | `claude-opus-5.5`, `low` | Só `docs/` |
 
 Por que assim:
 
 - **Revisor em contexto separado.** O revisor nunca vê a sessão do autor, só o diff, para não herdar os mesmos pontos cegos.
-- **Opus só onde o erro vaza dado entre empresas** (RLS, identidade).
-- **Haiku em revisão e docs.** Nunca escreve código de produção.
+- **Esforço `high` onde o erro vaza dado entre empresas ou decide o resultado** (RLS, identidade, dados, planejar).
+- **Esforço `low` em docs e tarefas pequenas.** O Escriba nunca escreve código de produção.
 
 ## Regras para um bot não quebrar o outro
 
@@ -78,7 +78,7 @@ Worker termina etapa N -> abre PR -> Revisor lê o PR
 - Reprovação tem prioridade sobre trabalho novo. O Worker corrige o PR e reempilha.
 - O Revisor nunca edita. Ele devolve achados com arquivo, linha, risco e correção sugerida.
 
-As regras de custo do steering (`.kiro/steering/migracao-nest.md`, seção "Custo") valem acima desta seção: só modelos Claude, uma revisão por lote em `claude-haiku-5.5`, `claude-sonnet-5.5` para RLS, segredos e infra, e o CI no lugar da suíte do revisor.
+As regras de custo do steering (`.kiro/steering/migracao-nest.md`, seção "Custo") valem acima desta seção: só `claude-opus-5.5` com modelo explícito, uma revisão por lote em esforço `medium`, `high` para RLS, segredos e infra, teto de 300 créditos por ação, e o CI no lugar da suíte do revisor.
 
 ### Checklist fixo do Revisor
 
