@@ -119,7 +119,7 @@ test("revisão em lote: da fila até aprovar a aba sem as linhas com alerta", as
   await page.goto("/revisao");
 
   await page.getByRole("link", { name: "Revisar" }).click();
-  await expect(page).toHaveURL(/\/revisao\/aba\?documento=7&aba=/);
+  await expect(page).toHaveURL(/\/revisao\?documento=7&aba=/);
   const aprovar = page.getByRole("button", { name: "Aprovar 28 linhas" });
   await expect(aprovar).toBeDisabled();
   await page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.").check();
@@ -131,10 +131,34 @@ test("revisão em lote: da fila até aprovar a aba sem as linhas com alerta", as
   expect(JSON.parse(pedido?.corpo ?? "{}")).toEqual({ incluir_alertas: false, justificativa: null });
 });
 
+test("revisão em lote: Ctrl+Enter aprova depois da conferência", async ({ page }) => {
+  const chamadas = await simularApi(page);
+  await entrar(page);
+  await page.goto(`/revisao?documento=7&aba=${encodeURIComponent("Orçamento")}`);
+
+  const conferi = page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.");
+  await expect(conferi).toBeVisible();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByText("Marque que conferiu a amostra")).toBeVisible();
+  expect(chamadas.some((c) => c.caminho.endsWith("/aprovacao"))).toBe(false);
+  await conferi.check();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByRole("status")).toContainText("28 linhas aprovadas na aba Orçamento.");
+});
+
+test("redirects: rotas antigas de cadastros e revisão levam às telas novas", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.goto("/fornecedores/1");
+  await expect(page).toHaveURL(/\/fornecedores\?id=1$/);
+  await page.goto("/revisao/aba?documento=7&aba=Or%C3%A7amento");
+  await expect(page).toHaveURL(/\/revisao\?documento=7&aba=Or%C3%A7amento$/);
+});
+
 test("revisão em lote: incluir as linhas com alerta exige justificativa", async ({ page }) => {
   const chamadas = await simularApi(page);
   await entrar(page);
-  await page.goto(`/revisao/aba?documento=7&aba=${encodeURIComponent("Orçamento")}`);
+  await page.goto(`/revisao?documento=7&aba=${encodeURIComponent("Orçamento")}`);
 
   await page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.").check();
   await page.getByLabel(/Aprovar também as 2 linhas com alerta/).check();
