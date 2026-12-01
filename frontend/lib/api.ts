@@ -366,6 +366,11 @@ export function buscarItens(
   return api(`/busca/itens?${parametros}`, { headers: { "X-Empresa-Id": empresa } });
 }
 
+/** GET que devolve um arquivo (modelo de planilha) em vez de JSON. */
+export function obterArquivo(empresa: string, caminho: string): Promise<Blob> {
+  return api(caminho, { headers: { "X-Empresa-Id": empresa } }, undefined, "arquivo");
+}
+
 /** POST que devolve um arquivo (XLSX, CSV) em vez de JSON. */
 export function baixarArquivo(empresa: string, caminho: string, corpo: object): Promise<Blob> {
   return api(caminho, {

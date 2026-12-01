@@ -540,6 +540,7 @@ model empresa {
   fornecedor              fornecedor[]
   funcionario             funcionario[]
   grupo                   grupo[]
+  importacao_lote         importacao_lote[]
   insumo                  insumo[]
   insumo_fornecedor       insumo_fornecedor[]
   item_planilha           item_planilha[]
@@ -1269,33 +1270,93 @@ model quantitativo_servico {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model usuario {
-  firebase_uid                              String                    @unique(map: "uq_usuario_firebase_uid") @db.VarChar(128)
-  email                                     String                    @db.VarChar(320)
-  nome                                      String?                   @db.VarChar(200)
-  id                                        String                    @id(map: "pk_usuario") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  criado_em                                 DateTime                  @default(now()) @db.Timestamptz(6)
-  atualizado_em                             DateTime                  @default(now()) @db.Timestamptz(6)
-  armazem_graneleiro                        armazem_graneleiro[]
-  campo_extraido                            campo_extraido[]
-  centro_custo                              centro_custo[]
-  centro_custo_descricao                    centro_custo_descricao[]
-  controle_proposta                         controle_proposta[]
-  custo_centro_obra                         custo_centro_obra[]
-  custo_insumo_referencia                   custo_insumo_referencia[]
-  documento_vinculo                         documento_vinculo[]
-  empresa                                   empresa[]
-  estoque_movimento                         estoque_movimento[]
-  funcionario                               funcionario[]
-  item_planilha                             item_planilha[]
-  membro                                    membro[]
-  obra_indicador                            obra_indicador[]
-  orcamento_orcamento_criado_porTousuario   orcamento[]               @relation("orcamento_criado_porTousuario")
-  orcamento_orcamento_validado_porTousuario orcamento[]               @relation("orcamento_validado_porTousuario")
-  orcamento_planilha_item                   orcamento_planilha_item[]
-  proposta_obra                             proposta_obra[]
-  quantitativo_servico                      quantitativo_servico[]
+  firebase_uid                                            String                    @unique(map: "uq_usuario_firebase_uid") @db.VarChar(128)
+  email                                                   String                    @db.VarChar(320)
+  nome                                                    String?                   @db.VarChar(200)
+  id                                                      String                    @id(map: "pk_usuario") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  criado_em                                               DateTime                  @default(now()) @db.Timestamptz(6)
+  atualizado_em                                           DateTime                  @default(now()) @db.Timestamptz(6)
+  armazem_graneleiro                                      armazem_graneleiro[]
+  campo_extraido                                          campo_extraido[]
+  centro_custo                                            centro_custo[]
+  centro_custo_descricao                                  centro_custo_descricao[]
+  controle_proposta                                       controle_proposta[]
+  custo_centro_obra                                       custo_centro_obra[]
+  custo_insumo_referencia                                 custo_insumo_referencia[]
+  documento_vinculo                                       documento_vinculo[]
+  empresa                                                 empresa[]
+  estoque_movimento                                       estoque_movimento[]
+  funcionario                                             funcionario[]
+  importacao_lote_importacao_lote_confirmado_porTousuario importacao_lote[]         @relation("importacao_lote_confirmado_porTousuario")
+  importacao_lote_importacao_lote_enviado_porTousuario    importacao_lote[]         @relation("importacao_lote_enviado_porTousuario")
+  item_planilha                                           item_planilha[]
+  membro                                                  membro[]
+  obra_indicador                                          obra_indicador[]
+  orcamento_orcamento_criado_porTousuario                 orcamento[]               @relation("orcamento_criado_porTousuario")
+  orcamento_orcamento_validado_porTousuario               orcamento[]               @relation("orcamento_validado_porTousuario")
+  orcamento_planilha_item                                 orcamento_planilha_item[]
+  proposta_obra                                           proposta_obra[]
+  quantitativo_servico                                    quantitativo_servico[]
 
   @@index([email], map: "ix_usuario_email")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model importacao_linha {
+  empresa_id      String          @db.Uuid
+  lote_id         String          @db.Uuid
+  numero          Int
+  celulas         Json
+  edicoes         Json            @default("{}")
+  excluida        Boolean         @default(false)
+  acao            String?         @db.VarChar(20)
+  alvo_id         String?         @db.VarChar(64)
+  alvo_versao     String?         @db.VarChar(40)
+  resultado       String?         @db.VarChar(20)
+  entidade_id     String?         @db.VarChar(64)
+  atualizado_em   DateTime        @default(now()) @db.Timestamptz(6)
+  importacao_lote importacao_lote @relation(fields: [empresa_id, lote_id], references: [empresa_id, id], onDelete: Cascade, onUpdate: NoAction, map: "fk_importacao_linha_lote_mesma_empresa")
+
+  @@id([lote_id, numero], map: "pk_importacao_linha")
+  @@index([empresa_id], map: "ix_importacao_linha_empresa_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model importacao_lote {
+  id                                              String             @id(map: "pk_importacao_lote") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id                                      String             @db.Uuid
+  tipo                                            String             @db.VarChar(40)
+  estado                                          String             @default("em_revisao") @db.VarChar(20)
+  nome_arquivo                                    String             @db.VarChar(255)
+  formato                                         String             @db.VarChar(5)
+  arquivo                                         Bytes
+  sha256                                          String             @db.VarChar(64)
+  chave                                           String             @db.VarChar(64)
+  aba                                             String?            @db.VarChar(31)
+  linha_cabecalho                                 Int
+  separador                                       String?            @db.VarChar(1)
+  cabecalhos                                      Json
+  mapeamento                                      Json
+  alertas                                         Json               @default("[]")
+  total_linhas                                    Int
+  criados                                         Int?
+  atualizados                                     Int?
+  ignorados                                       Int?
+  excluidas                                       Int?
+  enviado_por                                     String?            @db.Uuid
+  confirmado_por                                  String?            @db.Uuid
+  confirmado_em                                   DateTime?          @db.Timestamptz(6)
+  criado_em                                       DateTime           @default(now()) @db.Timestamptz(6)
+  atualizado_em                                   DateTime           @default(now()) @db.Timestamptz(6)
+  importacao_linha                                importacao_linha[]
+  usuario_importacao_lote_confirmado_porTousuario usuario?           @relation("importacao_lote_confirmado_porTousuario", fields: [confirmado_por], references: [id], onUpdate: NoAction, map: "fk_importacao_lote_confirmado_por_usuario")
+  empresa                                         empresa            @relation(fields: [empresa_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_importacao_lote_empresa_id_empresa")
+  usuario_importacao_lote_enviado_porTousuario    usuario?           @relation("importacao_lote_enviado_porTousuario", fields: [enviado_por], references: [id], onUpdate: NoAction, map: "fk_importacao_lote_enviado_por_usuario")
+
+  @@unique([empresa_id, tipo, chave], map: "uq_importacao_lote_chave")
+  @@unique([empresa_id, id], map: "uq_importacao_lote_empresa_id_id")
 }
 
 enum status_documento {

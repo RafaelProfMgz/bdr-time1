@@ -3,6 +3,7 @@ import type { Ator } from "../empresa/application/empresa.service";
 import { EmpresaModule } from "../empresa/empresa.module";
 import { AcervoService } from "./application/acervo.service";
 import { FornecedoresService } from "./application/fornecedores.service";
+import { ImportacaoFornecedoresService } from "./application/importacao-fornecedores.service";
 import { OrcamentosService } from "./application/orcamentos.service";
 import { PainelService } from "./application/painel.service";
 import { PrecosService } from "./application/precos.service";
@@ -12,6 +13,8 @@ import type {
 } from "./domain/publico";
 import { AcervoPostgres } from "./infra/acervo-postgres";
 import { FornecedoresPostgres } from "./infra/fornecedores-postgres";
+import { ImportacaoFornecedoresPostgres } from "./infra/importacao-fornecedores-postgres";
+import { lerPlanilha } from "./infra/importacao/leitor-planilha";
 import { OrcamentosEscritaPostgres } from "./infra/orcamentos-escrita-postgres";
 import { PainelPostgres } from "./infra/painel-postgres";
 import { PrecosPostgres } from "./infra/precos-postgres";
@@ -19,6 +22,7 @@ import { RevisaoLotePostgres } from "./infra/revisao-lote-postgres";
 import { AcervoController } from "./presentation/http/acervo.controller";
 import { FornecedoresController } from "./presentation/http/fornecedores.controller";
 import { HistoricoController } from "./presentation/http/historico.controller";
+import { ImportacaoFornecedoresController } from "./presentation/http/importacao-fornecedores.controller";
 import { OrcamentosController } from "./presentation/http/orcamentos.controller";
 import { PainelController } from "./presentation/http/painel.controller";
 import { PrecosController } from "./presentation/http/precos.controller";
@@ -78,13 +82,14 @@ class AcervoPublicoImpl extends AcervoPublico {
 @Module({
   imports: [EmpresaModule],
   exports: [AcervoPublico],
-  controllers: [AcervoController, HistoricoController, PrecosController, FornecedoresController, OrcamentosController, RevisaoLoteController,
-    PainelController],
+  controllers: [AcervoController, HistoricoController, PrecosController, ImportacaoFornecedoresController, FornecedoresController,
+    OrcamentosController, RevisaoLoteController, PainelController],
   providers: [
     AcervoPostgres,
     PrecosPostgres,
     RevisaoLotePostgres,
     FornecedoresPostgres,
+    ImportacaoFornecedoresPostgres,
     OrcamentosEscritaPostgres,
     PainelPostgres,
     { provide: PainelService, inject: [PainelPostgres], useFactory: (repositorio: PainelPostgres) => new PainelService(repositorio) },
@@ -101,6 +106,10 @@ class AcervoPublicoImpl extends AcervoPublico {
     {
       provide: FornecedoresService, inject: [FornecedoresPostgres],
       useFactory: (repositorio: FornecedoresPostgres) => new FornecedoresService(repositorio),
+    },
+    {
+      provide: ImportacaoFornecedoresService, inject: [ImportacaoFornecedoresPostgres],
+      useFactory: (repositorio: ImportacaoFornecedoresPostgres) => new ImportacaoFornecedoresService(repositorio, lerPlanilha),
     },
     {
       provide: OrcamentosService, inject: [OrcamentosEscritaPostgres],

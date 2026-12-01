@@ -1,11 +1,10 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
-import { UFS, type NovoFornecedor } from "../../domain/fornecedor";
+import { EMAIL, UFS, type NovoFornecedor } from "../../domain/fornecedor";
 import { comprimentoMaximo, comprimentoMinimo, opcoes, padrao, textoValido } from "./mensagens.http";
 
 const aparar = ({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value;
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const opcional = (maxLength: number) => ApiPropertyOptional({ type: String, nullable: true, minLength: 0, maxLength });
 

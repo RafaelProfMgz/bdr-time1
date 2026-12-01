@@ -25,6 +25,7 @@ Implementação em `backend/prisma/migrations/` (SQL) e `backend/prisma/schema.p
 | Obras e extração | `obra`, `obra_funcionario`, `documento`, `item_planilha`, `campo_extraido` |
 | Insumos e estoque | `insumo`, `insumo_fornecedor`, `deposito`, `estoque_saldo`, `estoque_movimento` |
 | Orçamentos | `orcamento`, `orcamento_item`, `orcamento_referencia`, `orcamento_item_origem` |
+| Importação de planilhas | `importacao_lote`, `importacao_linha` |
 
 Cargo (`cargo`) é a função do funcionário na obra, com custo/hora padrão. Permissão de acesso ao sistema é outra coisa: vem do `grupo` do `membro`.
 
@@ -71,6 +72,10 @@ erDiagram
 ## Estoque
 
 `estoque_movimento` é o livro-razão (quantidade com sinal: entrada > 0, saída < 0, ajuste ≠ 0, garantido por CHECK). `estoque_saldo` guarda o saldo atual por depósito e insumo, atualizado pela aplicação **na mesma transação** do movimento. O saldo nunca fica negativo (CHECK).
+
+## Importação de planilhas
+
+`importacao_lote` guarda o arquivo enviado (bytes e SHA-256 calculado no servidor), a leitura (aba, linha do cabeçalho, separador do CSV), o mapeamento das colunas, quem enviou e quem confirmou. `importacao_linha` guarda, por linha da planilha, as células originais dos campos mapeados, as edições feitas na prévia, a exclusão e a escolha entre ignorar ou atualizar um duplicado. As linhas ficam fora do cadastro até a confirmação, que grava tudo numa transação e marca em cada linha o resultado e o registro criado ou atualizado. A chave `(empresa_id, tipo, chave)` é única: o mesmo arquivo com a mesma leitura e o mesmo mapeamento devolve o lote que já existe. `tipo` separa as importações (hoje `fornecedor`).
 
 ## Permissões
 

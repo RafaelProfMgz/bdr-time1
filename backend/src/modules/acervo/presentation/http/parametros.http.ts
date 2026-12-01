@@ -9,7 +9,7 @@ export function invalido(tipo: string, origem: string, campo: string, input: unk
 type Minimo = { gt: bigint } | { ge: bigint };
 
 export function inteiro(
-  input: string, origem: "path" | "query", campo: string, maximo: bigint, minimo: Minimo = { gt: 0n },
+  input: string, origem: "path" | "query" | "body", campo: string, maximo: bigint, minimo: Minimo = { gt: 0n },
 ) {
   const lido = lerInteiro(input);
   if (!lido.ok) return invalido(lido.type, origem, campo, input, lido.msg);

@@ -3,6 +3,8 @@ export const UFS = [
   "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
 ] as const;
 
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 export interface NovoFornecedor {
   razao_social: string;
   nome_fantasia?: string | null;

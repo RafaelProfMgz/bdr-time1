@@ -1,13 +1,23 @@
 "use client";
 
+import { FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CadastroFornecedor } from "@/components/historico/CadastroFornecedor";
 import { Cabecalho, Carregando } from "@/components/historico/comum";
-import { Alerta, campo, card, NaoIdentificado, Texto } from "@/components/ui";
+import { Alerta, botao, campo, card, NaoIdentificado, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarCnpj, normalizar, type FornecedorResumo } from "@/lib/historico";
+
+function ImportarPlanilha() {
+  return (
+    <Link href="/fornecedores/importar" className={botao.secundario}>
+      <FileSpreadsheet aria-hidden="true" className="size-4" />
+      Importar planilha
+    </Link>
+  );
+}
 
 export default function Fornecedores() {
   const empresa = empresaAtiva(useSessao());
@@ -30,7 +40,14 @@ export default function Fornecedores() {
       <Cabecalho
         titulo="Fornecedores"
         descricao="Fornecedores da empresa, os insumos que fornecem e os arquivos vinculados (propostas, catálogos, contratos)."
-        acoes={empresa ? <CadastroFornecedor empresa={empresa.id} /> : null}
+        acoes={
+          empresa ? (
+            <div className="flex flex-wrap gap-2">
+              <ImportarPlanilha />
+              <CadastroFornecedor empresa={empresa.id} />
+            </div>
+          ) : null
+        }
       />
 
       {!empresa ? null : !consulta ? (
@@ -40,7 +57,10 @@ export default function Fornecedores() {
           {consulta.erro}
         </Alerta>
       ) : todos.length === 0 ? (
-        <p className={`${card} p-6 text-muted`}>Nenhum fornecedor cadastrado nesta empresa.</p>
+        <div className={`${card} flex flex-col items-start gap-3 p-6`}>
+          <p className="text-muted">Nenhum fornecedor cadastrado nesta empresa. Cadastre um a um ou importe uma planilha CSV ou Excel.</p>
+          <ImportarPlanilha />
+        </div>
       ) : (
         <>
           <label className={`${card} flex flex-col gap-1 p-4 text-sm font-medium`}>
