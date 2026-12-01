@@ -16,7 +16,7 @@ depois do corte e com aprovação no environment `producao` (seção "Deploy pel
 | Serviço ECS `traco-hml-api` | Mesmo serviço, mesmo target group `traco-hml-api` e mesmo ALB. Passa a rodar a imagem do NestJS (porta 8000, 2 tarefas). O ALB sonda `/health/ready` (o target group muda de `/health` para `/health/ready`). O contêiner usa `/health`. `stopTimeout` 60 s, deploy rolante com circuit breaker |
 | Serviço ECS `traco-hml-worker` | Mesmo serviço. Roda `node dist/src/worker/main.js` com `WORKER_NEST_ATIVO=true`, 1 tarefa, imagem da API |
 | Agendamento `traco-hml-indexador` (EventBridge Scheduler) | Roda a tarefa `traco-hml-indexador` com `--uma-vez` a cada 5 minutos (`indexador_intervalo_minutos`). A trava `pg_try_advisory_lock` do indexador impede duas execuções ao mesmo tempo: quem não obtém a trava sai com 0. O serviço contínuo do indexador Python é removido |
-| Serviço ECS `traco-hml-similaridade` | 2 tarefas, sem ALB, `http://similaridade.<namespace>:8001` (Cloud Map). Já existia no módulo `nest` e muda de endereço no Terraform com `moved`, sem recriar |
+| Serviço ECS `traco-hml-similaridade` | 1 tarefa (`similaridade_desired_count`), sem ALB, `http://similaridade.<namespace>:8001` (Cloud Map). Já existia no módulo `nest` e muda de endereço no Terraform com `moved`, sem recriar |
 | Serviço ECS `traco-hml-processamento` | 1 tarefa de 1 vCPU e 2 GB, sem ALB, `http://processamento.<namespace>:8002` (Cloud Map). PDF, planilhas e texto |
 | Tarefa ECS `traco-hml-migrate` | Imagem do Prisma. Só a definição existe; quem a executa é você |
 | Security groups | `ecs` vira o SG dedicado da API (mesmo nome na AWS, saída restrita a 443 e às portas internas da VPC). Novos: `worker`, `indexador`, `migrate`, `processamento`. `similaridade` e `processamento` aceitam entrada só da API e do worker. O RDS aceita 5432 da API, do worker, do indexador e da migração. O Meilisearch aceita 7700 da API e do indexador |
@@ -24,11 +24,7 @@ depois do corte e com aprovação no environment `producao` (seção "Deploy pel
 | ECR | `traco-hml-api`, `-indexador`, `-similaridade`, `-processamento`, `-migrate`, tags imutáveis por SHA. O worker usa a imagem da API. `traco-hml-backend` (Python) e `traco-hml-nest` saem do Terraform sem ser apagados |
 | Removidos | Módulo `nest` e o modo de convivência (peso de tráfego, regra por cabeçalho, target group paralelo), serviço do indexador Python, tarefa `meili-init` (era Python), roles `*-ecs-execution`, `*-nest-*` e `*-meili-init-task` |
 
-Custo: o item novo relevante é o `processamento` (1 vCPU e 2 GB, 24 h por dia), na ordem de
-US$ 35 por mês em Fargate x86 em `us-east-1`. Ajuste com `processamento_cpu` e
-`processamento_memory` no módulo. A transcrição de áudio é cobrada pelo Amazon Transcribe
-(cerca de US$ 0,024 por minuto) e não pesa nas tarefas. O agendamento do indexador
-substitui um serviço sempre ligado por tarefas curtas.
+Custo, Fargate Spot e ARM64: seção "Custos".
 
 Prazo da transcrição: `TRANSCRIBE_TIMEOUT_MS` (330 s por padrão) tem de ficar abaixo do
 `idle_timeout` do ALB (360 s em `infra/modules/ecs/main.tf`), senão o ALB corta a conexão antes
@@ -252,14 +248,17 @@ Em seguida:
   no ECR `traco-hml-backend`. Antes disso, confirme que o banco segue compatível com o Alembic: as
   migrações do Prisma novas (`1_...` em diante) não têm volta automática.
 - **Serviço interno com problema.** Volte `similaridade_image_tag` ou `processamento_image_tag`.
-  Com `similaridade_desired_count = 0` temporário o Planejar responde indisponibilidade e o resto
-  segue; restaure o valor 2.
+  Para tirar a similaridade do ar sem mexer no Terraform (o mínimo de `similaridade_desired_count`
+  é 1), use `aws ecs update-service --cluster traco-hml --service traco-hml-similaridade
+  --desired-count 0`: o Planejar responde indisponibilidade e o resto segue. O próximo `apply`
+  volta o serviço a 1.
 - **Pausar só o indexador.** `indexador_agendamento_ativo = false` e `apply`.
 
 ## Teste de falhas (checklist)
 
-- Parar uma tarefa por vez (`aws ecs stop-task`) na API, na similaridade e no processamento: o
-  serviço continua respondendo e o ECS repõe a tarefa.
+- Parar uma tarefa por vez (`aws ecs stop-task`) na API: o serviço continua respondendo e o ECS
+  repõe a tarefa. Na similaridade e no processamento (uma tarefa cada) a função fica fora até o ECS
+  repor a tarefa, como numa interrupção do Spot.
 - Parar o worker: as mensagens ficam na fila SQS e voltam a ser consumidas quando a tarefa volta.
 - Rodar o indexador duas vezes ao mesmo tempo: o segundo sai com 0 sem indexar (trava).
 
@@ -323,6 +322,120 @@ coluna `texto_indexado`; os IDs são determinísticos e nada duplica. Se o passo
 falhar com erro de autenticação, a senha do segredo não chegou ao papel: rode o passo 2 de novo.
 Para voltar ao usuário mestre, reverta este PR e aplique; o papel e as políticas podem ficar no
 banco sem efeito.
+
+## Custos
+
+Todas as tarefas rodam em ARM64 (Graviton, `cpu_architecture` no módulo `ecs`). `worker`,
+`similaridade`, `processamento` e o indexador agendado rodam em FARGATE_SPOT; a API, o
+Meilisearch e a migração ficam em FARGATE sob demanda. Com `*_desired_count` maior que 1, a
+primeira tarefa do serviço fica em FARGATE (`base = 1`) e as demais em FARGATE_SPOT.
+
+Estimativa mensal em `us-east-1`, 730 h, preços de lista do Fargate (x86: US$ 0,04048 por vCPU-h e
+US$ 0,004445 por GB-h; ARM: US$ 0,03238 e US$ 0,00356). O Spot varia por hora; a conta usa 30% do
+preço sob demanda. O indexador supõe execuções de cerca de 1 minuto (o mínimo cobrado) a cada
+5 minutos. Fora da conta: ALB, RDS, EFS, IPv4 público (US$ 0,005 por hora por tarefa) e Transcribe
+(cerca de US$ 0,024 por minuto de áudio).
+
+| Serviço | Tarefas e tamanho | Antes (x86, FARGATE) | Depois |
+| --- | --- | --- | --- |
+| `api` | 2 × 0,5 vCPU, 1 GB | US$ 36 | US$ 29 (ARM, FARGATE) |
+| `worker` | 1 × 0,5 vCPU, 1 GB | US$ 18 | US$ 4 (ARM, Spot) |
+| `similaridade` | 2 → 1 × 0,5 vCPU, 1 GB | US$ 36 | US$ 4 (ARM, Spot) |
+| `processamento` | 1 × 1 vCPU, 2 GB | US$ 36 | US$ 9 (ARM, Spot) |
+| `meili` | 1 × 0,5 vCPU, 1 GB | US$ 18 | US$ 14 (ARM, FARGATE) |
+| `indexador` | 0,25 vCPU, 0,5 GB, ~144 h | US$ 2 | US$ 0,50 (ARM, Spot) |
+| Total | | cerca de US$ 146 | cerca de US$ 61 |
+
+### Riscos do Spot
+
+- **Interrupção.** O Fargate avisa 2 minutos antes e manda SIGTERM; o SIGKILL vem depois do
+  `stopTimeout` do contêiner. O ECS repõe a tarefa, também em Spot.
+- **Falta de capacidade Spot.** A tarefa fica pendente; o ECS não cai sozinho para FARGATE. Se
+  demorar, volte o serviço para FARGATE (abaixo).
+- **Worker.** No SIGTERM ele para de buscar, termina a mensagem atual e sai (`worker_stop_timeout`
+  = 120 s, o máximo do Fargate). A mensagem só é apagada depois de processada: a que não terminar
+  volta à fila quando vence o visibility timeout (300 s). Cada interrupção conta no
+  `maxReceiveCount` (3); depois disso a mensagem vai para a DLQ e precisa ser reenviada à mão.
+- **Similaridade e processamento.** Com uma tarefa cada, a interrupção deixa o Planejar (ranking)
+  ou a leitura de anexos fora até a reposição (1 a 2 minutos). Uma leitura em andamento recebe
+  erro. Para manter uma tarefa sempre em FARGATE, use `similaridade_desired_count = 2`.
+- **Indexador.** A execução interrompida não é refeita pelo agendamento (`maximum_retry_attempts
+  = 0`); o próximo disparo processa o que ficou pendente.
+
+### ARM64
+
+As imagens têm de ser `linux/arm64`. `scripts/publicar-imagens-nest.sh` constrói com
+`--platform linux/arm64` (variável `PLATAFORMA`); fora de uma máquina arm64 o Docker precisa de
+QEMU (`docker run --privileged --rm tonistiigi/binfmt --install arm64`). O workflow de deploy e os
+jobs de imagem do CI rodam em `ubuntu-24.04-arm`, sem emulação. Uma tag que já existe no ECR não é
+reconstruída: uma tag publicada em x86 antes desta mudança continua x86. Antes do apply, confira
+as cinco imagens próprias da tag (`api`, `indexador`, `similaridade`, `processamento`, `migrate`);
+se alguma não tiver arm64, publique um commit novo (tag nova) em vez de reaproveitar a antiga:
+
+```bash
+for r in api indexador similaridade processamento migrate; do
+  docker buildx imagetools inspect <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-$r:<tag> | grep -q arm64 \
+    && echo "$r: arm64" || echo "$r: SEM arm64"
+done
+```
+
+O Meilisearch usa a cópia da imagem oficial no ECR (`traco-hml-meilisearch:<meili_version>`).
+Confira se ela tem arm64 antes do apply:
+
+```bash
+docker buildx imagetools inspect <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-meilisearch:<versão> | grep arm64
+```
+
+Se não tiver, copie de novo a imagem multiarquitetura. As tags do ECR são imutáveis: apague a tag
+e copie logo em seguida (a tarefa em execução não é afetada; uma reposição nesse intervalo falha).
+
+```bash
+aws ecr batch-delete-image --repository-name traco-hml-meilisearch --image-ids imageTag=<versão>
+docker buildx imagetools create -t <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-meilisearch:<versão> getmeili/meilisearch:<versão>
+```
+
+### Aplicação (manual)
+
+O plano cria `aws_ecs_cluster_capacity_providers` e altera o agendamento do indexador, então o
+deploy automático o recusa (aceita só task definitions e update de serviço). Trocar `launch_type`
+por `capacity_provider_strategy` é update no lugar no provider AWS 6.x: `launch_type` é
+`Computed` e sair da configuração não gera diff, e `capacity_provider_strategy` não força
+recriação, mas exige `force_new_deployment = true` (cada apply que mexe no serviço faz um deploy
+novo).
+
+1. Imagens arm64 no ECR (`./scripts/publicar-imagens-nest.sh`), as cinco próprias e o
+   Meilisearch conferidos (acima).
+   Task definition ARM64 com imagem x86 não sobe (`exec format error`).
+2. Provedores do cluster, sem tocar nos serviços:
+
+   ```bash
+   terraform -chdir=infra/envs/hml apply -target=module.ecs.aws_ecs_cluster_capacity_providers.this
+   ```
+
+3. Plano completo com as tags novas. Esperado: `~ update in-place` em `worker`, `similaridade`,
+   `processamento` e no agendamento `indexador`; `~ update` também em `api` e `meili`, que ganham
+   task definition nova; revisões novas de todas as task definitions.
+   Se algum `aws_ecs_service` aparecer como `-/+` (recriação), pare: recriar derruba as tarefas e o
+   registro na Cloud Map do serviço.
+4. `./scripts/deploy-backend.sh` local (apply com confirmação, migração e espera dos serviços).
+   A busca fica fora por 1 a 2 minutos: o `meili` tem `deployment_minimum_healthy_percent = 0` e
+   `maximum_percent = 100`, então a tarefa antiga para antes de a nova subir. Se a imagem do
+   Meilisearch no ECR não tiver arm64, a busca fica fora até o circuit breaker voltar a revisão
+   anterior. Faça este passo fora do horário de uso.
+   Se o ECS recusar a troca no lugar de um serviço, volte só esse serviço para `launch_type` e
+   abra um item para recriá-lo em janela de manutenção.
+
+### Como voltar
+
+- **Spot → FARGATE**: no serviço, troque os dois blocos `capacity_provider_strategy` por um só
+  `capacity_provider = "FARGATE"`, `weight = 1` (no agendamento do indexador, o mesmo dentro de
+  `ecs_parameters`) e aplique. Voltar a `launch_type = "FARGATE"` força recriação do serviço:
+  prefira a estratégia com FARGATE.
+- **ARM64 → x86**: `cpu_architecture = "X86_64"` no módulo `ecs` e imagens x86
+  (`PLATAFORMA=linux/amd64 ./scripts/publicar-imagens-nest.sh`, num commit novo para a tag não
+  existir no ECR; no workflow de deploy, `runs-on: ubuntu-latest` e `PLATAFORMA` no passo
+  Deploy). Publique as imagens antes do apply. Em emergência, aponte o serviço para a
+  revisão anterior da task definition (seção "Rollback"): as revisões x86 continuam registradas.
 
 ## Deploy pelo GitHub Actions
 

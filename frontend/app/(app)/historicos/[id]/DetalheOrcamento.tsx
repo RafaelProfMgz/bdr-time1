@@ -30,6 +30,7 @@ import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda } from "@/lib/formato";
 import { Logo } from "@/components/Logo";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { TabelaItens, type Item } from "./TabelaItens";
 import "./impressao.css";
 
@@ -124,7 +125,7 @@ export function FichaOrcamento({
 
       <div aria-hidden="true" className="hidden items-end justify-between border-b-2 border-primary pb-2 print:flex">
         <Logo />
-        <div className="text-right text-[10px] leading-tight text-muted">
+        <div className="text-right text-xs leading-tight text-muted">
           <p className="font-semibold text-foreground">{empresa.nome}</p>
           <p>Orçamento {orcamento.codigo}</p>
           <EmitidoEm />
@@ -490,16 +491,16 @@ function Carregando() {
     <div role="status" aria-live="polite" className="flex flex-col gap-8">
       <span className="sr-only">Carregando orçamento…</span>
       <div aria-hidden="true" className="flex flex-col gap-3">
-        <div className="h-3 w-32 animate-pulse rounded bg-surface-muted" />
-        <div className="h-8 w-2/3 animate-pulse rounded bg-surface-muted" />
-        <div className="h-4 w-64 animate-pulse rounded bg-surface-muted" />
+        <Skeleton className="h-3 w-32 rounded" />
+        <Skeleton className="h-8 w-2/3 rounded" />
+        <Skeleton className="h-4 w-64 rounded" />
       </div>
-      <div aria-hidden="true" className={`${card} h-20 animate-pulse`} />
+      <Skeleton className={`${card} h-20`} />
       <div aria-hidden="true" className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className={`${card} h-40 animate-pulse`} />
-        <div className={`${card} h-40 animate-pulse`} />
+        <Skeleton className={`${card} h-40`} />
+        <Skeleton className={`${card} h-40`} />
       </div>
-      <div aria-hidden="true" className={`${card} h-64 animate-pulse`} />
+      <Skeleton className={`${card} h-64`} />
     </div>
   );
 }

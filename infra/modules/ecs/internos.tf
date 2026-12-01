@@ -22,6 +22,11 @@ resource "aws_ecs_task_definition" "similaridade" {
   execution_role_arn       = aws_iam_role.execution["similaridade"].arn
   skip_destroy             = true
 
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
+
   container_definitions = jsonencode([{
     name         = "similaridade"
     image        = var.similaridade_image
@@ -51,7 +56,18 @@ resource "aws_ecs_service" "similaridade" {
   cluster         = aws_ecs_cluster.this.id
   task_definition = aws_ecs_task_definition.similaridade.arn
   desired_count   = var.similaridade_desired_count
-  launch_type     = "FARGATE"
+
+  # Com mais de uma tarefa, a primeira fica em FARGATE e as demais em FARGATE_SPOT.
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    base              = var.similaridade_desired_count > 1 ? 1 : 0
+    weight            = 0
+  }
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE_SPOT"
+    weight            = 1
+  }
+  force_new_deployment = true
 
   deployment_minimum_healthy_percent = 100
   deployment_maximum_percent         = 200
@@ -70,6 +86,8 @@ resource "aws_ecs_service" "similaridade" {
     enable   = true
     rollback = true
   }
+
+  depends_on = [aws_ecs_cluster_capacity_providers.this]
 }
 
 # Leitura de PDF, planilhas e texto do pedido. A transcrição de áudio é do Amazon Transcribe, chamado pela API.
@@ -81,6 +99,11 @@ resource "aws_ecs_task_definition" "processamento" {
   memory                   = var.processamento_memory
   execution_role_arn       = aws_iam_role.execution["processamento"].arn
   skip_destroy             = true
+
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
 
   container_definitions = jsonencode([{
     name         = "processamento"
@@ -111,7 +134,18 @@ resource "aws_ecs_service" "processamento" {
   cluster         = aws_ecs_cluster.this.id
   task_definition = aws_ecs_task_definition.processamento.arn
   desired_count   = var.processamento_desired_count
-  launch_type     = "FARGATE"
+
+  # Com mais de uma tarefa, a primeira fica em FARGATE e as demais em FARGATE_SPOT.
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    base              = var.processamento_desired_count > 1 ? 1 : 0
+    weight            = 0
+  }
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE_SPOT"
+    weight            = 1
+  }
+  force_new_deployment = true
 
   deployment_minimum_healthy_percent = 100
   deployment_maximum_percent         = 200
@@ -130,4 +164,6 @@ resource "aws_ecs_service" "processamento" {
     enable   = true
     rollback = true
   }
+
+  depends_on = [aws_ecs_cluster_capacity_providers.this]
 }

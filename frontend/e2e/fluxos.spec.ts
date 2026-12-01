@@ -28,14 +28,14 @@ test("Planejar com anexo: o arquivo vai ao assistente, o ranking aparece e as re
   await expect(page.getByRole("list", { name: "Arquivos anexados" })).toContainText("memorial-ficticio.txt");
   await page.getByRole("button", { name: /Buscar obras/ }).click();
 
-  await expect(page.getByRole("log", { name: "Conversa com o TRAÇO" })).toContainText("As duas obras do acervo são do mesmo porte.");
+  await expect(page.getByRole("log", { name: "Conversa com o TRAÇO", includeHidden: true })).toContainText("As duas obras do acervo são do mesmo porte.");
   const pedido = chamadas.find((c) => c.caminho === "/planejamento/assistente");
   expect(pedido?.empresa).toBe(EMPRESA.id);
   expect(pedido?.tipo).toMatch(/^multipart\/form-data/);
   expect(pedido?.corpo).toContain('filename="memorial-ficticio.txt"');
 
-  await page.getByRole("button", { name: "Ver dados do projeto" }).click();
   const painel = page.getByRole("dialog");
+  await painel.getByRole("tab", { name: "Ranking" }).click();
   await expect(painel.getByText("Armazém Fictício Norte").first()).toBeVisible();
   await painel.getByRole("tab", { name: "Materiais" }).click();
 
@@ -56,7 +56,6 @@ test("Planejar: exportação recusada mostra o erro e não baixa nada", async ({
   await page.goto("/projetar");
   await page.locator("#pedido").fill("Armazém graneleiro de 5.000 m² em Mato Grosso");
   await page.getByRole("button", { name: /Buscar obras/ }).click();
-  await page.getByRole("button", { name: "Ver dados do projeto" }).click();
   const painel = page.getByRole("dialog");
   await painel.getByRole("tab", { name: "Materiais" }).click();
   await painel.getByRole("button", { name: "Exportar XLSX" }).click();

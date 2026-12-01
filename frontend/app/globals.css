@@ -147,6 +147,55 @@ dialog::backdrop {
   background: rgb(22 21 18 / 0.5);
 }
 
+/* Entrada dos <dialog> nativos: opacidade + escala, com @starting-style. */
+.dialog-animado {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+.dialog-animado[open] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dialog-animado::backdrop {
+  opacity: 0;
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+.dialog-animado[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .dialog-animado[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .dialog-animado[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-animado,
+  .dialog-animado::backdrop {
+    transition-duration: 0.01ms;
+  }
+  .dialog-animado {
+    transform: none;
+  }
+}
+
 /* Exportar PDF = imprimir a página (M15). Some com a navegação e força fundo claro. */
 @media print {
   :root,

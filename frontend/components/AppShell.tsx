@@ -209,11 +209,11 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
                   aoEspiar(false);
                 }}
                 aria-pressed={fixado}
+                aria-label="Fixar menu aberto"
                 title={fixado ? "Desafixar: o menu abre ao passar o mouse (Ctrl + B)" : "Fixar o menu aberto (Ctrl + B)"}
-                className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex size-10 items-center justify-center rounded-md text-muted transition-colors duration-150 ease-out hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {fixado ? <PinOff aria-hidden="true" className="size-4" /> : <Pin aria-hidden="true" className="size-4" />}
-                <span className="sr-only">{fixado ? "Desafixar menu" : "Fixar menu aberto"}</span>
               </button>
             ) : null}
           </div>

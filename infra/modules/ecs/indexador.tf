@@ -13,6 +13,11 @@ resource "aws_ecs_task_definition" "indexador" {
   execution_role_arn       = aws_iam_role.execution["indexador"].arn
   skip_destroy             = true
 
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
+
   container_definitions = jsonencode([{
     name      = "indexador"
     image     = var.indexador_image
@@ -95,8 +100,13 @@ resource "aws_scheduler_schedule" "indexador" {
 
     ecs_parameters {
       task_definition_arn = aws_ecs_task_definition.indexador.arn_without_revision
-      launch_type         = "FARGATE"
       task_count          = 1
+
+      # Uma execução interrompida pelo Spot é refeita pelo próximo disparo.
+      capacity_provider_strategy {
+        capacity_provider = "FARGATE_SPOT"
+        weight            = 1
+      }
 
       network_configuration {
         subnets          = local.subnets
@@ -110,4 +120,6 @@ resource "aws_scheduler_schedule" "indexador" {
       maximum_event_age_in_seconds = 60
     }
   }
+
+  depends_on = [aws_ecs_cluster_capacity_providers.this]
 }

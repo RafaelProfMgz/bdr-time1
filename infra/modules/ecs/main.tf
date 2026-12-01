@@ -86,6 +86,18 @@ resource "aws_ecs_cluster" "this" {
   name = var.name
 }
 
+# FARGATE_SPOT para o que tolera interrupção (worker, similaridade, processamento, indexador).
+# A API, o Meilisearch e a migração seguem com launch_type FARGATE.
+resource "aws_ecs_cluster_capacity_providers" "this" {
+  cluster_name       = aws_ecs_cluster.this.name
+  capacity_providers = ["FARGATE", "FARGATE_SPOT"]
+
+  default_capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    weight            = 1
+  }
+}
+
 # ---------- API NestJS ----------
 # A porta (8000), o target group e o endereço público são os do backend anterior.
 resource "aws_ecs_task_definition" "api" {
@@ -98,6 +110,11 @@ resource "aws_ecs_task_definition" "api" {
   task_role_arn            = aws_iam_role.api.arn
   # O rollback de emergência (infra/RUNBOOK-NEST.md) aponta o serviço para a revisão anterior.
   skip_destroy = true
+
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
 
   container_definitions = jsonencode([{
     name         = "api"
@@ -133,6 +150,11 @@ resource "aws_ecs_task_definition" "worker" {
   task_role_arn            = aws_iam_role.worker.arn
   skip_destroy             = true
 
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
+
   # Mesma imagem da API, outro ponto de entrada. Sem WORKER_NEST_ATIVO=true o processo sai.
   container_definitions = jsonencode([{
     name        = "worker"
@@ -159,6 +181,11 @@ resource "aws_ecs_task_definition" "migrate" {
   memory                   = 512
   execution_role_arn       = aws_iam_role.execution["migrate"].arn
   skip_destroy             = true
+
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
 
   container_definitions = jsonencode([{
     name      = "migrate"
@@ -277,7 +304,20 @@ resource "aws_ecs_service" "worker" {
   cluster         = aws_ecs_cluster.this.id
   task_definition = aws_ecs_task_definition.worker.arn
   desired_count   = var.worker_desired_count
-  launch_type     = "FARGATE"
+
+  # Interrompido, o worker recebe SIGTERM, termina a mensagem atual e sai; a que não terminar
+  # volta à fila quando o visibility timeout vence. Com mais de uma tarefa, a primeira fica em FARGATE.
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    base              = var.worker_desired_count > 1 ? 1 : 0
+    weight            = 0
+  }
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE_SPOT"
+    weight            = 1
+  }
+  # Exigido pelo provider para mudar capacity_provider_strategy em serviço existente.
+  force_new_deployment = true
 
   network_configuration {
     subnets          = local.subnets
@@ -289,4 +329,6 @@ resource "aws_ecs_service" "worker" {
     enable   = true
     rollback = true
   }
+
+  depends_on = [aws_ecs_cluster_capacity_providers.this]
 }

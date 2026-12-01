@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SeletorTema } from "@/components/app/SeletorTema";
-import { AcessoApp } from "@/components/landing/AcessoApp";
+import { AcessoApp, CriarConta } from "@/components/landing/AcessoApp";
 import { Logo } from "@/components/Logo";
 import "./(app)/tema.css";
 
@@ -53,6 +53,7 @@ const PRINCIPIOS = [
 ];
 
 const NAO_FAZ = [
+  "Não orça a obra sozinho: entrega o histórico para o orçamentista orçar mais rápido.",
   "Não dimensiona estruturas.",
   "Não recomenda solução de engenharia.",
   "Não substitui o julgamento do orçamentista.",
@@ -72,7 +73,7 @@ function Icone({ children }: { children: ReactNode }) {
 function Exemplo() {
   return (
     <figure className="relative">
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+      <div className="rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5">
         <div className="ml-auto max-w-[85%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
           Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua
         </div>
@@ -146,8 +147,8 @@ export default function Inicio() {
             <div>
               <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Orçamentos inteligentes</p>
               <h1 id="titulo-principal" className="mt-4 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                O TRAÇO não orça a obra.{" "}
-                <span className="text-primary">Ele entrega o histórico para o orçamentista orçar mais rápido.</span>
+                Do pedido do cliente{" "}
+                <span className="text-primary">ao orçamento em minutos.</span>
               </h1>
               <p className="mt-6 max-w-prose text-base text-muted sm:text-lg">
                 O acervo de obras executadas vira uma base pesquisável. Você descreve o pedido e encontra obras
@@ -155,6 +156,7 @@ export default function Inicio() {
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <AcessoApp />
+                <CriarConta />
                 <a href="#como-funciona" className="inline-flex h-10 items-center rounded-md px-4 font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                   Ver como funciona
                 </a>
@@ -190,7 +192,7 @@ export default function Inicio() {
             <p className="mt-2 max-w-prose text-muted">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
             <ol className="mt-10 grid gap-6 md:grid-cols-3">
               {PASSOS.map((p, i) => (
-                <li key={p.titulo} className="relative rounded-xl border border-border bg-surface p-6">
+                <li key={p.titulo} className="relative rounded-lg border border-border bg-surface p-6">
                   <span aria-hidden="true" className="tabular-nums text-3xl font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="mt-3 text-lg font-semibold">{p.titulo}</h3>
                   <p className="mt-2 text-muted">{p.texto}</p>
@@ -241,7 +243,7 @@ export default function Inicio() {
         </section>
 
         {/* Chamada final */}
-        <section aria-labelledby="titulo-final" className="border-y border-border bg-[#252525] text-[#F2F2F2]">
+        <section aria-labelledby="titulo-final" className="border-y border-border bg-foreground text-background">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
             <h2 id="titulo-final" className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               O histórico da obra a serviço do próximo orçamento.
