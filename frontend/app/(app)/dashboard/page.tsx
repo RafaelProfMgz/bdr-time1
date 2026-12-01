@@ -1,17 +1,12 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PainelComercial } from "@/components/comercial/PainelComercial";
+import { Inicio } from "@/components/comercial/Inicio";
 import "./comercial.css";
 
 export const metadata: Metadata = {
-  title: "Painel de Orçamentos | TRAÇO",
-  description: "Indicadores de propostas, conversão, segmentos e clientes da Gestão Comercial.",
+  title: "Início | TRAÇO",
+  description: "Orçamentos em andamento, indicadores comerciais e qualidade do acervo.",
 };
 
 export default function Dashboard() {
-  return (
-    <Suspense fallback={<p role="status">Carregando painel comercial…</p>}>
-      <PainelComercial />
-    </Suspense>
-  );
+  return <Inicio />;
 }

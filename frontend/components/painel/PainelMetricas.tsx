@@ -46,7 +46,7 @@ function Kpi({ titulo, valor, detalhe }: { titulo: string; valor: string | null;
 const inteiro = (n: number) => formatarNumero(n, 0);
 
 /** Métricas do acervo medidas no banco e a comparação antes × depois da baseline (6.4). */
-export function PainelMetricas() {
+export function PainelMetricas({ incorporado = false }: { incorporado?: boolean } = {}) {
   const empresa = empresaAtiva(useSessao());
   const [dados, setDados] = useState<Painel | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -69,11 +69,19 @@ export function PainelMetricas() {
 
   return (
     <>
-      <title>Painel de métricas | TRAÇO</title>
-      <Cabecalho
-        titulo="Painel de métricas"
-        descricao="Qualidade do acervo medida no banco da empresa e a comparação antes × depois do Traço. Documentos superados não entram na conta."
-      />
+      {incorporado ? (
+        <p className="max-w-3xl text-muted">
+          Qualidade do acervo medida no banco da empresa e a comparação antes × depois do Traço. Documentos superados não entram na conta.
+        </p>
+      ) : (
+        <>
+          <title>Painel de métricas | TRAÇO</title>
+          <Cabecalho
+            titulo="Painel de métricas"
+            descricao="Qualidade do acervo medida no banco da empresa e a comparação antes × depois do Traço. Documentos superados não entram na conta."
+          />
+        </>
+      )}
 
       {!empresa ? null : erro ? (
         <Alerta tom="danger" titulo="Painel indisponível">

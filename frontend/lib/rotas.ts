@@ -27,9 +27,9 @@ export const REDIRECTS_LEGADOS: RedirecionamentoLegado[] = [
   { source: "/fornecedores/importar", destination: "/fornecedores?importar=1", ativo: false },
   { source: "/fornecedores/:id", destination: "/fornecedores?id=:id", ativo: false },
   { source: "/precos/importar", destination: "/precos?importar=1", ativo: false },
-  { source: "/empresa", destination: "/dashboard?config=empresa", ativo: false },
-  { source: "/conta", destination: "/dashboard?config=conta", ativo: false },
-  { source: "/painel", destination: "/dashboard?aba=qualidade", ativo: false },
+  { source: "/empresa", destination: "/dashboard?config=empresa", ativo: true },
+  { source: "/conta", destination: "/dashboard?config=conta", ativo: true },
+  { source: "/painel", destination: "/dashboard?aba=qualidade", ativo: true },
   { source: "/revisao/aba", destination: "/revisao", ativo: false },
 ];
 
