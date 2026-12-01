@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Cabecalho, Carregando } from "@/components/historico/comum";
-import { Alerta, campo, card, NaoIdentificado, Texto, Valor } from "@/components/ui";
+import { Alerta, botao, campo, card, NaoIdentificado, Texto, Valor } from "@/components/ui";
 import { useConsultaAcervo, type ObraDoAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
+import { MAXIMO_COMPARACAO, MINIMO_COMPARACAO } from "@/lib/comparacao";
 import { normalizar } from "@/lib/historico";
 
 const STATUS: Record<string, string> = {
@@ -21,6 +22,7 @@ export default function Obras() {
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState("");
   const [tipologia, setTipologia] = useState("");
+  const [marcadas, setMarcadas] = useState<number[]>([]);
 
   const todas = useMemo(() => (consulta && "dados" in consulta ? consulta.dados : []), [consulta]);
   const tipologias = useMemo(
@@ -38,6 +40,10 @@ export default function Obras() {
       )
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
   }, [todas, busca, status, tipologia]);
+
+  const alternar = (id: number) =>
+    setMarcadas((atual) => (atual.includes(id) ? atual.filter((m) => m !== id) : [...atual, id]));
+  const cheio = marcadas.length >= MAXIMO_COMPARACAO;
 
   return (
     <>
@@ -90,9 +96,28 @@ export default function Obras() {
                 ))}
               </select>
             </label>
-            <p aria-live="polite" className="text-sm text-muted lg:col-span-4">
-              {filtradas.length} de {todas.length} obras
-            </p>
+            <div className="flex flex-wrap items-center gap-3 lg:col-span-4">
+              <p aria-live="polite" className="text-sm text-muted">
+                {filtradas.length} de {todas.length} obras
+              </p>
+              <p aria-live="polite" className="text-sm text-muted">
+                {marcadas.length} marcadas para comparar (de {MINIMO_COMPARACAO} a {MAXIMO_COMPARACAO})
+              </p>
+              {marcadas.length >= MINIMO_COMPARACAO ? (
+                <Link href={`/obras/comparar?ids=${marcadas.join(",")}`} className={botao.primario}>
+                  Comparar obras
+                </Link>
+              ) : (
+                <button type="button" disabled className={botao.primario}>
+                  Comparar obras
+                </button>
+              )}
+              {marcadas.length > 0 ? (
+                <button type="button" onClick={() => setMarcadas([])} className={botao.fantasma}>
+                  Limpar seleção
+                </button>
+              ) : null}
+            </div>
           </section>
 
           <div className={`${card} overflow-x-auto`}>
@@ -100,6 +125,7 @@ export default function Obras() {
               <caption className="sr-only">Obras da empresa</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
                 <tr>
+                  <th scope="col" className="h-10 w-10 px-3 font-medium"><span className="sr-only">Comparar</span></th>
                   <th scope="col" className="h-10 px-3 font-medium">Obra</th>
                   <th scope="col" className="h-10 px-3 font-medium">Tipologia</th>
                   <th scope="col" className="h-10 px-3 font-medium">Local</th>
@@ -111,6 +137,16 @@ export default function Obras() {
               <tbody>
                 {filtradas.map((o) => (
                   <tr key={o.id} className="relative border-t border-border hover:bg-surface-muted focus-within:bg-surface-muted">
+                    <td className="relative z-10 px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={marcadas.includes(o.id)}
+                        disabled={cheio && !marcadas.includes(o.id)}
+                        onChange={() => alternar(o.id)}
+                        aria-label={`Comparar ${o.nome}`}
+                        className="size-4 align-middle"
+                      />
+                    </td>
                     <td className="px-3 py-2">
                       <Link
                         href={`/obras/${o.id}`}
