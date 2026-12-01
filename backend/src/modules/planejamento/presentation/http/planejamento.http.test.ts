@@ -248,3 +248,12 @@ test("HTTP assistente multipart: arquivo em outro campo é 422 antes de ler o ar
 
   assert.equal((await chamar("assistente", { pergunta: "ab" })).status, 422);
 });
+
+test("HTTP assistente JSON: sem token é 401 e sem permissão é 403 antes de chamar o modelo", async (t) => {
+  const { app, chamar, modelo } = await subir();
+  t.after(() => app.close());
+  assert.equal((await chamar("assistente", { pergunta: "galpão de 1000 m²" }, {})).status, 401);
+  const semPermissao = await chamar("assistente", { pergunta: "galpão de 1000 m²" }, { Authorization: "Bearer valido", "X-Empresa-Id": EMPRESA_B });
+  assert.deepEqual([semPermissao.status, semPermissao.corpo], [403, { detail: "Sem permissão" }]);
+  assert.equal(modelo.chamadas.length, 0);
+});

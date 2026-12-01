@@ -1,0 +1,118 @@
+import { expect, test } from "@playwright/test";
+import { EMPRESA, entrar, simularApi } from "./api-simulada";
+
+test("login: entra com e-mail e senha, valida a sessão na API e cai no dashboard", async ({ page }) => {
+  const chamadas = await simularApi(page);
+  await entrar(page);
+  expect(chamadas.some((c) => c.caminho === "/auth/me")).toBe(true);
+  await expect(page.getByRole("link", { name: "Planejar" }).first()).toBeVisible();
+});
+
+test("login: sessão recusada pela API não entra", async ({ page }) => {
+  await simularApi(page, [(_, u) => (u.pathname === "/auth/me" ? { status: 401, json: { detail: "Não autenticado" } } : undefined)]);
+  await page.goto("/login");
+  await page.getByLabel("E-mail").fill("pessoa@exemplo.test");
+  await page.getByLabel("Senha", { exact: true }).fill("senha-de-teste-1");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.locator("#erro-login")).toHaveText("Sessão expirada. Entre novamente.");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("Planejar com anexo: o arquivo vai ao assistente, o ranking aparece e as referências exportam em XLSX e CSV", async ({ page }) => {
+  const chamadas = await simularApi(page);
+  await entrar(page);
+  await page.goto("/projetar");
+
+  await page.locator("#pedido").fill("Armazém graneleiro de 5.000 m² em Mato Grosso");
+  await page.getByLabel(/^Arquivos do pedido/).setInputFiles({ name: "memorial-ficticio.txt", mimeType: "text/plain", buffer: Buffer.from("Área de 5.000 m².") });
+  await expect(page.getByRole("list", { name: "Arquivos anexados" })).toContainText("memorial-ficticio.txt");
+  await page.getByRole("button", { name: /Buscar obras/ }).click();
+
+  await expect(page.getByRole("log", { name: "Conversa com o TRAÇO" })).toContainText("As duas obras do acervo são do mesmo porte.");
+  const pedido = chamadas.find((c) => c.caminho === "/planejamento/assistente");
+  expect(pedido?.empresa).toBe(EMPRESA.id);
+  expect(pedido?.tipo).toMatch(/^multipart\/form-data/);
+  expect(pedido?.corpo).toContain('filename="memorial-ficticio.txt"');
+
+  await page.getByRole("button", { name: "Ver dados do projeto" }).click();
+  const painel = page.getByRole("dialog");
+  await expect(painel.getByText("Armazém Fictício Norte").first()).toBeVisible();
+  await painel.getByRole("tab", { name: "Materiais" }).click();
+
+  for (const formato of ["xlsx", "csv"] as const) {
+    const download = page.waitForEvent("download");
+    await painel.getByRole("button", { name: `Exportar ${formato.toUpperCase()}` }).click();
+    expect((await download).suggestedFilename()).toMatch(new RegExp(`^referencias-\\d{4}-\\d{2}-\\d{2}\\.${formato}$`));
+    await expect(painel.getByRole("status").filter({ hasText: `Arquivo ${formato.toUpperCase()} gerado` })).toBeVisible();
+  }
+  const exportacoes = chamadas.filter((c) => c.caminho === "/exportacao/referencias").map((c) => JSON.parse(c.corpo ?? "{}"));
+  expect(exportacoes.map((e) => e.formato)).toEqual(["xlsx", "csv"]);
+  expect(exportacoes[0].itens.map((i: { id: string }) => i.id).sort()).toEqual(["101", "102", "201", "202"]);
+});
+
+test("Planejar: exportação recusada mostra o erro e não baixa nada", async ({ page }) => {
+  await simularApi(page, [(_, u) => (u.pathname === "/exportacao/referencias" ? { status: 403, json: { detail: "Sem permissão" } } : undefined)]);
+  await entrar(page);
+  await page.goto("/projetar");
+  await page.locator("#pedido").fill("Armazém graneleiro de 5.000 m² em Mato Grosso");
+  await page.getByRole("button", { name: /Buscar obras/ }).click();
+  await page.getByRole("button", { name: "Ver dados do projeto" }).click();
+  const painel = page.getByRole("dialog");
+  await painel.getByRole("tab", { name: "Materiais" }).click();
+  await painel.getByRole("button", { name: "Exportar XLSX" }).click();
+  await expect(painel.getByText("Seu perfil não tem permissão para esta ação.", { exact: false })).toBeVisible();
+});
+
+test("comparar obras: as duas obras lado a lado e o item em comum entre elas", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.goto("/obras/comparar?ids=1,2");
+
+  const tabela = page.getByRole("table").first();
+  await expect(tabela).toContainText("Armazém Fictício Norte");
+  await expect(tabela).toContainText("Armazém Fictício Sul");
+  await expect(tabela).toContainText("memorial-sul.pdf");
+
+  const itens = page.getByRole("region", { name: /Itens de planilha/ });
+  await expect(itens.getByRole("heading")).toHaveText("Itens de planilha (1)");
+  await expect(itens).toContainText("Concreto fck 30 MPa");
+  await expect(itens).not.toContainText("Telha metálica");
+  await itens.getByLabel("Só itens presentes em mais de uma obra").uncheck();
+  await expect(itens).toContainText("Telha metálica");
+});
+
+test("revisão em lote: da fila até aprovar a aba sem as linhas com alerta", async ({ page }) => {
+  const chamadas = await simularApi(page);
+  await entrar(page);
+  await page.goto("/revisao");
+
+  await page.getByRole("link", { name: "Revisar" }).click();
+  await expect(page).toHaveURL(/\/revisao\/aba\?documento=7&aba=/);
+  const aprovar = page.getByRole("button", { name: "Aprovar 28 linhas" });
+  await expect(aprovar).toBeDisabled();
+  await page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.").check();
+  await aprovar.click();
+
+  await expect(page.getByRole("status")).toContainText("28 linhas aprovadas na aba Orçamento.");
+  await expect(page.getByRole("status")).toContainText("2 linhas com alerta continuam pendentes");
+  const pedido = chamadas.find((c) => c.caminho.endsWith("/aprovacao"));
+  expect(JSON.parse(pedido?.corpo ?? "{}")).toEqual({ incluir_alertas: false, justificativa: null });
+});
+
+test("revisão em lote: incluir as linhas com alerta exige justificativa", async ({ page }) => {
+  const chamadas = await simularApi(page);
+  await entrar(page);
+  await page.goto(`/revisao/aba?documento=7&aba=${encodeURIComponent("Orçamento")}`);
+
+  await page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.").check();
+  await page.getByLabel(/Aprovar também as 2 linhas com alerta/).check();
+  await page.getByRole("button", { name: "Aprovar 30 linhas" }).click();
+  await expect(page.getByText("Escreva uma justificativa com pelo menos 5 caracteres")).toBeVisible();
+  expect(chamadas.some((c) => c.caminho.endsWith("/aprovacao"))).toBe(false);
+
+  await page.getByRole("textbox", { name: "Justificativa" }).fill("Conferido na planilha de origem");
+  await page.getByRole("button", { name: "Aprovar 30 linhas" }).click();
+  await expect(page.getByRole("status")).toContainText("30 linhas aprovadas na aba Orçamento.");
+  const pedido = chamadas.find((c) => c.caminho.endsWith("/aprovacao"));
+  expect(JSON.parse(pedido?.corpo ?? "{}")).toEqual({ incluir_alertas: true, justificativa: "Conferido na planilha de origem" });
+});
