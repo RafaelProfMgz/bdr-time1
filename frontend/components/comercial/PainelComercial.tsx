@@ -161,7 +161,8 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
             </div>
           </Painel2>
 
-          <Painel2 titulo="Resultado das propostas" className="flex flex-col justify-center gap-4 [&>h2]:mb-0 [&>h2]:self-start">
+          <Painel2 titulo="Resultado das propostas" className="flex flex-col">
+            <div className="flex flex-1 flex-col justify-center gap-4">
             <div aria-hidden="true">
             <ResponsiveContainer width="100%" height={260}>
               <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
@@ -180,15 +181,17 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
                 </li>
               ))}
             </ul>
+            </div>
           </Painel2>
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-2">
+        <section className={`grid gap-4 ${semDado(d.segmentos) ? "" : "lg:grid-cols-2"}`}>
           {semDado(d.segmentos) ? <CartaoVazio titulo="Conversão por segmento" convite="Preencha o segmento nas propostas para ver a conversão por segmento." /> : <Painel2 titulo="Conversão por segmento"><TabelaConv linhas={d.segmentos} onVer={(nome, ganhas) => abrirGrupo("segmento", nome, ganhas)} /></Painel2>}
           <Painel2 titulo="Conversão por categoria"><TabelaConv linhas={d.categorias} onVer={(nome, ganhas) => abrirGrupo("categoria", nome, ganhas)} /></Painel2>
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-3">
+        <section className={`grid gap-4 ${semDado(d.tipos) ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+          {semDado(d.tipos) && <CartaoVazio titulo="Tipo de proposta" convite="Preencha o tipo nas propostas para ver a distribuição por tipo." />}
           <Painel2 titulo="Propostas por estado">
             <div aria-hidden="true">
             <ResponsiveContainer width="100%" height={280}>
@@ -204,7 +207,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
               {d.estados.map((e) => <Button key={e.nome} variant="link" size="sm" className="h-auto px-0" onClick={() => abrirGrupo("estado", e.nome)} aria-label={`Ver propostas — ${e.nome}`}>{e.nome} · {fmt(e.total)}</Button>)}
             </div>
           </Painel2>
-          {semDado(d.tipos) ? <CartaoVazio titulo="Tipo de proposta" convite="Preencha o tipo nas propostas para ver a distribuição por tipo." /> : <Painel2 titulo="Tipo de proposta">
+          {!semDado(d.tipos) && <Painel2 titulo="Tipo de proposta">
             <ul className="space-y-4 pt-2">
               {d.tipos.map((t) => (
                 <li key={t.nome}>
@@ -265,7 +268,7 @@ function Painel2({ titulo, children, className = "" }: { titulo: string; childre
 
 function CartaoVazio({ titulo, convite }: { titulo: string; convite: string }) {
   return (
-    <section className="flex min-w-0 flex-wrap items-center gap-x-3 self-start gap-y-1 rounded-lg border border-dashed border-input px-4 py-3 text-sm">
+    <section className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg lg:col-span-full border border-dashed border-input px-4 py-3 text-sm">
       <h2 className="font-medium uppercase tracking-wider text-muted text-xs">{titulo}</h2>
       <p className="text-muted">{convite}</p>
     </section>
