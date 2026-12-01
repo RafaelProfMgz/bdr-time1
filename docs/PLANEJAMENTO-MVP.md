@@ -7,7 +7,7 @@
 
 O plano abaixo preserva o escopo e as decisões originais. A arquitetura foi substituída pelo [plano de migração NestJS](PLANO-MIGRACAO-BACKEND-NEST.md): API e worker em `backend/`, Firebase para autenticação, Prisma para migrações, serviços Python privados em `workers/` e indexador Node em `indexador/`. As referências abaixo a FastAPI público, JWT próprio e Alembic são históricas, não instruções de execução atuais. Consulte o [ledger](api/ledger-migracao.md) para o estado da migração.
 
-A conferência estática encontrou busca/Planejar, acervo, orçamentos, anexos, importadores e revisão de preços implementados. Ainda não foi localizado o fluxo completo de revisão por documento com aprovação em lote (fase 3), comparação dedicada de 2–4 obras (5.3) nem exportação XLSX/CSV (5.5–5.6). A exportação PDF existente não substitui esses formatos. Baseline, gabarito, métricas antes/depois e homologação do fluxo completo precisam de evidências para encerrar as fases 0 e 6. Esta atualização não atesta testes executados nem implantação na AWS.
+A conferência estática encontrou busca/Planejar, acervo, orçamentos, anexos, importadores e revisão de preços implementados. Ainda não foi localizado o fluxo completo de revisão por documento com aprovação em lote (fase 3) nem comparação dedicada de 2–4 obras (5.3). A exportação XLSX/CSV (5.5–5.6) sai do painel do Planejar por `POST /exportacao/referencias`; a exportação PDF existente é outra coisa. Baseline, gabarito, métricas antes/depois e homologação do fluxo completo precisam de evidências para encerrar as fases 0 e 6. Esta atualização não atesta testes executados nem implantação na AWS.
 
 ## 1. Visão do MVP
 
