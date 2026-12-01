@@ -385,7 +385,7 @@ model documento {
   revisao                                                                            String?                   @db.VarChar(20)
   data_documento                                                                     DateTime?                 @db.Date
   s3_key                                                                             String                    @unique(map: "uq_documento_s3_key") @db.VarChar(512)
-  sha256                                                                             String                    @unique(map: "uq_documento_sha256") @db.VarChar(64)
+  sha256                                                                             String                    @db.VarChar(64)
   status                                                                             status_documento
   criado_em                                                                          DateTime                  @default(now()) @db.Timestamptz(6)
   atualizado_em                                                                      DateTime                  @default(now()) @db.Timestamptz(6)
@@ -432,6 +432,7 @@ model documento {
   @@unique([empresa_id, id], map: "uq_documento_empresa_id_id")
   @@index([empresa_id], map: "ix_documento_empresa_id")
   @@index([obra_id], map: "ix_documento_obra_id")
+  @@unique([empresa_id, sha256], map: "uq_documento_empresa_sha256")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

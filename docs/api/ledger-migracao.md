@@ -2,7 +2,9 @@
 
 Estado atual da migração do backend Python para NestJS. Atualizado no fim de cada fase. Contrato: `docs/api/openapi.json` e `docs/api/paridade-nest.md`.
 
-## Estado final
+## Estado do código (conferência em 01/12/2026)
+
+Esta conferência é estática. Implementado não significa homologado ou publicado: não foram executados testes, migrações nem consultas à AWS nesta revisão.
 
 - Corte feito no código e na infra pelos PRs #76 (infra) e #77 (código). O backend Python não existe mais; o NestJS responde na porta 8000 com o mesmo contrato. A troca na AWS segue `infra/RUNBOOK-NEST.md` e é do usuário.
 - Estrutura: `backend/` (NestJS), `workers/similaridade/` e `workers/processamento/` (Python privados), `indexador/` (Node, contêiner próprio, agendado) e `frontend/`.
@@ -68,9 +70,9 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 | 0. Preparação | quase feita | 0.2 medição em homologação (ainda não feita). 0.4 rulesets do GitHub, que dependem do usuário. |
 | 1. Fundação | feita | 1.4 ensaio de atualização a partir da revisão de homologação. |
 | 2. Identidade e acesso | feita | Nenhuma. |
-| 3. Leitura e escrita | quase feita | 3.4 cache (não feito). 3.5 schemas de resposta 200 das 13 rotas de acervo. |
+| 3. Leitura e escrita | quase feita | 3.4 cache (não feito). Os schemas de resposta das 13 rotas já estão declarados em `acervo.controller.ts` e `historico.controller.ts`; falta validação operacional em homologação. |
 | 4. Ranking e planejamento | feita | Nenhuma. |
-| 5. Arquivos, worker e indexação | parcial | 5.1, 5.2 (`workers/processamento`) e 5.4 (worker SQS desligado por `WORKER_NEST_ATIVO`) feitas. 5.3 comandos de importação e seeds. 5.5 indexação. |
+| 5. Arquivos, worker e indexação | parcial | 5.1–5.5 têm implementação: processamento privado, comandos em `backend/src/comandos/`, `scripts/seed.sh`, worker e indexador Node. Compose e Terraform configuram `WORKER_NEST_ATIVO=true` (no Compose pode ser sobrescrito). Falta confirmar execução em homologação, reconciliação dos índices e reentrega sem perda ou duplicação. |
 | 6. Homologação e troca | parcial | Código, Compose, CI e Terraform do corte feitos (#76, #77). 6.2 a 6.5 dependem do usuário: apply, migração, troca de tráfego, `main` e deploy. |
 | 7. Transcrição (Transcribe) | aguardando | Depende da decisão do usuário sobre região, retenção e orçamento. |
 
@@ -84,10 +86,10 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 
 ## Pendências pequenas
 
-- `ruff format --check` no job de processamento.
-- O `sha256` é único globalmente, o que revela existência de conteúdo entre empresas. A correção exige migração para `(empresa_id, sha256)`.
+- O job de processamento agora inclui `ruff format --check`; resultado do CI ainda não verificado.
+- Migração `1_documento_sha_por_empresa` criada para substituir a unicidade global de `sha256` por `(empresa_id, sha256)`. Aplicação em ambientes existentes ainda não confirmada.
 - Planilhas `.xls` e `.xlsb` não têm leitor.
 - O indexador conecta ao RDS com o usuário mestre, em vez de um papel próprio com o mínimo de permissões.
 - `api_port` está definido duas vezes: em `infra/modules/network/` (variável, padrão 8000) e em `infra/modules/ecs/` (local, 8000). Trocar um sem o outro quebra o security group ou o target group.
-- A imagem `migrate` (`backend/prisma/Dockerfile`) não é construída no CI; só os scripts de publicação a constroem.
+- Build da imagem `migrate` (`backend/prisma/Dockerfile`) adicionado ao CI; execução ainda não verificada.
 - Os módulos `pedidos` e `arquivos` leem variáveis de ambiente direto, em vez de `src/infra/config/`.

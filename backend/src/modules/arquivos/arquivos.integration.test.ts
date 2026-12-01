@@ -140,4 +140,21 @@ test("Postgres com RLS e MinIO reais: envio direto ao S3, confirmação, leitura
     assert.deepEqual(await falha(servico.registrar(ator, a, lido(novo({ sha256: sha(Buffer.from(run)), entidade_id: String(obraB) })))),
       [404, "Registro não encontrado para vincular o arquivo."]);
     assert.deepEqual(await falha(servico.listar(ator, a, lido({ entidade: "obra" as const, entidade_id: "9223372036854775807" }))), [404, "Registro não encontrado."]);
+
+    // O mesmo conteúdo pertence independentemente a duas empresas.
+    await dono.query("UPDATE membro SET grupo_id = $1 WHERE empresa_id = $2 AND usuario_id = $3",
+      [await grupo("admin"), b, usuarioId]);
+    const criadoB = aceito(await servico.registrar(ator, b, lido(novo({ entidade_id: String(obraB) }))));
+    assert.equal(criadoB.ja_existia, false);
+    assert.notEqual(criadoB.arquivo.id, id);
+    assert.equal(criadoB.arquivo.s3_key, `empresas/${b}/arquivos/${sha(conteudo)}.pdf`);
+    const repetidoB = aceito(await servico.registrar(ator, b, lido(novo({ entidade_id: String(obraB) }))));
+    assert.equal(repetidoB.ja_existia, true);
+    assert.equal(repetidoB.arquivo.id, criadoB.arquivo.id);
+    await assert.rejects(dono.query(`
+      INSERT INTO documento (empresa_id, obra_id, nome_arquivo, s3_key, sha256, status)
+      VALUES ($1, $2, 'duplicado.pdf', $3, $4, 'na_fila')
+    `, [b, obraB, `duplicado/${run}.pdf`, sha(conteudo)]),
+    { code: "23505", constraint: "uq_documento_empresa_sha256" });
+    assert.deepEqual(await falha(servico.urlDeLeitura(ator, a, lido(criadoB.arquivo.id))), [404, "Arquivo não encontrado."]);
   });
