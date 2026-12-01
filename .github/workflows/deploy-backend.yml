@@ -1,0 +1,92 @@
+name: Deploy do backend
+
+# Publica as imagens, aplica o Terraform do envs/hml com as tags, roda a migração e espera os
+# serviços (scripts/deploy-backend.sh). Só depois do check "CI ok" verde no mesmo commit da main.
+# Configuração do environment `producao` e rollback: infra/RUNBOOK-NEST.md, seção "Deploy pelo
+# GitHub Actions". O corte (Cloud Map, `migrate resolve`) continua manual.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aguardar-ci:
+    name: Aguardar CI ok
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      checks: read
+    steps:
+      - name: Esperar o check "CI ok" deste commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          for _ in $(seq 1 160); do
+            estado="$(gh api "repos/$REPO/commits/$SHA/check-runs?check_name=CI%20ok&filter=latest" \
+              --jq '.check_runs | sort_by(.started_at) | last | "\(.status // "ausente") \(.conclusion // "-")"')"
+            echo "CI ok: $estado"
+            case "$estado" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::CI ok terminou sem sucesso neste commit."; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "::error::CI ok não terminou a tempo."
+          exit 1
+
+  deploy:
+    name: Deploy hml
+    needs: aguardar-ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: producao
+    concurrency:
+      group: deploy-backend-hml
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_STATE_KEY: ${{ vars.TF_STATE_KEY || 'hml/terraform.tfstate' }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: deploy-backend-${{ github.run_id }}
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+
+      # O mesmo conteúdo do infra/envs/hml/terraform.tfvars local. As tags das imagens vêm do script.
+      - name: Variáveis do Terraform
+        env:
+          HML_TFVARS: ${{ secrets.HML_TFVARS }}
+        run: |
+          if [ -z "$HML_TFVARS" ]; then
+            echo "::error::Segredo HML_TFVARS ausente no environment producao."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$HML_TFVARS" > infra/envs/hml/terraform.tfvars
+
+      - name: Deploy
+        run: ./scripts/deploy-backend.sh

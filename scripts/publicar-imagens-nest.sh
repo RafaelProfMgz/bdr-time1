@@ -3,7 +3,7 @@
 #   api (backend/), migrate (backend/prisma/Dockerfile), indexador (indexador/),
 #   similaridade (workers/similaridade/) e processamento (workers/processamento/).
 # Não roda terraform apply nem troca o tráfego (ver infra/RUNBOOK-NEST.md, passos 2 e 3).
-# Uso: AWS_PROFILE=hackalucas1 ./scripts/publicar-imagens-nest.sh
+# Uso: com credenciais da AWS no ambiente, ex.: AWS_PROFILE=hackalucas1 ./scripts/publicar-imagens-nest.sh
 # Pré-requisito: repositórios criados (runbook, passo 2: terraform apply -target=module.repos).
 # A última linha da saída padrão é o SHA publicado.
 set -euo pipefail
