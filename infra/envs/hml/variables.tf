@@ -144,7 +144,7 @@ variable "worker_desired_count" {
 
 variable "similaridade_desired_count" {
   type    = number
-  default = 2
+  default = 1
 }
 
 variable "processamento_desired_count" {
