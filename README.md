@@ -373,3 +373,18 @@ Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Adva
 - **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
 - **Backend:** valide o artefato de `develop` em homologação antes do PR de promoção. Use `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh` para o ambiente `traco-hml`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
 - **NestJS em paralelo:** consulte [Execução local e evidências da migração](docs/api/referencia-migracao-nest.md).
+
+## Limitações e caminho de expansão
+
+O MVP cobre armazéns graneleiros (fundações e estrutura), com PDFs de texto selecionável e planilhas. Limites conhecidos:
+
+| Limitação | Como aparece hoje | Caminho |
+|---|---|---|
+| PDF digitalizado (sem texto) | Detectado e sinalizado; nenhum campo é extraído | OCR no `processamento` (Fase 7.2) |
+| DWG e IFC | Não são lidos; quadros dos desenhos ficam fora do acervo | Leitura dos formatos e dos quadros de desenho (Fase 7.3) |
+| Uma tipologia | Campos e sinônimos são os de armazéns graneleiros | Silos, barracões, usinas e instalações industriais com novos campos no mesmo fluxo de importação e revisão (Fase 7.1) |
+| Voz no Planejar | O áudio vai ao Amazon Transcribe no ritmo real da fala: 1 minuto gravado leva cerca de 1 minuto para virar texto | Transcrição enquanto a pessoa fala, em vez de depois da gravação |
+| `.xlsb` | Valores lidos, mas o formato binário não diz quais células são datas: chegam como número serial | Mapear as colunas de data por modelo de planilha |
+| Antes × depois | O painel de métricas (`/painel`) mostra *não medido* até a medição real | Preencher [docs/metricas/baseline.json](docs/metricas/baseline.json) com a medição das etapas 0.6 e 6.3 |
+
+Roteiro da apresentação e texto do slide de limitações: [docs/DEMO.md](docs/DEMO.md).

@@ -11,6 +11,7 @@ const DESCRICOES: Record<string, string> = {
   "/fornecedores": "Fornecedores, insumos que fornecem e arquivos.",
   "/precos": "Preços unitários de orçamentos e de fornecedores.",
   "/revisao": "Aprovação de abas inteiras das planilhas importadas, com amostra e linhas com alerta.",
+  "/painel": "Cobertura de campos, unidades, acesso à fonte, revisão e a medição antes × depois.",
 };
 
 /** Atalhos do acervo (usado principalmente no celular, onde a barra inferior tem pouco espaço). */

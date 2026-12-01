@@ -1,0 +1,9 @@
+{
+  "descricao": "Medição da tarefa da baseline (etapa 0.6) sem o Traço e repetida com o Traço (etapa 6.3). Valores como texto decimal (\"12.5\"); null = ainda não medido, nunca preencher com estimativa. Espelhado em backend/src/modules/acervo/domain/painel.ts (um teste confere os dois).",
+  "medido_em": null,
+  "metricas": [
+    { "chave": "tempo_pesquisa", "nome": "Tempo de pesquisa", "unidade": "min", "antes": null, "depois": null },
+    { "chave": "arquivos_abertos", "nome": "Arquivos abertos", "unidade": "arquivos", "antes": null, "depois": null },
+    { "chave": "etapas", "nome": "Número de etapas", "unidade": "etapas", "antes": null, "depois": null }
+  ]
+}
