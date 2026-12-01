@@ -38,6 +38,7 @@ function valorChave(chaves: ChavesPedido, chave: keyof ChavesPedido) {
 export function PainelDoProjeto({
   dados,
   aberto,
+  abaInicial = "ranking",
   empresaId,
   salvando,
   aoAlternarReferencia,
@@ -48,6 +49,7 @@ export function PainelDoProjeto({
 }: {
   dados: DadosDoProjeto;
   aberto: boolean;
+  abaInicial?: "ranking" | "materiais" | "calculadora";
   empresaId?: string;
   salvando: boolean;
   aoAlternarReferencia: (id: string) => void;
@@ -92,7 +94,7 @@ export function PainelDoProjeto({
           </SheetClose>
         </SheetHeader>
 
-        <Tabs defaultValue="ranking" className="min-h-0 min-w-0 flex-1 gap-0">
+        <Tabs defaultValue={abaInicial} className="min-h-0 min-w-0 flex-1 gap-0">
           <div className="shrink-0 border-b border-border px-4 pb-3 sm:px-6">
             <TabsList aria-label="Dados do projeto" className="grid w-full grid-cols-3 group-data-[orientation=horizontal]/tabs:h-auto">
               <TabsTrigger value="ranking" className="min-h-10 px-1">

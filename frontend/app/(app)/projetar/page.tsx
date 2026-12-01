@@ -2,12 +2,14 @@
 
 import { LoaderCircle, MessageSquarePlus, PanelRightOpen, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { CampoPedido } from "@/components/CampoPedido";
 import { TextoDaIa } from "@/components/TextoDaIa";
 import { Alerta, botao } from "@/components/ui";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarNumero } from "@/lib/formato";
+import { agregarMateriais } from "@/lib/materiais";
 import {
   ErroPedido,
   FORMATOS_ACEITOS,
@@ -30,6 +32,43 @@ type Turno = { pedido: string; anexos: string[] } & (
   | { tipo: "erro"; mensagem: string; lacunas: string[] }
   | ({ tipo: "pronto" } & DadosDoProjeto)
 );
+
+const CHAVE_SESSAO = "traco:projetar";
+
+type TurnoSalvo = Omit<Extract<Turno, { tipo: "pronto" }>, "selecionadas"> & { selecionadas: string[] };
+
+function salvarSessao(turnos: Turno[], texto: string) {
+  try {
+    const util = turnos.filter((t) => t.tipo !== "processando").map((t) =>
+      t.tipo === "pronto" ? { ...t, selecionadas: [...t.selecionadas] } : t,
+    );
+    if (!util.length && !texto) sessionStorage.removeItem(CHAVE_SESSAO);
+    else sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify({ turnos: util, texto }));
+  } catch {
+    // Armazenamento cheio ou indisponível: a conversa só não sobrevive ao recarregar.
+  }
+}
+
+function lerSessao(): { turnos: Turno[]; texto: string } | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_SESSAO);
+    if (!bruto) return null;
+    const dados = JSON.parse(bruto) as { turnos: (Turno | TurnoSalvo)[]; texto: string };
+    const turnos = dados.turnos.map((t) =>
+      t.tipo === "pronto" ? { ...t, selecionadas: new Set(t.selecionadas) } : t,
+    ) as Turno[];
+    return { turnos, texto: dados.texto ?? "" };
+  } catch {
+    return null;
+  }
+}
+
+function temAjustesNaoSalvos(turnos: Turno[]) {
+  return turnos.some((t) =>
+    t.tipo === "pronto" &&
+    (Object.keys(t.rascunho.ajustes).length > 0 || t.rascunho.nome !== rascunhoInicial(t.resultado).nome),
+  );
+}
 
 function rascunhoInicial({ chaves }: ResultadoPlanejamento) {
   const nome = `${chaves.tipologia ?? "Obra"}${chaves.cidade ? ` ${chaves.cidade}` : ""}${chaves.uf ? `/${chaves.uf}` : ""}${chaves.area ? ` ${formatarNumero(chaves.area, 0)} m²` : ""}`;
@@ -60,6 +99,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [painel, setPainel] = useState<{ indice: number; aberto: boolean } | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [restaurado, setRestaurado] = useState(false);
   const conversa = useRef<HTMLDivElement>(null);
   const botaoDoPainel = useRef<HTMLButtonElement>(null);
 
@@ -70,6 +110,27 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
     -1,
   );
   const projeto = painel ? turnos[painel.indice] : null;
+
+  useEffect(() => {
+    const salva = lerSessao();
+    if (salva) {
+      setTurnos(salva.turnos);
+      setTexto(salva.texto);
+    }
+    setRestaurado(true);
+  }, []);
+
+  useEffect(() => {
+    if (restaurado) salvarSessao(turnos, texto);
+  }, [restaurado, turnos, texto]);
+
+  const alteracoesPendentes = temAjustesNaoSalvos(turnos);
+  useEffect(() => {
+    if (!alteracoesPendentes) return;
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [alteracoesPendentes]);
 
   useEffect(() => {
     if (conversa.current) conversa.current.scrollTop = conversa.current.scrollHeight;
@@ -105,6 +166,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
         rascunho: rascunhoInicial(resultado),
         erroSalvar: null,
       }));
+      setPainel({ indice, aberto: true });
     } catch (err) {
       atualizarTurno(indice, () => ({
         ...mensagem,
@@ -147,8 +209,24 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
       const selecionadas = new Set(dados.selecionadas);
       if (selecionadas.has(id)) selecionadas.delete(id);
       else selecionadas.add(id);
-      return { ...dados, selecionadas, rascunho: rascunhoInicial(dados.resultado), erroSalvar: null };
+      const chavesAtuais = new Set(
+        agregarMateriais(dados.resultado.semelhantes.filter((s) => selecionadas.has(s.obra.id)).map((s) => s.obra)).map((m) => m.chave),
+      );
+      const ajustes = Object.fromEntries(Object.entries(dados.rascunho.ajustes).filter(([chave]) => chavesAtuais.has(chave)));
+      return { ...dados, selecionadas, rascunho: { ...dados.rascunho, ajustes }, erroSalvar: null };
     });
+  }
+
+  function novoChat() {
+    if (turnos.length && !window.confirm(alteracoesPendentes
+      ? "Iniciar um novo chat? A conversa e os ajustes não salvos serão descartados."
+      : "Iniciar um novo chat? A conversa atual será descartada.")) return;
+    try {
+      sessionStorage.removeItem(CHAVE_SESSAO);
+    } catch {
+      // Sem armazenamento disponível, não há o que limpar.
+    }
+    aoCriarChat();
   }
 
   async function salvar(indice: number, itens: ItemOrcamento[]) {
@@ -187,7 +265,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
           {ultimoTurno ? (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={botao.secundario} disabled={salvando} onClick={aoCriarChat}>
+              <button type="button" className={botao.secundario} disabled={salvando} onClick={novoChat}>
                 <MessageSquarePlus aria-hidden="true" className="size-4" />
                 Novo chat
               </button>
@@ -255,14 +333,23 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                         {turno.resultado.lacunas.length ? (
                           <p className="text-sm text-muted">Para refinar a busca, inclua {turno.resultado.lacunas.join(", ")} com a descrição da obra.</p>
                         ) : null}
+                        {turno.resultado.semelhantes.length ? (
+                          <p className="text-sm text-muted">
+                            Pré-selecionamos as {turno.selecionadas.size} mais parecidas.
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted">
+                            O acervo não tem obras semelhantes a este pedido. <Link href="/obras" className="font-medium text-primary underline underline-offset-2">Importe obras anteriores</Link> para ter referências.
+                          </p>
+                        )}
                         <button
                           type="button"
                           aria-haspopup="dialog"
                           onClick={(e) => abrirPainel(e, indice)}
-                          className={`${botao.secundario} self-start`}
+                          className={`${botao.primario} self-start`}
                         >
                           <PanelRightOpen aria-hidden="true" className="size-4" />
-                          Ver dados do projeto
+                          Revisar obras e montar orçamento
                         </button>
                       </div>
                     )}
@@ -294,6 +381,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           key={painel.indice}
           dados={projeto}
           aberto={painel.aberto}
+          abaInicial={projeto.selecionadas.size ? "calculadora" : "ranking"}
           empresaId={empresa?.id}
           salvando={salvando}
           aoAlternarReferencia={(id) => alternarReferencia(painel.indice, id)}

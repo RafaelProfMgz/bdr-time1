@@ -8,6 +8,7 @@ import { taxaConversao, prazoMedioDias, contarPor, conversaoPor, volumeInformado
 import { daApi, filtrarPropostas, type FiltroPropostas, type PropostaDaApi, type PropostaDetalhada } from "@/lib/comercial/proposal-details";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
+import { botao } from "@/components/ui";
 import { ProposalList } from "./ProposalList";
 import { card } from "@/components/ui";
 import { Button } from "./Button";
@@ -97,10 +98,13 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Painel de Orçamentos</h1>
             <p className="mt-1 text-sm text-muted">{fmt(d.total)} propostas {ano ? `em ${ano}` : `de ${ANOS[0]} a ${ANOS[ANOS.length - 1]}`}</p>
           </div>
+          <div className="flex flex-col gap-3 md:items-end">
+          <Link href="/projetar" className={`${botao.primario} self-start md:self-end`}>Novo orçamento</Link>
           <nav className="flex flex-wrap gap-2" aria-label="Filtrar por ano">
             <AnoLink ativo={!ano} label="Todos" />
             {ANOS.map((a) => <AnoLink key={a} ano={a} ativo={ano === a} label={String(a)} />)}
           </nav>
+          </div>
         </header>
 
         <section className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
