@@ -1,4 +1,4 @@
-import { Building2, Library, Package, Tags, Warehouse, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardCheck, Library, Package, Tags, Warehouse, type LucideIcon } from "lucide-react";
 
 export type ItemNavegacao = { href: string; rotulo: string; curto: string; icone: LucideIcon };
 
@@ -8,6 +8,7 @@ export const ACERVO: ItemNavegacao[] = [
   { href: "/armazens", rotulo: "Armazéns", curto: "Armazéns", icone: Warehouse },
   { href: "/fornecedores", rotulo: "Fornecedores", curto: "Fornecedores", icone: Package },
   { href: "/precos", rotulo: "Tabela de preços", curto: "Preços", icone: Tags },
+  { href: "/revisao", rotulo: "Revisão em lote", curto: "Revisão", icone: ClipboardCheck },
 ];
 
 export const ACERVO_CELULAR: ItemNavegacao = { href: "/acervo", rotulo: "Acervo", curto: "Acervo", icone: Library };
