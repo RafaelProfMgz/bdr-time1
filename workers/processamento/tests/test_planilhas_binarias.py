@@ -110,3 +110,22 @@ def test_planilha_sem_conteudo_recusada_no_texto(client, extensao):
 
 def test_formatos_aceitos_incluem_xls_e_xlsb():
     assert {".xls", ".xlsb"} <= set(leitura.FORMATOS_ACEITOS)
+
+
+@pytest.mark.parametrize(("extensao", "gerar"), [("xlsx", xlsx), *FORMATOS])
+def test_texto_para_apos_1000_linhas_vazias_seguidas(client, extensao, gerar):
+    linhas = [["antes", 1], *[[None]] * 999, ["perto", 2], *[[None]] * 1000, ["depois", 3]]
+    abas = {"A": linhas, "B": [["b", 1]]}
+    resposta = enviar_texto(client, f"vazias.{extensao}", gerar(abas))
+    assert resposta.status_code == 200
+    assert resposta.json()["texto"] == "## Aba A\nantes | 1\nperto | 2\n\n## Aba B\nb | 1"
+
+
+@pytest.mark.parametrize(("extensao", "gerar"), [("xlsx", xlsx), ("xlsb", xlsb)])
+def test_recusa_zip_grande_demais_depois_de_descompactado(client, monkeypatch, extensao, gerar):
+    conteudo = gerar({"A": [["x" * 2000, 1]]})
+    monkeypatch.setattr(leitura, "TAMANHO_DESCOMPRIMIDO_MAXIMO", 1000)
+    for enviar in (enviar_texto, enviar_documento):
+        resposta = enviar(client, f"grande.{extensao}", conteudo)
+        assert resposta.status_code == 422
+        assert "descompactada" in resposta.json()["detail"]

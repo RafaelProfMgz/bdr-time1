@@ -9,11 +9,15 @@ O Maestro tem poder total sobre a migração: plano, lotes, donos, contrato e de
 ## Custo (vale para todo agente e para o Maestro)
 
 - **Lote pequeno:** no máximo 3 autores por lote. Rotas do mesmo domínio vão juntas num agente e num PR.
-- **Autor:** `claude-sonnet-5.5`. `claude-opus-5.5` só para RLS e identidade.
-- **Só modelos Claude.** Nenhum modelo GPT em nenhum papel, nunca. Todo subagente é disparado com o modelo Claude escrito explicitamente (`claude-sonnet-5.5`, `claude-haiku-5.5` ou `claude-opus-5.5`), nunca deixado em `auto` ou no padrão, porque o `auto` pode escolher um GPT.
-- **Revisão:** uma só por lote, um agente lendo todos os PRs do lote de uma vez, em `claude-haiku-5.5`. PR que mexe em RLS, isolamento entre empresas, segredos ou `infra/` é revisado em `claude-sonnet-5.5`.
+- **Modelo:** todo agente `traco-*` roda em `claude-opus-5.5`. O que muda por papel é o esforço de raciocínio (`reasoning_effort`), sempre passado no disparo:
+  - `high`: `traco-identidade`, `traco-planejar`, `traco-dados` e revisão de RLS, isolamento entre empresas, segredos ou `infra/`.
+  - `medium`: `traco-fundacao`, `traco-busca`, `traco-ranking`, `traco-arquivos`, `traco-infra`, `traco-paridade`, `traco-integrador`, `traco-maestro` e `traco-revisor` na revisão padrão.
+  - `low`: `traco-escriba`, tarefas pequenas (remover botão, trocar texto) e re-revisão só do diff da correção.
+- **Teto por ação:** 300 créditos por lote, somando autores, revisão e o turno do Maestro. O teto é limite, não meta: lote que vai passar disso é dividido antes de disparar.
+- **Só modelos Claude.** Nenhum modelo GPT em nenhum papel, nunca. Todo subagente é disparado com `model: claude-opus-5.5` escrito explicitamente, nunca deixado em `auto` ou no padrão, porque o `auto` pode escolher um GPT.
+- **Revisão:** uma só por lote, um agente lendo todos os PRs do lote de uma vez, em esforço `medium`. PR que mexe em RLS, isolamento entre empresas, segredos ou `infra/` é revisado em esforço `high`.
 - **O revisor não roda a suíte.** O CI é o teste. O revisor lê o diff e roda no máximo um comando para provar um achado.
-- **Segunda revisão só do diff da correção**, no mesmo modelo barato, sem reler o PR inteiro.
+- **Segunda revisão só do diff da correção**, em esforço `low`, sem reler o PR inteiro.
 - **Só bloqueia:** vazamento entre empresas, segredo, perda de dado, quebra de contrato que o front usa. O resto vira `sugestão` e vai para o lote seguinte.
 - **Compose e integração real** só no PR que mexe em banco ou isolamento, e no integrador no fim de cada fase.
 - **Ledger:** atualizado uma vez, no fim de cada fase, sem revisão.

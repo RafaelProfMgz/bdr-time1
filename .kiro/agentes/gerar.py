@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 SAIDA = REPO / ".kiro" / "agents"
 SERVIDORES_FORA = {"n8n-mcp"}
 ESCRITA = {"fs_write"}
+MODELO = "claude-opus-5.5"  # só Claude, nunca GPT, sempre explícito no disparo
 
 COMUM = f"""
 ## Projeto Traço: migração do backend para NestJS
@@ -29,7 +30,8 @@ Responda em português do Brasil.
 PAPEIS = {
     "traco-maestro": {
         "base": "kirocrew-conductor",
-        "model": "claude-opus-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Maestro da migração NestJS: visão central, ledger, ordem das fases, fila de merge.",
         "prompt": """
 ### Seu papel: Maestro
@@ -52,7 +54,8 @@ Você é o controle central. Não escreve código.
 """,
     },
     "traco-revisor": {
-        "model": "claude-haiku-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "readonly": True,
         "desc": "Revisor da migração NestJS: só code-review de PR, somente leitura.",
         "prompt": """
@@ -80,7 +83,8 @@ reprovam.
 """,
     },
     "traco-integrador": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Integrador da migração NestJS: suíte completa e diff de OpenAPI em develop.",
         "prompt": """
 ### Seu papel: Integrador
@@ -96,7 +100,8 @@ outros donos.
 """,
     },
     "traco-fundacao": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Fundação NestJS (fase 1): config, erros, OpenAPI, Compose, CI.",
         "prompt": """
 ### Seu papel: Fundação (fase 1)
@@ -108,7 +113,8 @@ Emulator, imagem Docker e CI para PRs em `develop`. Parta do que já existe em `
 """,
     },
     "traco-identidade": {
-        "model": "claude-opus-5.5",
+        "model": MODELO,
+        "esforco": "high",
         "desc": "Identidade NestJS (fase 2): Firebase, empresas, membros, RLS, auditoria.",
         "prompt": """
 ### Seu papel: Identidade (fase 2)
@@ -121,7 +127,8 @@ Postgres real e papel de runtime. Parta de `backend/src/modules/empresa/`.
 """,
     },
     "traco-dados": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "high",
         "desc": "Dados NestJS (fase 3): CRUD de obras, referências, orçamentos, preços, anexos.",
         "prompt": """
 ### Seu papel: Dados (fase 3)
@@ -134,7 +141,8 @@ Invalide cache após commit, chamando a interface do módulo de busca. Parta de
 """,
     },
     "traco-busca": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Busca e cache NestJS (fase 3): Meilisearch e cache-aside.",
         "prompt": """
 ### Seu papel: Busca e cache (fase 3)
@@ -146,7 +154,8 @@ invalidação para os outros módulos. Também ofereça a seleção de candidato
 """,
     },
     "traco-ranking": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Ranking (fase 4a): serviço FastAPI privado com scikit-learn.",
         "prompt": """
 ### Seu papel: Ranking (fase 4a)
@@ -159,7 +168,8 @@ ou rota pública. Dependências travadas. Teste com fixtures congeladas contra o
 """,
     },
     "traco-planejar": {
-        "model": "claude-opus-5.5",
+        "model": MODELO,
+        "esforco": "high",
         "desc": "Planejar NestJS (fase 4b): semelhantes, assistente, Bedrock.",
         "prompt": """
 ### Seu papel: Planejar (fase 4b)
@@ -171,7 +181,8 @@ Porte o fluxo do Bedrock, lacunas e limites atuais.
 """,
     },
     "traco-arquivos": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Arquivos e filas NestJS (fase 5): pedidos, parsers, worker SQS, indexação.",
         "prompt": """
 ### Seu papel: Arquivos e filas (fase 5)
@@ -183,7 +194,8 @@ IDs determinísticos e índice de homologação separado. Nunca dois consumidore
 """,
     },
     "traco-infra": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Infra (fase 6): ECR, ECS, ALB, Terraform, rollback, teste de falhas.",
         "prompt": """
 ### Seu papel: Infra (fase 6)
@@ -195,7 +207,8 @@ apply é da pessoa. Prepare o roteiro de rollback e do teste de falhas.
 """,
     },
     "traco-paridade": {
-        "model": "claude-sonnet-5.5",
+        "model": MODELO,
+        "esforco": "medium",
         "desc": "Paridade: fixtures fictícias e testes de contrato NestJS x legado.",
         "prompt": """
 ### Seu papel: Paridade
@@ -207,7 +220,8 @@ Nada de dado real.
 """,
     },
     "traco-escriba": {
-        "model": "claude-haiku-5.5",
+        "model": MODELO,
+        "esforco": "low",
         "desc": "Escriba: mantém docs, matriz de paridade e ledger da migração.",
         "prompt": """
 ### Seu papel: Escriba
@@ -228,7 +242,10 @@ def montar(nome: str, papel: dict) -> dict:
     spec["name"] = nome
     spec["description"] = papel["desc"]
     spec["model"] = papel["model"]
-    spec["prompt"] = spec["prompt"] + "\n" + COMUM + papel["prompt"]
+    spec["prompt"] = (
+        spec["prompt"] + "\n" + COMUM + papel["prompt"]
+        + f"\nDisparo deste papel: `model: {papel['model']}`, `reasoning_effort: {papel['esforco']}`.\n"
+    )
     servidores = spec.get("mcpServers", {})
     for fora in SERVIDORES_FORA:
         servidores.pop(fora, None)
@@ -245,7 +262,7 @@ def main() -> None:
     for nome, papel in PAPEIS.items():
         destino = saida / f"{nome}.json"
         destino.write_text(json.dumps(montar(nome, papel), ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"{nome:20} {papel['model']:20} {destino}")
+        print(f"{nome:20} {papel['model']:18} {papel['esforco']:7} {destino}")
 
 
 if __name__ == "__main__":

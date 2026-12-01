@@ -231,18 +231,20 @@ test("HTTP assistente multipart: sem pergunta é 422; sem permissão é 403 ante
   assert.equal(modelo.chamadas.length, 0);
 });
 
-test("HTTP assistente multipart: arquivos em outro campo são ignorados e o corpo JSON segue valendo", async (t) => {
+test("HTTP assistente multipart: arquivo em outro campo é 422 antes de ler o arquivo; o corpo JSON segue valendo", async (t) => {
   const { app, chamar, chamarMultipart, modelo } = await subir();
   t.after(() => app.close());
-  const dados = new FormData();
-  dados.append("pergunta", "galpão de 1000 m²");
-  dados.append("outro", arquivo("virus.exe"));
-  modelo.respostas.push(
-    { mensagem: { role: "assistant", content: [{ toolUse: { toolUseId: "m", name: "montar_busca", input: { tipologia: "Galpão" } } }] }, parada: "tool_use" },
-    { mensagem: { role: "assistant", content: [{ text: "ok" }] }, parada: "end_turn" },
-  );
-  assert.equal((await chamarMultipart(dados)).status, 200);
-  assert.equal((modelo.chamadas[0].mensagens[0].content[0] as { text: string }).text, "galpão de 1000 m²");
+  for (const campo of ["outro", "pergunta"]) {
+    const dados = new FormData();
+    dados.append("pergunta", "galpão de 1000 m²");
+    dados.append(campo, arquivo("memorial.pdf", new Uint8Array(11 * 1024 * 1024)));
+    const r = await chamarMultipart(dados);
+    assert.deepEqual([r.status, r.corpo], [422, { detail: "Envie os arquivos no campo anexos." }], campo);
+  }
+  const junto = formulario([arquivo("memorial.pdf")]);
+  junto.append("outro", arquivo("lista.csv"));
+  assert.deepEqual((await chamarMultipart(junto)).corpo, { detail: "Envie os arquivos no campo anexos." });
+  assert.equal(modelo.chamadas.length, 0);
 
   assert.equal((await chamar("assistente", { pergunta: "ab" })).status, 422);
 });

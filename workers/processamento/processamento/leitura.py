@@ -7,6 +7,7 @@ não vão para serviços externos.
 import csv
 import io
 import logging
+import zipfile
 from pathlib import PurePath
 
 logger = logging.getLogger(__name__)
@@ -15,6 +16,8 @@ FORMATOS_ACEITOS = (".pdf", ".xlsx", ".xls", ".xlsb", ".csv", ".txt", ".md")
 TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB
 LIMITE_CARACTERES = 20_000  # mesmo limite de pedido_texto no orçamento
 LIMITE_LINHAS_PLANILHA = 500
+LINHAS_VAZIAS_MAX = 1000  # para de ler a aba após tantas linhas vazias seguidas
+TAMANHO_DESCOMPRIMIDO_MAXIMO = 100 * 1024 * 1024  # soma dos itens do zip do .xlsx/.xlsb
 LIMITE_PAGINAS_PDF = 50
 
 
@@ -63,6 +66,32 @@ def _linha(celulas) -> str | None:
     return " | ".join(valores) if any(valores) else None
 
 
+def _linhas_da_aba(linhas_da_aba) -> list[str]:
+    linhas = []
+    vazias = 0
+    for celulas in linhas_da_aba:
+        linha = _linha(celulas)
+        if linha is None:
+            vazias += 1
+            if vazias >= LINHAS_VAZIAS_MAX:
+                break
+            continue
+        vazias = 0
+        linhas.append(linha)
+        if len(linhas) >= LIMITE_LINHAS_PLANILHA:
+            break
+    return linhas
+
+
+def _texto_das_abas(abas) -> str:
+    partes = []
+    for titulo, linhas_da_aba in abas:
+        linhas = _linhas_da_aba(linhas_da_aba)
+        if linhas:
+            partes.append(f"## Aba {titulo}\n" + "\n".join(linhas))
+    return "\n\n".join(partes)
+
+
 def _ler_xlsx(conteudo: bytes) -> str:
     from openpyxl import load_workbook
 
@@ -70,39 +99,18 @@ def _ler_xlsx(conteudo: bytes) -> str:
         livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True)
     except Exception as exc:
         raise ArquivoInvalido("Não consegui abrir a planilha XLSX.") from exc
-    partes = []
     try:
-        for aba in livro.worksheets:
-            linhas = []
-            for celulas in aba.iter_rows(values_only=True):
-                linha = _linha(celulas)
-                if linha:
-                    linhas.append(linha)
-                if len(linhas) >= LIMITE_LINHAS_PLANILHA:
-                    break
-            if linhas:
-                partes.append(f"## Aba {aba.title}\n" + "\n".join(linhas))
+        abas = ((aba.title, aba.iter_rows(values_only=True)) for aba in livro.worksheets)
+        return _texto_das_abas(abas)
     finally:
         livro.close()
-    return "\n\n".join(partes)
 
 
 def _ler_planilha_binaria(extensao: str, conteudo: bytes) -> str:
     from processamento.planilhas import abas
 
-    partes = []
     with abas(extensao, conteudo) as lista:
-        for titulo, linhas_da_aba in lista:
-            linhas = []
-            for celulas in linhas_da_aba:
-                linha = _linha(celulas)
-                if linha:
-                    linhas.append(linha)
-                if len(linhas) >= LIMITE_LINHAS_PLANILHA:
-                    break
-            if linhas:
-                partes.append(f"## Aba {titulo}\n" + "\n".join(linhas))
-    return "\n\n".join(partes)
+        return _texto_das_abas(lista)
 
 
 def _ler_csv(conteudo: bytes) -> str:
@@ -129,7 +137,22 @@ def validar_arquivo(nome: str, conteudo: bytes) -> str:
         raise ArquivoInvalido(f"Formato {extensao or 'desconhecido'} não aceito. Envie {aceitos}.")
     if len(conteudo) > TAMANHO_MAXIMO:
         raise ArquivoInvalido("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.")
+    if extensao in (".xlsx", ".xlsb"):
+        _conferir_zip(conteudo)
     return extensao
+
+
+def _conferir_zip(conteudo: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(conteudo)) as pacote:
+            tamanho = sum(item.file_size for item in pacote.infolist())
+    except (zipfile.BadZipFile, ValueError):
+        return
+    if tamanho > TAMANHO_DESCOMPRIMIDO_MAXIMO:
+        raise ArquivoInvalido(
+            "Planilha grande demais depois de descompactada. "
+            "Envie um arquivo menor ou cole o texto."
+        )
 
 
 def ler_arquivo(nome: str, conteudo: bytes) -> str:

@@ -29,6 +29,11 @@ US$ 35 por mês em Fargate x86 em `us-east-1`. Ajuste com `processamento_cpu` e
 (cerca de US$ 0,024 por minuto) e não pesa nas tarefas. O agendamento do indexador
 substitui um serviço sempre ligado por tarefas curtas.
 
+Prazo da transcrição: `TRANSCRIBE_TIMEOUT_MS` (330 s por padrão) tem de ficar abaixo do
+`idle_timeout` do ALB (360 s em `infra/modules/ecs/main.tf`), senão o ALB corta a conexão antes
+de a API responder com erro. A configuração recusa valor acima de 345 s; se subir o
+`idle_timeout`, suba esse teto em `backend/src/infra/config/config.ts` junto.
+
 ## Antes de começar
 
 - O PR do corte do código está mergeado e você está no commit que vai publicar (`git rev-parse --short HEAD` é a tag das imagens).
