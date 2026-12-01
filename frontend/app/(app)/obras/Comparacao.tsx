@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Cabecalho, Carregando } from "@/components/historico/comum";
+import { Carregando } from "@/components/historico/comum";
 import { Alerta, AvisoHistorico, botao, campo, card, NaoIdentificado, Texto, Valor } from "@/components/ui";
 import { useConsultaAcervo, type ObraDoAcervo } from "@/lib/acervo";
+import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import {
   agruparItens,
@@ -19,6 +19,7 @@ import {
   type SituacaoDoCampo,
 } from "@/lib/comparacao";
 import { casasDaUnidade, formatarNumero } from "@/lib/formato";
+import { rotas } from "@/lib/rotas";
 import { obterObra } from "@/lib/servico";
 import type { Obra } from "@/lib/tipos";
 import { TabelaRolavel } from "@/components/TabelaRolavel";
@@ -87,12 +88,12 @@ function Variacao({ valor, base, nomeBase }: { valor: number | null; base: numbe
 
 const celula = "px-3 py-2 align-top";
 
-export function Comparacao() {
-  const router = useRouter();
-  const parametros = useSearchParams();
+/** Comparação lado a lado no painel largo (?comparar=1,2). */
+export function Comparacao({ valor }: { valor: string }) {
+  const { escrever } = useParametrosUrl();
   const empresa = empresaAtiva(useSessao());
   const empresaId = empresa?.id;
-  const ids = useMemo(() => lerIds(parametros.get("ids")), [parametros]);
+  const ids = useMemo(() => lerIds(valor), [valor]);
   const chaveIds = ids.join(",");
   const lista = useConsultaAcervo<ObraDoAcervo[]>(empresaId, "/referencias");
   const [consulta, setConsulta] = useState<Consulta | null>(null);
@@ -129,7 +130,7 @@ export function Comparacao() {
     [todas, ids],
   );
 
-  const irPara = (novos: string[]) => router.replace(novos.length ? `/obras/comparar?ids=${novos.join(",")}` : "/obras/comparar");
+  const irPara = (novos: string[]) => escrever({ comparar: novos.join(",") });
   const adicionar = () => {
     if (!escolha || ids.length >= MAXIMO_COMPARACAO) return;
     irPara([...ids, escolha]);
@@ -142,25 +143,16 @@ export function Comparacao() {
   const podeComparar = obras.length >= MINIMO_COMPARACAO;
 
   return (
-    <>
-      <title>Comparar obras | TRAÇO</title>
-      <Cabecalho
-        titulo="Comparar obras"
-        descricao={`Compare de ${MINIMO_COMPARACAO} a ${MAXIMO_COMPARACAO} obras lado a lado. Os dados que diferem entre elas ficam destacados; dado ausente aparece como não identificado.`}
-      />
-      <Link href="/obras" className="text-sm text-primary hover:underline">
-        ← Voltar para obras
-      </Link>
-
+    <div className="flex flex-col gap-5">
       {!empresaId ? null : (
-        <section aria-label="Obras comparadas" className={`${card} flex flex-wrap items-end gap-3 p-4`}>
+        <section aria-label="Obras comparadas" className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-medium">
             Adicionar obra
             <select
               value={escolha}
               onChange={(e) => setEscolha(e.target.value)}
               disabled={ids.length >= MAXIMO_COMPARACAO || !lista || "erro" in lista}
-              className={`${campo} h-10 font-normal disabled:opacity-50`}
+              className={`${campo} h-11 font-normal disabled:opacity-50`}
             >
               <option value="">{ids.length >= MAXIMO_COMPARACAO ? `Limite de ${MAXIMO_COMPARACAO} obras` : "Escolha uma obra"}</option>
               {disponiveis.map((o) => (
@@ -187,17 +179,13 @@ export function Comparacao() {
 
       {ids.length === 0 ? (
         <p className={`${card} p-6 text-muted`}>
-          Nenhuma obra escolhida. Selecione de {MINIMO_COMPARACAO} a {MAXIMO_COMPARACAO} obras acima ou marque-as na lista de{" "}
-          <Link href="/obras" className="text-primary hover:underline">
-            obras
-          </Link>
-          .
+          Nenhuma obra escolhida. Selecione de {MINIMO_COMPARACAO} a {MAXIMO_COMPARACAO} obras acima ou marque-as na lista de obras.
         </p>
       ) : !empresaId ? null : !atual ? (
         <Carregando rotulo="Carregando obras…" />
       ) : (
         <>
-          <AvisoHistorico />
+          <AvisoHistorico compacto />
           {atual.some((c) => !c.obra) ? (
             <Alerta tom="danger" titulo="Algumas obras não puderam ser carregadas">
               <ul className="list-disc pl-5">
@@ -206,7 +194,7 @@ export function Comparacao() {
                   .map((c) => (
                     <li key={c.id}>
                       Obra {c.id}: {c.erro}{" "}
-                      <button type="button" onClick={() => irPara(ids.filter((i) => i !== c.id))} className="text-primary underline">
+                      <button type="button" onClick={() => irPara(ids.filter((i) => i !== c.id))} className="inline-flex min-h-10 items-center text-primary underline">
                         Remover
                       </button>
                     </li>
@@ -228,14 +216,14 @@ export function Comparacao() {
                       </th>
                       {obras.map((o) => (
                         <th key={o.id} scope="col" className="px-3 py-2 align-top">
-                          <Link href={`/obras/${o.id}`} className="font-semibold text-primary hover:underline">
+                          <Link href={rotas.obras({ id: o.id })} scroll={false} className="font-semibold text-primary hover:underline">
                             {o.nome}
                           </Link>
                           <button
                             type="button"
                             onClick={() => irPara(ids.filter((i) => i !== o.id))}
                             aria-label={`Remover ${o.nome} da comparação`}
-                            className="mt-1 block text-xs font-normal text-muted underline hover:text-foreground"
+                            className="mt-1 inline-flex min-h-10 items-center text-xs font-normal text-muted underline hover:text-foreground"
                           >
                             Remover
                           </button>
@@ -294,10 +282,10 @@ export function Comparacao() {
 
               <section aria-labelledby="itens-comparados" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 id="itens-comparados" className="text-xl font-semibold">
+                  <h3 id="itens-comparados" className="text-lg font-semibold">
                     Itens de planilha ({itensVisiveis.length})
-                  </h2>
-                  <label className="flex items-center gap-2 text-sm">
+                  </h3>
+                  <label className="flex min-h-10 items-center gap-2 text-sm">
                     <input type="checkbox" checked={soComuns} onChange={(e) => setSoComuns(e.target.checked)} className="size-4" />
                     Só itens presentes em mais de uma obra
                   </label>
@@ -361,6 +349,6 @@ export function Comparacao() {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

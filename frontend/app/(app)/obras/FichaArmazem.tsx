@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { Arquivos } from "@/components/historico/Arquivos";
 import { Carregando, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
-import { Alerta, AvisoHistorico, card, NaoIdentificado, Texto } from "@/components/ui";
+import { Alerta, AvisoHistorico, botao, card, NaoIdentificado, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
+import { rotas } from "@/lib/rotas";
 import type { ArmazemDetalhe, Parametro } from "@/lib/historico";
 
 /** Ficha do armazém: identificação, medidas e todos os parâmetros da planilha, por grupo. */
-export function FichaArmazem() {
-  const { id } = useParams<{ id: string }>();
+export function FichaArmazem({ id }: { id: string }) {
   const empresa = empresaAtiva(useSessao());
   const consulta = useConsultaAcervo<ArmazemDetalhe>(empresa?.id, `/armazens/${encodeURIComponent(id)}`);
 
@@ -32,8 +31,8 @@ export function FichaArmazem() {
     return (
       <Alerta tom="danger" titulo={consulta.ausente ? "Armazém não encontrado" : "Erro ao consultar o armazém"}>
         <p>{consulta.erro}</p>
-        <Link href="/armazens" className="font-medium underline">
-          Voltar aos armazéns
+        <Link href={rotas.obras({ aba: "armazens" })} scroll={false} className={`${botao.secundario} mt-2`}>
+          Ver armazéns
         </Link>
       </Alerta>
     );
@@ -56,36 +55,30 @@ export function FichaArmazem() {
   ];
 
   return (
-    <>
-      <title>{`${a.obra_referencia} | Armazéns | TRAÇO`}</title>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link href="/armazens" className="text-xs text-primary hover:underline">
-            Armazéns graneleiros
-          </Link>
-          <h1 className="text-3xl font-semibold tracking-tight">{a.obra_referencia}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-muted">
-            {a.obra_id ? (
-              <Link href={`/obras/${a.obra_id}`} className="text-primary hover:underline">
-                Obra: {a.obra_nome}
-              </Link>
-            ) : (
-              <span>Obra sem número na planilha: não vinculada</span>
-            )}
-            <SeloRevisao status={a.status} />
-          </p>
-          <p className="mt-1">
-            <OrigemValor origem={a.origem} />
-          </p>
-        </div>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold wrap-anywhere">{a.obra_referencia}</h3>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          {a.obra_id ? (
+            <Link href={rotas.obras({ id: a.obra_id })} scroll={false} className="inline-flex min-h-10 items-center text-primary hover:underline">
+              Obra: {a.obra_nome}
+            </Link>
+          ) : (
+            <span>Obra sem número na planilha: não vinculada</span>
+          )}
+          <SeloRevisao status={a.status} />
+        </p>
+        <p className="text-sm">
+          <OrigemValor origem={a.origem} />
+        </p>
       </div>
-      <AvisoHistorico />
+      <AvisoHistorico compacto />
 
       <section aria-labelledby="titulo-medidas" className={`${card} p-4`}>
-        <h2 id="titulo-medidas" className="mb-3 text-lg font-semibold">
+        <h4 id="titulo-medidas" className="mb-3 text-base font-semibold">
           Identificação e medidas
-        </h2>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+        </h4>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           {medidas.map(([rotulo, valor]) => (
             <div key={rotulo} className="flex flex-col">
               <dt className="text-xs text-muted">{rotulo}</dt>
@@ -97,16 +90,16 @@ export function FichaArmazem() {
       </section>
 
       <section aria-labelledby="titulo-parametros" className="flex flex-col gap-3">
-        <h2 id="titulo-parametros" className="text-lg font-semibold">
+        <h4 id="titulo-parametros" className="text-lg font-semibold">
           Parâmetros por grupo
           <span className="ml-2 text-sm font-normal text-muted">{a.parametros.length} valores</span>
-        </h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        </h4>
+        <div className="grid gap-3 md:grid-cols-2">
           {grupos.map(([grupo, parametros]) => (
             <section key={grupo} aria-label={grupo} className={`${card} overflow-hidden`}>
-              <h3 className="border-b border-border bg-surface-muted px-3 py-2 text-xs font-semibold tracking-wide uppercase">
+              <h5 className="border-b border-border bg-surface-muted px-3 py-2 text-xs font-semibold tracking-wide uppercase">
                 {grupo}
-              </h3>
+              </h5>
               <dl className="divide-y divide-border">
                 {parametros.map((p) => (
                   <div key={p.coluna} className="flex items-baseline justify-between gap-3 px-3 py-1.5 text-sm">
@@ -133,6 +126,6 @@ export function FichaArmazem() {
       </section>
 
       <Arquivos empresa={empresa.id} entidade="armazem_graneleiro" entidadeId={String(a.id)} titulo="Arquivos do armazém" />
-    </>
+    </div>
   );
 }
