@@ -44,3 +44,8 @@ next-env.d.ts
 # O CI e a Vercel usam npm (package-lock.json); lockfile do pnpm é só local
 pnpm-lock.yaml
 pnpm-workspace.yaml
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

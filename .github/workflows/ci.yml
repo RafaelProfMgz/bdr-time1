@@ -236,6 +236,29 @@ jobs:
       - name: Build
         run: npm run build
 
+  frontend-e2e:
+    name: Frontend · ponta a ponta (Playwright)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright (API e Firebase simulados)
+        run: npm run test:e2e
+
   infra:
     name: Infra · Terraform e scripts
     needs: changes
@@ -272,7 +295,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, pr-rules, security, backend, indexador, similaridade, processamento, frontend, infra]
+    needs: [changes, pr-rules, security, backend, indexador, similaridade, processamento, frontend, frontend-e2e, infra]
     runs-on: ubuntu-latest
     env:
       EVENTO: ${{ github.event_name }}
@@ -284,6 +307,7 @@ jobs:
       R_SIMILARIDADE: ${{ needs.similaridade.result }}
       R_PROCESSAMENTO: ${{ needs.processamento.result }}
       R_FRONTEND: ${{ needs.frontend.result }}
+      R_FRONTEND_E2E: ${{ needs.frontend-e2e.result }}
       R_INFRA: ${{ needs.infra.result }}
       F_BACKEND: ${{ needs.changes.outputs.backend }}
       F_INDEXADOR: ${{ needs.changes.outputs.indexador }}
@@ -319,6 +343,7 @@ jobs:
           exigir similaridade "$R_SIMILARIDADE" "$F_SIMILARIDADE"
           exigir processamento "$R_PROCESSAMENTO" "$F_PROCESSAMENTO"
           exigir frontend "$R_FRONTEND" "$F_FRONTEND"
+          exigir frontend-e2e "$R_FRONTEND_E2E" "$F_FRONTEND"
           exigir infra "$R_INFRA" "$F_INFRA"
           [ "$falhas" -eq 0 ] || exit 1
           echo "Todos os jobs passaram ou foram pulados com o filtro falso."

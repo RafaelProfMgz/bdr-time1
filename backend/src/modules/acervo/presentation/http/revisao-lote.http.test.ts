@@ -16,7 +16,7 @@ type Chamada = { metodo: string; argumentos: unknown[] };
 const ATOR = { uid: "u", usuario: { id: "usuario-1", email: "a@example.test", nome: null }, origem: {} } as Ator;
 const EMPRESA = "0a1b2c3d-0000-4000-8000-00000000000a";
 
-async function subir(servico: Partial<RevisaoLoteService>) {
+async function subir(servico: Partial<RevisaoLoteService>, autenticar: () => Promise<Ator> = async () => ATOR) {
   const chamadas: Chamada[] = [];
   const espiao = Object.fromEntries(["listar", "detalhar", "aprovar"].map((metodo) => [
     metodo, async (...argumentos: unknown[]) => {
@@ -29,7 +29,7 @@ async function subir(servico: Partial<RevisaoLoteService>) {
   @Module({
     controllers: [RevisaoLoteController],
     providers: [
-      { provide: EmpresaService, useValue: { autenticar: async () => ATOR } },
+      { provide: EmpresaService, useValue: { autenticar } },
       { provide: RevisaoLoteService, useValue: espiao },
     ],
   })
@@ -115,4 +115,22 @@ test("POST de aprovação recusa corpo inválido e justificativa ausente com 422
   const resposta = await chamar("POST", "/revisao/documentos/7/abas/A/aprovacao", { incluir_alertas: true });
   assert.equal(resposta.status, 422);
   assert.deepEqual(corpo(resposta), { detail: "Informe a justificativa para aprovar também as linhas com alerta." });
+});
+
+test("revisão em lote: sem token é 401 e sem insumo:gerenciar é 403, nas três rotas, sem chegar a aprovar nada", async (t) => {
+  const semToken = await subir({}, async () => { throw new ErroAcesso(401, "Não autenticado"); });
+  t.after(() => semToken.app.close());
+  const negar = (async () => { throw new ErroAcesso(403, "Sem permissão"); }) as never;
+  const semPermissao = await subir({ listar: negar, detalhar: negar, aprovar: negar });
+  t.after(() => semPermissao.app.close());
+  const rotas: [string, string, unknown?][] = [
+    ["GET", "/revisao/abas"], ["GET", "/revisao/documentos/7/abas/A"], ["POST", "/revisao/documentos/7/abas/A/aprovacao", {}],
+  ];
+  for (const [metodo, caminho, dados] of rotas) {
+    const r401 = await semToken.chamar(metodo, caminho, dados);
+    assert.deepEqual([r401.status, corpo(r401)], [401, { detail: "Não autenticado" }], caminho);
+    const r403 = await semPermissao.chamar(metodo, caminho, dados);
+    assert.deepEqual([r403.status, corpo(r403)], [403, { detail: "Sem permissão" }], caminho);
+  }
+  assert.equal(semToken.chamadas.length, 0);
 });
