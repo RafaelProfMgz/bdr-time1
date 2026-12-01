@@ -1,6 +1,52 @@
 {
   "components": {
     "schemas": {
+      "AprovacaoDaAba": {
+        "properties": {
+          "aba": {
+            "type": "string"
+          },
+          "aprovadas": {
+            "type": "integer"
+          },
+          "documento_id": {
+            "type": "integer"
+          },
+          "ignoradas_com_alerta": {
+            "description": "Linhas pendentes com alerta que ficaram de fora.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "documento_id",
+          "aba",
+          "aprovadas",
+          "ignoradas_com_alerta"
+        ],
+        "type": "object"
+      },
+      "AprovacaoEmLote": {
+        "description": "Aprovação de todas as linhas pendentes de uma aba. Linhas com alerta só entram com `incluir_alertas` e justificativa.",
+        "properties": {
+          "incluir_alertas": {
+            "default": false,
+            "type": "boolean"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 5,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ArmazemDetalhe": {
         "properties": {
           "ano": {
@@ -1053,6 +1099,33 @@
           "origem"
         ],
         "title": "CustoCentro",
+        "type": "object"
+      },
+      "DetalheDaAba": {
+        "properties": {
+          "amostra": {
+            "description": "Amostra espaçada das linhas pendentes sem alerta.",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaAba"
+            },
+            "type": "array"
+          },
+          "linhas_com_alerta": {
+            "description": "Linhas pendentes com alerta (até 200).",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaAba"
+            },
+            "type": "array"
+          },
+          "resumo": {
+            "$ref": "#/components/schemas/ResumoAba"
+          }
+        },
+        "required": [
+          "resumo",
+          "linhas_com_alerta",
+          "amostra"
+        ],
         "type": "object"
       },
       "DocumentoResumo": {
@@ -2189,6 +2262,100 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "LinhaDaAba": {
+        "properties": {
+          "alertas": {
+            "items": {
+              "enum": [
+                "unidade_desconhecida",
+                "valor_fora_da_faixa",
+                "descricao_vazia"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "linha": {
+            "type": "integer"
+          },
+          "quantidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "pendente",
+              "aprovado",
+              "corrigido",
+              "rejeitado"
+            ],
+            "type": "string"
+          },
+          "tabela": {
+            "description": "Tabela de origem: preço de referência ou item da planilha.",
+            "enum": [
+              "preco",
+              "item"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tabela",
+          "id",
+          "linha",
+          "descricao",
+          "unidade",
+          "valor",
+          "quantidade",
+          "total",
+          "status",
+          "alertas"
         ],
         "type": "object"
       },
@@ -3917,6 +4084,24 @@
         "title": "Origem",
         "type": "object"
       },
+      "PaginaAbas": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoAba"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "itens"
+        ],
+        "type": "object"
+      },
       "PaginaOrcamento": {
         "properties": {
           "fonte": {
@@ -5517,6 +5702,50 @@
           "proximo_offset"
         ],
         "title": "ResultadoBuscaTextos",
+        "type": "object"
+      },
+      "ResumoAba": {
+        "properties": {
+          "aba": {
+            "type": "string"
+          },
+          "aprovados": {
+            "type": "integer"
+          },
+          "com_alerta": {
+            "description": "Linhas pendentes com ao menos um alerta.",
+            "type": "integer"
+          },
+          "corrigidos": {
+            "type": "integer"
+          },
+          "documento_id": {
+            "type": "integer"
+          },
+          "nome_arquivo": {
+            "type": "string"
+          },
+          "pendentes": {
+            "type": "integer"
+          },
+          "rejeitados": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "documento_id",
+          "nome_arquivo",
+          "aba",
+          "total",
+          "pendentes",
+          "aprovados",
+          "corrigidos",
+          "rejeitados",
+          "com_alerta"
+        ],
         "type": "object"
       },
       "RevisaoPreco": {
@@ -11014,6 +11243,411 @@
           "Acervo"
         ],
         "x-permissao": "obra:ver"
+      }
+    },
+    "/revisao/abas": {
+      "get": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\nFila de revisão: abas de planilhas com linhas pendentes, com os totais por situação e as linhas com alerta.",
+        "operationId": "listar_abas_revisao_abas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "busca",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deslocamento",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAbas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Listar Abas Pendentes",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/revisao/documentos/{documento_id}/abas/{aba}": {
+      "get": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\nLinhas para conferir antes da aprovação em lote: as pendentes com alerta (unidade desconhecida, valor fora da\nfaixa, descrição vazia) e uma amostra espaçada das demais.",
+        "operationId": "detalhar_aba_revisao_documentos__documento_id__abas__aba__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documento_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aba",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDaAba"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalhar Aba",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/revisao/documentos/{documento_id}/abas/{aba}/aprovacao": {
+      "post": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\nAprova as linhas pendentes da aba. As linhas com alerta só entram com `incluir_alertas` e justificativa.\nCada linha aprovada gera um registro de auditoria.",
+        "operationId": "aprovar_aba_revisao_documentos__documento_id__abas__aba__aprovacao_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "documento_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aba",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AprovacaoEmLote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AprovacaoDaAba"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Aprovar Aba",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
       }
     }
   },
