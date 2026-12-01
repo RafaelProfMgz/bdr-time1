@@ -13,7 +13,7 @@ import {
 } from "@/components/shadcn/dialog";
 import { Alerta, botao, campo, card, NaoIdentificado } from "@/components/ui";
 import { NOME_ESTATISTICA, valorDaEstatistica } from "@/lib/estatistica";
-import { casasDaUnidade, formatarMoeda } from "@/lib/formato";
+import { casasDaUnidade, formatarMoeda, formatarNumero, lerNumero } from "@/lib/formato";
 import type { Estatistica, ItemOrcamento, Material } from "@/lib/tipos";
 
 type Ajuste = {
@@ -34,17 +34,14 @@ function idDoItem(chave: string) {
   return `item-${chave.replace(/[^a-z0-9]/gi, "")}`;
 }
 
-function lerDecimal(texto: string): number | null {
-  // "1.234,5" ou "1234,5" (pt-BR); sem vírgula, o ponto é o separador decimal.
-  const bruto = texto.trim();
-  const t = bruto.includes(",") ? bruto.replace(/\./g, "").replace(",", ".") : bruto;
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+function custoDigitadoInvalido(texto: string | undefined) {
+  return texto !== undefined && texto.trim() !== "" && lerNumero(texto) === null;
 }
 
-function paraTexto(v: number, casas: number) {
-  return v.toFixed(casas).replace(".", ",");
+function focarCampo(el: HTMLElement | null) {
+  if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.focus({ preventScroll: true });
 }
 
 /** Sugestão de orçamento (M13): mediana por padrão; o orçamentista ajusta antes de salvar. */
@@ -82,13 +79,14 @@ export function MontadorOrcamento({
     const casas = casasDaUnidade(m.unidade);
     const qtdSugerida = valorDaEstatistica(m.quantidade, aj.estQtd);
     const custoSugerido = m.custo ? valorDaEstatistica(m.custo, aj.estCusto) : null;
-    const qtd = aj.qtdTexto !== undefined ? lerDecimal(aj.qtdTexto) : qtdSugerida;
-    const custo = aj.custoTexto !== undefined ? lerDecimal(aj.custoTexto) : custoSugerido;
+    const qtd = aj.qtdTexto !== undefined ? lerNumero(aj.qtdTexto) : qtdSugerida;
+    const custo = aj.custoTexto !== undefined ? lerNumero(aj.custoTexto) : custoSugerido;
     return { m, aj, casas, qtdSugerida, custoSugerido, qtd, custo };
   });
 
   const incluidas = linhas.filter((l) => l.aj.incluir);
-  const invalidas = incluidas.filter((l) => l.qtd === null);
+  const qtdInvalidas = incluidas.filter((l) => l.qtd === null);
+  const custoInvalidos = incluidas.filter((l) => custoDigitadoInvalido(l.aj.custoTexto));
   const total = incluidas.reduce((s, l) => s + (l.qtd ?? 0) * (l.custo ?? 0), 0);
   const semCusto = incluidas.filter((l) => l.custo === null).length;
 
@@ -96,7 +94,7 @@ export function MontadorOrcamento({
     if (!nome.trim()) {
       e.preventDefault();
       setErro("Dê um nome ao orçamento.");
-      campoNome.current?.focus();
+      focarCampo(campoNome.current);
       return;
     }
     if (incluidas.length === 0) {
@@ -104,10 +102,16 @@ export function MontadorOrcamento({
       setErro("Inclua pelo menos um item.");
       return;
     }
-    if (invalidas.length > 0) {
+    if (qtdInvalidas.length > 0) {
       e.preventDefault();
-      setErro("Informe uma quantidade válida para cada item incluído.");
-      document.getElementById(`${idDoItem(invalidas[0].m.chave)}-q`)?.focus();
+      setErro("Informe uma quantidade válida (ex.: 12,5) para cada item incluído.");
+      focarCampo(document.getElementById(`${idDoItem(qtdInvalidas[0].m.chave)}-q`));
+      return;
+    }
+    if (custoInvalidos.length > 0) {
+      e.preventDefault();
+      setErro("Use um custo válido (ex.: 1.250,00) ou deixe o campo vazio.");
+      focarCampo(document.getElementById(`${idDoItem(custoInvalidos[0].m.chave)}-c`));
       return;
     }
     setErro(null);
@@ -218,9 +222,10 @@ export function MontadorOrcamento({
                             id={`${idBase}-q`}
                             inputMode="decimal"
                             disabled={!aj.incluir}
-                            value={aj.qtdTexto ?? (qtdSugerida === null ? "" : paraTexto(qtdSugerida, casas))}
+                            value={aj.qtdTexto ?? (qtdSugerida === null ? "" : formatarNumero(qtdSugerida, casas))}
                             onChange={(e) => atualizar(m.chave, { qtdTexto: e.target.value })}
                             aria-invalid={aj.incluir && qtd === null}
+                            aria-describedby={aj.incluir && qtd === null && erro ? "erro-orcamento" : undefined}
                             className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-9 ${aj.incluir && qtd === null ? "border-danger" : ""}`}
                           />
                           <span className="w-8 shrink-0 text-muted">{m.unidade}</span>
@@ -265,9 +270,11 @@ export function MontadorOrcamento({
                               id={`${idBase}-c`}
                               inputMode="decimal"
                               disabled={!aj.incluir}
-                              value={aj.custoTexto ?? (custoSugerido === null ? "" : paraTexto(custoSugerido, 2))}
+                              value={aj.custoTexto ?? (custoSugerido === null ? "" : formatarNumero(custoSugerido, 2))}
                               onChange={(e) => atualizar(m.chave, { custoTexto: e.target.value })}
-                              className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-9`}
+                              aria-invalid={aj.incluir && custoDigitadoInvalido(aj.custoTexto)}
+                              aria-describedby={aj.incluir && custoDigitadoInvalido(aj.custoTexto) && erro ? "erro-orcamento" : undefined}
+                              className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-9 ${aj.incluir && custoDigitadoInvalido(aj.custoTexto) ? "border-danger" : ""}`}
                             />
                           </div>
                         ) : (
@@ -309,10 +316,10 @@ export function MontadorOrcamento({
             {materiais.length > 0 ? (
               <div>
                 <p className="text-xs text-muted">
-                  Total de {incluidas.length} {incluidas.length === 1 ? "item" : "itens"}
+                  Total estimado · {incluidas.length} {incluidas.length === 1 ? "item" : "itens"}
                 </p>
-                <p className="font-semibold tabular-nums">{formatarMoeda(total)}</p>
-                {semCusto ? <p className="text-xs text-muted">{semCusto} sem custo identificado</p> : null}
+                <p className="text-xl font-semibold tabular-nums sm:text-2xl">{formatarMoeda(total)}</p>
+                {semCusto ? <p className="text-xs text-warning">{semCusto} sem custo identificado, fora do total</p> : null}
               </div>
             ) : null}
             <DialogTrigger asChild>
@@ -341,8 +348,16 @@ export function MontadorOrcamento({
           <DialogHeader>
             <DialogTitle>Confirmar salvamento</DialogTitle>
             <DialogDescription className="wrap-anywhere">
-              Tem certeza de que deseja salvar o orçamento <strong>{nome.trim()}</strong>?
+              Salvar o orçamento <strong>{nome.trim()}</strong>?
             </DialogDescription>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+              <dt className="text-muted">Total estimado</dt>
+              <dd className="text-right font-semibold tabular-nums">{formatarMoeda(total)}</dd>
+              <dt className="text-muted">Itens</dt>
+              <dd className="text-right tabular-nums">{incluidas.length}</dd>
+              <dt className="text-muted">Itens sem custo</dt>
+              <dd className={`text-right tabular-nums ${semCusto ? "text-warning" : ""}`}>{semCusto}</dd>
+            </dl>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
