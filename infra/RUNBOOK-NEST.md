@@ -248,8 +248,10 @@ Em seguida:
   no ECR `traco-hml-backend`. Antes disso, confirme que o banco segue compatível com o Alembic: as
   migrações do Prisma novas (`1_...` em diante) não têm volta automática.
 - **Serviço interno com problema.** Volte `similaridade_image_tag` ou `processamento_image_tag`.
-  Com `similaridade_desired_count = 0` temporário o Planejar responde indisponibilidade e o resto
-  segue; restaure o valor 1.
+  Para tirar a similaridade do ar sem mexer no Terraform (o mínimo de `similaridade_desired_count`
+  é 1), use `aws ecs update-service --cluster traco-hml --service traco-hml-similaridade
+  --desired-count 0`: o Planejar responde indisponibilidade e o resto segue. O próximo `apply`
+  volta o serviço a 1.
 - **Pausar só o indexador.** `indexador_agendamento_ativo = false` e `apply`.
 
 ## Teste de falhas (checklist)
@@ -366,7 +368,16 @@ As imagens têm de ser `linux/arm64`. `scripts/publicar-imagens-nest.sh` constr�
 `--platform linux/arm64` (variável `PLATAFORMA`); fora de uma máquina arm64 o Docker precisa de
 QEMU (`docker run --privileged --rm tonistiigi/binfmt --install arm64`). O workflow de deploy e os
 jobs de imagem do CI rodam em `ubuntu-24.04-arm`, sem emulação. Uma tag que já existe no ECR não é
-reconstruída: uma tag publicada em x86 antes desta mudança continua x86.
+reconstruída: uma tag publicada em x86 antes desta mudança continua x86. Antes do apply, confira
+as cinco imagens próprias da tag (`api`, `indexador`, `similaridade`, `processamento`, `migrate`);
+se alguma não tiver arm64, publique um commit novo (tag nova) em vez de reaproveitar a antiga:
+
+```bash
+for r in api indexador similaridade processamento migrate; do
+  docker buildx imagetools inspect <conta>.dkr.ecr.us-east-1.amazonaws.com/traco-hml-$r:<tag> | grep -q arm64 \
+    && echo "$r: arm64" || echo "$r: SEM arm64"
+done
+```
 
 O Meilisearch usa a cópia da imagem oficial no ECR (`traco-hml-meilisearch:<meili_version>`).
 Confira se ela tem arm64 antes do apply:
@@ -392,7 +403,8 @@ por `capacity_provider_strategy` é update no lugar no provider AWS 6.x: `launch
 recriação, mas exige `force_new_deployment = true` (cada apply que mexe no serviço faz um deploy
 novo).
 
-1. Imagens arm64 no ECR (`./scripts/publicar-imagens-nest.sh`) e Meilisearch conferido (acima).
+1. Imagens arm64 no ECR (`./scripts/publicar-imagens-nest.sh`), as cinco próprias e o
+   Meilisearch conferidos (acima).
    Task definition ARM64 com imagem x86 não sobe (`exec format error`).
 2. Provedores do cluster, sem tocar nos serviços:
 
@@ -401,10 +413,15 @@ novo).
    ```
 
 3. Plano completo com as tags novas. Esperado: `~ update in-place` em `worker`, `similaridade`,
-   `processamento` e no agendamento `indexador`, revisões novas de todas as task definitions.
+   `processamento` e no agendamento `indexador`; `~ update` também em `api` e `meili`, que ganham
+   task definition nova; revisões novas de todas as task definitions.
    Se algum `aws_ecs_service` aparecer como `-/+` (recriação), pare: recriar derruba as tarefas e o
    registro na Cloud Map do serviço.
 4. `./scripts/deploy-backend.sh` local (apply com confirmação, migração e espera dos serviços).
+   A busca fica fora por 1 a 2 minutos: o `meili` tem `deployment_minimum_healthy_percent = 0` e
+   `maximum_percent = 100`, então a tarefa antiga para antes de a nova subir. Se a imagem do
+   Meilisearch no ECR não tiver arm64, a busca fica fora até o circuit breaker voltar a revisão
+   anterior. Faça este passo fora do horário de uso.
    Se o ECS recusar a troca no lugar de um serviço, volte só esse serviço para `launch_type` e
    abra um item para recriá-lo em janela de manutenção.
 
