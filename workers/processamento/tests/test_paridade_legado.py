@@ -6,6 +6,13 @@ from processamento import leitura
 from tests.conftest import pdf, xlsx
 from tests.legado import pedido_legado as legado
 
+
+@pytest.fixture(autouse=True)
+def legado_com_os_formatos_atuais(monkeypatch):
+    """O legado não lia `.xls` e `.xlsb`; só a lista de formatos da mensagem de recusa acompanha."""
+    monkeypatch.setattr(legado, "FORMATOS_ACEITOS", leitura.FORMATOS_ACEITOS)
+
+
 LINHAS_LONGAS = "\n".join(f"item {i};un;{i}" for i in range(700)).encode()
 
 

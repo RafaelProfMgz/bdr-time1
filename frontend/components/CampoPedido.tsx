@@ -193,7 +193,7 @@ export function CampoPedido({
               accept={FORMATOS_ACEITOS.join(",")}
               className="sr-only"
               tabIndex={-1}
-              aria-label="Arquivo do pedido (PDF, XLSX, CSV, TXT ou MD)"
+              aria-label="Arquivo do pedido (PDF, XLSX, XLS, XLSB, CSV, TXT ou MD)"
               onChange={(e) => aoEscolherArquivo(e.target.files?.[0] ?? null)}
             />
             <button
@@ -201,8 +201,8 @@ export function CampoPedido({
               onClick={() => inputArquivo.current?.click()}
               disabled={ocupado || gravando || transcrevendo || preparando}
               className={iconeBotao}
-              aria-label="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
-              title="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
+              aria-label="Anexar arquivo (PDF, XLSX, XLS, XLSB, CSV, TXT ou MD)"
+              title="Anexar arquivo (PDF, XLSX, XLS, XLSB, CSV, TXT ou MD)"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-5">
                 <path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" />
@@ -253,7 +253,7 @@ export function CampoPedido({
 
       <p id="dica-pedido" className={`text-xs text-muted ${centralizado ? "sm:text-center" : ""}`}>
         <span className="hidden pointer-fine:inline">Enter envia, Shift + Enter quebra a linha. </span>
-        Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB). Ao parar a gravação, o TRAÇO transcreve e envia o pedido.
+        Anexe PDF com texto selecionável, XLSX, XLS, XLSB, CSV, TXT ou MD (até 10 MB). Ao parar a gravação, o TRAÇO transcreve e envia o pedido.
       </p>
       {erro || erroAudio ? (
         <p role="alert" className="text-xs text-danger">

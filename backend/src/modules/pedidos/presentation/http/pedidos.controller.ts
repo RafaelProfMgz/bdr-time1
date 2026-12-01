@@ -41,7 +41,7 @@ export class PedidosController {
   @UseInterceptors(receberDocumento)
   @ApiPedido({
     operationId: "ler_arquivo_pedidos_arquivo_post", summary: "Ler Arquivo", campo: "arquivo",
-    descricaoCampo: "PDF, XLSX, CSV, TXT ou MD, até 10 MB",
+    descricaoCampo: "PDF, XLSX, XLS, XLSB, CSV, TXT ou MD, até 10 MB",
     detalhe: "Extrai o texto do arquivo do pedido. O arquivo não é guardado.",
   })
   lerArquivo(@UploadedFiles() arquivos: ArquivoEnviado[] | undefined) {

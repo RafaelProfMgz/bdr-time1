@@ -32,7 +32,7 @@ def test_texto_de_txt_csv_xlsx_e_pdf(client):
 @pytest.mark.parametrize(
     ("nome", "conteudo", "mensagem"),
     [
-        ("p.docx", b"x", "Formato .docx não aceito. Envie PDF, XLSX, CSV, TXT, MD."),
+        ("p.docx", b"x", "Formato .docx não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT, MD."),
         ("vazio.txt", b"  ", "O arquivo está vazio."),
         (
             "g.txt",

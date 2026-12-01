@@ -123,7 +123,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
     if (!f) return;
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
     if (!FORMATOS_ACEITOS.includes(ext)) {
-      setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, CSV, TXT ou MD.`);
+      setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, XLS, XLSB, CSV, TXT ou MD.`);
       setArquivo(null);
     } else if (f.size > TAMANHO_MAXIMO) {
       setErroArquivo("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.");

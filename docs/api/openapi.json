@@ -555,7 +555,7 @@
         "properties": {
           "arquivo": {
             "contentMediaType": "application/octet-stream",
-            "description": "PDF, XLSX, CSV, TXT ou MD, até 10 MB",
+            "description": "PDF, XLSX, XLS, XLSB, CSV, TXT ou MD, até 10 MB",
             "title": "Arquivo",
             "type": "string"
           }
@@ -11677,7 +11677,7 @@
       "name": "Histórico"
     },
     {
-      "description": "Leitura do arquivo do pedido (PDF, XLSX, CSV, TXT, MD) e transcrição do áudio, feitas no próprio backend. Nada é guardado.",
+      "description": "Leitura do arquivo do pedido (PDF, XLSX, XLS, XLSB, CSV, TXT, MD) e transcrição do áudio, feitas no próprio backend. Nada é guardado.",
       "name": "Pedido"
     },
     {

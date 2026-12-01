@@ -1,4 +1,4 @@
-export const FORMATOS_ACEITOS = [".pdf", ".xlsx", ".csv", ".txt", ".md"] as const;
+export const FORMATOS_ACEITOS = [".pdf", ".xlsx", ".xls", ".xlsb", ".csv", ".txt", ".md"] as const;
 export const TAMANHO_MAXIMO = 10 * 1024 * 1024;
 export const TAMANHO_MAXIMO_AUDIO = 25 * 1024 * 1024;
 
