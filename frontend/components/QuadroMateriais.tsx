@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { AvisoHistorico, card, Fonte, NaoIdentificado, Valor } from "@/components/ui";
 import { casasDaTaxa, casasDaUnidade, formatarMoeda } from "@/lib/formato";
 import type { Material, ResumoEstatistico } from "@/lib/tipos";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 function Moeda({ valor }: { valor: number | null | undefined }) {
   if (valor === null || valor === undefined) return <NaoIdentificado />;
@@ -140,7 +141,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
         </button>
       ) : null}
 
-      <div className={`${card} hidden overflow-x-auto @3xl:block`}>
+      <TabelaRolavel rotulo="Materiais do orçamento" className="hidden @3xl:block">
         <table className={`w-full ${estatisticas ? "min-w-[75rem]" : "min-w-[56rem]"} text-left`}>
           <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
             <tr>
@@ -275,7 +276,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaRolavel>
       <p className="text-xs text-muted">
         Custos sem correção monetária: o ano de cada custo aparece no detalhe do material. A moda compara
         quantidades com 2 casas e custos ao centavo.

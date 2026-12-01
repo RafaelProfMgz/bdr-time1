@@ -7,6 +7,7 @@ import { Alerta, botao, campo, card } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { enderecoDaAba, type PaginaAbas } from "@/lib/revisao";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const POR_PAGINA = 50;
 
@@ -79,7 +80,7 @@ export function FilaDeRevisao() {
           <p aria-live="polite" className="text-sm text-muted">
             {dados.total} {dados.total === 1 ? "aba pendente" : "abas pendentes"}
           </p>
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Abas com linhas pendentes de revisão">
             <table className="w-full min-w-[52rem] text-left text-sm">
               <caption className="sr-only">Abas com linhas pendentes de revisão</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -111,7 +112,7 @@ export function FilaDeRevisao() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
           {paginas > 1 ? (
             <nav aria-label="Páginas da fila de revisão" className="flex items-center gap-2">
               <button type="button" className={botao.pequeno} disabled={pagina === 0} onClick={() => setPagina((p) => p - 1)}>

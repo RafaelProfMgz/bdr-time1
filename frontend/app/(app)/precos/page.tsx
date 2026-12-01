@@ -12,6 +12,7 @@ import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData } from "@/lib/formato";
 import type { PaginaPrecos, PrecoDetalhe } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const POR_PAGINA = 50;
 
@@ -150,7 +151,7 @@ export default function Precos() {
           <p aria-live="polite" className="text-sm text-muted">
             {dados.total} preços
           </p>
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Tabela de preços">
             <table className="w-full min-w-[56rem] text-left text-sm">
               <caption className="sr-only">Tabela de preços</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -205,7 +206,7 @@ export default function Precos() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
           <p className="text-xs text-muted">
             Clique no item da planilha para ver a linha de origem e revisar (aprovar, corrigir ou rejeitar). Preços de
             fornecedor são cadastro e não passam por revisão.

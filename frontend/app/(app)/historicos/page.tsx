@@ -12,6 +12,7 @@ import {
 } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda, formatarNumero } from "@/lib/formato";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const SITUACOES = ["rascunho", "validado", "enviado", "aprovado", "recusado"] as const;
 const ABERTAS = new Set(["rascunho", "validado", "enviado"]);
@@ -228,7 +229,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
         ) : (
           <>
             {/* Tela larga: tabela */}
-            <div className={`${card} hidden overflow-x-auto md:block`}>
+            <TabelaRolavel rotulo="Orçamentos da empresa" className="hidden md:block">
               <table className="w-full text-left">
                 <caption className="sr-only">Orçamentos da empresa, {ORDENS.find((o) => o.valor === ordem)?.rotulo.toLowerCase()}</caption>
                 <thead className="border-b border-border bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -271,7 +272,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaRolavel>
 
             {/* Celular: cartões */}
             <ul className="flex flex-col gap-3 md:hidden">

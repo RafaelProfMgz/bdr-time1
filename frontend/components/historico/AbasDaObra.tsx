@@ -8,6 +8,7 @@ import { useConsultaAcervo } from "@/lib/acervo";
 import { consultarAcervo } from "@/lib/api";
 import { formatarData } from "@/lib/formato";
 import type { ArmazemResumo, FonteOrcamento, PaginaOrcamento, PropostaDaObra } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const POR_PAGINA = 100;
 
@@ -20,7 +21,7 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
   const comValor = lista.some((p) => p.venda !== null || p.custo_direto !== null);
   return (
     <div className="flex flex-col gap-3">
-      <div className={`${card} overflow-x-auto`}>
+      <TabelaRolavel rotulo="Propostas vinculadas à obra">
         <table className="w-full min-w-[72rem] text-left text-sm">
           <caption className="sr-only">Propostas vinculadas à obra</caption>
           <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -65,7 +66,7 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaRolavel>
       <p className="text-xs text-muted">
         Quantitativos da proposta como estão no Controle de Orçamentos (unidades declaradas na própria planilha).
       </p>
@@ -191,7 +192,7 @@ export function PlanilhaOrcamento({
         <p className="text-sm text-muted">Nenhuma linha com esse filtro.</p>
       ) : (
         <>
-          <div className={`${card} max-h-[70vh] overflow-auto`}>
+          <TabelaRolavel rotulo="Planilha orçamentária da obra" rolagem="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[80rem] text-left text-sm">
               <caption className="sr-only">Planilha orçamentária da obra</caption>
               <thead className="sticky top-0 z-10 bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -275,7 +276,7 @@ export function PlanilhaOrcamento({
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
           {dados.itens[0] ? (
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <OrigemValor origem={{ ...dados.itens[0].origem, coluna: null }} /> e linhas seguintes ·

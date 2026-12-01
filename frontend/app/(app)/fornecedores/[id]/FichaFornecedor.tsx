@@ -9,6 +9,7 @@ import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData } from "@/lib/formato";
 import { formatarCnpj, type FornecedorDetalhe } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 export function FichaFornecedor() {
   const { id } = useParams<{ id: string }>();
@@ -71,7 +72,7 @@ export function FichaFornecedor() {
         {f.precos.length === 0 ? (
           <p className="text-sm text-muted">Nenhum insumo com preço deste fornecedor.</p>
         ) : (
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Insumos e preços do fornecedor">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <caption className="sr-only">Insumos e preços do fornecedor</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -97,7 +98,7 @@ export function FichaFornecedor() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
         )}
       </section>
 

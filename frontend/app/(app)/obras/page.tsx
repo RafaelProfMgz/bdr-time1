@@ -8,6 +8,7 @@ import { useConsultaAcervo, type ObraDoAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { MAXIMO_COMPARACAO, MINIMO_COMPARACAO } from "@/lib/comparacao";
 import { normalizar } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const STATUS: Record<string, string> = {
   concluida: "Concluída",
@@ -120,7 +121,7 @@ export default function Obras() {
             </div>
           </section>
 
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Obras da empresa">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <caption className="sr-only">Obras da empresa</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -168,7 +169,7 @@ export default function Obras() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
         </>
       )}
     </>

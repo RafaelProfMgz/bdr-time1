@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { botao, campo, card, NaoIdentificado } from "@/components/ui";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 import type { EdicaoDoItem, FichaDoOrcamento, ItemManualDoOrcamento } from "@/lib/acervo";
 import { NOME_ESTATISTICA } from "@/lib/estatistica";
 import { casasDaUnidade, formatarMoeda, formatarNumero, lerNumero } from "@/lib/formato";
@@ -98,12 +99,7 @@ export function TabelaItens({
         ) : null}
       </ul>
 
-      <div
-        role="region"
-        aria-labelledby={idTitulo}
-        tabIndex={0}
-        className={`${card} hidden overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:block print:block`}
-      >
+      <TabelaRolavel idRotulo={idTitulo} className="hidden md:block print:block">
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <caption className="sr-only">
             Planilha orçamentária: item, descrição, unidade, quantidade{precos ? ", custo unitário e custo total em reais" : ""}, fonte de cada valor e ações
@@ -185,7 +181,7 @@ export function TabelaItens({
             </tfoot>
           ) : null}
         </table>
-      </div>
+      </TabelaRolavel>
 
       <div className="no-print">
         {adicionando ? (
@@ -303,40 +299,50 @@ function Cartao({
           <Calculo item={item} precos={precos} />
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border pt-2">
-        <dt className="text-muted">Unidade</dt>
-        <dd className="text-right">{item.unidade || <NaoIdentificado />}</dd>
-        <dt className="text-muted">Quantidade</dt>
-        <dd className="text-right tabular-nums">{formatarNumero(Number(item.quantidade), casasDaUnidade(item.unidade))}</dd>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-2">
+        <div>
+          <dt className="text-xs text-muted">Unidade</dt>
+          <dd>{item.unidade || <NaoIdentificado />}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Quantidade</dt>
+          <dd className="tabular-nums">{formatarNumero(Number(item.quantidade), casasDaUnidade(item.unidade))}</dd>
+        </div>
         {precos ? (
           <>
-            <dt className="text-muted">Custo unit.</dt>
-            <dd className="text-right tabular-nums">
-              {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
-            </dd>
-            <dt className="text-muted">Custo total</dt>
-            <dd className="text-right font-medium tabular-nums">
-              {valorSubtotal === null ? <NaoIdentificado /> : formatarMoeda(valorSubtotal)}
-            </dd>
+            <div>
+              <dt className="text-xs text-muted">Custo unit.</dt>
+              <dd className="tabular-nums">
+                {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Custo total</dt>
+              <dd className="font-medium tabular-nums">
+                {valorSubtotal === null ? <NaoIdentificado /> : formatarMoeda(valorSubtotal)}
+              </dd>
+            </div>
           </>
         ) : null}
       </dl>
-      <div className="border-t border-border pt-2">
-        <Origens item={item} />
-      </div>
-      <div className="no-print flex gap-2 border-t border-border pt-2">
-        <button type="button" onClick={aoEditar} disabled={ocupado} className={botao.secundario} aria-label={`Editar item ${numero}: ${item.descricao}`}>
-          Editar
-        </button>
-        <button
-          type="button"
-          onClick={aoRemover}
-          disabled={ocupado}
-          className={`${botao.secundario} text-danger`}
-          aria-label={`Remover item ${numero}: ${item.descricao}`}
-        >
-          Remover
-        </button>
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+        <div className="min-w-0">
+          <Origens item={item} />
+        </div>
+        <div className="no-print flex shrink-0 gap-1">
+          <button type="button" onClick={aoEditar} disabled={ocupado} className={botao.pequeno} aria-label={`Editar item ${numero}: ${item.descricao}`}>
+            Editar
+          </button>
+          <button
+            type="button"
+            onClick={aoRemover}
+            disabled={ocupado}
+            className={`${botao.pequeno} text-danger`}
+            aria-label={`Remover item ${numero}: ${item.descricao}`}
+          >
+            Remover
+          </button>
+        </div>
       </div>
     </li>
   );
