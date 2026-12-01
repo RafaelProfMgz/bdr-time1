@@ -231,7 +231,7 @@ export function PainelDoProjeto({
             aoRestaurarFoco();
           }
         }}
-        className="flex min-h-0 w-[28rem] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-xs 2xl:w-[34rem]"
+        className="relative flex min-h-0 w-[28rem] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-xs 2xl:w-[34rem]"
       >
         <header className="relative flex flex-col gap-1.5 px-4 pt-4 pr-16 sm:px-6 sm:pr-16">
           <h2 className="text-xl font-semibold">Dados do projeto</h2>

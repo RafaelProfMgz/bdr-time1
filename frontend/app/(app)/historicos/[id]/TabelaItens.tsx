@@ -329,8 +329,8 @@ function Cartao({
         ) : null}
       </dl>
       <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
-        <div className="min-w-0">
-          <Origens item={item} />
+        <div className="min-w-0 flex-1">
+          <OrigensCompactas item={item} />
         </div>
         <div className="no-print flex shrink-0 gap-1">
           <button type="button" onClick={aoEditar} disabled={ocupado} className={botao.pequeno} aria-label={`Editar item ${numero}: ${item.descricao}`}>
@@ -677,6 +677,29 @@ function LinhaOrigem({ origem }: { origem: Origem }) {
         {origem.revisao ? ` · rev. ${origem.revisao}` : ""} · {origem.aba}, linha {origem.linha}
       </span>
     </>
+  );
+}
+
+/** Cartão do celular: uma linha truncada com contador; o toque expande as origens completas. */
+function OrigensCompactas({ item }: { item: Item }) {
+  if (!item.origens.length) return <Origens item={item} />;
+  const [primeira, ...demais] = item.origens;
+  const completo = `${primeira.obra_nome} · ${primeira.nome_arquivo}`;
+  return (
+    <details className="group/origens text-xs">
+      <summary
+        aria-label={`Origem: ${completo}${demais.length ? `, e mais ${demais.length}` : ""}. Toque para ver os detalhes`}
+        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span className="min-w-0 flex-1 truncate font-medium text-primary" title={completo}>{primeira.obra_nome}</span>
+        {demais.length ? <span className="shrink-0 tabular-nums" aria-hidden="true">+{demais.length}</span> : null}
+      </summary>
+      <ul className="mt-1 mb-2 space-y-1.5 border-l-2 border-border pl-2">
+        {item.origens.map((origem) => (
+          <li key={origem.item_planilha_id}><LinhaOrigem origem={origem} /></li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
