@@ -260,7 +260,8 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
   return (
     <>
       <title>Planejar orçamento | TRAÇO</title>
-      <div className={`mx-auto flex w-full min-w-0 max-w-3xl flex-col ${ultimoTurno ? "h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[26rem] md:h-[calc(100dvh-4rem)]" : "gap-6 pt-2 sm:pt-[8vh]"}`}>
+      <div className={`flex w-full min-w-0 gap-6 ${ultimoTurno ? "h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[26rem] md:h-[calc(100dvh-4rem)]" : ""}`}>
+      <div className={`mx-auto flex w-full min-w-0 max-w-3xl flex-col ${ultimoTurno ? "" : "gap-6 pt-2 sm:pt-[8vh]"}`}>
         <header className={ultimoTurno ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-3" : "sm:text-center"}>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
           {ultimoTurno ? (
@@ -320,7 +321,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                         {turno.resultado.respostaIa ? (
                           <>
                             <TextoDaIa texto={turno.resultado.respostaIa} />
-                            <p className="text-xs text-muted">Confira os valores marcados como estimativa pela IA antes de usar.</p>
+                            <p className="text-xs text-muted">Valores marcados como estimativa não vêm de obras do acervo.</p>
                           </>
                         ) : (
                           <p>
@@ -391,6 +392,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           aoRestaurarFoco={() => botaoDoPainel.current?.focus()}
         />
       ) : null}
+      </div>
     </>
   );
 }
