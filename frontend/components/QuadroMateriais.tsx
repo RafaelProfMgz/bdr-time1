@@ -56,7 +56,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                     {m.quantidade.n === 1 ? <span className="text-warning"> · sem base estatística</span> : null}
                   </span>
                 </span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`mt-0.5 size-5 shrink-0 text-muted transition-transform ${expandido ? "rotate-180" : ""}`}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`mt-0.5 size-5 shrink-0 text-muted transition-transform duration-200 ease-out ${expandido ? "rotate-180" : ""}`}>
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>

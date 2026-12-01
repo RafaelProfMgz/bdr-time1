@@ -5,15 +5,17 @@ import { formatarNumero } from "@/lib/formato";
 
 const foco = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const desabilitado = "disabled:cursor-default disabled:opacity-50";
+const transicao = "transition-colors duration-150 ease-out";
+const pressionar = "active:scale-[0.97] motion-reduce:active:scale-100";
 
 export const botao = {
-  primario: `inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 font-medium text-primary-foreground hover:bg-primary-hover disabled:hover:bg-primary ${foco} ${desabilitado}`,
-  secundario: `inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted ${foco} ${desabilitado}`,
-  fantasma: `inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-surface-muted ${foco} ${desabilitado}`,
-  pequeno: `inline-flex h-8 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-3 font-medium hover:bg-surface-muted ${foco} ${desabilitado}`,
+  primario: `inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 font-medium text-primary-foreground hover:bg-primary-hover disabled:hover:bg-primary ${transicao} ${pressionar} ${foco} ${desabilitado}`,
+  secundario: `inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted ${transicao} ${pressionar} ${foco} ${desabilitado}`,
+  fantasma: `inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-surface-muted ${transicao} ${foco} ${desabilitado}`,
+  pequeno: `inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-3 font-medium hover:bg-surface-muted ${transicao} ${foco} ${desabilitado}`,
 };
 
-export const campo = `rounded-md border border-border-input bg-surface px-3 ${foco}`;
+export const campo = `rounded-md border border-border-input bg-surface px-3 ${transicao} ${foco}`;
 
 export const card = "rounded-lg border border-border bg-surface shadow-xs";
 
@@ -95,7 +97,7 @@ export function Similaridade({ valor }: { valor: number }) {
   return (
     <div className="flex items-center gap-2" title={`Similaridade ${faixa}`}>
       <div className="h-2 w-20 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
-        <div className={`h-full ${cor}`} style={{ width: `${valor}%` }} />
+        <div className={`h-full ${cor} transition-[width] duration-300 ease-out`} style={{ width: `${valor}%` }} />
       </div>
       <span className="font-mono text-xs tabular-nums">{valor}%</span>
       <span className="sr-only">similaridade {faixa}</span>
@@ -124,7 +126,7 @@ export function Fonte({
 const TOM_SITUACAO: Record<string, string> = {
   rascunho: "border border-border-input bg-transparent text-foreground",
   validado: "bg-[color-mix(in_srgb,var(--foreground)_12%,var(--surface))] text-foreground",
-  enviado: "bg-accent/15 text-foreground",
+  enviado: "bg-primary-soft text-primary",
   aprovado: "bg-success/10 text-success",
   recusado: "bg-danger/10 text-danger",
 };

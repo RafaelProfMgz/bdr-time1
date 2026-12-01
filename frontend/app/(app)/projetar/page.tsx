@@ -214,7 +214,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
             <ol className="flex flex-col gap-7 px-1">
               {turnos.map((turno, indice) => (
                 <li key={indice} className="flex min-w-0 flex-col gap-4">
-                  <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-primary-soft px-4 py-3 text-foreground">
+                  <div className="ml-auto w-fit max-w-[90%] rounded-lg rounded-br-sm bg-primary-soft px-4 py-3 text-foreground">
                     <span className="sr-only">Você</span>
                     {turno.pedido ? <p className="whitespace-pre-wrap wrap-anywhere">{turno.pedido}</p> : null}
                     {turno.anexos.map((anexo, posicao) => (

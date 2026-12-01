@@ -72,7 +72,7 @@ function Icone({ children }: { children: ReactNode }) {
 function Exemplo() {
   return (
     <figure className="relative">
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+      <div className="rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5">
         <div className="ml-auto max-w-[85%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
           Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua
         </div>
@@ -190,7 +190,7 @@ export default function Inicio() {
             <p className="mt-2 max-w-prose text-muted">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
             <ol className="mt-10 grid gap-6 md:grid-cols-3">
               {PASSOS.map((p, i) => (
-                <li key={p.titulo} className="relative rounded-xl border border-border bg-surface p-6">
+                <li key={p.titulo} className="relative rounded-lg border border-border bg-surface p-6">
                   <span aria-hidden="true" className="tabular-nums text-3xl font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="mt-3 text-lg font-semibold">{p.titulo}</h3>
                   <p className="mt-2 text-muted">{p.texto}</p>
@@ -241,7 +241,7 @@ export default function Inicio() {
         </section>
 
         {/* Chamada final */}
-        <section aria-labelledby="titulo-final" className="border-y border-border bg-[#252525] text-[#F2F2F2]">
+        <section aria-labelledby="titulo-final" className="border-y border-border bg-foreground text-background">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
             <h2 id="titulo-final" className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               O histórico da obra a serviço do próximo orçamento.

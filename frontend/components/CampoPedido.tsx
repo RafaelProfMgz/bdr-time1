@@ -153,7 +153,7 @@ export function CampoPedido({
 
   const formulario = (
     <form onSubmit={enviar} className="no-print flex w-full flex-col gap-2">
-      <div className={`${card} flex flex-col gap-2 p-3 focus-within:border-ring ${centralizado ? "rounded-2xl" : ""}`}>
+      <div className={`${card} flex flex-col gap-2 p-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 transition-shadow duration-150 ease-out`}>
         <label htmlFor="pedido" className="sr-only">
           {centralizado ? "Pedido do cliente" : "Novo pedido ou pedido refinado"}
         </label>
