@@ -74,6 +74,31 @@ export function MontadorOrcamento({
     });
   }
 
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
+
+  function alternarAberto(chave: string) {
+    setAbertos((atual) => {
+      const novo = new Set(atual);
+      if (!novo.delete(chave)) novo.add(chave);
+      return novo;
+    });
+  }
+
+  function aplicarEstatisticaGlobal(est: Estatistica) {
+    const novos = { ...ajustes };
+    for (const m of materiais) {
+      const atual = { ...PADRAO, ...ajustes[m.chave] };
+      const qtdOk = valorDaEstatistica(m.quantidade, est) !== null;
+      const custoOk = m.custo ? valorDaEstatistica(m.custo, est) !== null : false;
+      novos[m.chave] = {
+        ...atual,
+        estQtd: qtdOk ? est : atual.estQtd,
+        estCusto: custoOk ? est : atual.estCusto,
+      };
+    }
+    aoMudarRascunho({ ...rascunho, ajustes: novos });
+  }
+
   const linhas = materiais.map((m) => {
     const aj = { ...PADRAO, ...ajustes[m.chave] };
     const casas = casasDaUnidade(m.unidade);
@@ -83,6 +108,15 @@ export function MontadorOrcamento({
     const custo = aj.custoTexto !== undefined ? lerNumero(aj.custoTexto) : custoSugerido;
     return { m, aj, casas, qtdSugerida, custoSugerido, qtd, custo };
   });
+
+  const estatisticaGlobal = (() => {
+    const usadas = new Set<Estatistica>();
+    for (const l of linhas) {
+      usadas.add(l.aj.estQtd);
+      if (l.m.custo) usadas.add(l.aj.estCusto);
+    }
+    return usadas.size === 1 ? [...usadas][0] : null;
+  })();
 
   const incluidas = linhas.filter((l) => l.aj.incluir);
   const qtdInvalidas = incluidas.filter((l) => l.qtd === null);
@@ -135,7 +169,7 @@ export function MontadorOrcamento({
     );
   }
 
-  const colunas = "@3xl:grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,1.7fr)_8.5rem]";
+  const colunas = "@3xl:grid-cols-[2.75rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem_6.5rem]";
   const rotuloCampo = "text-xs font-medium text-muted @3xl:sr-only";
 
   return (
@@ -162,21 +196,53 @@ export function MontadorOrcamento({
               />
             </div>
             <div className={`${card} overflow-hidden`}>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-surface-muted px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span id="usar-estatistica" className="text-sm font-medium">Usar</span>
+                  <div role="radiogroup" aria-labelledby="usar-estatistica" className="inline-flex rounded-md border border-border-input bg-surface p-0.5">
+                    {ESTATISTICAS.map((e) => (
+                      <label
+                        key={e}
+                        className="inline-flex h-10 min-w-20 cursor-pointer items-center justify-center rounded px-3 text-sm transition-colors has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring motion-reduce:transition-none"
+                      >
+                        <input
+                          type="radio"
+                          name="estatistica-global"
+                          value={e}
+                          checked={estatisticaGlobal === e}
+                          onChange={() => aplicarEstatisticaGlobal(e)}
+                          className="sr-only"
+                        />
+                        {NOME_ESTATISTICA[e]}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-xs text-muted">
+                  {estatisticaGlobal ? "Vale para quantidade e custo de todos os itens." : "Itens com estatísticas diferentes. Escolha uma para unificar."}
+                </p>
+              </div>
               {/* Em espaços estreitos, cada campo tem rótulo próprio. */}
-              <div aria-hidden="true" className={`hidden bg-surface-muted px-3 text-xs tracking-wide text-muted uppercase @3xl:grid @3xl:h-10 @3xl:items-center @3xl:gap-3 ${colunas}`}>
+              <div aria-hidden="true" className={`hidden px-3 text-xs tracking-wide text-muted uppercase @3xl:grid @3xl:h-10 @3xl:items-center @3xl:gap-3 ${colunas}`}>
                 <span>Incluir</span>
                 <span>Material</span>
                 <span>Quantidade</span>
                 <span>Custo unitário</span>
                 <span className="text-right">Total</span>
+                <span />
               </div>
               <ul className="divide-y divide-border">
                 {linhas.map(({ m, aj, casas, qtdSugerida, custoSugerido, qtd, custo }) => {
                   const idBase = idDoItem(m.chave);
+                  const aberto = abertos.has(m.chave);
+                  const difereQtd = estatisticaGlobal !== null && aj.estQtd !== estatisticaGlobal;
+                  const difereCusto = Boolean(m.custo) && estatisticaGlobal !== null && aj.estCusto !== estatisticaGlobal;
+                  const qtdInvalida = aj.incluir && qtd === null;
+                  const custoInvalido = aj.incluir && custoDigitadoInvalido(aj.custoTexto);
                   return (
                     <li
                       key={m.chave}
-                      className={`grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 gap-y-3 p-3 @3xl:items-start @3xl:gap-3 ${colunas} ${aj.incluir ? "" : "bg-surface-muted/50"}`}
+                      className={`grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 gap-y-2 p-3 @3xl:items-start @3xl:gap-3 ${colunas} ${aj.incluir ? "" : "bg-surface-muted/50"}`}
                     >
                       <label className="flex size-11 cursor-pointer items-center justify-center @3xl:size-auto @3xl:h-9 @3xl:justify-start">
                         <input
@@ -192,111 +258,142 @@ export function MontadorOrcamento({
                         <p className="text-xs text-muted">
                           {m.unidade || "Unidade não identificada"} · n = {m.quantidade.n}
                           {m.quantidade.n === 1 ? " (sem base estatística)" : ""}
+                          {difereQtd ? ` · quantidade: ${NOME_ESTATISTICA[aj.estQtd].toLowerCase()}` : ""}
+                          {difereCusto ? ` · custo: ${NOME_ESTATISTICA[aj.estCusto].toLowerCase()}` : ""}
                         </p>
                       </div>
 
-                      <div className={`col-span-2 flex flex-col gap-1 @3xl:col-span-1 ${aj.incluir ? "" : "opacity-60"}`}>
-                        <span className={rotuloCampo} aria-hidden="true">Quantidade</span>
-                        <div className="flex items-center gap-2">
-                          <label htmlFor={`${idBase}-est-q`} className="sr-only">
-                            Estatística da quantidade de {m.descricao}
-                          </label>
-                          <select
-                            id={`${idBase}-est-q`}
-                            value={aj.estQtd}
-                            disabled={!aj.incluir}
-                            onChange={(e) => atualizar(m.chave, { estQtd: e.target.value as Estatistica, qtdTexto: undefined })}
-                            className={`${campo} h-11 shrink-0 px-2 text-sm @3xl:h-9 @3xl:text-xs`}
-                          >
-                            {ESTATISTICAS.map((e) => (
-                              <option key={e} value={e} disabled={valorDaEstatistica(m.quantidade, e) === null}>
-                                {NOME_ESTATISTICA[e]}
-                                {valorDaEstatistica(m.quantidade, e) === null ? " (sem moda)" : ""}
-                              </option>
-                            ))}
-                          </select>
-                          <label htmlFor={`${idBase}-q`} className="sr-only">
-                            Quantidade de {m.descricao}{m.unidade ? `, em ${m.unidade}` : ""}
-                          </label>
-                          <input
-                            id={`${idBase}-q`}
-                            inputMode="decimal"
-                            disabled={!aj.incluir}
-                            value={aj.qtdTexto ?? (qtdSugerida === null ? "" : formatarNumero(qtdSugerida, casas))}
-                            onChange={(e) => atualizar(m.chave, { qtdTexto: e.target.value })}
-                            aria-invalid={aj.incluir && qtd === null}
-                            aria-describedby={aj.incluir && qtd === null && erro ? "erro-orcamento" : undefined}
-                            className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-9 ${aj.incluir && qtd === null ? "border-danger" : ""}`}
-                          />
-                          <span className="w-8 shrink-0 text-muted">{m.unidade}</span>
-                        </div>
-                        {aj.qtdTexto !== undefined ? (
-                          <button
-                            type="button"
-                            onClick={() => atualizar(m.chave, { qtdTexto: undefined })}
-                            className="min-h-6 self-start text-xs text-primary hover:underline"
-                          >
-                            Ajustado. Voltar à {NOME_ESTATISTICA[aj.estQtd].toLowerCase()}
-                          </button>
-                        ) : null}
-                      </div>
-
-                      <div className={`col-span-2 flex flex-col gap-1 @3xl:col-span-1 ${aj.incluir ? "" : "opacity-60"}`}>
-                        <span className={rotuloCampo} aria-hidden="true">Custo unitário</span>
-                        {m.custo ? (
-                          <div className="flex items-center gap-2">
-                            <label htmlFor={`${idBase}-est-c`} className="sr-only">
-                              Estatística do custo de {m.descricao}
-                            </label>
-                            <select
-                              id={`${idBase}-est-c`}
-                              value={aj.estCusto}
-                              disabled={!aj.incluir}
-                              onChange={(e) => atualizar(m.chave, { estCusto: e.target.value as Estatistica, custoTexto: undefined })}
-                              className={`${campo} h-11 shrink-0 px-2 text-sm @3xl:h-9 @3xl:text-xs`}
-                            >
-                              {ESTATISTICAS.map((e) => (
-                                <option key={e} value={e} disabled={valorDaEstatistica(m.custo!, e) === null}>
-                                  {NOME_ESTATISTICA[e]}
-                                  {valorDaEstatistica(m.custo!, e) === null ? " (sem moda)" : ""}
-                                </option>
-                              ))}
-                            </select>
-                            <span className="text-muted" aria-hidden="true">R$</span>
-                            <label htmlFor={`${idBase}-c`} className="sr-only">
-                              Custo unitário de {m.descricao}, em reais
+                      <div className={`col-span-2 grid grid-cols-2 gap-2 @3xl:contents ${aj.incluir ? "" : "opacity-60"}`}>
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <span className={rotuloCampo} aria-hidden="true">Quantidade</span>
+                          <div className="flex items-center gap-1.5">
+                            <label htmlFor={`${idBase}-q`} className="sr-only">
+                              Quantidade de {m.descricao}{m.unidade ? `, em ${m.unidade}` : ""}
                             </label>
                             <input
-                              id={`${idBase}-c`}
+                              id={`${idBase}-q`}
                               inputMode="decimal"
                               disabled={!aj.incluir}
-                              value={aj.custoTexto ?? (custoSugerido === null ? "" : formatarNumero(custoSugerido, 2))}
-                              onChange={(e) => atualizar(m.chave, { custoTexto: e.target.value })}
-                              aria-invalid={aj.incluir && custoDigitadoInvalido(aj.custoTexto)}
-                              aria-describedby={aj.incluir && custoDigitadoInvalido(aj.custoTexto) && erro ? "erro-orcamento" : undefined}
-                              className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-9 ${aj.incluir && custoDigitadoInvalido(aj.custoTexto) ? "border-danger" : ""}`}
+                              value={aj.qtdTexto ?? (qtdSugerida === null ? "" : formatarNumero(qtdSugerida, casas))}
+                              onChange={(e) => atualizar(m.chave, { qtdTexto: e.target.value })}
+                              aria-invalid={qtdInvalida}
+                              aria-describedby={qtdInvalida && erro ? "erro-orcamento" : undefined}
+                              className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-10 ${qtdInvalida ? "border-danger" : ""}`}
                             />
+                            <span className="w-8 shrink-0 text-muted">{m.unidade}</span>
                           </div>
-                        ) : (
-                          <p className="@3xl:pt-1.5"><NaoIdentificado /></p>
-                        )}
-                        {aj.custoTexto !== undefined ? (
-                          <button
-                            type="button"
-                            onClick={() => atualizar(m.chave, { custoTexto: undefined })}
-                            className="min-h-6 self-start text-xs text-primary hover:underline"
-                          >
-                            Ajustado. Voltar à {NOME_ESTATISTICA[aj.estCusto].toLowerCase()}
-                          </button>
-                        ) : null}
+                        </div>
+
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <span className={rotuloCampo} aria-hidden="true">Custo unitário</span>
+                          {m.custo ? (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-muted" aria-hidden="true">R$</span>
+                              <label htmlFor={`${idBase}-c`} className="sr-only">
+                                Custo unitário de {m.descricao}, em reais
+                              </label>
+                              <input
+                                id={`${idBase}-c`}
+                                inputMode="decimal"
+                                disabled={!aj.incluir}
+                                value={aj.custoTexto ?? (custoSugerido === null ? "" : formatarNumero(custoSugerido, 2))}
+                                onChange={(e) => atualizar(m.chave, { custoTexto: e.target.value })}
+                                aria-invalid={custoInvalido}
+                                aria-describedby={custoInvalido && erro ? "erro-orcamento" : undefined}
+                                className={`${campo} h-11 min-w-0 flex-1 text-right tabular-nums @3xl:h-10 ${custoInvalido ? "border-danger" : ""}`}
+                              />
+                            </div>
+                          ) : (
+                            <p className="flex h-11 items-center @3xl:h-10"><NaoIdentificado /></p>
+                          )}
+                        </div>
                       </div>
 
-                      <p className={`col-span-2 flex items-baseline justify-between gap-2 border-t border-dashed border-border pt-2 @3xl:col-span-1 @3xl:block @3xl:border-0 @3xl:pt-1.5 @3xl:text-right ${aj.incluir ? "" : "opacity-60"}`}>
+                      <p className={`col-span-2 flex items-baseline justify-between gap-2 @3xl:col-span-1 @3xl:block @3xl:pt-2 @3xl:text-right ${aj.incluir ? "" : "opacity-60"}`}>
                         <span className="text-xs font-medium text-muted @3xl:sr-only">Total do item</span>
                         <span className="tabular-nums">
                           {qtd !== null && custo !== null ? formatarMoeda(qtd * custo) : <NaoIdentificado />}
                         </span>
                       </p>
+
+                      <div className="col-span-2 flex items-center justify-between gap-2 @3xl:col-span-1 @3xl:justify-end">
+                        <button
+                          type="button"
+                          aria-expanded={aberto}
+                          aria-controls={`${idBase}-ajuste`}
+                          aria-label={`Ajustar ${m.descricao}`}
+                          onClick={() => alternarAberto(m.chave)}
+                          className="inline-flex h-10 items-center gap-1 rounded-md px-3 text-sm text-primary hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          Ajustar
+                          <span aria-hidden="true" className={`inline-block transition-transform motion-reduce:transition-none ${aberto ? "rotate-180" : ""}`}>▾</span>
+                        </button>
+                      </div>
+
+                      {aberto ? (
+                        <div id={`${idBase}-ajuste`} className="col-span-2 space-y-3 rounded-md border border-border bg-surface-muted/50 p-3 @3xl:col-span-full">
+                          <div className="grid gap-3 @xl:grid-cols-2">
+                            <div className="flex flex-col gap-1">
+                              <label htmlFor={`${idBase}-est-q`} className="text-xs font-medium text-muted">
+                                Estatística da quantidade de {m.descricao}
+                              </label>
+                              <select
+                                id={`${idBase}-est-q`}
+                                value={aj.estQtd}
+                                disabled={!aj.incluir}
+                                onChange={(e) => atualizar(m.chave, { estQtd: e.target.value as Estatistica, qtdTexto: undefined })}
+                                className={`${campo} h-11`}
+                              >
+                                {ESTATISTICAS.map((e) => (
+                                  <option key={e} value={e} disabled={valorDaEstatistica(m.quantidade, e) === null}>
+                                    {NOME_ESTATISTICA[e]}
+                                    {valorDaEstatistica(m.quantidade, e) === null ? " (sem moda)" : ""}
+                                  </option>
+                                ))}
+                              </select>
+                              {aj.qtdTexto !== undefined ? (
+                                <button
+                                  type="button"
+                                  onClick={() => atualizar(m.chave, { qtdTexto: undefined })}
+                                  className="min-h-10 self-start text-xs text-primary hover:underline"
+                                >
+                                  Ajustado. Voltar à {NOME_ESTATISTICA[aj.estQtd].toLowerCase()}
+                                </button>
+                              ) : null}
+                            </div>
+                            {m.custo ? (
+                              <div className="flex flex-col gap-1">
+                                <label htmlFor={`${idBase}-est-c`} className="text-xs font-medium text-muted">
+                                  Estatística do custo de {m.descricao}
+                                </label>
+                                <select
+                                  id={`${idBase}-est-c`}
+                                  value={aj.estCusto}
+                                  disabled={!aj.incluir}
+                                  onChange={(e) => atualizar(m.chave, { estCusto: e.target.value as Estatistica, custoTexto: undefined })}
+                                  className={`${campo} h-11`}
+                                >
+                                  {ESTATISTICAS.map((e) => (
+                                    <option key={e} value={e} disabled={valorDaEstatistica(m.custo!, e) === null}>
+                                      {NOME_ESTATISTICA[e]}
+                                      {valorDaEstatistica(m.custo!, e) === null ? " (sem moda)" : ""}
+                                    </option>
+                                  ))}
+                                </select>
+                                {aj.custoTexto !== undefined ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => atualizar(m.chave, { custoTexto: undefined })}
+                                    className="min-h-10 self-start text-xs text-primary hover:underline"
+                                  >
+                                    Ajustado. Voltar à {NOME_ESTATISTICA[aj.estCusto].toLowerCase()}
+                                  </button>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}
