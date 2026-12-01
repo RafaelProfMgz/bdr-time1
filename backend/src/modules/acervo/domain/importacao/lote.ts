@@ -28,6 +28,8 @@ export interface LinhaDoLote {
   excluida: boolean;
   acao: string | null;
   alvo: { id: string; versao: string } | null;
+  /** Decisões do revisor que não são valores de campo (conferência, vínculos escolhidos), próprias de cada tipo. */
+  decisoes?: Record<string, unknown>;
   resultado: string | null;
   entidade_id: string | null;
 }

@@ -151,13 +151,14 @@ const CAMPOS_DE_LEITURA: Record<string, SchemaObject> = {
   separador: { type: "string", enum: [...SEPARADORES], description: "Separador do CSV. Ausente: detectado pela primeira linha." },
 };
 
-/** Corpo multipart das rotas que recebem a planilha. */
-export function ApiCorpoDaPlanilha(operationId: string, comMapeamento: boolean) {
+/** Corpo multipart das rotas que recebem a planilha. `extras`: campos obrigatórios próprios do tipo (como o modo). */
+export function ApiCorpoDaPlanilha(operationId: string, comMapeamento: boolean, extras: Record<string, SchemaObject> = {}) {
   const schema: SchemaObject = {
     title: `Body_${operationId}`,
     type: "object",
-    required: [CAMPO],
+    required: [CAMPO, ...Object.keys(extras)],
     properties: {
+      ...extras,
       [CAMPO]: {
         title: "Arquivo", type: "string", format: "binary",
         description: "Planilha .csv (UTF-8, vírgula ou ponto e vírgula), .xlsx ou .xlsm, até 10 MiB e 5.000 linhas de dados",

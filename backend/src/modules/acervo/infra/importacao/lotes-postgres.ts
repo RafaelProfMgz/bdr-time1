@@ -6,7 +6,7 @@ import type { LinhaDoLote } from "../../domain/importacao/lote";
 import { instanteIso } from "../transacao-empresa";
 
 const CAMPOS_DO_LOTE = `l.id, l.estado, l.nome_arquivo, l.formato, l.sha256, l.aba, l.linha_cabecalho, l.separador,
-  l.cabecalhos, l.mapeamento, l.alertas, l.total_linhas,
+  l.cabecalhos, l.mapeamento, l.alertas, l.total_linhas, l.parametros,
   CASE WHEN l.estado = 'confirmado' THEN jsonb_build_object(
     'criados', l.criados, 'atualizados', l.atualizados, 'ignorados', l.ignorados, 'excluidas', l.excluidas) END AS resultado,
   ${instanteIso("l.criado_em")} AS criado_em,
@@ -20,7 +20,10 @@ export class LotesTx implements LotesTransacao {
     const { rows: [criado] } = await this.client.query<{ id: string }>(`
       INSERT INTO importacao_lote (empresa_id, tipo, nome_arquivo, formato, arquivo, sha256, chave, aba, linha_cabecalho,
         separador, cabecalhos, mapeamento, alertas, total_linhas, enviado_por)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15)
+      VALUES ($1, $2, $3, $4,
+        CASE WHEN EXISTS (SELECT 1 FROM importacao_lote o WHERE o.empresa_id = $1 AND o.sha256 = $6 AND o.arquivo IS NOT NULL)
+          THEN NULL ELSE $5::bytea END,
+        $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13::jsonb, $14, $15)
       ON CONFLICT (empresa_id, tipo, chave) DO NOTHING
       RETURNING id
     `, [this.empresa, novo.tipo, novo.nome_arquivo, novo.formato, novo.arquivo, novo.sha256, novo.chave, novo.aba,
@@ -48,7 +51,7 @@ export class LotesTx implements LotesTransacao {
 
   async linhas(loteId: string): Promise<LinhaDoLote[]> {
     const { rows } = await this.client.query<LinhaDoLote & { alvo_id: string | null; alvo_versao: string | null }>(`
-      SELECT numero, celulas, edicoes, excluida, acao, alvo_id, alvo_versao, resultado, entidade_id
+      SELECT numero, celulas, edicoes, excluida, acao, alvo_id, alvo_versao, resultado, entidade_id, decisoes
       FROM importacao_linha WHERE empresa_id = $1 AND lote_id = $2 ORDER BY numero
     `, [this.empresa, loteId]);
     return rows.map(({ alvo_id, alvo_versao, ...linha }) => ({
@@ -65,6 +68,7 @@ export class LotesTx implements LotesTransacao {
     };
     if (mudanca.edicoes !== undefined) definir("edicoes", JSON.stringify(mudanca.edicoes), "::jsonb");
     if (mudanca.excluida !== undefined) definir("excluida", mudanca.excluida);
+    if (mudanca.decisoes !== undefined) definir("decisoes", JSON.stringify(mudanca.decisoes), "::jsonb");
     if (mudanca.acao !== undefined) definir("acao", mudanca.acao);
     if (mudanca.alvo !== undefined) {
       definir("alvo_id", mudanca.alvo?.id ?? null);
@@ -76,6 +80,11 @@ export class LotesTx implements LotesTransacao {
     `, valores);
     await this.client.query("UPDATE importacao_lote SET atualizado_em = now() WHERE empresa_id = $1 AND id = $2", [this.empresa, loteId]);
     return rowCount === 1;
+  }
+
+  async definirParametros(loteId: string, parametros: Record<string, unknown>) {
+    await this.client.query("UPDATE importacao_lote SET parametros = $3::jsonb, atualizado_em = now() WHERE empresa_id = $1 AND id = $2",
+      [this.empresa, loteId, JSON.stringify(parametros)]);
   }
 
   async bloquearConfirmacoes(tipo: string) {

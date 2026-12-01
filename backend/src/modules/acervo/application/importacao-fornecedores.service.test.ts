@@ -50,7 +50,7 @@ class Memoria {
         const { formato, aba, linha_cabecalho, separador, nome_arquivo, sha256, cabecalhos, mapeamento, alertas, chave } = novo;
         this.lotes.set(id, {
           id, estado: "em_revisao", formato, aba, linha_cabecalho, separador, nome_arquivo, sha256, cabecalhos, mapeamento, alertas, chave,
-          total_linhas: novo.linhas.length, resultado: null, criado_em: "2026-12-01T00:00:00Z", confirmado_em: null,
+          total_linhas: novo.linhas.length, resultado: null, parametros: {}, criado_em: "2026-12-01T00:00:00Z", confirmado_em: null,
         });
         this.linhas.set(id, structuredClone(novo.linhas));
         return { id, criado: true };
@@ -65,6 +65,7 @@ class Memoria {
         if (mudanca.alvo !== undefined) linha.alvo = mudanca.alvo;
         return true;
       },
+      definirParametros: async () => undefined,
       bloquearConfirmacoes: async () => undefined,
       pontoDeRetorno: async () => {
         ponto = structuredClone(this.fornecedores);

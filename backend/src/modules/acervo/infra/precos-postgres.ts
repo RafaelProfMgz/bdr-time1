@@ -15,6 +15,9 @@ const origemDe = (r: { documento_id: string | null; nome_arquivo: string; aba: s
   r.documento_id === null ? null
     : { documento_id: inteiroJson(r.documento_id), nome_arquivo: r.nome_arquivo, aba: r.aba, linha: r.linha, coluna: null };
 
+const importacaoDe = (r: { lote_id: string | null; lote_arquivo: string | null; aba: string; linha: number }) =>
+  !r.lote_id ? null : { lote_id: r.lote_id, nome_arquivo: r.lote_arquivo, aba: r.aba || null, linha: r.linha };
+
 @Injectable()
 export class PrecosPostgres implements PrecosRepositorio {
   constructor(private readonly acesso: AcessoPostgres, private readonly empresas: EmpresaService) {}
@@ -42,15 +45,16 @@ export class PrecosTx implements PrecosTransacao {
       SELECT c.id, 'planilha'::text AS fonte, c.categoria, c.centro_custo_codigo, c.descricao,
              c.descricao_normalizada AS normalizada, c.unidade, c.preco_unitario, c.quantidade,
              NULL::text AS fornecedor, NULL::date AS vigente_desde, c.status::text AS status,
-             c.documento_id, d.nome_arquivo, c.aba, c.linha
+             c.documento_id, d.nome_arquivo, c.aba, c.linha, c.importacao_lote_id AS lote_id, l.nome_arquivo AS lote_arquivo
       FROM custo_insumo_referencia c
-      JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+      LEFT JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+      LEFT JOIN importacao_lote l ON l.id = c.importacao_lote_id AND l.empresa_id = c.empresa_id
       WHERE c.empresa_id = $1
       UNION ALL
       SELECT NULL::bigint, 'fornecedor'::text, i.categoria, NULL::text, i.descricao,
              lower(i.descricao), i.unidade, pf.preco, NULL::numeric,
              f.razao_social, pf.vigente_desde, NULL::text,
-             NULL::bigint, NULL::text, NULL::text, NULL::integer
+             NULL::bigint, NULL::text, NULL::text, NULL::integer, NULL::uuid, NULL::text
       FROM insumo_fornecedor pf
       JOIN insumo i ON i.id = pf.insumo_id AND i.empresa_id = pf.empresa_id
       JOIN fornecedor f ON f.id = pf.fornecedor_id AND f.empresa_id = pf.empresa_id
@@ -59,10 +63,13 @@ export class PrecosTx implements PrecosTransacao {
       AND ($5::text IS NULL OR t.categoria = $5)`;
     const { rows: [{ total }] } = await this.client.query<{ total: number }>(
       `SELECT count(*)::int AS total FROM (${todos}) t ${onde}`, filtro);
-    const { rows } = await this.client.query<{ id: string | null; documento_id: string | null; nome_arquivo: string; aba: string; linha: number }>(`
+    const { rows } = await this.client.query<{
+      id: string | null; documento_id: string | null; nome_arquivo: string; aba: string; linha: number;
+      lote_id: string | null; lote_arquivo: string | null;
+    }>(`
       SELECT t.id::text AS id, t.fonte, t.categoria, t.centro_custo_codigo, t.descricao, t.unidade,
              t.preco_unitario, t.quantidade, t.fornecedor, t.vigente_desde::text AS vigente_desde, t.status,
-             t.documento_id::text AS documento_id, t.nome_arquivo, t.aba, t.linha
+             t.documento_id::text AS documento_id, t.nome_arquivo, t.aba, t.linha, t.lote_id::text AS lote_id, t.lote_arquivo
       FROM (${todos}) t ${onde}
       ORDER BY t.descricao, t.fonte, t.vigente_desde DESC NULLS LAST, t.id NULLS LAST, t.fornecedor,
                t.documento_id, t.aba, t.linha
@@ -70,9 +77,10 @@ export class PrecosTx implements PrecosTransacao {
     `, [...filtro, limite, deslocamento]);
     return {
       total,
-      itens: rows.map(({ documento_id, nome_arquivo, aba, linha, id, ...preco }) => ({
+      itens: rows.map(({ documento_id, nome_arquivo, aba, linha, id, lote_id, lote_arquivo, ...preco }) => ({
         id: id === null ? null : inteiroJson(id), ...preco,
         origem: origemDe({ documento_id, nome_arquivo, aba, linha }),
+        importacao: importacaoDe({ lote_id, lote_arquivo, aba, linha }),
       })),
     };
   }
@@ -86,9 +94,10 @@ export class PrecosTx implements PrecosTransacao {
              t.vigente_desde::text AS vigente_desde, t.origem
       FROM (
         SELECT c.descricao, c.descricao_normalizada AS normalizada, c.unidade, c.preco_unitario, 'planilha'::text AS fonte,
-               NULL::text AS fornecedor, NULL::date AS vigente_desde, d.nome_arquivo AS origem
+               NULL::text AS fornecedor, NULL::date AS vigente_desde, coalesce(d.nome_arquivo, l.nome_arquivo) AS origem
         FROM custo_insumo_referencia c
-        JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+        LEFT JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+        LEFT JOIN importacao_lote l ON l.id = c.importacao_lote_id AND l.empresa_id = c.empresa_id
         WHERE c.empresa_id = $1 AND c.status IN ('aprovado', 'corrigido')
         UNION ALL
         SELECT i.descricao, lower(i.descricao), i.unidade, pf.preco, 'fornecedor'::text,
@@ -112,20 +121,22 @@ export class PrecosTx implements PrecosTransacao {
 
   async detalhar(id: string) {
     const { rows: [preco] } = await this.client.query<{
-      id: string; documento_id: string; nome_arquivo: string; aba: string; linha: number;
-      revisado_por: string | null; revisado_em: string | null;
+      id: string; documento_id: string | null; nome_arquivo: string; aba: string; linha: number;
+      revisado_por: string | null; revisado_em: string | null; lote_id: string | null; lote_arquivo: string | null;
     }>(`
       SELECT c.id::text AS id, 'planilha'::text AS fonte, c.categoria, c.centro_custo_codigo, c.descricao, c.unidade,
              c.preco_unitario, c.quantidade, NULL::text AS fornecedor, NULL::text AS vigente_desde, c.status,
              c.documento_id::text AS documento_id, d.nome_arquivo, c.aba, c.linha,
-             coalesce(nullif(u.nome, ''), u.email) AS revisado_por, ${instanteIso("c.revisado_em")} AS revisado_em
+             coalesce(nullif(u.nome, ''), u.email) AS revisado_por, ${instanteIso("c.revisado_em")} AS revisado_em,
+             c.importacao_lote_id::text AS lote_id, l.nome_arquivo AS lote_arquivo
       FROM custo_insumo_referencia c
-      JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+      LEFT JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+      LEFT JOIN importacao_lote l ON l.id = c.importacao_lote_id AND l.empresa_id = c.empresa_id
       LEFT JOIN usuario u ON u.id = c.revisado_por
       WHERE c.empresa_id = $1 AND c.id = $2
     `, [this.empresa, id]);
     if (!preco) return undefined;
-    const { documento_id, nome_arquivo, aba, linha, id: precoId, revisado_por, revisado_em, ...campos } = preco;
+    const { documento_id, nome_arquivo, aba, linha, id: precoId, revisado_por, revisado_em, lote_id, lote_arquivo, ...campos } = preco;
     const { rows: revisoes } = await this.client.query<{
       acao: string; dados_antes: object | null; dados_depois: Record<string, unknown> | null; em: string; usuario: string | null;
     }>(`
@@ -137,8 +148,10 @@ export class PrecosTx implements PrecosTransacao {
     `, [this.empresa, precoId]);
     return {
       id: inteiroJson(precoId), ...campos,
-      origem: origemDe({ documento_id, nome_arquivo, aba, linha }), revisado_por, revisado_em,
-      linha_planilha: await this.linhaDaPlanilha(documento_id, aba, linha),
+      origem: origemDe({ documento_id, nome_arquivo, aba, linha }),
+      importacao: importacaoDe({ lote_id, lote_arquivo, aba, linha }), revisado_por, revisado_em,
+      linha_planilha: documento_id !== null ? await this.linhaDaPlanilha(documento_id, aba, linha)
+        : lote_id ? await this.linhaDaImportacao(lote_id, linha) : [],
       revisoes: revisoes.map((revisao) => {
         const depois = revisao.dados_depois ?? {};
         const { revisao: acao, justificativa, ...resto } = depois;
@@ -148,6 +161,22 @@ export class PrecosTx implements PrecosTransacao {
         };
       }),
     };
+  }
+
+  /** Células da linha importada: o cabeçalho de cada coluna mapeada e o texto original. */
+  private async linhaDaImportacao(lote: string, linha: number) {
+    const { rows: [atual] } = await this.client.query<{
+      celulas: Record<string, { texto: string } | null>; mapeamento: Record<string, number | null>; cabecalhos: (string | null)[];
+    }>(`
+      SELECT i.celulas, l.mapeamento, l.cabecalhos FROM importacao_linha i
+      JOIN importacao_lote l ON l.id = i.lote_id AND l.empresa_id = i.empresa_id
+      WHERE i.empresa_id = $1 AND i.lote_id = $2 AND i.numero = $3
+    `, [this.empresa, lote, linha]);
+    if (!atual) return [];
+    return Object.entries(atual.mapeamento)
+      .filter((par): par is [string, number] => par[1] !== null)
+      .sort((a, b) => a[1] - b[1])
+      .map(([campo, coluna]) => ({ coluna: coluna + 1, cabecalho: atual.cabecalhos[coluna] ?? null, valor: atual.celulas[campo]?.texto ?? null }));
   }
 
   private async linhaDaPlanilha(documento: string, aba: string, linha: number) {
