@@ -1,11 +1,11 @@
 import {
-  Body, Catch, Controller, HttpCode, Post, UnprocessableEntityException, UseFilters, UseGuards, applyDecorators,
-  type ArgumentsHost, type ExceptionFilter, type Type,
+  Body, Catch, Controller, HttpCode, Post, UnprocessableEntityException, UploadedFiles, UseFilters, UseGuards, UseInterceptors,
+  applyDecorators, type ArgumentsHost, type ExceptionFilter, type Type,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { ApiPermissao } from "../../../../infra/http/http";
-import { ApiHeaderEmpresa, ApiResposta422 } from "../../../../infra/http/openapi";
+import { ApiCorpoMultipart, ApiHeaderEmpresa, ApiResposta422 } from "../../../../infra/http/openapi";
 import { serializavel } from "../../../../infra/http/pydantic";
 import type { Ator } from "../../../empresa/application/empresa.service";
 import { AtorAtual, EmpresaAtiva, ErroAcessoFilter, FirebaseGuard } from "../../../empresa/presentation/http/acesso.http";
@@ -14,6 +14,9 @@ import {
   BuscaIndisponivel, DETALHE_ASSISTENTE_INDISPONIVEL, DETALHE_BUSCA_INDISPONIVEL, DETALHE_RANKING_INDISPONIVEL, IaErro,
   PERMISSAO_PLANEJAR, RankingIndisponivel, RankingNaoFinito,
 } from "../../domain/planejamento";
+import {
+  ArquivoInvalidoFilter, PodePlanejar, ReceberAnexos, SCHEMA_MULTIPART, anexosDoEnvio, type ArquivoEnviado,
+} from "./anexos.http";
 import { ChavesDoPedidoDto, PerguntaAoAssistenteDto, chavesDoDto, validarCorpo } from "./planejamento.dto";
 import { ErroPlanejamento, ObrasSemelhantesResposta, RespostaDoAssistenteResposta } from "./planejamento.response";
 
@@ -56,7 +59,7 @@ function naoFinito(corpo: unknown) {
 
 @ApiTags("Planejamento")
 @ApiBearerAuth("HTTPBearer")
-@UseFilters(ErroAcessoFilter, DependenciaIndisponivelFilter)
+@UseFilters(ErroAcessoFilter, DependenciaIndisponivelFilter, ArquivoInvalidoFilter)
 @UseGuards(FirebaseGuard)
 @Controller("planejamento")
 export class PlanejamentoController {
@@ -91,14 +94,26 @@ export class PlanejamentoController {
     "Pedido em texto livre → IA (Bedrock) monta as chaves → busca + ranking → IA comenta.\n\n"
       + "Devolve o entendimento, as chaves, a lista de obras semelhantes (a mesma de\n"
       + "`/planejamento/semelhantes`) e um texto com referências e dicas. O que não veio da base vem\n"
-      + "marcado como (estimativa).",
+      + "marcado como (estimativa).\n\n"
+      + "A IA pode consultar ferramentas da base da empresa (até 5 por pergunta): obras parecidas, ficha e\n"
+      + "comparação de obras, itens orçados, preços de referência revisados (com `preco:ver`) e o texto dos anexos.\n\n"
+      + "O corpo é JSON (`pergunta`) ou `multipart/form-data` com `pergunta` e até 3 `anexos` (PDF, XLSX, XLS, XLSB, CSV,\n"
+      + "TXT ou MD, até 10 MB cada). Os anexos não são guardados.",
     PerguntaAoAssistenteDto, RespostaDoAssistenteResposta,
   )
-  async assistente(@AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Body() corpo: unknown) {
+  @UseGuards(PodePlanejar)
+  @UseInterceptors(ReceberAnexos)
+  @ApiConsumes("application/json", "multipart/form-data")
+  @ApiCorpoMultipart(SCHEMA_MULTIPART)
+  async assistente(
+    @AtorAtual() ator: Ator, @EmpresaAtiva() empresa: string | undefined, @Body() corpo: unknown,
+    @UploadedFiles() arquivos?: ArquivoEnviado[],
+  ) {
     const acesso = await this.planejamento.acessar(ator, empresa);
     const { pergunta } = await validarCorpo(PerguntaAoAssistenteDto, corpo);
+    const anexos = anexosDoEnvio(arquivos);
     try {
-      return await this.planejamento.assistente(ator, acesso, pergunta);
+      return await this.planejamento.assistente(ator, acesso, pergunta, anexos);
     } catch (erro) {
       if (erro instanceof RankingNaoFinito) throw naoFinito(corpo);
       throw erro;

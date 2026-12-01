@@ -1,5 +1,6 @@
 import type { Ator } from "../../empresa/application/empresa.service";
 import type { ContextoTecnico, Ferramenta, Mensagem, ValidarChaves } from "../domain/assistente";
+import type { FiltroPreco, ObraDetalhada, ObraDoAcervo, PrecoDeReferencia } from "../domain/ferramentas";
 import type {
   AtributosRanking, CampoNumerico, CandidatoRanking, ObraReferencia, ResultadoRanking,
 } from "../domain/planejamento";
@@ -62,6 +63,21 @@ export interface ItensOrcados {
     Promise<{ itens: ItemOrcado[]; fator_faixa: number | null; fornecedores: string[] | null }>;
 }
 
+/** Leituras do acervo para as ferramentas do assistente, sempre da empresa do `acesso`. Falhas lançam `ErroFerramenta`. */
+export interface Acervo {
+  /** Obra com itens revisados, sem custo. Obra de outra empresa ou inexistente lança `ErroFerramenta`. */
+  obra(ator: Ator, acesso: Acesso, obraId: number): Promise<ObraDetalhada>;
+  /** Obras da empresa entre os ids. Id de outra empresa ou inexistente não aparece. */
+  obras(ator: Ator, acesso: Acesso, obraIds: number[]): Promise<ObraDoAcervo[]>;
+  /** Preços revisados da empresa. Sem `preco:ver` lança `ErroFerramenta`. */
+  precos(ator: Ator, acesso: Acesso, filtro: FiltroPreco): Promise<{ precos: PrecoDeReferencia[]; truncado: boolean }>;
+}
+
+/** Extração do texto de um anexo (serviço de processamento). Falhas lançam `ErroFerramenta`. */
+export interface LeitorDeAnexo {
+  ler(nome: string, conteudo: Buffer): Promise<string>;
+}
+
 export interface DependenciasPlanejamento {
   dados: PlanejamentoDados;
   candidatos: Candidatos;
@@ -69,6 +85,10 @@ export interface DependenciasPlanejamento {
   modelo: ModeloLinguagem;
   /** Sem a busca de itens, o assistente não oferece a ferramenta `buscar_itens_orcados`. */
   itens?: ItensOrcados;
+  /** Sem o acervo, o assistente não oferece `detalhar_obra`, `comparar_obras` e `consultar_precos`. */
+  acervo?: Acervo;
+  /** Sem o leitor, o assistente não oferece `ler_anexo`. */
+  anexos?: LeitorDeAnexo;
   validarChaves: ValidarChaves;
   nomeDoModelo: string;
   avisar?: (mensagem: string) => void;

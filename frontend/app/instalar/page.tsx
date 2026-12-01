@@ -43,9 +43,7 @@ export default function Instalar() {
         </div>
 
         <p className="mt-8 border-t border-border pt-6 text-sm text-muted">
-          {process.env.NEXT_PUBLIC_DEMO_EMAIL && process.env.NEXT_PUBLIC_DEMO_SENHA
-            ? "Depois de instalar, abra o app pelo ícone e toque em Entrar na demonstração."
-            : "Depois de instalar, abra o app pelo ícone e entre com a sua conta."}{" "}
+          Depois de instalar, abra o app pelo ícone e entre com a sua conta.{" "}
           <Link href="/login" className="font-medium text-primary underline-offset-2 hover:underline">
             Entrar
           </Link>

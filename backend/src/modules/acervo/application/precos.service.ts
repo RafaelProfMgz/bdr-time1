@@ -1,6 +1,7 @@
 import { ErroAcesso } from "../../empresa/domain/acesso";
 import type { Ator } from "../../empresa/application/empresa.service";
 import { planejarRevisao, type PlanoRevisao, type PrecoAtual, type Revisao } from "../domain/preco";
+import type { FiltroPrecoDeReferencia, PrecosDeReferencia } from "../domain/publico";
 
 export interface FiltroPrecos {
   busca?: string;
@@ -17,6 +18,8 @@ export interface SessaoEmpresa {
 export interface PrecosTransacao {
   listar(filtro: FiltroPrecos): Promise<object>;
   detalhar(id: string): Promise<object | undefined>;
+  /** Preços revisados (planilhas aprovadas ou corrigidas e tabela de fornecedores) que casam com todas as palavras da busca. */
+  consultarReferencias(filtro: FiltroPrecoDeReferencia): Promise<PrecosDeReferencia>;
   bloquear(id: string): Promise<PrecoAtual | undefined>;
   aplicar(atual: PrecoAtual, plano: PlanoRevisao, usuarioId: string): Promise<void>;
 }
@@ -37,6 +40,10 @@ export class PrecosService {
 
   listar(ator: Ator, empresa: string | undefined, filtro: FiltroPrecos) {
     return this.repositorio.transacao(ator, empresa, "preco:ver", (tx) => tx.listar(filtro));
+  }
+
+  consultarReferencias(ator: Ator, empresa: string | undefined, filtro: FiltroPrecoDeReferencia) {
+    return this.repositorio.transacao(ator, empresa, "preco:ver", (tx) => tx.consultarReferencias(filtro));
   }
 
   detalhar(ator: Ator, empresa: string | undefined, id: string) {

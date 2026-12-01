@@ -1,7 +1,6 @@
 import { HABILIDADES } from "./habilidades";
 import { chavesJson, type Chaves, type ObrasSemelhantes } from "./planejamento";
 
-export const MAX_RODADAS = 4;
 export const LIMITE_ITENS = 10;
 export const LIMITE_TIPOLOGIAS = 200;
 export const LIMITE_TIPOLOGIA = 80;
@@ -65,7 +64,8 @@ export const BUSCAR_ITENS: Ferramenta = {
   },
 };
 
-export const sistema = (contexto: string) => `${HABILIDADES}\n\n# Contexto desta empresa\n\n${contexto}`;
+export const sistema = (contexto: string, secoes: string[] = []) =>
+  [HABILIDADES, `# Contexto desta empresa\n\n${contexto}`, ...secoes].join("\n\n");
 
 export const contextoDaEmpresa = (tipologias: string[]) =>
   `Tipologias já cadastradas: ${tipologias.join("; ") || "nenhuma ainda"}.`;
@@ -179,9 +179,9 @@ export interface ContextoTecnico {
 const CAMPOS_RESUMO = ["nome", "tipologia", "cidade", "uf", "ano", "area_m2", "comprimento", "largura", "altura", "capacidade", "fundacao"] as const;
 
 /** Obras semelhantes para a IA, com o histórico técnico revisado (sem dinheiro) de cada uma, quando houver. */
-export function resumoDasObras(resultado: ObrasSemelhantes, tecnico: Map<number, ContextoTecnico>): Json[] {
+export function resumoDasObras(resultado: ObrasSemelhantes, tecnico: Map<number, ContextoTecnico>, comId = false): Json[] {
   return resultado.semelhantes.map((s) => {
-    const resumo: Record<string, Json> = {};
+    const resumo: Record<string, Json> = comId ? { id: s.obra.id } : {};
     for (const campo of CAMPOS_RESUMO) resumo[campo] = s.obra[campo];
     resumo.similaridade_pct = s.similaridade;
     resumo.campos_sem_dado = [...s.ausentes];

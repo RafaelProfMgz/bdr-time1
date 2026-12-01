@@ -2,6 +2,7 @@ import type { Ator } from "../../empresa/application/empresa.service";
 
 export type Consulta =
   | { tipo: "obras" | "referencias" | "armazens" | "propostas" }
+  | { tipo: "referencias-das-obras"; ids: number[] }
   | { tipo: "obra"; id: number; offset: number }
   | { tipo: "referencia" | "historico" | "propostas-da-obra"; id: number }
   | { tipo: "armazem"; id: string }

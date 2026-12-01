@@ -5,8 +5,9 @@ import {
   BuscaIndisponivel, IaErro, RankingIndisponivel, RankingNaoFinito, type AtributosRanking, type CandidatoRanking,
   type CampoNumerico, type Chaves, type ObraReferencia, type ResultadoRanking,
 } from "../domain/planejamento";
+import { ErroFerramenta, type FiltroPreco, type ObraDoAcervo, type PrecoDeReferencia } from "../domain/ferramentas";
 import type {
-  Acesso, Candidatos, ConversaOpcoes, ItensOrcados, ModeloLinguagem, ParametrosItens, PlanejamentoDados, Ranking,
+  Acervo, Acesso, Candidatos, LeitorDeAnexo, ConversaOpcoes, ItensOrcados, ModeloLinguagem, ParametrosItens, PlanejamentoDados, Ranking,
 } from "./portas";
 
 export const EMPRESA_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -127,3 +128,62 @@ export const validarChavesFalso: ValidarChaves = async (dados) => {
   if (typeof dados.uf === "string") chaves.uf = dados.uf;
   return { ok: true, chaves };
 };
+
+export type ObraFalsa = ObraDoAcervo & { empresa: string };
+export type PrecoFalso = PrecoDeReferencia & { empresa: string };
+
+function semEmpresa<T extends { empresa: string }>(item: T): Omit<T, "empresa"> {
+  const copia: Partial<T> = { ...item };
+  delete copia.empresa;
+  return copia as Omit<T, "empresa">;
+}
+
+/** Acervo falso: cada obra e cada preço pertencem a uma empresa e só voltam para ela, como sob o RLS. */
+export class AcervoFalso implements Acervo {
+  readonly chamadas: { metodo: string; empresa: string }[] = [];
+  falha?: Error;
+  constructor(
+    readonly obrasDoAcervo: ObraFalsa[] = [],
+    readonly precosDoAcervo: PrecoFalso[] = [],
+    readonly itens: Record<number, { descricao: string; unidade: string | null; quantidade: string | null; nome_arquivo: string }[]> = {},
+  ) {}
+
+  async obra(_: Ator, acesso: Acesso, obraId: number) {
+    this.chamadas.push({ metodo: "obra", empresa: acesso.empresa });
+    if (this.falha) throw this.falha;
+    const achada = this.obrasDoAcervo.find((o) => o.id === obraId && o.empresa === acesso.empresa);
+    if (!achada) throw new ErroFerramenta("obra não encontrada na sua empresa");
+    return { obra: semEmpresa(achada), itens: this.itens[obraId] ?? [] };
+  }
+
+  async obras(_: Ator, acesso: Acesso, obraIds: number[]) {
+    this.chamadas.push({ metodo: "obras", empresa: acesso.empresa });
+    if (this.falha) throw this.falha;
+    return this.obrasDoAcervo.filter((o) => obraIds.includes(o.id) && o.empresa === acesso.empresa)
+      .map(semEmpresa);
+  }
+
+  async precos(_: Ator, acesso: Acesso, filtro: FiltroPreco) {
+    this.chamadas.push({ metodo: "precos", empresa: acesso.empresa });
+    if (this.falha) throw this.falha;
+    const achados = this.precosDoAcervo
+      .filter((p) => p.empresa === acesso.empresa && p.descricao.toLowerCase().includes(filtro.busca.toLowerCase()))
+      .filter((p) => !filtro.unidade || p.unidade === filtro.unidade)
+      .map(semEmpresa);
+    return { precos: achados.slice(0, filtro.limite), truncado: achados.length > filtro.limite };
+  }
+}
+
+/** Leitor de anexos falso: devolve o texto programado por nome do arquivo. */
+export class LeitorFalso implements LeitorDeAnexo {
+  readonly lidos: string[] = [];
+  readonly falhas = new Map<string, Error>();
+  constructor(readonly textos: Record<string, string> = {}) {}
+
+  async ler(nome: string) {
+    this.lidos.push(nome);
+    const falha = this.falhas.get(nome);
+    if (falha) throw falha;
+    return this.textos[nome] ?? "";
+  }
+}

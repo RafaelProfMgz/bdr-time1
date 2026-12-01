@@ -1,10 +1,14 @@
 import { Module } from "@nestjs/common";
+import type { Ator } from "../empresa/application/empresa.service";
 import { EmpresaModule } from "../empresa/empresa.module";
 import { AcervoService } from "./application/acervo.service";
 import { FornecedoresService } from "./application/fornecedores.service";
 import { OrcamentosService } from "./application/orcamentos.service";
 import { PrecosService } from "./application/precos.service";
 import { RevisaoLoteService } from "./application/revisao-lote.service";
+import type {
+  FiltroPrecoDeReferencia, ObraDetalhada, ObraDoAcervo, PrecosDeReferencia,
+} from "./domain/publico";
 import { AcervoPostgres } from "./infra/acervo-postgres";
 import { FornecedoresPostgres } from "./infra/fornecedores-postgres";
 import { OrcamentosEscritaPostgres } from "./infra/orcamentos-escrita-postgres";
@@ -17,8 +21,60 @@ import { OrcamentosController } from "./presentation/http/orcamentos.controller"
 import { PrecosController } from "./presentation/http/precos.controller";
 import { RevisaoLoteController } from "./presentation/http/revisao-lote.controller";
 
+export type {
+  FiltroPrecoDeReferencia, ItemDaObra, ObraDetalhada, ObraDoAcervo, PrecoDeReferencia, PrecosDeReferencia,
+} from "./domain/publico";
+
+/**
+ * Interface pública do módulo de acervo para os outros módulos (injete `AcervoPublico`).
+ * `empresa` é o id da empresa já autorizada pelo chamador; cada leitura volta a autorizar a permissão sob o RLS do `ator`
+ * (`obra:ver` nas obras, `preco:ver` nos preços), então só devolve dados dessa empresa.
+ */
+export abstract class AcervoPublico {
+  /** Obra com os itens revisados, sem custo. Obra de outra empresa ou inexistente lança `ErroAcesso` 404. */
+  abstract detalharObra(ator: Ator, empresa: string, obraId: number): Promise<ObraDetalhada>;
+
+  /** Campos de projeto revisados das obras da empresa entre os ids. Id de outra empresa ou inexistente não aparece. */
+  abstract compararObras(ator: Ator, empresa: string, obraIds: number[]): Promise<ObraDoAcervo[]>;
+
+  /** Preços revisados da empresa (planilhas aprovadas ou corrigidas e fornecedores). Exige `preco:ver`. */
+  abstract consultarPrecos(ator: Ator, empresa: string, filtro: FiltroPrecoDeReferencia): Promise<PrecosDeReferencia>;
+}
+
+type ObraBruta = ObraDoAcervo & { itens?: { descricao: string; unidade: string | null; quantidade: string | null; nome_arquivo: string }[] };
+
+const paraObra = (bruta: ObraBruta): ObraDoAcervo => ({
+  id: bruta.id, nome: bruta.nome, tipologia: bruta.tipologia, cidade: bruta.cidade, uf: bruta.uf, ano: bruta.ano,
+  area_m2: bruta.area_m2, comprimento: bruta.comprimento, largura: bruta.largura, altura: bruta.altura,
+  capacidade: bruta.capacidade, fundacao: bruta.fundacao, arquivo: bruta.arquivo,
+});
+
+class AcervoPublicoImpl extends AcervoPublico {
+  constructor(private readonly acervo: AcervoService, private readonly precos: PrecosService) {
+    super();
+  }
+
+  async detalharObra(ator: Ator, empresa: string, obraId: number) {
+    const bruta = await this.acervo.consultar(ator, empresa, { tipo: "referencia", id: obraId }) as ObraBruta;
+    return {
+      obra: paraObra(bruta),
+      itens: (bruta.itens ?? []).map(({ descricao, unidade, quantidade, nome_arquivo }) => ({ descricao, unidade, quantidade, nome_arquivo })),
+    };
+  }
+
+  async compararObras(ator: Ator, empresa: string, obraIds: number[]) {
+    const obras = await this.acervo.consultar(ator, empresa, { tipo: "referencias-das-obras", ids: obraIds }) as ObraBruta[];
+    return obras.map(paraObra);
+  }
+
+  consultarPrecos(ator: Ator, empresa: string, filtro: FiltroPrecoDeReferencia) {
+    return this.precos.consultarReferencias(ator, empresa, filtro);
+  }
+}
+
 @Module({
   imports: [EmpresaModule],
+  exports: [AcervoPublico],
   controllers: [AcervoController, HistoricoController, PrecosController, FornecedoresController, OrcamentosController, RevisaoLoteController],
   providers: [
     AcervoPostgres,
@@ -27,6 +83,10 @@ import { RevisaoLoteController } from "./presentation/http/revisao-lote.controll
     FornecedoresPostgres,
     OrcamentosEscritaPostgres,
     { provide: AcervoService, inject: [AcervoPostgres], useFactory: (leitura: AcervoPostgres) => new AcervoService(leitura) },
+    {
+      provide: AcervoPublico, inject: [AcervoService, PrecosService],
+      useFactory: (acervo: AcervoService, precos: PrecosService) => new AcervoPublicoImpl(acervo, precos),
+    },
     { provide: PrecosService, inject: [PrecosPostgres], useFactory: (repositorio: PrecosPostgres) => new PrecosService(repositorio) },
     {
       provide: RevisaoLoteService, inject: [RevisaoLotePostgres],

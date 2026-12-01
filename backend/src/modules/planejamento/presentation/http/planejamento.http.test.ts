@@ -8,11 +8,13 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { EmpresaService } from "../../../empresa/application/empresa.service";
 import { ErroAcesso } from "../../../empresa/domain/acesso";
 import { FastApiExceptionFilter, legacyJsonBody, legacyValidation } from "../../../../infra/http/http";
+import { ArquivoInvalido, PedidosPublico } from "../../../pedidos/pedidos.module";
 import {
-  ATOR, CandidatosFalsos, DadosFalsos, EMPRESA_A, EMPRESA_B, ModeloFalso, RankingFalso,
+  ATOR, AcervoFalso, CandidatosFalsos, DadosFalsos, EMPRESA_A, EMPRESA_B, LeitorFalso, ModeloFalso, RankingFalso,
 } from "../../application/dobles";
 import { PlanejamentoService } from "../../application/planejamento.service";
 import type { ObraReferencia } from "../../domain/planejamento";
+import { ReceberAnexos, PodePlanejar } from "./anexos.http";
 import { PlanejamentoController } from "./planejamento.controller";
 import { validarChaves } from "./planejamento.dto";
 
@@ -30,7 +32,15 @@ async function subir() {
     id: c.id, similaridade: 88, comparados: [{ campo: "Área construída", diferenca_pct: -79.16666666666666 }], ausentes: [],
   })));
   const modelo = new ModeloFalso();
-  const servico = new PlanejamentoService({ dados, candidatos, ranking, modelo, validarChaves, nomeDoModelo: "modelo-teste" });
+  const leitor = new LeitorFalso({ "memorial.pdf": "Galpão de 1000 m²" });
+  const servico = new PlanejamentoService({
+    dados, candidatos, ranking, modelo, validarChaves, nomeDoModelo: "modelo-teste", anexos: leitor, acervo: new AcervoFalso(),
+  });
+  const pedidos = {
+    validarNome: (nome: string) => {
+      if (!/\.(pdf|xlsx|csv|txt|md)$/i.test(nome)) throw new ArquivoInvalido(`Formato ${nome.slice(nome.lastIndexOf("."))} não aceito.`);
+    },
+  };
 
   @Module({
     controllers: [PlanejamentoController],
@@ -45,6 +55,9 @@ async function subir() {
         },
       },
       { provide: PlanejamentoService, useValue: servico },
+      { provide: PedidosPublico, useValue: pedidos },
+      PodePlanejar,
+      ReceberAnexos,
     ],
   })
   class Teste {}
@@ -60,7 +73,13 @@ async function subir() {
     });
     return { status: resposta.status, corpo: await resposta.json() as unknown, cabecalhos: resposta.headers };
   };
-  return { app, chamar, candidatos, ranking, modelo };
+  const chamarMultipart = async (
+    formulario: FormData, cabecalhos: Record<string, string> = { Authorization: "Bearer valido", "X-Empresa-Id": EMPRESA_A },
+  ) => {
+    const resposta = await fetch(`http://127.0.0.1:${port}/planejamento/assistente`, { method: "POST", headers: cabecalhos, body: formulario });
+    return { status: resposta.status, corpo: await resposta.json() as unknown };
+  };
+  return { app, chamar, chamarMultipart, candidatos, ranking, modelo, leitor };
 }
 
 test("HTTP semelhantes: 200 com a resposta do legado, decimais do pedido convertidos e empresa isolada", async (t) => {
@@ -154,4 +173,76 @@ test("HTTP: JSON inválido no corpo é 422 antes da autenticação, como no Fast
   t.after(() => app.close());
   const r = await chamar("semelhantes", "{", {});
   assert.equal(r.status, 422);
+});
+
+const arquivo = (nome: string, conteudo: BlobPart = "texto") => new File([conteudo], nome);
+
+function formulario(anexos: File[], pergunta: string | null = "galpão de 1000 m²") {
+  const dados = new FormData();
+  if (pergunta !== null) dados.append("pergunta", pergunta);
+  for (const anexo of anexos) dados.append("anexos", anexo);
+  return dados;
+}
+
+test("HTTP assistente multipart: pergunta e anexos chegam ao assistente e o anexo é lido sob demanda", async (t) => {
+  const { app, chamarMultipart, modelo, leitor } = await subir();
+  t.after(() => app.close());
+  modelo.respostas.push(
+    { mensagem: { role: "assistant", content: [{ toolUse: { toolUseId: "m", name: "montar_busca", input: { tipologia: "Galpão" } } }] }, parada: "tool_use" },
+    { mensagem: { role: "assistant", content: [{ toolUse: { toolUseId: "l", name: "ler_anexo", input: { anexo: 1 } } }] }, parada: "tool_use" },
+    { mensagem: { role: "assistant", content: [{ text: "### Referências\nOk" }] }, parada: "end_turn" },
+  );
+  const ok = await chamarMultipart(formulario([arquivo("memorial.pdf"), arquivo("lista.csv")]));
+  assert.equal(ok.status, 200);
+  assert.equal((ok.corpo as { resposta: string }).resposta, "### Referências\nOk");
+  assert.equal((modelo.chamadas[0].mensagens[0].content[0] as { text: string }).text,
+    "galpão de 1000 m²\n\nAnexos do pedido (leia com ler_anexo): 1. memorial.pdf; 2. lista.csv.");
+  assert.deepEqual(leitor.lidos, ["memorial.pdf"]);
+});
+
+test("HTTP assistente multipart: mais de 3 anexos, formato e tamanho fora do limite são 422 com detail em texto", async (t) => {
+  const { app, chamarMultipart, modelo } = await subir();
+  t.after(() => app.close());
+  const quatro = await chamarMultipart(formulario(["a", "b", "c", "d"].map((n) => arquivo(`${n}.txt`))));
+  assert.deepEqual([quatro.status, quatro.corpo], [422, { detail: "Envie no máximo 3 anexos." }]);
+  const cinco = await chamarMultipart(formulario(["a", "b", "c", "d", "e"].map((n) => arquivo(`${n}.txt`))));
+  assert.deepEqual([cinco.status, cinco.corpo], [422, { detail: "Envie no máximo 3 anexos." }]);
+  const formato = await chamarMultipart(formulario([arquivo("virus.exe")]));
+  assert.deepEqual([formato.status, formato.corpo], [422, { detail: "Formato .exe não aceito." }]);
+  const grande = await chamarMultipart(formulario([arquivo("grande.pdf", new Uint8Array(10 * 1024 * 1024 + 1))]));
+  assert.deepEqual([grande.status, grande.corpo], [422, { detail: "Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto." }]);
+  const noLimite = await chamarMultipart(formulario([arquivo("exato.pdf", new Uint8Array(10 * 1024 * 1024))]));
+  assert.equal(noLimite.status, 503, "10 MB exatos passam do upload; o modelo sem respostas dá 503");
+  assert.equal(modelo.chamadas.length, 1);
+});
+
+test("HTTP assistente multipart: sem pergunta é 422; sem permissão é 403 antes de ler o arquivo; sem token é 401", async (t) => {
+  const { app, chamarMultipart, modelo } = await subir();
+  t.after(() => app.close());
+  const semPergunta = await chamarMultipart(formulario([arquivo("memorial.pdf")], null));
+  assert.equal(semPergunta.status, 422);
+  assert.deepEqual((semPergunta.corpo as { detail: { type: string; loc: unknown[] }[] }).detail.map(({ type, loc }) => [type, loc]), [["missing", ["body", "pergunta"]]]);
+
+  const semPermissao = await chamarMultipart(formulario([arquivo("virus.exe")]), { Authorization: "Bearer valido", "X-Empresa-Id": EMPRESA_B });
+  assert.deepEqual([semPermissao.status, semPermissao.corpo], [403, { detail: "Sem permissão" }]);
+
+  const semToken = await chamarMultipart(formulario([arquivo("memorial.pdf")]), {});
+  assert.equal(semToken.status, 401);
+  assert.equal(modelo.chamadas.length, 0);
+});
+
+test("HTTP assistente multipart: arquivos em outro campo são ignorados e o corpo JSON segue valendo", async (t) => {
+  const { app, chamar, chamarMultipart, modelo } = await subir();
+  t.after(() => app.close());
+  const dados = new FormData();
+  dados.append("pergunta", "galpão de 1000 m²");
+  dados.append("outro", arquivo("virus.exe"));
+  modelo.respostas.push(
+    { mensagem: { role: "assistant", content: [{ toolUse: { toolUseId: "m", name: "montar_busca", input: { tipologia: "Galpão" } } }] }, parada: "tool_use" },
+    { mensagem: { role: "assistant", content: [{ text: "ok" }] }, parada: "end_turn" },
+  );
+  assert.equal((await chamarMultipart(dados)).status, 200);
+  assert.equal((modelo.chamadas[0].mensagens[0].content[0] as { text: string }).text, "galpão de 1000 m²");
+
+  assert.equal((await chamar("assistente", { pergunta: "ab" })).status, 422);
 });

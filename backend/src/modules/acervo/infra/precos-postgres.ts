@@ -2,11 +2,14 @@ import { Injectable } from "@nestjs/common";
 import type { PoolClient } from "pg";
 import type { FiltroPrecos, PrecosRepositorio, PrecosTransacao, SessaoEmpresa } from "../application/precos.service";
 import { CAMPOS_CORRIGIVEIS, normalizarTexto, type PlanoRevisao, type PrecoAtual } from "../domain/preco";
+import type { FiltroPrecoDeReferencia, PrecoDeReferencia, PrecosDeReferencia } from "../domain/publico";
 import { EmpresaService, type Ator } from "../../empresa/application/empresa.service";
 import { AcessoPostgres } from "../../empresa/infra/acesso-postgres";
 import { celulasDaLinha, lerValores } from "./celula-planilha";
 import { inteiroJson } from "./inteiro-json";
 import { instanteIso, naEmpresa } from "./transacao-empresa";
+
+const escaparLike = (texto: string) => texto.replace(/[\\%_]/g, "\\$&");
 
 const origemDe = (r: { documento_id: string | null; nome_arquivo: string; aba: string; linha: number }) =>
   r.documento_id === null ? null
@@ -72,6 +75,39 @@ export class PrecosTx implements PrecosTransacao {
         origem: origemDe({ documento_id, nome_arquivo, aba, linha }),
       })),
     };
+  }
+
+  async consultarReferencias({ busca, unidade, fornecedor, limite }: FiltroPrecoDeReferencia): Promise<PrecosDeReferencia> {
+    const originais = busca.trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+    const normalizadas = originais.map((palavra) => `%${escaparLike(normalizarTexto(palavra))}%`);
+    const minusculas = originais.map((palavra) => `%${escaparLike(palavra)}%`);
+    const { rows } = await this.client.query<PrecoDeReferencia>(`
+      SELECT t.descricao, t.unidade, t.preco_unitario::text AS preco_unitario, t.fonte, t.fornecedor,
+             t.vigente_desde::text AS vigente_desde, t.origem
+      FROM (
+        SELECT c.descricao, c.descricao_normalizada AS normalizada, c.unidade, c.preco_unitario, 'planilha'::text AS fonte,
+               NULL::text AS fornecedor, NULL::date AS vigente_desde, d.nome_arquivo AS origem
+        FROM custo_insumo_referencia c
+        JOIN documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id
+        WHERE c.empresa_id = $1 AND c.status IN ('aprovado', 'corrigido')
+        UNION ALL
+        SELECT i.descricao, lower(i.descricao), i.unidade, pf.preco, 'fornecedor'::text,
+               f.razao_social, pf.vigente_desde, NULL::text
+        FROM insumo_fornecedor pf
+        JOIN insumo i ON i.id = pf.insumo_id AND i.empresa_id = pf.empresa_id
+        JOIN fornecedor f ON f.id = pf.fornecedor_id AND f.empresa_id = pf.empresa_id
+        WHERE pf.empresa_id = $1
+      ) t
+      WHERE NOT EXISTS (
+          SELECT 1 FROM unnest($2::text[], $3::text[]) AS p(normalizada, minuscula)
+          WHERE t.normalizada NOT LIKE p.normalizada AND lower(t.descricao) NOT LIKE p.minuscula)
+        AND ($4::text IS NULL OR lower(t.unidade) = lower($4))
+        AND ($5::text IS NULL OR (t.fonte = 'fornecedor' AND lower(t.fornecedor) LIKE $5))
+      ORDER BY t.descricao, t.fonte, t.vigente_desde DESC NULLS LAST, t.fornecedor, t.origem
+      LIMIT $6
+    `, [this.empresa, normalizadas, minusculas, unidade?.trim() || null,
+      fornecedor?.trim() ? `%${escaparLike(fornecedor.trim().toLowerCase())}%` : null, limite + 1]);
+    return { precos: rows.slice(0, limite), truncado: rows.length > limite };
   }
 
   async detalhar(id: string) {

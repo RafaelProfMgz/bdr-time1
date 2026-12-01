@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ErroAcesso } from "../../empresa/domain/acesso";
 import { AVISO_PRECO, BUSCAR_ITENS, MONTAR_BUSCA, PyFloat, type ContextoTecnico } from "../domain/assistente";
+import { OBRAS_PARECIDAS } from "../domain/ferramentas";
 import { HABILIDADES } from "../domain/habilidades";
 import {
   BuscaIndisponivel, IaErro, RankingIndisponivel, RankingNaoFinito, type Chaves, type ObraReferencia,
@@ -196,7 +197,7 @@ test("assistente: entendimento, chaves, ferramenta de itens, trava de preço e l
   assert.deepEqual(primeira.opcoes, { forcar: "montar_busca", maxTokens: 500 });
   assert.deepEqual(primeira.mensagens, [{ role: "user", content: [{ text: "Quero um galpão de 1000 m² em SP" }] }]);
 
-  assert.deepEqual(segunda.ferramentas, [BUSCAR_ITENS]);
+  assert.deepEqual(segunda.ferramentas, [OBRAS_PARECIDAS, BUSCAR_ITENS]);
   assert.deepEqual(segunda.opcoes, { maxTokens: 1500 });
   const prompt = (segunda.mensagens[0].content[0] as { text: string }).text;
   assert.ok(prompt.startsWith("Resultado da busca na base da empresa (JSON abaixo)."));
@@ -215,7 +216,7 @@ test("assistente: entendimento, chaves, ferramenta de itens, trava de preço e l
         itens: [{ descricao: "Concreto fck 30", unidade: "m³", quantidade: 120.5, obra: "Obra 1", arquivo: "orc.xlsx" }],
         faixa_de_quantidade: 1.5, fornecedores_encontrados: null,
       } }] } },
-      { toolResult: { toolUseId: "t2", content: [{ json: { erro: "ferramenta desconhecida" } }] } },
+      { toolResult: { toolUseId: "t2", content: [{ json: { erro: "ferramenta desconhecida" } }], status: "error" } },
     ],
   });
 });
@@ -224,7 +225,7 @@ test("assistente: sem projeto:ver não oferece itens e fornecedor exige insumo:v
   const { servico, modelo, itens } = montar([]);
   modelo.respostas.push(usoMontar({ tipologia: "Silo" }), { mensagem: { role: "assistant", content: [{ text: "ok" }] }, parada: "end_turn" });
   const r = await servico.assistente(ATOR, B, "silo metálico");
-  assert.equal(modelo.chamadas[1].ferramentas, undefined);
+  assert.deepEqual(modelo.chamadas[1].ferramentas, [OBRAS_PARECIDAS]);
   assert.equal(r.entendimento, "silo metálico");
   assert.equal(r.resposta, "ok");
 
@@ -238,8 +239,8 @@ test("assistente: sem projeto:ver não oferece itens e fornecedor exige insumo:v
   await servico.assistente(ATOR, semInsumo, "silo");
   const retornos = modelo.chamadas.slice(4).map((c) => c.mensagens.at(-1)?.content[0]);
   assert.deepEqual(retornos, [
-    { toolResult: { toolUseId: "f", content: [{ json: { erro: "sem permissão para filtrar por fornecedor" } }] } },
-    { toolResult: { toolUseId: "v", content: [{ json: { erro: "informe o texto" } }] } },
+    { toolResult: { toolUseId: "f", content: [{ json: { erro: "sem permissão para filtrar por fornecedor" } }], status: "error" } },
+    { toolResult: { toolUseId: "v", content: [{ json: { erro: "informe o texto" } }], status: "error" } },
   ]);
   assert.equal(itens.chamadas.length, 0);
 });
@@ -265,13 +266,13 @@ test("assistente: Bedrock fora do ar no entendimento é erro; depois dele, a lis
   assert.equal((await servico.assistente(ATOR, A, "galpão")).resposta, null);
 });
 
-test("assistente: limite de rodadas com ferramenta deixa a resposta nula", async () => {
+test("assistente: modelo que só pede ferramenta até acabar as rodadas deixa a resposta nula", async () => {
   const { servico, modelo } = montar([]);
   const usoItens = { mensagem: { role: "assistant", content: [{ toolUse: { toolUseId: "i", name: "buscar_itens_orcados", input: { texto: "aço" } } }] }, parada: "tool_use" };
-  modelo.respostas.push(usoMontar({ tipologia: "Galpão" }), usoItens, usoItens, usoItens, usoItens, usoItens);
+  modelo.respostas.push(usoMontar({ tipologia: "Galpão" }), ...Array.from({ length: 7 }, () => usoItens));
   const r = await servico.assistente(ATOR, A, "galpão");
   assert.equal(r.resposta, null);
-  assert.equal(modelo.chamadas.length, 5);
+  assert.equal(modelo.chamadas.length, 8);
 });
 
 test("assistente: falha do ranking e da busca no passo 2 são erros explícitos", async () => {
