@@ -1,12 +1,13 @@
 "use client";
 
-import { Building2, ChevronRight, History, Home, MessageSquareText, Pin, PinOff, UserRound } from "lucide-react";
+import { Ellipsis, Pin, PinOff, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { iniciais, PainelConta } from "@/components/app/PainelConta";
+import { iniciais } from "@/components/app/PainelConta";
+import { ConfiguracoesDialog } from "@/components/ConfiguracoesDialog";
 import { Logo } from "@/components/Logo";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import {
   Sidebar,
   SidebarContent,
@@ -24,20 +25,7 @@ import {
   useSidebar,
 } from "@/components/shadcn/sidebar";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
-import { ACERVO, ACERVO_CELULAR, type ItemNavegacao } from "@/lib/navegacao";
-
-const LINKS: ItemNavegacao[] = [
-  { href: "/dashboard", rotulo: "Dashboard", curto: "Início", icone: Home },
-  { href: "/projetar", rotulo: "Planejar", curto: "Planejar", icone: MessageSquareText },
-  { href: "/historicos", rotulo: "Históricos", curto: "Históricos", icone: History },
-];
-const EMPRESA: ItemNavegacao = { href: "/empresa", rotulo: "Empresa", curto: "Empresa", icone: Building2 };
-const CONTA: ItemNavegacao = { href: "/conta", rotulo: "Conta", curto: "Conta", icone: UserRound };
-
-const GRUPOS = [
-  { rotulo: "Área de trabalho", itens: [...LINKS, EMPRESA] },
-  { rotulo: "Acervo", itens: ACERVO },
-];
+import { ABAS_CELULAR, GRUPOS_MENU, MAIS_CELULAR, NOVO_ORCAMENTO } from "@/lib/navegacao";
 
 function paginaAtiva(caminho: string, href: string) {
   return caminho === href || caminho.startsWith(`${href}/`);
@@ -140,6 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Suspense fallback={<BarraDeAbas caminho="" />}>
           <BarraDeAbasAtual />
         </Suspense>
+        <ConfiguracoesDialog />
       </SidebarProvider>
     </div>
   );
@@ -156,7 +145,6 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
   const sessao = useSessao();
   const { state } = useSidebar();
   const recolhido = state === "collapsed";
-  const [contaAberta, setContaAberta] = useState(false);
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -188,7 +176,7 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
           <div className="flex h-9 items-center justify-between gap-2">
             <Link
               href="/dashboard"
-              aria-label="TRAÇO, ir para o dashboard"
+              aria-label="TRAÇO, ir para o início"
               className="inline-flex h-9 items-center rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[collapsible=icon]:px-1"
             >
               {recolhido ? (
@@ -217,11 +205,19 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
               </button>
             ) : null}
           </div>
+          <Link
+            href={NOVO_ORCAMENTO}
+            title="Novo orçamento"
+            className="mt-3 inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-3 font-medium text-primary-foreground transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100 group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:px-0"
+          >
+            <Plus aria-hidden="true" className="size-4 shrink-0" />
+            <span className="group-data-[collapsible=icon]:sr-only">Novo orçamento</span>
+          </Link>
         </SidebarHeader>
 
         <SidebarContent className="min-w-0 gap-0 overflow-x-hidden py-1">
           <nav aria-label="Navegação principal">
-            {GRUPOS.map(({ rotulo, itens }, indice) => (
+            {GRUPOS_MENU.map(({ rotulo, itens }, indice) => (
               <div key={rotulo}>
                 {indice > 0 ? <SidebarSeparator className="mx-4 my-3 data-[orientation=horizontal]:w-auto group-data-[collapsible=icon]:mx-2" /> : null}
                 <SidebarGroup aria-label={rotulo} role="group" className="px-3 py-0 group-data-[collapsible=icon]:px-2">
@@ -258,21 +254,22 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
+                asChild
                 size="lg"
-                onClick={() => setContaAberta(true)}
-                aria-haspopup="dialog"
-                aria-expanded={contaAberta}
+                tooltip="Configurações"
                 className="h-12 gap-2.5 bg-surface-muted px-2 hover:bg-primary-soft"
               >
-                <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                  {iniciais(sessao.nome)}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
-                  <span className="truncate font-medium">{sessao.nome}</span>
-                  <span className="truncate text-xs text-muted">{empresa?.nome ?? sessao.email}</span>
-                </span>
-                <ChevronRight aria-hidden="true" className="text-muted group-data-[collapsible=icon]:hidden" />
-                <span className="sr-only">, abrir conta e preferências</span>
+                <Link href="?config=conta" scroll={false} aria-haspopup="dialog">
+                  <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                    {iniciais(sessao.nome)}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
+                    <span className="truncate font-medium">{sessao.nome}</span>
+                    <span className="truncate text-xs text-muted">{empresa?.nome ?? sessao.email}</span>
+                  </span>
+                  <Settings aria-hidden="true" className="text-muted group-data-[collapsible=icon]:hidden" />
+                  <span className="sr-only">, abrir configurações</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -280,15 +277,6 @@ function MenuLateral({ caminho, fixado, aoEspiar }: PropsMenu & { caminho: strin
         <SidebarRail />
       </Sidebar>
 
-      <Dialog open={contaAberta} onOpenChange={setContaAberta}>
-        <DialogContent className="app-shell bg-surface sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Sua conta</DialogTitle>
-            <DialogDescription>Dados da empresa, preferências deste aparelho e saída.</DialogDescription>
-          </DialogHeader>
-          <PainelConta aoNavegar={() => setContaAberta(false)} />
-        </DialogContent>
-      </Dialog>
     </aside>
   );
 }
@@ -297,35 +285,89 @@ function BarraDeAbasAtual() {
   return <BarraDeAbas caminho={usePathname()} />;
 }
 
-/** Abas inferiores no celular: alvo de toque grande, rótulo sempre visível e respeito à barra de gestos. */
+/** Abas inferiores no celular: 4 telas e "Mais". Alvo de toque grande, rótulo sempre visível e respeito à barra de gestos. */
 function BarraDeAbas({ caminho }: { caminho: string }) {
+  const [maisAberto, setMaisAberto] = useState(false);
+  const emMais = MAIS_CELULAR.some((l) => paginaAtiva(caminho, l.href));
+  const classeAba = (ativo: boolean) =>
+    `group flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring ${ativo ? "text-primary" : "text-muted"}`;
+  const classeIcone = (ativo: boolean) =>
+    `flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-150 ease-out ${ativo ? "bg-primary-soft" : "group-active:bg-surface-muted"}`;
+
   return (
-    <nav
-      aria-label="Principal (celular)"
-      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-surface/85 md:hidden"
-    >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
-        {[...LINKS, ACERVO_CELULAR, CONTA].map((l) => {
-          const ativo =
-            paginaAtiva(caminho, l.href) ||
-            (l === ACERVO_CELULAR && ACERVO.some((a) => paginaAtiva(caminho, a.href))) ||
-            (l === CONTA && paginaAtiva(caminho, EMPRESA.href));
-          return (
-            <li key={l.href}>
+    <>
+      <nav
+        aria-label="Principal (celular)"
+        className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-surface/85 md:hidden"
+      >
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
+          {ABAS_CELULAR.map((l) => {
+            const ativo = paginaAtiva(caminho, l.href);
+            return (
+              <li key={l.href}>
+                <Link href={l.href} aria-current={ativo ? "page" : undefined} className={classeAba(ativo)}>
+                  <span className={classeIcone(ativo)}>
+                    <l.icone aria-hidden="true" className="size-[22px]" strokeWidth={ativo ? 2.25 : 1.75} />
+                  </span>
+                  {l.curto}
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => setMaisAberto(true)}
+              aria-haspopup="dialog"
+              aria-expanded={maisAberto}
+              className={classeAba(emMais)}
+            >
+              <span className={classeIcone(emMais)}>
+                <Ellipsis aria-hidden="true" className="size-[22px]" strokeWidth={emMais ? 2.25 : 1.75} />
+              </span>
+              Mais
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <Sheet open={maisAberto} onOpenChange={setMaisAberto}>
+        <SheetContent side="bottom" showCloseButton={false} className="app-shell no-print rounded-t-xl bg-surface pb-[env(safe-area-inset-bottom)] duration-200 md:hidden">
+          <SheetHeader>
+            <SheetTitle>Mais</SheetTitle>
+            <SheetDescription className="sr-only">Outras telas e configurações</SheetDescription>
+          </SheetHeader>
+          <ul className="flex flex-col px-2 pb-3">
+            {[...MAIS_CELULAR].map((l) => {
+              const ativo = paginaAtiva(caminho, l.href);
+              return (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={() => setMaisAberto(false)}
+                    aria-current={ativo ? "page" : undefined}
+                    className={`flex min-h-12 items-center gap-3 rounded-md px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${ativo ? "text-primary" : ""}`}
+                  >
+                    <l.icone aria-hidden="true" className="size-5" />
+                    {l.rotulo}
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
               <Link
-                href={l.href}
-                aria-current={ativo ? "page" : undefined}
-                className={`group flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring ${ativo ? "text-primary" : "text-muted"}`}
+                href="?config=conta"
+                scroll={false}
+                onClick={() => setMaisAberto(false)}
+                className="flex min-h-12 items-center gap-3 rounded-md px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
-                <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-colors ${ativo ? "bg-primary-soft" : "group-active:bg-surface-muted"}`}>
-                  <l.icone aria-hidden="true" className="size-[22px]" strokeWidth={ativo ? 2.25 : 1.75} />
-                </span>
-                {l.curto}
+                <Settings aria-hidden="true" className="size-5" />
+                Configurações
               </Link>
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          </ul>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 # Traço: regras visuais
 
-Guia de cores, tipografia, bordas e estilos do front. Ainda **não** existe biblioteca de componentes: este arquivo define as regras que ela vai seguir. Toda tela nova deve respeitá-las desde já.
+Guia de cores, tipografia, bordas e estilos do front. Toda tela nova deve respeitar estas regras.
 
 ## 1. Princípios
 
@@ -12,71 +12,85 @@ Guia de cores, tipografia, bordas e estilos do front. Ainda **não** existe bibl
 
 ## 2. Cores
 
+Paleta **Petróleo e sinal**: petróleo (primária) para ação e seleção, amarelo-sinal (destaque) raro, neutros Concreto, vermelho só para erro e ação destrutiva.
+
 ### 2.1 Paletas da marca
 
-Inspiradas no canteiro de obra. Use os valores pelos **tokens semânticos** (2.2), não direto.
+Use os valores pelos **tokens semânticos** (2.2), não direto.
 
-| Passo | Concreto (neutro) | Aço (primária) | Sinal (destaque) |
+| Passo | Concreto (neutro) | Petróleo (primária) | Sinal (destaque) |
 |---|---|---|---|
-| 50 | `#f7f7f5` | `#eef4fa` | `#fff6ed` |
-| 100 | `#ecebe7` | `#d9e6f3` | `#ffead4` |
-| 200 | `#dad8d1` | `#b6cde6` | `#ffd1a8` |
-| 300 | `#bfbcb2` | `#87acd3` | `#ffb070` |
-| 400 | `#9c988c` | `#5585bb` | `#ff8a3d` |
-| 500 | `#7d796e` | `#3567a0` | `#f76b15` |
-| 600 | `#635f56` | `#285283` | `#e0520b` |
-| 700 | `#4e4b44` | `#22436b` | `#b93d0c` |
-| 800 | `#383631` | `#1f3959` | `#933212` |
-| 900 | `#24231f` | `#1c304a` | `#772b12` |
-| 950 | `#161512` | `#121f31` | `#401307` |
+| 50 | `#f7f7f5` | `#e6f1f1` | `#fff9e0` |
+| 100 | `#ecebe7` | `#cce4e5` | `#fff0b3` |
+| 200 | `#dad8d1` | `#7acdd1` | `#ffe066` |
+| 300 | `#bfbcb2` | `#4db6bb` | `#f9cf33` |
+| 400 | `#9c988c` | `#2f9298` | `#f5c10f` |
+| 500 | `#7d796e` | `#1b7a80` | `#f2b705` |
+| 600 | `#635f56` | `#0e5a5f` | `#c79600` |
+| 700 | `#4e4b44` | `#0a4448` | `#946d00` |
+| 800 | `#383631` | `#0b4044` | `#6b4e00` |
+| 900 | `#24231f` | `#0f3a3d` | `#4a3600` |
+| 950 | `#161512` | `#062b2e` | `#2a1f00` |
 
-Estados usam as paletas padrão do Tailwind: `emerald` (sucesso), `amber` (alerta), `red` (perigo).
+Estados: `emerald` (sucesso), `amber` (alerta) do Tailwind; **perigo** é vermelho próprio (`#b42318` no claro, `#f97066` no escuro). Vermelho não é cor de marca: aparece só em erro, rejeição e ação destrutiva.
 
 ### 2.2 Tokens semânticos
 
+Definidos em `app/globals.css` (páginas públicas) e `app/(app)/tema.css` (escopo `.app-shell`, telas logadas). Os dois usam os mesmos nomes e a mesma primária, accent e perigo; os neutros da área logada são `#f4f4f3`/`#18191b` em vez da escala Concreto pura.
+
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
-| `background` | concreto-50 | concreto-950 | Fundo da página |
-| `surface` | `#ffffff` | concreto-900 | Cards, tabelas, modais |
-| `surface-muted` | concreto-100 | concreto-800 | Cabeçalho de tabela, linha em hover, chips |
-| `border` | concreto-200 | concreto-700 | Divisórias e contorno de cards |
-| `border-input` | concreto-500 | concreto-500 | Contorno de campos de formulário |
-| `foreground` | concreto-950 | concreto-50 | Texto principal |
-| `muted` | concreto-600 | concreto-400 | Texto secundário, unidades, legendas |
-| `primary` | aço-600 | aço-300 | Ação principal, links, seleção |
-| `primary-hover` | aço-700 | aço-200 | Hover da ação principal |
-| `primary-foreground` | `#ffffff` | aço-950 | Texto sobre `primary` |
-| `accent` | sinal-500 | sinal-400 | Destaques pontuais: marca, item selecionado no mapa, novidade |
-| `accent-foreground` | concreto-950 | concreto-950 | Texto sobre `accent` |
-| `success` | emerald-700 | emerald-400 | Aprovado, concluído |
-| `warning` | amber-800 (texto) sobre amber-50 | amber-200 sobre amber-950 | Pendente, requer validação |
-| `danger` | red-700 | red-400 | Rejeitado, erro, ação destrutiva |
-| `ring` | aço-400 | aço-300 | Contorno de foco |
+| `background` | `#f4f4f3` (público: concreto-50) | `#18191b` (público: concreto-950) | Fundo da página |
+| `surface` | `#ffffff` | `#25272a` (público: concreto-900) | Cards, tabelas, modais, painéis |
+| `surface-muted` | cinza 6% sobre surface | idem | Cabeçalho de tabela, hover, chips |
+| `border` | `#ddddda` | `#3d4043` | Divisórias e contorno de cards (decorativo) |
+| `border-input` | `#414141` | `#a5a5a5` | Contorno de campos |
+| `foreground` | `#252525` | `#f2f2f2` | Texto principal |
+| `muted` | `#414141` | `#a5a5a5` | Texto secundário, unidades, legendas |
+| `primary` | `#0e5a5f` | `#4db6bb` | Ação principal, links, seleção |
+| `primary-hover` | `#0a4448` | `#7acdd1` | Hover da ação principal |
+| `primary-foreground` | `#ffffff` | `#062b2e` | Texto sobre `primary` |
+| `primary-soft` | `#e6f1f1` | `#0f3a3d` | Fundo de item selecionado, chips de ação |
+| `primary-text` | = `primary` | = `primary` | Texto na cor primária (áreas logadas) |
+| `accent` | `#f2b705` | `#f2b705` | Destaque raro (2.3) |
+| `accent-foreground` | `#161512` | `#161512` | Texto sobre `accent`; **nunca branco** |
+| `success` | emerald-700 `#047857` | emerald-400 `#34d399` | Aprovado, concluído |
+| `warning` / `warning-bg` | amber-800 sobre amber-50 | amber-200 sobre amber-950 | Pendente, requer validação |
+| `danger` | `#b42318` | `#f97066` | Erro, rejeitado, ação destrutiva |
+| `ring` | `#1b7a80` | `#4db6bb` | Contorno de foco |
+| `chart-1` … `chart-5` | `#0e5a5f` `#a67c00` `#4b5e9e` `#7d796e` `#8a5a9e` | `#4db6bb` `#f2b705` `#8fa2e0` `#a5a5a5` `#c79bdb` | Séries de gráfico |
+| `sidebar*` | derivados de `surface`, `foreground`, `primary`, `border` | idem | Menu lateral |
+
+Gráficos: cada série tem também **rótulo direto, marcador de forma diferente ou padrão**; a cor sozinha nunca identifica a série. As cinco cores variam em luminosidade e matiz.
 
 ### 2.3 Contraste (WCAG 2.2 AA)
 
-Combinações já medidas:
+Medido por `node scripts/contraste.mjs` (fórmula de luminância relativa do WCAG; sai com erro se um par ficar abaixo do mínimo). Reexecute ao mudar qualquer token e atualize a tabela.
 
-| Combinação | Contraste | Permitido para |
-|---|---|---|
-| `foreground` sobre `background` | 17,0 : 1 | Qualquer texto |
-| `muted` sobre `surface` | 6,4 : 1 | Qualquer texto |
-| Branco sobre `primary` (aço-600) | 8,0 : 1 | Qualquer texto |
-| concreto-950 sobre `accent` (sinal-500) | 6,2 : 1 | Qualquer texto |
-| **Branco sobre sinal-500** | **3,0 : 1** | **Proibido para texto** |
-| sinal-700 sobre branco | 5,6 : 1 | Texto em laranja, quando necessário |
-| emerald-700 sobre branco | 5,5 : 1 | Texto de sucesso |
-| amber-800 sobre amber-50 | 6,8 : 1 | Texto de alerta |
-| red-700 sobre branco | 6,5 : 1 | Texto de erro |
-| `border-input` (concreto-500) sobre branco | 4,4 : 1 | Contorno de campo (mínimo 3 : 1) |
-| `border` (concreto-200) sobre branco | 1,4 : 1 | **Só decorativo**, nunca como único limite de um controle |
-| Escuro: `primary` (aço-300) sobre concreto-900 | 6,6 : 1 | Qualquer texto |
-| Escuro: `muted` (concreto-400) sobre concreto-900 | 5,5 : 1 | Qualquer texto |
+| Combinação | Claro | Escuro | Permitido para |
+|---|---|---|---|
+| `foreground` sobre `surface` | 15,3 : 1 | 13,4 : 1 | Qualquer texto |
+| `foreground` sobre `background` | 13,9 : 1 | 15,7 : 1 | Qualquer texto |
+| `muted` sobre `surface` | 10,2 : 1 | 6,1 : 1 | Qualquer texto |
+| `primary-foreground` sobre `primary` | 7,9 : 1 | 6,3 : 1 | Qualquer texto |
+| `primary-foreground` sobre `primary-hover` | 10,9 : 1 | 8,2 : 1 | Qualquer texto |
+| `primary` sobre `surface` (link) | 7,9 : 1 | 6,2 : 1 | Qualquer texto |
+| `primary` sobre `primary-soft` | 6,9 : 1 | 5,2 : 1 | Qualquer texto |
+| `accent-foreground` sobre `accent` | 10,0 : 1 | 10,0 : 1 | Qualquer texto |
+| **Branco sobre `accent`** | **1,8 : 1** | n/a | **Proibido para texto e ícone** |
+| `accent` sobre `surface` | 1,8 : 1 | 8,2 : 1 | No claro, só preenchimento com texto escuro; nunca texto ou ícone solto |
+| `danger` sobre `surface` | 6,6 : 1 | 5,4 : 1 | Texto de erro |
+| `success` sobre `surface` | 5,5 : 1 | 7,8 : 1 | Texto de sucesso |
+| `warning` sobre `warning-bg` | 6,8 : 1 | 12,0 : 1 | Texto de alerta |
+| `border-input` sobre `surface` | 10,2 : 1 | 6,1 : 1 | Contorno de campo (mínimo 3 : 1) |
+| `ring` sobre `surface` | 5,1 : 1 | 6,2 : 1 | Foco (mínimo 3 : 1); sobre `background` 4,6 : 1 e 7,3 : 1 |
+| `border` sobre `surface` | 1,4 : 1 | 1,4 : 1 | **Só decorativo**, nunca único limite de um controle |
+| `chart-1` … `chart-5` sobre `surface` | 7,9 · 3,8 · 6,2 · 4,4 · 5,2 | 6,2 · 8,2 · 6,0 · 6,1 · 6,5 | Marcas gráficas (mínimo 3 : 1) |
 
 Regras:
-- Texto normal ≥ 4,5 : 1; texto grande (≥ 18 px, ou 14 px em negrito) ≥ 3 : 1; bordas de controles e ícones ≥ 3 : 1.
+- Texto normal ≥ 4,5 : 1; texto grande (≥ 18 px, ou 14 px em negrito) ≥ 3 : 1; bordas de controles, foco e ícones ≥ 3 : 1.
 - Cor **nunca** é o único sinal: status sempre tem texto ("Aprovado"), alerta sempre tem título.
-- Laranja (`accent`) é raro: no máximo um elemento de destaque por tela. Ação principal é sempre `primary`.
+- **O `accent` (amarelo-sinal) é raro**: no máximo um elemento por tela (marca, item novo, destaque pontual), sempre com `accent-foreground` por cima e, no claro, borda ou fundo que o separe do `surface`. Ação principal é sempre `primary`. Vermelho nunca é ação principal.
 
 ### 2.4 Cores de domínio
 
@@ -174,7 +188,7 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 
 **Tabelas de referências**
 - Cabeçalho fixo em `surface-muted`, números à direita, texto à esquerda.
-- Linha em hover com `surface-muted`; linha selecionada com `primary-soft` (aço-50).
+- Linha em hover com `surface-muted`; linha selecionada com `primary-soft` (petróleo-50).
 - Cada linha com valor extraído mostra a fonte (obra · arquivo · rev. · página/linha) e o link **Abrir fonte ↗**.
 
 **Avisos fixos**
@@ -199,12 +213,12 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 ## 9. Modo escuro
 
 - Segue a preferência do sistema (`prefers-color-scheme`). Os tokens semânticos trocam de valor; os componentes não mudam.
-- Nunca usar branco puro como fundo no escuro: superfícies vão de concreto-950 a concreto-800.
+- Nunca usar branco puro como fundo no escuro: superfícies vão de `#18191b` a `#25272a`. O `primary` claro do escuro mantém ≥ 4,5 : 1 sobre elas (2.3).
 
 ## 10. Checklist para revisar uma tela
 
 - [ ] Usa só tokens semânticos (sem hex ou cor do Tailwind solta no componente)
-- [ ] Contraste conforme 2.3; texto nunca branco sobre laranja
+- [ ] Contraste conforme 2.3; texto nunca branco sobre amarelo-sinal; vermelho só em erro/destrutivo
 - [ ] Todo valor tem unidade, casas decimais fixas e fonte com "Abrir fonte"
 - [ ] Ausências aparecem como *não identificado*
 - [ ] Resultados de busca têm o aviso de referência histórica
@@ -214,30 +228,55 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 
 ## 11. Painel de métricas
 
-`/painel` (componente `components/painel/PainelMetricas.tsx`) mostra a qualidade do acervo e o
+`/dashboard?aba=qualidade` (componente `components/painel/PainelMetricas.tsx`) mostra a qualidade do acervo e o
 antes × depois. Os números vêm de `GET /painel`, calculados no banco da empresa ativa; não há
 snapshot no front. Percentual sem base aparece como *sem dados* e métrica da baseline ainda
 não medida como *não medido*, nunca como zero.
 
-## 12. Paleta institucional da área interna
+## 12. Rotas e painéis
 
-Dashboard, orçamentos e planejamento usam `app/(app)/tema.css`, com tokens
-restritos a `.app-shell`. Esta paleta prevalece sobre a seção 2 nessas telas.
-O login mantém sua apresentação anterior, inclusive os ícones dos provedores.
-O modo claro/escuro acompanha `prefers-color-scheme`.
+Contrato de navegação do app. Detalhe, importação, comparação e configurações **não são rotas**: abrem como painel ou diálogo controlado por parâmetro da URL, em cima da página que o usuário já está vendo. Assim o link é compartilhável, o botão Voltar fecha o painel e a lista não perde rolagem nem filtros.
 
-| Aplicação | Light | Dark |
+### 12.1 Páginas
+
+| Rota | Conteúdo | Parâmetros |
 |---|---|---|
-| Background | `#F4F4F3` | `#18191B` |
-| Surface | `#FFFFFF` | `#25272A` |
-| Primary | `#A51F2B` | `#D64C58` |
-| Secondary | `#414141` | `#A5A5A5` |
-| Accent | `#B77943` | `#D9A16F` |
-| Text | `#252525` | `#F2F2F2` |
-| Border | `#DDDDDA` | `#3D4043` |
+| `/dashboard` | Início | `aba=comercial\|qualidade` (absorve `/painel`), `config=` |
+| `/projetar` | Planejar um orçamento (também "Novo orçamento") | |
+| `/historicos`, `/historicos/[id]` | Orçamentos e o detalhe de um orçamento | |
+| `/obras` | Obras e armazéns | `aba=obras\|armazens`, `id=` (detalhe em painel), `comparar=1,2` |
+| `/fornecedores` | Fornecedores | `id=` (detalhe), `importar=1` |
+| `/precos` | Tabela de preços | `importar=1` |
+| `/revisao` | Revisão em lote | `documento=`, `aba=` (absorve `/revisao/aba`) |
+| `/`, `/login`, `/cadastro`, `/termos`, `/instalar`, `/401` | Públicas | |
 
-Personalidade robusta, elegante, industrial e institucional. Gráficos usam
-vermelho, grafite e cobre, com rótulos que identificam cada série. Superfícies
-secundárias e hovers derivam desses tokens. No escuro, `primary-text` clareia o
-vermelho para textos pequenos; o preenchimento `primary` mantém o valor exato da
-paleta. O texto sobre o preenchimento vermelho usa neutro escuro de alto contraste.
+Configurações (empresa e conta) é o diálogo `?config=empresa|conta`, disponível em **qualquer** página do app. Abrir é `<Link href="?config=conta" scroll={false}>`.
+
+### 12.2 Rotas antigas
+
+| Antiga | Nova |
+|---|---|
+| `/obras/[id]` | `/obras?id=:id` |
+| `/obras/comparar?ids=1,2` | `/obras?comparar=1,2` |
+| `/armazens` | `/obras?aba=armazens` |
+| `/armazens/[id]` | `/obras?aba=armazens&id=:id` |
+| `/acervo` | `/obras` |
+| `/fornecedores/[id]` | `/fornecedores?id=:id` |
+| `/fornecedores/importar` | `/fornecedores?importar=1` |
+| `/precos/importar` | `/precos?importar=1` |
+| `/empresa`, `/conta` | `/dashboard?config=empresa`, `/dashboard?config=conta` |
+| `/painel` | `/dashboard?aba=qualidade` |
+| `/revisao/aba?documento=&aba=` | `/revisao?documento=&aba=` |
+
+A tabela vive em `lib/rotas.ts` (`REDIRECTS_LEGADOS`) e `next.config.ts` a consome como redirects permanentes. Cada item tem `ativo`. **Quem remove uma página antiga vira o `ativo` correspondente para `true` no mesmo commit**: enquanto estiver `false` a página antiga ainda serve, porque redirect vence o sistema de arquivos. Rotas estáticas (`/fornecedores/importar`, `/obras/comparar`) ficam antes de `/:id` na lista. A query original é repassada ao destino pelo Next. Links internos novos usam `rotas.*` de `lib/rotas.ts`, nunca a rota antiga.
+
+### 12.3 Primitivos
+
+- `hooks/use-parametro-url.ts`: `useParametroUrl("aba")` e `useParametrosUrl()` (`ler`, `escrever({ id: "3", aba: null })`, `modo: "push"` para abrir, `replace` por padrão). Sem rolagem. Usa `useSearchParams`, então o componente que o chama fica dentro de `<Suspense>`.
+- `components/PainelLateral.tsx`: `<PainelLateral parametro="id" titulo="Obra" largura="md">{(id) => …}</PainelLateral>`. Já traz o `Suspense`. Abre com `?id=`, fecha com Esc, botão Fechar ou Voltar. Abaixo de 1280 px é modal (fundo escurecido, foco preso e devolvido a quem abriu); a partir de 1280 px é lateral sem fundo, a lista continua clicável e trocar o `id` troca o conteúdo sem fechar. Largura `sm` 24 rem, `md` 32 rem, `lg` 44 rem. Entrada de 200 ms e saída de 160 ms, `ease-out`, sem animação com `prefers-reduced-motion`.
+- `components/ConfiguracoesDialog.tsx`: montado em `AppShell`; abas Empresa e Conta reaproveitam `PainelEmpresa` e `PainelConta`.
+- Alvos de toque ≥ 40 px, foco visível (`outline-ring`), ícone sozinho com `aria-label`.
+
+### 12.4 Menu
+
+Menu lateral: botão primário **Novo orçamento** fixo no topo; grupo Trabalho (Início, Planejar, Orçamentos) e grupo Acervo (Obras, Fornecedores, Tabela de preços, Revisão em lote); Configurações no rodapé, junto do usuário. No celular, a barra inferior tem Início, Planejar, Orçamentos, Obras e **Mais** (Fornecedores, Tabela de preços, Revisão em lote, Configurações). A fonte dos itens é `lib/navegacao.ts`.
