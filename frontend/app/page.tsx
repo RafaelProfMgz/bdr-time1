@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SeletorTema } from "@/components/app/SeletorTema";
-import { AcessoApp } from "@/components/landing/AcessoApp";
+import { AcessoApp, CriarConta } from "@/components/landing/AcessoApp";
 import { Logo } from "@/components/Logo";
 import "./(app)/tema.css";
 
@@ -53,6 +53,7 @@ const PRINCIPIOS = [
 ];
 
 const NAO_FAZ = [
+  "Não orça a obra sozinho: entrega o histórico para o orçamentista orçar mais rápido.",
   "Não dimensiona estruturas.",
   "Não recomenda solução de engenharia.",
   "Não substitui o julgamento do orçamentista.",
@@ -146,8 +147,8 @@ export default function Inicio() {
             <div>
               <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Orçamentos inteligentes</p>
               <h1 id="titulo-principal" className="mt-4 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                O TRAÇO não orça a obra.{" "}
-                <span className="text-primary">Ele entrega o histórico para o orçamentista orçar mais rápido.</span>
+                Do pedido do cliente{" "}
+                <span className="text-primary">ao orçamento em minutos.</span>
               </h1>
               <p className="mt-6 max-w-prose text-base text-muted sm:text-lg">
                 O acervo de obras executadas vira uma base pesquisável. Você descreve o pedido e encontra obras
@@ -155,6 +156,7 @@ export default function Inicio() {
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <AcessoApp />
+                <CriarConta />
                 <a href="#como-funciona" className="inline-flex h-10 items-center rounded-md px-4 font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                   Ver como funciona
                 </a>

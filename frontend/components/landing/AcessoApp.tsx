@@ -17,3 +17,14 @@ export function AcessoApp({ variante = "primario", className = "" }: { variante?
     </Link>
   );
 }
+
+/** CTA de cadastro: some quando já há sessão. */
+export function CriarConta({ className = "" }: { className?: string }) {
+  const sessao = useSessao();
+  if (sessao) return null;
+  return (
+    <Link href="/cadastro" className={`${botao.secundario} ${className}`}>
+      Criar conta
+    </Link>
+  );
+}
