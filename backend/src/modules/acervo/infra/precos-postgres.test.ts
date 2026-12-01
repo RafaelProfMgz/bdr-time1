@@ -38,6 +38,29 @@ test("listar filtra pela empresa nos dois ramos, contra o mesmo filtro da págin
   assert.match(consultas[1].sql, /ORDER BY t\.descricao, t\.fonte, t\.vigente_desde DESC NULLS LAST, t\.id NULLS LAST/);
 });
 
+test("consultarReferencias filtra por empresa e revisão, casa todas as palavras e corta no limite", async () => {
+  const linha = (descricao: string) => ({
+    descricao, unidade: "m3", preco_unitario: "10.0000", fonte: "planilha", fornecedor: null, vigente_desde: null, origem: "a.xlsx",
+  });
+  const { client, consultas } = clienteFalso([[linha("A"), linha("B"), linha("C")]]);
+  const r = await new PrecosTx(client, EMPRESA).consultarReferencias({
+    busca: "  Aço CA_50 ", unidade: " kg ", fornecedor: " Gerdau ", limite: 2,
+  });
+  assert.deepEqual(r.precos.map((p) => p.descricao), ["A", "B"]);
+  assert.equal(r.truncado, true);
+  const { sql, valores } = consultas[0];
+  assert.equal(sql.match(/empresa_id = \$1/g)?.length, 2);
+  assert.match(sql, /c\.status IN \('aprovado', 'corrigido'\)/);
+  assert.deepEqual(valores, [EMPRESA, ["%aco%", "%ca\\_50%"], ["%aço%", "%ca\\_50%"], "kg", "%gerdau%", 3]);
+});
+
+test("consultarReferencias sem unidade nem fornecedor não filtra por eles", async () => {
+  const { client, consultas } = clienteFalso([[]]);
+  const r = await new PrecosTx(client, EMPRESA).consultarReferencias({ busca: "cimento", limite: 5 });
+  assert.deepEqual(r, { precos: [], truncado: false });
+  assert.deepEqual(consultas[0].valores, [EMPRESA, ["%cimento%"], ["%cimento%"], null, null, 6]);
+});
+
 test("listar sem busca nem categoria não filtra e busca em branco conta como ausente", async () => {
   const { client, consultas } = clienteFalso([[{ total: 0 }], []]);
   await new PrecosTx(client, EMPRESA).listar({ busca: "   ", categoria: "", limite: 100, deslocamento: 0 });

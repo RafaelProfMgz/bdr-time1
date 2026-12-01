@@ -17,6 +17,7 @@ function montar(opcoes: { atual?: PrecoAtual; detalhe?: object } = {}) {
   const aplicados: { plano: PlanoRevisao; usuario: string }[] = [];
   const tx: PrecosTransacao = {
     listar: async () => (chamadas.push("listar"), { total: 0, itens: [] }),
+    consultarReferencias: async () => (chamadas.push("consultarReferencias"), { precos: [], truncado: false }),
     detalhar: async () => (chamadas.push("detalhar"), "detalhe" in opcoes ? opcoes.detalhe : { id: 7 }),
     bloquear: async () => (chamadas.push("bloquear"), "atual" in opcoes ? opcoes.atual : atual),
     aplicar: async (_atual, plano, usuario) => { chamadas.push("aplicar"); aplicados.push({ plano, usuario }); },
@@ -37,6 +38,13 @@ test("listar e detalhar exigem preco:ver; revisar exige insumo:gerenciar", async
   await servico.detalhar(ator, EMPRESA, "7");
   await servico.revisar(ator, EMPRESA, "7", { acao: "aprovar" });
   assert.deepEqual(permissoes, ["preco:ver", "preco:ver", "insumo:gerenciar"]);
+});
+
+test("consultarReferencias exige preco:ver", async () => {
+  const { servico, permissoes, chamadas } = montar();
+  await servico.consultarReferencias(ator, EMPRESA, { busca: "cimento", limite: 5 });
+  assert.deepEqual(permissoes, ["preco:ver"]);
+  assert.deepEqual(chamadas, ["consultarReferencias"]);
 });
 
 test("detalhar devolve 404 quando o preço não existe na empresa", async () => {
@@ -89,6 +97,7 @@ test("revisão repetida com os mesmos valores é recusada na segunda vez", async
   let estado: PrecoAtual = { ...atual };
   const repositorio: PrecosRepositorio = {
     transacao: (_a, _e, _p, executar) => executar({
+      consultarReferencias: async () => ({ precos: [], truncado: false }),
       listar: async () => ({}),
       detalhar: async () => ({ ...estado }),
       bloquear: async () => ({ ...estado }),

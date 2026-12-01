@@ -11,7 +11,7 @@ import { formatarNumero } from "@/lib/formato";
 import {
   ErroPedido,
   FORMATOS_ACEITOS,
-  lerArquivoDoPedido,
+  MAXIMO_ANEXOS,
   planejar,
   salvarOrcamento,
   TAMANHO_MAXIMO,
@@ -25,7 +25,7 @@ const EXEMPLOS = [
   "Galpão de classificação com 4.000 m² no Paraná, fundação em sapata isolada.",
 ];
 
-type Turno = { pedido: string; anexo?: string } & (
+type Turno = { pedido: string; anexos: string[] } & (
   | { tipo: "processando" }
   | { tipo: "erro"; mensagem: string; lacunas: string[] }
   | ({ tipo: "pronto" } & DadosDoProjeto)
@@ -55,7 +55,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
   const router = useRouter();
   const empresa = empresaAtiva(useSessao());
   const [texto, setTexto] = useState("");
-  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivos, setArquivos] = useState<File[]>([]);
   const [erroArquivo, setErroArquivo] = useState<string | null>(null);
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [painel, setPainel] = useState<{ indice: number; aberto: boolean } | null>(null);
@@ -85,17 +85,17 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
 
   async function enviar(textoDoPedido = texto) {
     const pedido = textoDoPedido.trim();
-    if (ocupado || !empresa || (!pedido && !arquivo)) return;
+    const anexos = arquivos;
+    if (ocupado || !empresa || (!pedido && !anexos.length)) return;
 
     const indice = turnos.length;
-    const mensagem = { pedido, anexo: arquivo?.name };
+    const mensagem = { pedido, anexos: anexos.map((anexo) => anexo.name) };
     setTurnos((atuais) => [...atuais, { ...mensagem, tipo: "processando" }]);
     setTexto("");
-    setArquivo(null);
+    setArquivos([]);
     setErroArquivo(null);
     try {
-      const conteudo = arquivo ? await lerArquivoDoPedido(empresa.id, arquivo) : "";
-      const resultado = await planejar(empresa.id, [pedido, conteudo].filter(Boolean).join("\n\n"));
+      const resultado = await planejar(empresa.id, pedido, anexos);
       const selecionadas = new Set(resultado.semelhantes.slice(0, REFERENCIAS_PADRAO).map((s) => s.obra.id));
       atualizarTurno(indice, () => ({
         ...mensagem,
@@ -113,22 +113,24 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
         lacunas: err instanceof ErroPedido ? err.lacunas : [],
       }));
       setTexto((atual) => atual || textoDoPedido);
-      setArquivo((atual) => atual ?? arquivo);
+      setArquivos((atual) => (atual.length ? atual : anexos));
     }
   }
 
-  function escolherArquivo(f: File | null) {
-    setArquivo(f);
+  function escolherArquivos(escolhidos: File[]) {
     setErroArquivo(null);
-    if (!f) return;
-    const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!FORMATOS_ACEITOS.includes(ext)) {
-      setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, CSV, TXT ou MD.`);
-      setArquivo(null);
-    } else if (f.size > TAMANHO_MAXIMO) {
-      setErroArquivo("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.");
-      setArquivo(null);
+    const aceitos: File[] = [];
+    for (const f of escolhidos) {
+      const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
+      if (!FORMATOS_ACEITOS.includes(ext)) {
+        setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, CSV, TXT ou MD.`);
+      } else if (f.size > TAMANHO_MAXIMO) {
+        setErroArquivo(`${f.name} tem mais de 10 MB. Envie um arquivo menor ou cole o texto.`);
+      } else if (aceitos.length >= MAXIMO_ANEXOS) {
+        setErroArquivo(`Envie no máximo ${MAXIMO_ANEXOS} arquivos.`);
+      } else aceitos.push(f);
     }
+    setArquivos(aceitos);
   }
 
   function abrirPainel(e: MouseEvent<HTMLButtonElement>, indice: number) {
@@ -215,12 +217,12 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                   <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-primary-soft px-4 py-3 text-foreground">
                     <span className="sr-only">Você</span>
                     {turno.pedido ? <p className="whitespace-pre-wrap wrap-anywhere">{turno.pedido}</p> : null}
-                    {turno.anexo ? (
-                      <p className={`flex items-start gap-2 text-xs text-muted ${turno.pedido ? "mt-2" : ""}`}>
+                    {turno.anexos.map((anexo, posicao) => (
+                      <p key={`${anexo}-${posicao}`} className={`flex items-start gap-2 text-xs text-muted ${turno.pedido || posicao ? "mt-2" : ""}`}>
                         <Paperclip className="size-4 shrink-0" aria-hidden="true" />
-                        <span className="wrap-anywhere">{turno.anexo}</span>
+                        <span className="wrap-anywhere">{anexo}</span>
                       </p>
-                    ) : null}
+                    ))}
                   </div>
                   <div className="flex min-w-0 flex-col gap-2">
                     <p className="text-xs font-semibold text-muted">TRAÇO</p>
@@ -276,8 +278,8 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
             empresaId={empresa?.id}
             texto={texto}
             aoMudarTexto={setTexto}
-            arquivo={arquivo}
-            aoEscolherArquivo={escolherArquivo}
+            arquivos={arquivos}
+            aoEscolherArquivos={escolherArquivos}
             erro={erroArquivo}
             ocupado={ocupado}
             centralizado={!ultimoTurno}

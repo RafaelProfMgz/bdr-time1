@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { botao, card } from "@/components/ui";
-import { FORMATOS_ACEITOS } from "@/lib/servico";
+import { FORMATOS_ACEITOS, MAXIMO_ANEXOS } from "@/lib/servico";
 import { iniciarCapturaDeVoz, type CapturaDeVoz } from "@/lib/voz";
 
 const DURACAO_MAXIMA_S = 5 * 60;
@@ -25,8 +25,8 @@ export function CampoPedido({
   empresaId,
   texto,
   aoMudarTexto,
-  arquivo,
-  aoEscolherArquivo,
+  arquivos,
+  aoEscolherArquivos,
   erro,
   ocupado,
   centralizado,
@@ -36,8 +36,8 @@ export function CampoPedido({
   empresaId: string | undefined;
   texto: string;
   aoMudarTexto: (texto: string) => void;
-  arquivo: File | null;
-  aoEscolherArquivo: (arquivo: File | null) => void;
+  arquivos: File[];
+  aoEscolherArquivos: (arquivos: File[]) => void;
   erro: string | null;
   ocupado: boolean;
   centralizado: boolean;
@@ -135,15 +135,20 @@ export function CampoPedido({
     }
   }
 
-  function removerArquivo() {
-    aoEscolherArquivo(null);
+  function removerArquivo(indice: number) {
+    aoEscolherArquivos(arquivos.filter((_, posicao) => posicao !== indice));
+    if (inputArquivo.current) inputArquivo.current.value = "";
+  }
+
+  function escolherArquivos(escolhidos: FileList | null) {
+    aoEscolherArquivos([...arquivos, ...(escolhidos ?? [])]);
     if (inputArquivo.current) inputArquivo.current.value = "";
   }
 
   const gravando = gravacao.tipo === "gravando";
   const transcrevendo = gravacao.tipo === "transcrevendo";
   const preparando = gravacao.tipo === "preparando";
-  const podeEnviar = !ocupado && gravacao.tipo === "parado" && Boolean(texto.trim() || arquivo);
+  const podeEnviar = !ocupado && gravacao.tipo === "parado" && Boolean(texto.trim() || arquivos.length);
   const iconeBotao = "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
   const formulario = (
@@ -169,19 +174,23 @@ export function CampoPedido({
           aria-describedby="dica-pedido"
         />
 
-        {arquivo ? (
-          <div className="flex items-center gap-2 self-start rounded-md bg-surface-muted px-2 py-1 text-xs">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-4 shrink-0 text-muted">
-              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-              <path d="M14 3v5h5" />
-            </svg>
-            <span className="max-w-64 truncate font-mono" title={arquivo.name}>
-              {arquivo.name}
-            </span>
-            <button type="button" onClick={removerArquivo} className={botao.fantasma} aria-label={`Remover ${arquivo.name}`}>
-              Remover
-            </button>
-          </div>
+        {arquivos.length ? (
+          <ul aria-label="Arquivos anexados" className="flex flex-wrap gap-2">
+            {arquivos.map((arquivo, indice) => (
+              <li key={`${arquivo.name}-${indice}`} className="flex items-center gap-2 rounded-md bg-surface-muted px-2 py-1 text-xs">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-4 shrink-0 text-muted">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 3v5h5" />
+                </svg>
+                <span className="max-w-64 truncate font-mono" title={arquivo.name}>
+                  {arquivo.name}
+                </span>
+                <button type="button" onClick={() => removerArquivo(indice)} className={botao.fantasma} aria-label={`Remover ${arquivo.name}`}>
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
         ) : null}
 
         <div className="flex items-center justify-between gap-3">
@@ -193,16 +202,17 @@ export function CampoPedido({
               accept={FORMATOS_ACEITOS.join(",")}
               className="sr-only"
               tabIndex={-1}
-              aria-label="Arquivo do pedido (PDF, XLSX, CSV, TXT ou MD)"
-              onChange={(e) => aoEscolherArquivo(e.target.files?.[0] ?? null)}
+              multiple
+              aria-label={`Arquivos do pedido (PDF, XLSX, CSV, TXT ou MD, até ${MAXIMO_ANEXOS})`}
+              onChange={(e) => escolherArquivos(e.target.files)}
             />
             <button
               type="button"
               onClick={() => inputArquivo.current?.click()}
-              disabled={ocupado || gravando || transcrevendo || preparando}
+              disabled={ocupado || gravando || transcrevendo || preparando || arquivos.length >= MAXIMO_ANEXOS}
               className={iconeBotao}
-              aria-label="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
-              title="Anexar arquivo (PDF, XLSX, CSV, TXT ou MD)"
+              aria-label={`Anexar arquivos (PDF, XLSX, CSV, TXT ou MD, até ${MAXIMO_ANEXOS})`}
+              title={`Anexar arquivos (PDF, XLSX, CSV, TXT ou MD, até ${MAXIMO_ANEXOS})`}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-5">
                 <path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" />
@@ -253,7 +263,7 @@ export function CampoPedido({
 
       <p id="dica-pedido" className={`text-xs text-muted ${centralizado ? "sm:text-center" : ""}`}>
         <span className="hidden pointer-fine:inline">Enter envia, Shift + Enter quebra a linha. </span>
-        Anexe PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB). Ao parar a gravação, o TRAÇO transcreve e envia o pedido.
+        Anexe até 3 arquivos: PDF com texto selecionável, XLSX, CSV, TXT ou MD (até 10 MB cada). Ao parar a gravação, o TRAÇO transcreve e envia o pedido.
       </p>
       {erro || erroAudio ? (
         <p role="alert" className="text-xs text-danger">

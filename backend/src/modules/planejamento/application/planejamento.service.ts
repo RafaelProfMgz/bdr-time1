@@ -1,13 +1,18 @@
 import type { Ator } from "../../empresa/application/empresa.service";
 import {
-  BUSCAR_ITENS, LIMITE_ITENS, LIMITE_TEXTO_ITENS, LIMITE_TIPOLOGIAS, MAX_RODADAS, MAX_TOKENS_ENTENDIMENTO,
+  BUSCAR_ITENS, LIMITE_ITENS, LIMITE_TEXTO_ITENS, LIMITE_TIPOLOGIAS, MAX_TOKENS_ENTENDIMENTO,
   MAX_TOKENS_RESPOSTA, MONTAR_BUSCA, aparar, chavesDaIa, chavesParaIa, contextoDaEmpresa, ehObjeto,
   floatPython, instrucaoDaResposta, prefixo, resumoDasObras, semPrecos, sistema, textoDaMensagem,
-  textoPython, usoDaFerramenta, type Ferramenta, type Json, type Mensagem,
+  quantidadeFloat, textoPython, usoDaFerramenta, type Bloco, type ContextoTecnico, type Ferramenta, type Json, type Mensagem,
 } from "../domain/assistente";
 import {
-  BuscaIndisponivel, IaErro, PERMISSAO_PLANEJAR, atributosDaObra, atributosDoPedido, chavesJson, medidasDoPedido,
-  recompor, type Chaves, type ObrasSemelhantes,
+  COMPARAR_OBRAS, CONSULTAR_PRECOS, DETALHAR_OBRA, ErroFerramenta, LER_ANEXO, LIMITE_CHAMADAS, LIMITE_ITENS_OBRA,
+  MAX_RODADAS, MENSAGEM_LIMITE_CHAMADAS, OBRAS_PARECIDAS, SECAO_PRECOS, filtroDePreco, idDeObra, idsDeObras,
+  indiceDoAnexo, jsonPlano, nomeDoAnexo, notaDosAnexos, textoDoAnexo, type Anexo,
+} from "../domain/ferramentas";
+import {
+  BuscaIndisponivel, IaErro, PERMISSAO_PLANEJAR, RankingIndisponivel, RankingNaoFinito, atributosDaObra,
+  atributosDoPedido, chavesJson, medidasDoPedido, recompor, type Chaves, type ObrasSemelhantes,
 } from "../domain/planejamento";
 import type { Acesso, DependenciasPlanejamento } from "./portas";
 
@@ -39,15 +44,18 @@ export class PlanejamentoService {
   }
 
   /**
-   * Pedido livre: a IA monta as chaves, a busca e o ranking acham as obras e a IA comenta.
-   * Falha da IA no entendimento lança `IaErro`; falha no comentário deixa `resposta` nula com a lista válida.
+   * Pedido livre: a IA monta as chaves, a busca e o ranking acham as obras e a IA comenta, podendo consultar as
+   * ferramentas (até `LIMITE_CHAMADAS` por pergunta). Falha da IA no entendimento lança `IaErro`; falha no comentário
+   * deixa `resposta` nula com a lista válida; falha de ferramenta volta ao modelo como erro, nunca como resultado vazio.
    */
-  async assistente(ator: Ator, acesso: Acesso, pergunta: string): Promise<RespostaDoAssistente> {
+  async assistente(ator: Ator, acesso: Acesso, pergunta: string, anexos: Anexo[] = []): Promise<RespostaDoAssistente> {
     const tipologias = await this.d.dados.tipologias(ator, acesso, LIMITE_TIPOLOGIAS);
-    const instrucoes = sistema(contextoDaEmpresa(tipologias));
+    const ferramentas = this.ferramentasDaPergunta(acesso, anexos.length > 0);
+    const comPrecos = ferramentas.some(({ name }) => name === CONSULTAR_PRECOS.name);
+    const instrucoes = sistema(contextoDaEmpresa(tipologias), comPrecos ? [SECAO_PRECOS] : []);
 
     const primeira = await this.d.modelo.conversar(
-      instrucoes, [{ role: "user", content: [{ text: pergunta }] }], [MONTAR_BUSCA],
+      instrucoes, [{ role: "user", content: [{ text: pergunta + notaDosAnexos(anexos) }] }], [MONTAR_BUSCA],
       { forcar: MONTAR_BUSCA.name, maxTokens: MAX_TOKENS_ENTENDIMENTO },
     );
     const uso = usoDaFerramenta(primeira.mensagem, MONTAR_BUSCA.name);
@@ -57,34 +65,38 @@ export class PlanejamentoService {
 
     const resultado = await this.semelhantes(ator, acesso, chaves);
 
-    const ferramentas: Ferramenta[] = acesso.permissoes.includes("projeto:ver") && this.d.itens ? [BUSCAR_ITENS] : [];
     const tecnico = await this.d.dados.contextoTecnico(ator, acesso, resultado.semelhantes.map(({ obra }) => obra.id));
     const dados: Json = {
       pedido: pergunta,
       chaves_da_busca: chavesParaIa(chaves),
       faixa_usada: resultado.fator_faixa,
-      obras_semelhantes: resumoDasObras(resultado, tecnico),
+      obras_semelhantes: resumoDasObras(resultado, tecnico, Boolean(this.d.acervo)),
+      ...(anexos.length ? { anexos: anexos.map((anexo, indice) => ({ numero: indice + 1, nome: nomeDoAnexo(anexo.nome) })) } : {}),
     };
     const mensagens: Mensagem[] = [{ role: "user", content: [{ text: instrucaoDaResposta(dados) }] }];
+    const sessao: Sessao = { ator, acesso, pergunta, anexos, textos: new Map(), precosLiberados: false };
     let resposta: string | null = null;
+    let chamadas = 0;
     try {
       for (let rodada = 0; rodada < MAX_RODADAS; rodada++) {
         const r = await this.d.modelo.conversar(instrucoes, mensagens, ferramentas.length ? ferramentas : undefined,
           { maxTokens: MAX_TOKENS_RESPOSTA });
         mensagens.push(r.mensagem);
         if (r.parada !== "tool_use") {
-          resposta = semPrecos(textoDaMensagem(r.mensagem)) || null;
+          const texto = textoDaMensagem(r.mensagem);
+          resposta = (sessao.precosLiberados ? texto : semPrecos(texto)) || null;
           break;
         }
-        const retornos = [];
+        const retornos: Bloco[] = [];
         for (const bloco of Array.isArray(r.mensagem.content) ? r.mensagem.content : []) {
           const pedido = bloco.toolUse;
           if (!ehObjeto(pedido)) continue;
-          const saida = pedido.name === BUSCAR_ITENS.name && ferramentas.length
-            ? await this.executarItens(ator, acesso, ehObjeto(pedido.input) ? pedido.input : {})
-            : { erro: "ferramenta desconhecida" };
-          retornos.push({ toolResult: { toolUseId: pedido.toolUseId, content: [{ json: saida }] } });
+          retornos.push(chamadas >= LIMITE_CHAMADAS
+            ? resultadoComErro(pedido.toolUseId, MENSAGEM_LIMITE_CHAMADAS)
+            : await this.chamar(sessao, ferramentas, pedido, ++chamadas));
         }
+        if (!retornos.length) break;
+        if (chamadas >= LIMITE_CHAMADAS) retornos.push({ text: MENSAGEM_LIMITE_CHAMADAS });
         mensagens.push({ role: "user", content: retornos });
       }
     } catch (erro) {
@@ -102,12 +114,123 @@ export class PlanejamentoService {
     };
   }
 
-  private async executarItens(ator: Ator, acesso: Acesso, entrada: Record<string, unknown>) {
+  private ferramentasDaPergunta(acesso: Acesso, comAnexos: boolean): Ferramenta[] {
+    const ferramentas = [OBRAS_PARECIDAS];
+    if (acesso.permissoes.includes("projeto:ver") && this.d.itens) ferramentas.push(BUSCAR_ITENS);
+    if (this.d.acervo) {
+      ferramentas.push(DETALHAR_OBRA, COMPARAR_OBRAS);
+      if (acesso.permissoes.includes("preco:ver")) ferramentas.push(CONSULTAR_PRECOS);
+    }
+    if (comAnexos && this.d.anexos) ferramentas.push(LER_ANEXO);
+    return ferramentas;
+  }
+
+  private async chamar(sessao: Sessao, ferramentas: Ferramenta[], pedido: Record<string, unknown>, ordem: number): Promise<Bloco> {
+    const nome = typeof pedido.name === "string" ? pedido.name : "";
+    try {
+      if (!ferramentas.some((ferramenta) => ferramenta.name === nome)) throw new ErroFerramenta("ferramenta desconhecida");
+      const saida = await this.executar(sessao, nome, ehObjeto(pedido.input) ? pedido.input : {});
+      return { toolResult: { toolUseId: pedido.toolUseId, content: [{ json: saida }] } };
+    } catch (erro) {
+      return resultadoComErro(pedido.toolUseId, this.mensagemDoErro(nome, ordem, erro));
+    }
+  }
+
+  private mensagemDoErro(ferramenta: string, ordem: number, erro: unknown) {
+    if (erro instanceof ErroFerramenta) return erro.message;
+    if (erro instanceof BuscaIndisponivel) return "a busca está indisponível no momento";
+    if (erro instanceof RankingIndisponivel) return "o ranking de semelhança está indisponível no momento";
+    if (erro instanceof RankingNaoFinito) return "as medidas informadas não permitem comparar as obras";
+    this.d.avisar?.(`Ferramenta ${ferramenta} (chamada ${ordem}) falhou: ${erro instanceof Error ? erro.constructor.name : "desconhecido"}`);
+    return "falha ao executar a ferramenta";
+  }
+
+  private async executar(sessao: Sessao, nome: string, entrada: Record<string, unknown>): Promise<Json> {
+    switch (nome) {
+      case OBRAS_PARECIDAS.name: return this.executarParecidas(sessao, entrada);
+      case BUSCAR_ITENS.name: return this.executarItens(sessao.ator, sessao.acesso, entrada);
+      case DETALHAR_OBRA.name: return this.executarDetalhe(sessao, entrada);
+      case COMPARAR_OBRAS.name: return this.executarComparacao(sessao, entrada);
+      case CONSULTAR_PRECOS.name: return this.executarPrecos(sessao, entrada);
+      case LER_ANEXO.name: return this.executarAnexo(sessao, entrada);
+      default: throw new ErroFerramenta("ferramenta desconhecida");
+    }
+  }
+
+  private async executarParecidas({ ator, acesso, pergunta }: Sessao, entrada: Record<string, unknown>): Promise<Json> {
+    const chaves = await chavesDaIa(entrada, pergunta, this.d.validarChaves);
+    const resultado = await this.semelhantes(ator, acesso, chaves);
+    const tecnico = await this.d.dados.contextoTecnico(ator, acesso, resultado.semelhantes.map(({ obra }) => obra.id));
+    return jsonPlano({
+      chaves_da_busca: chavesParaIa(chaves),
+      faixa_usada: resultado.fator_faixa,
+      obras_semelhantes: resumoDasObras(resultado, tecnico, true),
+      ...(resultado.semelhantes.length ? {} : { aviso: "nenhuma obra semelhante encontrada na base da empresa" }),
+    });
+  }
+
+  private async executarDetalhe({ ator, acesso }: Sessao, entrada: Record<string, unknown>): Promise<Json> {
+    const id = idDeObra(entrada.obra_id);
+    if (id === null) throw new ErroFerramenta("informe obra_id: um número inteiro positivo");
+    const { obra, itens } = await this.acervo().obra(ator, acesso, id);
+    const historico = (await this.d.dados.contextoTecnico(ator, acesso, [id])).get(id);
+    return jsonPlano({
+      obra: { ...obra },
+      itens: itens.slice(0, LIMITE_ITENS_OBRA).map((item) => ({
+        descricao: item.descricao, unidade: item.unidade, quantidade: quantidadeFloat(item.quantidade), arquivo: item.nome_arquivo,
+      })),
+      itens_total: itens.length,
+      itens_cortados: itens.length > LIMITE_ITENS_OBRA,
+      ...(historico ? { historico_tecnico: historico as unknown as Json } : {}),
+    });
+  }
+
+  private async executarComparacao({ ator, acesso }: Sessao, entrada: Record<string, unknown>): Promise<Json> {
+    const ids = idsDeObras(entrada.obra_ids);
+    const encontradas = await this.acervo().obras(ator, acesso, ids);
+    if (!encontradas.length) throw new ErroFerramenta("nenhuma das obras foi encontrada na sua empresa");
+    const tecnico = await this.d.dados.contextoTecnico(ator, acesso, encontradas.map(({ id }) => id));
+    const achadas = new Set(encontradas.map(({ id }) => id));
+    return jsonPlano({
+      obras: [...encontradas].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).map((obra) => {
+        const historico: ContextoTecnico | undefined = tecnico.get(obra.id);
+        return { ...obra, ...(historico ? { historico_tecnico: historico as unknown as Json } : {}) };
+      }),
+      nao_encontradas: ids.filter((id) => !achadas.has(id)),
+    });
+  }
+
+  private async executarPrecos(sessao: Sessao, entrada: Record<string, unknown>): Promise<Json> {
+    const { precos, truncado } = await this.acervo().precos(sessao.ator, sessao.acesso, filtroDePreco(entrada));
+    if (precos.length) sessao.precosLiberados = true;
+    return jsonPlano({
+      precos: precos.map((preco) => ({ ...preco })),
+      truncado,
+      ...(precos.length ? {} : { aviso: "nenhum preço revisado encontrado para esta busca" }),
+    });
+  }
+
+  private async executarAnexo(sessao: Sessao, entrada: Record<string, unknown>): Promise<Json> {
+    const indice = indiceDoAnexo(entrada.anexo, sessao.anexos);
+    const anexo = sessao.anexos[indice];
+    let texto = sessao.textos.get(indice);
+    if (texto === undefined) {
+      texto = await (this.d.anexos as NonNullable<DependenciasPlanejamento["anexos"]>).ler(anexo.nome, anexo.conteudo);
+      sessao.textos.set(indice, texto);
+    }
+    return { anexo: nomeDoAnexo(anexo.nome), ...textoDoAnexo(texto) };
+  }
+
+  private acervo() {
+    return this.d.acervo as NonNullable<DependenciasPlanejamento["acervo"]>;
+  }
+
+  private async executarItens(ator: Ator, acesso: Acesso, entrada: Record<string, unknown>): Promise<Json> {
     const texto = prefixo(aparar(entrada.texto ? textoPython(entrada.texto) : ""), LIMITE_TEXTO_ITENS);
-    if (!texto) return { erro: "informe o texto" };
+    if (!texto) throw new ErroFerramenta("informe o texto");
     const fornecedor = entrada.fornecedor;
     const podeInsumo = acesso.permissoes.includes("insumo:ver");
-    if (fornecedor && !podeInsumo) return { erro: "sem permissão para filtrar por fornecedor" };
+    if (fornecedor && !podeInsumo) throw new ErroFerramenta("sem permissão para filtrar por fornecedor");
     const quantidade = entrada.quantidade ? floatPython(entrada.quantidade) : null;
     const r = await (this.d.itens as NonNullable<DependenciasPlanejamento["itens"]>).buscar(ator, acesso, {
       texto,
@@ -128,3 +251,18 @@ export class PlanejamentoService {
     };
   }
 }
+
+interface Sessao {
+  ator: Ator;
+  acesso: Acesso;
+  pergunta: string;
+  anexos: Anexo[];
+  /** Texto já extraído de cada anexo, para não reler o mesmo arquivo na pergunta. */
+  textos: Map<number, string>;
+  /** Uma consulta de preço devolveu valores: só então o comentário pode citar preço. */
+  precosLiberados: boolean;
+}
+
+const resultadoComErro = (toolUseId: unknown, erro: string): Bloco => ({
+  toolResult: { toolUseId, content: [{ json: { erro } }], status: "error" },
+});

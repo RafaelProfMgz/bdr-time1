@@ -56,8 +56,10 @@ class Consultas {
         return this.obra(consulta.id, consulta.offset);
       case "referencias":
         return this.referencias();
+      case "referencias-das-obras":
+        return this.referencias(consulta.ids);
       case "referencia": {
-        const [referencia] = await this.referencias(consulta.id);
+        const [referencia] = await this.referencias([consulta.id]);
         if (!referencia) throw new ErroAcesso(404, "Obra não encontrada");
         return { ...referencia, itens: await this.itens(consulta.id), pode_ver_precos: this.precos };
       }
@@ -109,11 +111,11 @@ class Consultas {
     `, [this.empresa, id, this.precos, offset === undefined ? 5000 : 51, offset ?? 0])).rows;
   }
 
-  private async referencias(id?: number) {
+  private async referencias(filtro?: number[]) {
     const obras = (await this.client.query<Obra>(`
-      SELECT ${colunasObra} FROM obra WHERE empresa_id = $1 AND ($2::integer IS NULL OR id = $2)
+      SELECT ${colunasObra} FROM obra WHERE empresa_id = $1 AND ($2::integer[] IS NULL OR id = ANY($2::integer[]))
       ORDER BY ano DESC NULLS LAST, id
-    `, [this.empresa, id ?? null])).rows;
+    `, [this.empresa, filtro ?? null])).rows;
     if (!obras.length) return [];
 
     const ids = obras.map((obra) => obra.id);
