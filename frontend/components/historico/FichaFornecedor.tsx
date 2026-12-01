@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { Arquivos } from "@/components/historico/Arquivos";
 import { Carregando, Moeda } from "@/components/historico/comum";
 import { Alerta, card, Texto } from "@/components/ui";
@@ -9,10 +8,11 @@ import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData } from "@/lib/formato";
 import { formatarCnpj, type FornecedorDetalhe } from "@/lib/historico";
+import { rotas } from "@/lib/rotas";
 import { TabelaRolavel } from "@/components/TabelaRolavel";
 
-export function FichaFornecedor() {
-  const { id } = useParams<{ id: string }>();
+/** Detalhe do fornecedor, exibido no painel lateral de `/fornecedores?id=`. */
+export function FichaFornecedor({ id }: { id: string }) {
   const empresa = empresaAtiva(useSessao());
   const consulta = useConsultaAcervo<FornecedorDetalhe>(empresa?.id, `/fornecedores/${encodeURIComponent(id)}`);
 
@@ -22,7 +22,7 @@ export function FichaFornecedor() {
     return (
       <Alerta tom="danger" titulo={consulta.ausente ? "Fornecedor não encontrado" : "Erro ao consultar o fornecedor"}>
         <p>{consulta.erro}</p>
-        <Link href="/fornecedores" className="font-medium underline">
+        <Link href={rotas.fornecedores()} scroll={false} className="font-medium underline">
           Voltar aos fornecedores
         </Link>
       </Alerta>
@@ -38,18 +38,15 @@ export function FichaFornecedor() {
   ];
 
   return (
-    <>
-      <title>{`${f.razao_social} | Fornecedores | TRAÇO`}</title>
+    <div className="flex flex-col gap-5">
       <div>
-        <Link href="/fornecedores" className="text-xs text-primary hover:underline">
-          Fornecedores
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">{f.razao_social}</h1>
-        {f.nome_fantasia ? <p className="mt-1 text-muted">{f.nome_fantasia}</p> : null}
+        <h3 className="text-lg font-semibold wrap-anywhere">{f.razao_social}</h3>
+        {f.nome_fantasia ? <p className="text-sm text-muted">{f.nome_fantasia}</p> : null}
+        {!f.ativo ? <p className="text-sm text-warning">Fornecedor inativo</p> : null}
       </div>
 
       <section aria-label="Dados do fornecedor" className={`${card} p-4`}>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
           {dados.map(([rotulo, valor]) => (
             <div key={rotulo}>
               <dt className="text-xs text-muted">{rotulo}</dt>
@@ -62,10 +59,10 @@ export function FichaFornecedor() {
       </section>
 
       <section aria-labelledby="titulo-insumos" className="flex flex-col gap-3">
-        <h2 id="titulo-insumos" className="text-lg font-semibold">
+        <h3 id="titulo-insumos" className="text-base font-semibold">
           Insumos fornecidos
           <span className="ml-2 text-sm font-normal text-muted">{f.precos.length} preços</span>
-        </h2>
+        </h3>
         {!f.pode_ver_precos ? (
           <p className="text-sm text-muted">Os preços aparecem só para quem tem permissão de ver custos e preços.</p>
         ) : null}
@@ -73,7 +70,7 @@ export function FichaFornecedor() {
           <p className="text-sm text-muted">Nenhum insumo com preço deste fornecedor.</p>
         ) : (
           <TabelaRolavel rotulo="Insumos e preços do fornecedor">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="w-full min-w-[30rem] text-left text-sm">
               <caption className="sr-only">Insumos e preços do fornecedor</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
                 <tr>
@@ -103,6 +100,6 @@ export function FichaFornecedor() {
       </section>
 
       <Arquivos empresa={empresa.id} entidade="fornecedor" entidadeId={f.id} titulo="Arquivos do fornecedor" />
-    </>
+    </div>
   );
 }

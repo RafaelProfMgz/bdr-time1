@@ -99,7 +99,8 @@ test("importar fornecedores: da lista vazia ao modelo, mapeamento, revisão das 
 
   await expect(page.getByText("Nenhum fornecedor cadastrado nesta empresa.", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Importar planilha" }).last().click();
-  await expect(page).toHaveURL(/\/fornecedores\/importar$/);
+  await expect(page).toHaveURL(/\/fornecedores\?importar=1$/);
+  await expect(page.getByRole("dialog", { name: "Importar fornecedores" })).toBeVisible();
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar modelo" }).click();
@@ -149,6 +150,23 @@ test("importar fornecedores: da lista vazia ao modelo, mapeamento, revisão das 
     "2 fornecedores criados, 0 atualizados, 1 ignorado e 0 linhas excluídas.");
   await expect(page.getByRole("list", { name: "Fornecedores gravados" }).getByRole("link")).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Ver fornecedores" })).toHaveAttribute("href", "/fornecedores");
+  await page.getByRole("link", { name: "Ver fornecedores" }).click();
+  await expect(page).toHaveURL(/\/fornecedores$/);
+  await expect(page.getByRole("dialog", { name: "Importar fornecedores" })).toHaveCount(0);
+});
+
+test("importar fornecedores: arrastar e soltar a planilha na zona de arquivo", async ({ page }) => {
+  const chamadas = await simularApi(page, apiDeImportacao());
+  await entrar(page);
+  await page.goto("/fornecedores?importar=1");
+  const dados = await page.evaluateHandle(() => {
+    const t = new DataTransfer();
+    t.items.add(new File(["Nome da empresa;CNPJ;Município\nFictícia Materiais Ltda;00.990.022/0001-46;Cidade Fictícia\n"], "arrastada.csv", { type: "text/csv" }));
+    return t;
+  });
+  await page.getByText("Arraste o arquivo para cá").dispatchEvent("drop", { dataTransfer: dados });
+  await expect(page.getByRole("heading", { name: "2. Leitura e colunas" })).toBeVisible();
+  expect(chamadas.find((c) => c.caminho === "/fornecedores/importacoes/leitura")?.corpo).toContain('filename="arrastada.csv"');
 });
 
 test("importar fornecedores: arquivo recusado pela API mostra a orientação e não segue", async ({ page }) => {
@@ -156,7 +174,7 @@ test("importar fornecedores: arquivo recusado pela API mostra a orientação e n
     ? { status: 422, json: { detail: "O CSV não está em UTF-8. No Excel, use \"Salvar como\" > \"CSV UTF-8 (delimitado por vírgulas)\"." } }
     : undefined)]);
   await entrar(page);
-  await page.goto("/fornecedores/importar");
+  await page.goto("/fornecedores?importar=1");
   await page.getByLabel("Planilha de fornecedores").setInputFiles({ name: "latin1.csv", mimeType: "text/csv", buffer: Buffer.from("Raz\xe3o", "latin1") });
   await expect(page.getByRole("alert").filter({ hasText: "Não foi possível continuar" })).toContainText("O CSV não está em UTF-8.");
   await expect(page.getByRole("heading", { name: "2. Leitura e colunas" })).toHaveCount(0);

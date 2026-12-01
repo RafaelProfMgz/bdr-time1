@@ -4,7 +4,9 @@ import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { Alerta, botao, campo, card, NaoIdentificado } from "@/components/ui";
+import { ZonaDeArquivo } from "@/components/historico/ZonaDeArquivo";
 import { formatarData } from "@/lib/formato";
+import { rotas } from "@/lib/rotas";
 import { FORMATOS_ACEITOS, mensagensDoErro, TAMANHO_MAXIMO, type OpcoesDeLeitura } from "@/lib/importacao";
 import {
   baixarModeloDePrecos, confirmarImportacaoDePrecos, criarImportacaoDePrecos, definirParametros, editarLinhaDePreco, lerTabela,
@@ -552,12 +554,12 @@ function Resultado({ lote, aoRecomecar }: { lote: ImportacaoDePrecos; aoRecomeca
       {fichas.length ? (
         <ul aria-label="Fichas dos fornecedores" className="flex flex-col gap-1 text-sm">
           {fichas.map((f) => (
-            <li key={f.id}><Link href={`/fornecedores/${f.id}`} className="text-primary underline">{f.razao_social}</Link></li>
+            <li key={f.id}><Link href={rotas.fornecedores({ id: f.id })} className="text-primary underline">{f.razao_social}</Link></li>
           ))}
         </ul>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Link href="/precos" className={botao.primario}>Ver tabela de preços</Link>
+        <Link href={rotas.precos()} className={botao.primario}>Ver tabela de preços</Link>
         <button type="button" className={botao.secundario} onClick={aoRecomecar}>Importar outra tabela</button>
       </div>
     </section>
@@ -574,7 +576,6 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
   const [lote, setLote] = useState<ImportacaoDePrecos | null>(null);
   const [carregando, setCarregando] = useState<string | null>(null);
   const [erros, setErros] = useState<string[]>([]);
-  const [entrada, setEntrada] = useState(0);
 
   function recomecar() {
     setArquivo(null);
@@ -583,7 +584,6 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
     setMapeamento(null);
     setLote(null);
     setErros([]);
-    setEntrada((n) => n + 1);
   }
 
   async function ler(escolhido: File, novas: OpcoesDeLeitura, modoEscolhido = modo) {
@@ -656,21 +656,17 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
           CSV em UTF-8 (vírgula ou ponto e vírgula), XLSX ou XLSM, até 10 MiB e 5.000 linhas de dados. Macros, fórmulas e vínculos
           não são executados: valem os valores gravados nas células. Cada linha é um preço unitário.
         </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Tabela de preços
-            <input
-              key={entrada}
-              type="file"
-              accept={FORMATOS_ACEITOS}
-              className="text-sm font-normal"
-              onChange={(e) => {
-                const escolhido = e.target.files?.[0] ?? null;
-                setArquivo(escolhido);
-                if (escolhido) void ler(escolhido, {});
-              }}
-            />
-          </label>
+        <ZonaDeArquivo
+          rotulo="Tabela de preços"
+          aceitos={FORMATOS_ACEITOS}
+          arquivo={arquivo}
+          ocupado={carregando}
+          aoEscolher={(escolhido) => {
+            setArquivo(escolhido);
+            void ler(escolhido, {});
+          }}
+        />
+        <div>
           <button
             type="button"
             className={botao.secundario}
@@ -680,7 +676,6 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
             Baixar modelo ({MODOS[modo].rotulo.toLowerCase()})
           </button>
         </div>
-        {carregando ? <p role="status" className="text-sm text-muted">{carregando}</p> : null}
         <Erros titulo="Não foi possível continuar" erros={erros} />
       </section>
 
