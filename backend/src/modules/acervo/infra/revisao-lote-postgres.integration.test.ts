@@ -30,6 +30,7 @@ const config = host ? readConfig({
 
 type Lado = { empresa: string; ator: Ator; documento: number; obra: number };
 const lados = {} as Record<"A" | "B", Lado>;
+let superado: Lado;
 let comercial: Ator;
 let postgres: PostgresService;
 let servico: RevisaoLoteService;
@@ -101,6 +102,13 @@ before(async () => {
   await preco(A, "Materiais", 2, { unidade: "XYZ" });
   await preco(A, "Outra", 1);
   await item(B, "Orçamento", 1);
+  const { id: documento } = await um<{ id: number }>(`
+    INSERT INTO documento (empresa_id, obra_id, nome_arquivo, s3_key, sha256, status)
+    VALUES ($1, $2, 'Lote A antigo.xlsx', $3, $4, 'superado') RETURNING id
+  `, [A.empresa, A.obra, `lote/${run}/A-antigo`, `${run}S`.padEnd(64, "0")]);
+  superado = { ...A, documento };
+  await item(superado, "Orçamento", 1);
+  await preco(superado, "Materiais", 1);
 });
 
 after(async () => {
@@ -169,7 +177,7 @@ test("PostgreSQL real: incluir alertas exige justificativa e nada muda sem ela",
   const { A } = lados;
   const resultado = await servico.aprovar(A.ator, A.empresa, { documentoId: A.documento, aba: "Orçamento", incluirAlertas: true });
   assert.deepEqual(resultado, { invalida: "Informe a justificativa para aprovar também as linhas com alerta." });
-  const { rows: [{ pendentes }] } = await dono.query("SELECT count(*)::int AS pendentes FROM item_planilha WHERE empresa_id = $1 AND status = 'pendente'", [A.empresa]);
+  const { rows: [{ pendentes }] } = await dono.query("SELECT count(*)::int AS pendentes FROM item_planilha WHERE documento_id = $1 AND status = 'pendente'", [A.documento]);
   assert.equal(pendentes, 36);
 });
 
@@ -227,4 +235,18 @@ test("PostgreSQL real: a aprovação não toca nas linhas de outra empresa", opc
   const { B } = lados;
   const { rows: [linha] } = await dono.query("SELECT status FROM item_planilha WHERE empresa_id = $1", [B.empresa]);
   assert.equal(linha.status, "pendente");
+});
+
+test("PostgreSQL real: documento superado fica fora do detalhe e da aprovação em lote", opcoes, async () => {
+  const naoEncontrada = (erro: unknown) => erro instanceof ErroAcesso && erro.status === 404;
+  for (const aba of ["Orçamento", "Materiais"]) {
+    await assert.rejects(servico.detalhar(superado.ator, superado.empresa, { documentoId: superado.documento, aba }), naoEncontrada);
+    await assert.rejects(servico.aprovar(superado.ator, superado.empresa, {
+      documentoId: superado.documento, aba, incluirAlertas: true, justificativa: "Conferi",
+    }), naoEncontrada);
+  }
+  const { rows } = await dono.query(`
+    SELECT status FROM item_planilha WHERE documento_id = $1
+    UNION ALL SELECT status FROM custo_insumo_referencia WHERE documento_id = $1`, [superado.documento]);
+  assert.deepEqual(rows, [{ status: "pendente" }, { status: "pendente" }]);
 });

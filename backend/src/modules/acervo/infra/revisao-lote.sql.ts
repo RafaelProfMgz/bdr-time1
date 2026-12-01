@@ -15,11 +15,13 @@ export const linhasMarcadas = `
            c.preco_unitario AS valor, c.quantidade, c.custo_orcado AS total, c.status
     FROM custo_insumo_referencia c
     WHERE c.empresa_id = $1 AND ($2::int IS NULL OR c.documento_id = $2) AND ($3::text IS NULL OR c.aba = $3)
+      AND EXISTS (SELECT 1 FROM documento d WHERE d.id = c.documento_id AND d.empresa_id = $1 AND d.status <> 'superado')
     UNION ALL
     SELECT 'item'::text, i.id, i.documento_id, i.aba, i.linha, i.descricao, i.unidade,
            i.custo_unitario, i.quantidade, i.custo_total, i.status
     FROM item_planilha i
     WHERE i.empresa_id = $1 AND ($2::int IS NULL OR i.documento_id = $2) AND ($3::text IS NULL OR i.aba = $3)
+      AND EXISTS (SELECT 1 FROM documento d WHERE d.id = i.documento_id AND d.empresa_id = $1 AND d.status <> 'superado')
   ),
   marcada AS (
     SELECT b.*, array_remove(ARRAY[
@@ -48,8 +50,7 @@ const abasPendentes = `
   SELECT m.documento_id, d.nome_arquivo, m.aba, ${contagens}
   FROM marcada m
   JOIN documento d ON d.id = m.documento_id AND d.empresa_id = $1
-  WHERE d.status <> 'superado'
-    AND ($8::text IS NULL OR d.nome_arquivo ILIKE $8 OR m.aba ILIKE $8)
+  WHERE ($8::text IS NULL OR d.nome_arquivo ILIKE $8 OR m.aba ILIKE $8)
   GROUP BY m.documento_id, d.nome_arquivo, m.aba
   HAVING count(*) FILTER (WHERE m.status = 'pendente') > 0`;
 
