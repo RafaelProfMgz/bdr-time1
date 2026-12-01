@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ArquivoRecusado, COLUNAS_MAXIMAS, LINHAS_MAXIMAS, LINHAS_VAZIAS_MAX, TAMANHO_MAXIMO } from "../../domain/importacao/planilha";
+import { ArquivoRecusado, COLUNAS_MAXIMAS, DESCOMPACTADO_MAXIMO, LINHAS_MAXIMAS, LINHAS_VAZIAS_MAX, TAMANHO_MAXIMO } from "../../domain/importacao/planilha";
 import { ALERTA_MACROS, ALERTA_VINCULOS, lerPlanilha } from "./leitor-planilha";
 import { comMacros, reempacotar, xlsx, zip } from "./planilhas-de-teste";
 
@@ -75,6 +75,35 @@ test("zip que se declara grande demais depois de descompactado é recusado antes
   const planilha = await xlsx({ A: [["Nome"], ["Exemplo"]] });
   const bomba = reempacotar(planilha, (_nome, dados) => dados, [{ nome: "xl/media/bomba.bin", dados: Buffer.alloc(10), declarado: 200 * 1024 * 1024 }]);
   await assert.rejects(lerPlanilha("a.xlsx", bomba), recusa(/grande demais depois de descompactada/));
+});
+
+test("zip que declara pouco e infla mais é medido pelo tamanho real", async () => {
+  const planilha = await xlsx({ A: [["Nome"], ["Exemplo"]] });
+  const mentirosa = reempacotar(planilha, (_nome, dados) => dados, [{ nome: "xl/media/mente.bin", dados: Buffer.alloc(64 * 1024), declarado: 10 }]);
+  await assert.rejects(lerPlanilha("a.xlsx", mentirosa), recusa(/tamanho declarado de um arquivo interno não confere/));
+  const bomba = reempacotar(planilha, (_nome, dados) => dados,
+    [{ nome: "xl/media/bomba.bin", dados: Buffer.alloc(DESCOMPACTADO_MAXIMO + 1), declarado: 10 }]);
+  assert.ok(bomba.length < TAMANHO_MAXIMO);
+  await assert.rejects(lerPlanilha("a.xlsx", bomba), recusa(/grande demais depois de descompactada/));
+  const metodo = Buffer.from(planilha);
+  metodo.writeUInt16LE(12, metodo.readUInt32LE(metodo.length - 6) + 10);
+  await assert.rejects(lerPlanilha("a.xlsx", metodo), recusa(/compressão não suportada/));
+});
+
+test("XLSX: a escolha automática ignora abas ocultas, que continuam listadas e escolhíveis", async () => {
+  const planilha = await xlsx({ Oculta: [["Nome"], ["Escondido"]], Visivel: [["Nome"], ["À vista"]] }, ["Oculta"]);
+  const automatica = await lerPlanilha("a.xlsx", planilha);
+  assert.deepEqual(automatica.abas, ["Oculta", "Visivel"]);
+  assert.equal(automatica.aba, "Visivel");
+  assert.deepEqual(textos(automatica.linhas), [["À vista"]]);
+  assert.deepEqual(textos((await lerPlanilha("a.xlsx", planilha, { aba: "Oculta" })).linhas), [["Escondido"]]);
+  const soOculta = await xlsx({ Oculta: [["Nome"], ["Escondido"]] }, ["Oculta"]);
+  await assert.rejects(lerPlanilha("a.xlsx", soOculta), recusa(/nenhuma linha preenchida/));
+});
+
+test("XLSX: aba com mais de 5.000 linhas de dados é recusada", async () => {
+  const planilha = await xlsx({ Dados: [["Nome"], ...Array.from({ length: LINHAS_MAXIMAS + 1 }, (_, i) => [`Linha ${i}`])] });
+  await assert.rejects(lerPlanilha("a.xlsx", planilha), recusa(/mais de 5\.000 linhas/));
 });
 
 test("XLSX com várias abas: escolha da aba e da linha do cabeçalho, tipos das células", async () => {

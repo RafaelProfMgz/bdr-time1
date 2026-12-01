@@ -1,14 +1,14 @@
 import { crc32, deflateRawSync } from "node:zlib";
 import ExcelJS from "exceljs";
-import { entradasDoZip, lerEntrada } from "./zip";
+import { descompactar, entradasDoZip } from "./zip";
 
 /** Planilhas sintéticas para os testes da importação. Nenhum dado real. */
 export type Celulas = (string | number | boolean | Date | null | { formula: string; result?: unknown })[];
 
-export async function xlsx(abas: Record<string, Celulas[]>): Promise<Buffer> {
+export async function xlsx(abas: Record<string, Celulas[]>, ocultas: string[] = []): Promise<Buffer> {
   const livro = new ExcelJS.Workbook();
   for (const [nome, linhas] of Object.entries(abas)) {
-    const aba = livro.addWorksheet(nome);
+    const aba = livro.addWorksheet(nome, { state: ocultas.includes(nome) ? "hidden" : "visible" });
     linhas.forEach((linha, i) => linha.forEach((valor, j) => {
       if (valor !== null) aba.getCell(i + 1, j + 1).value = valor as ExcelJS.CellValue;
     }));
@@ -66,11 +66,9 @@ export function zip(arquivos: Arquivo[]): Buffer {
 /** Reempacota o .xlsx: troca o conteúdo de entradas e acrescenta outras (macros, vínculos). */
 export function reempacotar(original: Buffer, mudar: (nome: string, dados: Buffer) => Buffer, extras: Arquivo[] = []): Buffer {
   const entradas = entradasDoZip(original, 10000);
-  if (typeof entradas === "string") throw new Error("zip de teste ilegível");
-  return zip([
-    ...entradas.map((entrada) => ({ nome: entrada.nome, dados: mudar(entrada.nome, lerEntrada(original, entrada, 50 * 1024 * 1024)!) })),
-    ...extras,
-  ]);
+  const arquivos = typeof entradas === "string" ? entradas : descompactar(original, entradas, 50 * 1024 * 1024);
+  if (typeof arquivos === "string") throw new Error("zip de teste ilegível");
+  return zip([...[...arquivos].map(([nome, dados]) => ({ nome, dados: mudar(nome, dados) })), ...extras]);
 }
 
 /** Transforma o .xlsx em .xlsm com um projeto VBA (bytes sintéticos, nunca executados). */
