@@ -34,3 +34,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Capturas de tela
+
+`npm run capturas` gera PNGs de página inteira de todas as telas (públicas e autenticadas) com a API simulada de `e2e/api-simulada.ts` e dados 100% fictícios definidos em `capturas/dados-capturas.ts`, úteis para documentação e divulgação. As imagens saem em `capturas-saida/desktop` (1440 px) e `capturas-saida/mobile` (390 px); defina `OUT_DIR` para usar outra pasta. O script usa o `playwright.capturas.config.ts` (porta 3101) e não roda no `npm run test:e2e`.
