@@ -3,27 +3,29 @@
   color-scheme: light;
   --background: #F4F4F3;
   --surface: #FFFFFF;
-  --primary: #A51F2B;
+  --primary: #0E5A5F;
   --secondary: #414141;
-  --accent: #B77943;
+  --accent: #F2B705;
   --foreground: #252525;
   --border: #DDDDDA;
+  --danger: #B42318;
 
   --surface-muted: color-mix(in srgb, var(--secondary) 6%, var(--surface));
   --muted: var(--secondary);
   --border-input: var(--secondary);
-  --primary-hover: color-mix(in srgb, var(--primary) 88%, black);
+  --primary-hover: #0A4448;
   --primary-foreground: #FFFFFF;
   --primary-text: var(--primary);
-  --primary-soft: color-mix(in srgb, var(--primary) 8%, var(--surface));
-  --accent-foreground: #252525;
-  --ring: var(--primary);
+  --primary-soft: #E6F1F1;
+  --accent-foreground: #161512;
+  --ring: #1B7A80;
 
-  --chart-1: var(--primary);
-  --chart-2: var(--secondary);
-  --chart-3: var(--accent);
-  --chart-4: var(--muted);
-  --chart-5: var(--foreground);
+  /* Séries distinguíveis também por luminosidade; gráficos devem somar marcador, rótulo ou padrão. */
+  --chart-1: #0E5A5F;
+  --chart-2: #A67C00;
+  --chart-3: #4B5E9E;
+  --chart-4: #7D796E;
+  --chart-5: #8A5A9E;
   /* Sidebar (shadcn) usa a paleta do Traço; claro/escuro vêm junto. */
   --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
@@ -46,18 +48,24 @@
     color-scheme: dark;
     --background: #18191B;
     --surface: #25272A;
-    --primary: #D64C58;
+    --primary: #4DB6BB;
     --secondary: #A5A5A5;
-    --accent: #D9A16F;
+    --accent: #F2B705;
     --foreground: #F2F2F2;
     --border: #3D4043;
 
-    --primary-hover: color-mix(in srgb, var(--primary) 88%, white);
-    /* A cor da marca permanece nos preenchimentos; texto pequeno requer mais contraste. */
-    --primary-text: color-mix(in srgb, var(--primary) 78%, white);
-    --primary-foreground: #080809;
-    --accent-foreground: #252525;
-    --ring: var(--primary-text);
+    --primary-hover: #7ACDD1;
+    --primary-text: var(--primary);
+    --primary-foreground: #062B2E;
+    --primary-soft: #0F3A3D;
+    --accent-foreground: #161512;
+    --danger: #F97066;
+    --ring: #4DB6BB;
+    --chart-1: #4DB6BB;
+    --chart-2: #F2B705;
+    --chart-3: #8FA2E0;
+    --chart-4: #A5A5A5;
+    --chart-5: #C79BDB;
   }
 }
 
@@ -65,18 +73,24 @@
   color-scheme: dark;
   --background: #18191B;
   --surface: #25272A;
-  --primary: #D64C58;
+  --primary: #4DB6BB;
   --secondary: #A5A5A5;
-  --accent: #D9A16F;
+  --accent: #F2B705;
   --foreground: #F2F2F2;
   --border: #3D4043;
 
-  --primary-hover: color-mix(in srgb, var(--primary) 88%, white);
-  /* A cor da marca permanece nos preenchimentos; texto pequeno requer mais contraste. */
-  --primary-text: color-mix(in srgb, var(--primary) 78%, white);
-  --primary-foreground: #080809;
-  --accent-foreground: #252525;
-  --ring: var(--primary-text);
+  --primary-hover: #7ACDD1;
+  --primary-text: var(--primary);
+  --primary-foreground: #062B2E;
+  --primary-soft: #0F3A3D;
+  --accent-foreground: #161512;
+  --danger: #F97066;
+  --ring: #4DB6BB;
+  --chart-1: #4DB6BB;
+  --chart-2: #F2B705;
+  --chart-3: #8FA2E0;
+  --chart-4: #A5A5A5;
+  --chart-5: #C79BDB;
 }
 
 @media print {
@@ -85,11 +99,11 @@
     color-scheme: light;
     --background: #FFFFFF;
     --surface: #FFFFFF;
-    --primary: #A51F2B;
-    --primary-text: #A51F2B;
+    --primary: #0E5A5F;
+    --primary-text: #0E5A5F;
     --primary-foreground: #FFFFFF;
     --secondary: #414141;
-    --accent: #B77943;
+    --accent: #F2B705;
     --foreground: #252525;
     --border: #DDDDDA;
   }

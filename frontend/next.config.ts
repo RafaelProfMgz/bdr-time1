@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { redirectsAtivos } from "./lib/rotas";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -8,7 +9,11 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   async redirects() {
-    return [{ source: "/orcamentos/:caminho*", destination: "/historicos/:caminho*", permanent: true }];
+    return [
+      { source: "/orcamentos/:caminho*", destination: "/historicos/:caminho*", permanent: true },
+      // Rotas antigas absorvidas por painéis e abas; cada item só vale depois de `ativo: true` em lib/rotas.ts.
+      ...redirectsAtivos(),
+    ];
   },
   // PWA: o service worker nunca pode ficar preso em cache, senão as atualizações não chegam.
   async headers() {

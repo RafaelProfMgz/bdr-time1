@@ -9,17 +9,17 @@
   --border-input: #7d796e; /* concreto-500 */
   --foreground: #161512; /* concreto-950 */
   --muted: #635f56; /* concreto-600 */
-  --primary: #285283; /* aço-600 */
-  --primary-hover: #22436b; /* aço-700 */
+  --primary: #0e5a5f; /* petróleo-600 */
+  --primary-hover: #0a4448; /* petróleo-700 */
   --primary-foreground: #ffffff;
-  --primary-soft: #eef4fa; /* aço-50 */
-  --accent: #f76b15; /* sinal-500 */
+  --primary-soft: #e6f1f1; /* petróleo-50 */
+  --accent: #f2b705; /* sinal-500 */
   --accent-foreground: #161512;
   --success: #047857; /* emerald-700 */
   --warning: #92400e; /* amber-800 */
   --warning-bg: #fffbeb; /* amber-50 */
-  --danger: #b91c1c; /* red-700 */
-  --ring: #5585bb; /* aço-400 */
+  --danger: #b42318; /* perigo-600 */
+  --ring: #1b7a80; /* petróleo-500 */
   color-scheme: light;
 }
 
@@ -33,17 +33,17 @@
     --border-input: #7d796e; /* concreto-500 */
     --foreground: #f7f7f5; /* concreto-50 */
     --muted: #9c988c; /* concreto-400 */
-    --primary: #87acd3; /* aço-300 */
-    --primary-hover: #b6cde6; /* aço-200 */
-    --primary-foreground: #121f31; /* aço-950 */
-    --primary-soft: #1c304a; /* aço-900 */
-    --accent: #ff8a3d; /* sinal-400 */
+    --primary: #4db6bb; /* petróleo-300 */
+    --primary-hover: #7acdd1; /* petróleo-200 */
+    --primary-foreground: #062b2e; /* petróleo-950 */
+    --primary-soft: #0f3a3d; /* petróleo-900 */
+    --accent: #f2b705; /* sinal-500 */
     --accent-foreground: #161512;
     --success: #34d399; /* emerald-400 */
     --warning: #fde68a; /* amber-200 */
     --warning-bg: #451a03; /* amber-950 */
-    --danger: #f87171; /* red-400 */
-    --ring: #87acd3; /* aço-300 */
+    --danger: #f97066; /* perigo-400 */
+    --ring: #4db6bb; /* petróleo-300 */
     color-scheme: dark;
   }
 }
@@ -56,17 +56,17 @@
   --border-input: #7d796e; /* concreto-500 */
   --foreground: #f7f7f5; /* concreto-50 */
   --muted: #9c988c; /* concreto-400 */
-  --primary: #87acd3; /* aço-300 */
-  --primary-hover: #b6cde6; /* aço-200 */
-  --primary-foreground: #121f31; /* aço-950 */
-  --primary-soft: #1c304a; /* aço-900 */
-  --accent: #ff8a3d; /* sinal-400 */
+  --primary: #4db6bb; /* petróleo-300 */
+  --primary-hover: #7acdd1; /* petróleo-200 */
+  --primary-foreground: #062b2e; /* petróleo-950 */
+  --primary-soft: #0f3a3d; /* petróleo-900 */
+  --accent: #f2b705; /* sinal-500 */
   --accent-foreground: #161512;
   --success: #34d399; /* emerald-400 */
   --warning: #fde68a; /* amber-200 */
   --warning-bg: #451a03; /* amber-950 */
-  --danger: #f87171; /* red-400 */
-  --ring: #87acd3; /* aço-300 */
+  --danger: #f97066; /* perigo-400 */
+  --ring: #4db6bb; /* petróleo-300 */
   color-scheme: dark;
 }
 
@@ -206,7 +206,7 @@ dialog::backdrop {
     --border: #bfbcb2;
     --foreground: #161512;
     --muted: #4e4b44;
-    --primary: #285283;
+    --primary: #0e5a5f;
     --warning: #92400e;
     --warning-bg: #fffbeb;
   }
@@ -224,3 +224,55 @@ dialog::backdrop {
   }
 }
 
+
+/* Painel lateral (components/PainelLateral.tsx): entrada e saída rápidas, ease-out forte. */
+@keyframes painel-entra {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes painel-sai {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fundo-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fundo-sai {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.painel-lateral[data-state="open"] {
+  animation: painel-entra 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.painel-lateral[data-state="closed"] {
+  animation: painel-sai 160ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+.painel-lateral-fundo[data-state="open"] {
+  animation: fundo-entra 200ms ease-out;
+}
+.painel-lateral-fundo[data-state="closed"] {
+  animation: fundo-sai 160ms ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel-lateral,
+  .painel-lateral-fundo {
+    animation: none !important;
+  }
+}
