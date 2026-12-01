@@ -2,15 +2,9 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao, Texto, Valor } from "@/components/ui";
+import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao } from "@/components/ui";
 import { rotas } from "@/lib/rotas";
-import {
-  rotuloStatus,
-  useConsultaAcervo,
-  type ObraDeReferenciaDoAcervo,
-  type OrcamentoDoAcervo,
-  type OrcamentosRecentes,
-} from "@/lib/acervo";
+import { rotuloStatus, useConsultaAcervo, type OrcamentoDoAcervo, type OrcamentosRecentes } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda, formatarNumero } from "@/lib/formato";
 
@@ -46,7 +40,6 @@ function ordenar(lista: OrcamentoDoAcervo[], ordem: Ordem) {
 export default function Historicos() {
   const empresa = empresaAtiva(useSessao());
   const orcamentos = useConsultaAcervo<OrcamentosRecentes>(empresa?.id, "/orcamentos?limite=500");
-  const referencias = useConsultaAcervo<ObraDeReferenciaDoAcervo[]>(empresa?.id, "/referencias");
 
   return (
     <>
@@ -55,7 +48,7 @@ export default function Historicos() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Orçamentos</h1>
           <p className="mt-1 text-muted">
-            {empresa ? <>Orçamentos salvos e obras de referência de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
+            {empresa ? <>Orçamentos salvos de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
           </p>
         </div>
         <Link href={rotas.projetar()} className={botao.primario}>
@@ -83,42 +76,6 @@ export default function Historicos() {
         <ListaDeOrcamentos lista={orcamentos.dados.orcamentos} podeVerPrecos={orcamentos.dados.pode_ver_precos} />
       )}
 
-      {empresa ? (
-        <section aria-labelledby="titulo-obras" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="titulo-obras" className="text-xl font-semibold">Obras recentes no acervo</h2>
-            <p className="text-xs text-muted">Referências revisadas que o Planejar usa na comparação.</p>
-          </div>
-          {!referencias ? (
-            <p role="status" className="text-muted">Carregando obras…</p>
-          ) : "erro" in referencias ? (
-            <Alerta tom="danger" titulo="Obras indisponíveis">{referencias.erro}</Alerta>
-          ) : referencias.dados.length === 0 ? (
-            <p className="text-muted">Nenhuma obra cadastrada nesta empresa.</p>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[...referencias.dados].sort((a, b) => (b.ano ?? 0) - (a.ano ?? 0)).slice(0, 6).map((o) => (
-                <li key={o.id} className={`${card} relative p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-border-input`}>
-                  <Link href={rotas.obras({ id: o.id })} className="text-base font-semibold text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
-                    {o.nome}
-                  </Link>
-                  <p className="mt-1 text-xs text-muted">
-                    {o.tipologia} · {o.ano ?? "ano não identificado"} · {rotuloStatus(o.status)}
-                  </p>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1">
-                    <dt className="text-muted">Área</dt>
-                    <dd className="text-right"><Valor valor={numero(o.area_m2)} unidade="m²" /></dd>
-                    <dt className="text-muted">Capacidade</dt>
-                    <dd className="text-right"><Valor valor={numero(o.capacidade)} unidade="t" casas={0} /></dd>
-                    <dt className="text-muted">Fundação</dt>
-                    <dd className="text-right"><Texto valor={o.fundacao} /></dd>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
     </>
   );
 }
@@ -163,7 +120,7 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
 
   return (
     <>
-      <section aria-label="Resumo dos orçamentos" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Resumo dos orçamentos" tabIndex={0} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0">
         <Resumo titulo="Orçamentos" valor={formatarNumero(lista.length, 0)} detalhe={lista.length >= 500 ? "500 mais recentes" : "no total"} />
         <Resumo titulo="Em aberto" valor={formatarNumero(abertos, 0)} detalhe="rascunho, validado ou enviado" />
         <Resumo titulo="Aprovados" valor={formatarNumero(aprovados, 0)} detalhe={`${formatarNumero(recusados, 0)} recusados`} />
@@ -284,10 +241,10 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
 
 function Resumo({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
   return (
-    <div className={`${card} p-4`}>
+    <div className={`${card} min-w-36 shrink-0 snap-start px-4 py-3 sm:min-w-0 sm:p-4`}>
       <p className="text-xs font-medium tracking-wide text-muted uppercase">{titulo}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{valor}</p>
-      <p className="mt-0.5 text-xs text-muted">{detalhe}</p>
+      <p className="mt-0.5 text-xl font-semibold tabular-nums sm:mt-1 sm:text-2xl">{valor}</p>
+      <p className="mt-0.5 hidden text-xs text-muted sm:block">{detalhe}</p>
     </div>
   );
 }

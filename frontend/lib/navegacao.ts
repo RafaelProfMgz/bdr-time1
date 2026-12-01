@@ -1,4 +1,4 @@
-import { Building2, ClipboardCheck, FileText, Gauge, Home, Library, MessageSquareText, Package, Tags, Warehouse, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardCheck, FileText, Home, MessageSquareText, Package, Tags, type LucideIcon } from "lucide-react";
 
 export type ItemNavegacao = { href: string; rotulo: string; curto: string; icone: LucideIcon };
 
@@ -22,14 +22,3 @@ export const GRUPOS_MENU: { rotulo: string; itens: ItemNavegacao[] }[] = [
 /** Barra inferior do celular: 4 telas + "Mais", que abre o restante e as configurações. */
 export const ABAS_CELULAR: ItemNavegacao[] = [INICIO, PLANEJAR, ORCAMENTOS, OBRAS];
 export const MAIS_CELULAR: ItemNavegacao[] = [FORNECEDORES, PRECOS, REVISAO];
-
-/** Legado: só a página /acervo, que sai de cena quando for removida (lib/rotas.ts). */
-export const ACERVO: ItemNavegacao[] = [
-  OBRAS,
-  { href: "/armazens", rotulo: "Armazéns", curto: "Armazéns", icone: Warehouse },
-  FORNECEDORES,
-  PRECOS,
-  REVISAO,
-  { href: "/painel", rotulo: "Painel de métricas", curto: "Métricas", icone: Gauge },
-];
-export const ACERVO_CELULAR: ItemNavegacao = { href: "/acervo", rotulo: "Acervo", curto: "Acervo", icone: Library };

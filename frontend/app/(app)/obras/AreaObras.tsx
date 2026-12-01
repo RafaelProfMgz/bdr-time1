@@ -2,7 +2,7 @@
 
 import { Cabecalho } from "@/components/historico/comum";
 import { PainelLateral } from "@/components/PainelLateral";
-import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { Comparacao } from "./Comparacao";
 import { DetalheObra } from "./DetalheObra";
@@ -32,9 +32,14 @@ export function AreaObras() {
             Armazéns
           </TabsTrigger>
         </TabsList>
-      </Tabs>
 
-      {aba === "armazens" ? <ListaArmazens /> : <ListaObras />}
+        <TabsContent value="obras" className="mt-8 flex flex-col gap-8">
+          <ListaObras />
+        </TabsContent>
+        <TabsContent value="armazens" className="mt-8 flex flex-col gap-8">
+          <ListaArmazens />
+        </TabsContent>
+      </Tabs>
 
       <PainelLateral parametro="id" titulo={aba === "armazens" ? "Armazém" : "Obra"} largura="lg">
         {(id) => (aba === "armazens" ? <FichaArmazem id={id} /> : <DetalheObra id={id} />)}

@@ -331,10 +331,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                       <div className="flex flex-col gap-3 wrap-anywhere">
                         {turno.resultado.entendimento ? <p className="font-medium">{turno.resultado.entendimento}</p> : null}
                         {turno.resultado.respostaIa ? (
-                          <>
-                            <TextoDaIa texto={turno.resultado.respostaIa} />
-                            <p className="text-xs text-muted">Valores marcados como estimativa não vêm de obras do acervo.</p>
-                          </>
+                          <TextoDaIa texto={turno.resultado.respostaIa} />
                         ) : (
                           <p>
                             {turno.resultado.semelhantes.length

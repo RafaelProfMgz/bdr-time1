@@ -91,7 +91,7 @@ export function PainelMetricas({ incorporado = false }: { incorporado?: boolean 
         <Carregando rotulo="Carregando o painel…" />
       ) : (
         <>
-          <section aria-labelledby="titulo-baseline" className={`${card} overflow-x-auto p-4`}>
+          <section aria-labelledby="titulo-baseline" tabIndex={0} className={`${card} overflow-x-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}>
             <h2 id="titulo-baseline" className="text-lg font-semibold">
               Antes × depois
             </h2>
