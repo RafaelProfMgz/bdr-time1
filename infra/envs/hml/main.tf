@@ -67,6 +67,7 @@ module "ecs" {
   migrate_image       = "${module.repos["migrate"].repository_url}:${var.migrate_image_tag}"
 
   vpc_id              = module.network.vpc_id
+  api_port            = module.network.api_port
   public_subnet_ids   = module.network.public_subnet_ids
   private_subnet_ids  = module.network.private_subnet_ids
   alb_sg_id           = module.network.alb_sg_id
@@ -81,14 +82,15 @@ module "ecs" {
   certificate_arn     = var.certificate_arn
   cors_origins        = var.cors_origins
 
-  db_host              = module.rds.host
-  db_port              = module.rds.port
-  db_name              = module.rds.db_name
-  db_user              = module.rds.db_user
-  db_master_secret_arn = module.rds.master_secret_arn
-  db_app_user          = "traco_app"
-  db_app_password_arn  = module.secrets.db_app_password_arn
-  db_pool_max          = var.db_pool_max
+  db_host                   = module.rds.host
+  db_port                   = module.rds.port
+  db_name                   = module.rds.db_name
+  db_user                   = module.rds.db_user
+  db_master_secret_arn      = module.rds.master_secret_arn
+  db_app_user               = "traco_app"
+  db_app_password_arn       = module.secrets.db_app_password_arn
+  db_indexador_password_arn = module.secrets.db_indexador_password_arn
+  db_pool_max               = var.db_pool_max
 
   service_discovery_namespace = var.service_discovery_namespace
   meili_registry_arn          = var.meili_registry_arn

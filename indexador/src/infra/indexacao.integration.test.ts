@@ -10,6 +10,7 @@ import { TravaPostgres } from "./trava-postgres";
 
 // Integração real, com o PostgreSQL do Compose (migrações aplicadas) e um Meilisearch descartável.
 // TRACO_POSTGRES_HOST (+ _PORT, _USER, _PASSWORD, _DB) e TRACO_INDEXACAO_MEILI_URL / TRACO_INDEXACAO_MEILI_KEY (chave mestra).
+// O dono semeia e confere; o indexador roda com o papel traco_indexador (TRACO_INDEXADOR_USER, _PASSWORD).
 const host = process.env.TRACO_POSTGRES_HOST;
 const meiliUrl = process.env.TRACO_INDEXACAO_MEILI_URL;
 const meiliChave = process.env.TRACO_INDEXACAO_MEILI_KEY ?? "";
@@ -17,10 +18,15 @@ const opcoes = { skip: host && meiliUrl ? false : "defina TRACO_POSTGRES_HOST e 
 
 const run = randomUUID().replaceAll("-", "").slice(0, 12);
 const prefixo = `idx_it_${run}`;
+const banco = { host, port: Number(process.env.TRACO_POSTGRES_PORT ?? "5432"), database: process.env.TRACO_POSTGRES_DB ?? "traco" };
 const dono = new Pool({
-  host, port: Number(process.env.TRACO_POSTGRES_PORT ?? "5432"), database: process.env.TRACO_POSTGRES_DB ?? "traco",
-  user: process.env.TRACO_POSTGRES_USER ?? "traco", password: process.env.TRACO_POSTGRES_PASSWORD ?? "traco_local",
+  ...banco, user: process.env.TRACO_POSTGRES_USER ?? "traco", password: process.env.TRACO_POSTGRES_PASSWORD ?? "traco_local",
 });
+const papelIndexador = {
+  ...banco, user: process.env.TRACO_INDEXADOR_USER ?? "traco_indexador",
+  password: process.env.TRACO_INDEXADOR_PASSWORD ?? "traco_indexador_local",
+};
+const conexaoIndexador = new Pool(papelIndexador);
 const empresas: Record<"A" | "B", string> = { A: "", B: "" };
 const esperado = { itens: 2, textos: 2, obras: 1, orcamentos: 1, historico: 1 };
 
@@ -69,7 +75,7 @@ async function porEmpresa(sufixo: string, base = prefixo) {
 
 const prefixoAtivo = `${prefixo}_a`;
 const indexador = (modo: "homologacao" | "ativo" = "homologacao") => new Indexador(
-  new IndexacaoPostgres(dono),
+  new IndexacaoPostgres(conexaoIndexador),
   criarIndices({ url: meiliUrl ?? "", chave: meiliChave, timeoutMs: 5000 }, modo === "ativo" ? prefixoAtivo : prefixo),
   { modo },
 );
@@ -85,7 +91,7 @@ before(async () => {
 
 after(async () => {
   if (opcoes.skip) {
-    await dono.end();
+    await Promise.all([dono.end(), conexaoIndexador.end()]);
     return;
   }
   for (const indice of INDICES) {
@@ -93,7 +99,7 @@ after(async () => {
     await meili("DELETE", `/indexes/${prefixoAtivo}${SUFIXOS[indice]}`);
   }
   await dono.query("DELETE FROM empresa WHERE id = ANY($1::uuid[])", [[empresas.A, empresas.B]]);
-  await dono.end();
+  await Promise.all([dono.end(), conexaoIndexador.end()]);
 });
 
 test("homologação indexa cada empresa só com os seus documentos e reprocessar não duplica", opcoes, async () => {
@@ -142,15 +148,35 @@ test("modo ativo drena os marcadores e a contagem por empresa no Meilisearch bat
 });
 
 test("a trava no Postgres impede duas instâncias ao mesmo tempo", opcoes, async () => {
-  const config = {
-    host, port: Number(process.env.TRACO_POSTGRES_PORT ?? "5432"), database: process.env.TRACO_POSTGRES_DB ?? "traco",
-    user: process.env.TRACO_POSTGRES_USER ?? "traco", password: process.env.TRACO_POSTGRES_PASSWORD ?? "traco_local",
-  };
-  const primeira = new TravaPostgres(config);
-  const segunda = new TravaPostgres(config);
+  const primeira = new TravaPostgres(papelIndexador);
+  const segunda = new TravaPostgres(papelIndexador);
   assert.equal(await primeira.tentar(), true);
   assert.equal(await segunda.tentar(), false);
   await primeira.liberar();
   assert.equal(await segunda.tentar(), true);
   await segunda.liberar();
+});
+
+test("o papel do indexador não altera dados de negócio, só os marcadores", opcoes, async () => {
+  const empresa = empresas.A;
+  const negadas = [
+    ["UPDATE obra SET nome = 'x' WHERE empresa_id = $1", [empresa]],
+    ["UPDATE obra SET atualizado_em = now() WHERE empresa_id = $1", [empresa]],
+    ["UPDATE documento SET metadados = '{}' WHERE empresa_id = $1", [empresa]],
+    ["UPDATE item_planilha SET status = 'rejeitado' WHERE empresa_id = $1", [empresa]],
+    ["INSERT INTO obra (empresa_id, nome) VALUES ($1, 'x')", [empresa]],
+    ["DELETE FROM documento_texto WHERE empresa_id = $1", [empresa]],
+    ["DELETE FROM centro_custo WHERE empresa_id = $1", [empresa]],
+    ["SELECT count(*) FROM usuario", []],
+    ["SELECT count(*) FROM empresa", []],
+  ] as const;
+  for (const [sql, parametros] of negadas) {
+    await assert.rejects(conexaoIndexador.query(sql, [...parametros]), { code: "42501" }, sql);
+  }
+  const marcador = await conexaoIndexador.query("UPDATE obra SET indexado_em = NULL WHERE empresa_id = $1", [empresa]);
+  assert.equal(marcador.rowCount, 1);
+  const papel = (await conexaoIndexador.query(
+    "SELECT rolsuper, rolbypassrls, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user",
+  )).rows[0] as Record<string, boolean>;
+  assert.deepEqual(papel, { rolsuper: false, rolbypassrls: false, rolcreatedb: false, rolcreaterole: false });
 });

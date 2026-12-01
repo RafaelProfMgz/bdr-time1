@@ -395,6 +395,7 @@ model documento {
   tamanho_bytes                                                                      BigInt?
   paginas                                                                            Int?
   metadados                                                                          Json?
+  texto_indexado                                                                     String?
   armazem_graneleiro_armazem_graneleiro_documento_idTodocumento                      armazem_graneleiro[]      @relation("armazem_graneleiro_documento_idTodocumento")
   armazem_graneleiro_armazem_graneleiro_empresa_id_documento_idTodocumento           armazem_graneleiro[]      @relation("armazem_graneleiro_empresa_id_documento_idTodocumento")
   campo_extraido_campo_extraido_documento_idTodocumento                              campo_extraido[]          @relation("campo_extraido_documento_idTodocumento")

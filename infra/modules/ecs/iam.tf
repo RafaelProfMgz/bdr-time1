@@ -19,8 +19,8 @@ locals {
   segredos_por_servico = {
     api       = compact([var.db_app_password_arn, var.meili_search_key_arn, var.firebase_credentials_arn])
     worker    = [var.db_app_password_arn]
-    indexador = [var.db_master_secret_arn, var.meili_index_key_arn]
-    migrate   = [var.db_master_secret_arn, var.db_app_password_arn]
+    indexador = [var.db_indexador_password_arn, var.meili_index_key_arn]
+    migrate   = [var.db_master_secret_arn, var.db_app_password_arn, var.db_indexador_password_arn]
     meili     = [var.meili_master_key_arn]
   }
 }

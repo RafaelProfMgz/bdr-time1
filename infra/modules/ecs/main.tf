@@ -1,7 +1,6 @@
 locals {
   https             = var.certificate_arn != ""
   meili_url         = "http://meili.${var.service_discovery_namespace}:7700"
-  api_port          = 8000
   similaridade_url  = "http://similaridade.${var.service_discovery_namespace}:8001"
   processamento_url = "http://processamento.${var.service_discovery_namespace}:8002"
 
@@ -23,7 +22,7 @@ locals {
   ]
 
   environment_api = concat(local.environment_base, [
-    { name = "PORT", value = tostring(local.api_port) },
+    { name = "PORT", value = tostring(var.api_port) },
     { name = "CORS_ORIGINS", value = join(",", var.cors_origins) },
     { name = "MEILI_URL", value = local.meili_url },
     { name = "MEILI_INDEX", value = var.meili_index },
@@ -36,14 +35,16 @@ locals {
     { name = "WORKER_NEST_ATIVO", value = "true" },
   ])
 
-  # Banco com o papel dono (migração e indexador). A API e o worker usam só o papel de runtime.
-  environment_dono = [
+  # Banco com o papel dono (só a migração). A API e o worker usam o papel de runtime e o indexador o
+  # traco_indexador; os dois nomes vêm das migrações (0_base e 2_papel_indexador).
+  environment_banco = [
     { name = "DB_HOST", value = var.db_host },
     { name = "DB_PORT", value = tostring(var.db_port) },
     { name = "DB_NAME", value = var.db_name },
     { name = "PGSSLMODE", value = "no-verify" },
-    { name = "DB_USER", value = var.db_user },
   ]
+  environment_dono      = concat(local.environment_banco, [{ name = "DB_USER", value = var.db_user }])
+  environment_indexador = concat(local.environment_banco, [{ name = "DB_USER", value = "traco_indexador" }])
 
   # O segredo gerenciado pelo RDS é um JSON {"username","password"}; injeta só a senha.
   secret_db_dono = { name = "DB_PASSWORD", valueFrom = "${var.db_master_secret_arn}:password::" }
@@ -56,9 +57,15 @@ locals {
       { name = "FIREBASE_CREDENTIALS_JSON", valueFrom = var.firebase_credentials_arn },
     ],
   )
-  secrets_worker    = [local.secret_db_app]
-  secrets_indexador = [local.secret_db_dono, { name = "MEILI_INDEX_KEY", valueFrom = var.meili_index_key_arn }]
-  secrets_migrate   = [local.secret_db_dono, local.secret_db_app]
+  secrets_worker = [local.secret_db_app]
+  secrets_indexador = [
+    { name = "DB_PASSWORD", valueFrom = var.db_indexador_password_arn },
+    { name = "MEILI_INDEX_KEY", valueFrom = var.meili_index_key_arn },
+  ]
+  secrets_migrate = [
+    local.secret_db_dono, local.secret_db_app,
+    { name = "DB_INDEXADOR_PASSWORD", valueFrom = var.db_indexador_password_arn },
+  ]
 
   log_options = {
     awslogs-group  = aws_cloudwatch_log_group.this.name
@@ -89,18 +96,20 @@ resource "aws_ecs_task_definition" "api" {
   memory                   = var.api_memory
   execution_role_arn       = aws_iam_role.execution["api"].arn
   task_role_arn            = aws_iam_role.api.arn
+  # O rollback de emergência (infra/RUNBOOK-NEST.md) aponta o serviço para a revisão anterior.
+  skip_destroy = true
 
   container_definitions = jsonencode([{
     name         = "api"
     image        = var.api_image
     essential    = true
     stopTimeout  = var.api_stop_timeout
-    portMappings = [{ containerPort = local.api_port, protocol = "tcp" }]
+    portMappings = [{ containerPort = var.api_port, protocol = "tcp" }]
     environment  = local.environment_api
     secrets      = local.secrets_api
     # /health só diz que o processo vive (reinicia a tarefa travada). O ALB usa /health/ready.
     healthCheck = {
-      command     = ["CMD", "node", "-e", "fetch('http://127.0.0.1:${local.api_port}/health').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      command     = ["CMD", "node", "-e", "fetch('http://127.0.0.1:${var.api_port}/health').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
       interval    = 15
       timeout     = 5
       retries     = 3
@@ -122,6 +131,7 @@ resource "aws_ecs_task_definition" "worker" {
   memory                   = var.worker_memory
   execution_role_arn       = aws_iam_role.execution["worker"].arn
   task_role_arn            = aws_iam_role.worker.arn
+  skip_destroy             = true
 
   # Mesma imagem da API, outro ponto de entrada. Sem WORKER_NEST_ATIVO=true o processo sai.
   container_definitions = jsonencode([{
@@ -148,6 +158,7 @@ resource "aws_ecs_task_definition" "migrate" {
   cpu                      = 256
   memory                   = 512
   execution_role_arn       = aws_iam_role.execution["migrate"].arn
+  skip_destroy             = true
 
   container_definitions = jsonencode([{
     name      = "migrate"
@@ -177,7 +188,7 @@ resource "aws_lb" "this" {
 
 resource "aws_lb_target_group" "api" {
   name                 = "${var.name}-api"
-  port                 = local.api_port
+  port                 = var.api_port
   protocol             = "HTTP"
   target_type          = "ip"
   vpc_id               = var.vpc_id
@@ -250,7 +261,7 @@ resource "aws_ecs_service" "api" {
   load_balancer {
     target_group_arn = aws_lb_target_group.api.arn
     container_name   = "api"
-    container_port   = local.api_port
+    container_port   = var.api_port
   }
 
   deployment_circuit_breaker {

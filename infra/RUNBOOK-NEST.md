@@ -20,7 +20,7 @@ depois do corte e com aprovação no environment `producao` (seção "Deploy pel
 | Serviço ECS `traco-hml-processamento` | 1 tarefa de 1 vCPU e 2 GB, sem ALB, `http://processamento.<namespace>:8002` (Cloud Map). PDF, planilhas e texto |
 | Tarefa ECS `traco-hml-migrate` | Imagem do Prisma. Só a definição existe; quem a executa é você |
 | Security groups | `ecs` vira o SG dedicado da API (mesmo nome na AWS, saída restrita a 443 e às portas internas da VPC). Novos: `worker`, `indexador`, `migrate`, `processamento`. `similaridade` e `processamento` aceitam entrada só da API e do worker. O RDS aceita 5432 da API, do worker, do indexador e da migração. O Meilisearch aceita 7700 da API e do indexador |
-| IAM | Uma execution role por serviço, cada uma lendo só os segredos que o contêiner recebe. Task roles: API (S3, SQS envio, Bedrock `InvokeModel` só no perfil `us.amazon.nova-2-lite-v1:0`, Transcribe `StartStreamTranscription`), worker (S3, SQS consumo), Meilisearch (EFS). Indexador, migração, similaridade e processamento não têm task role. Similaridade e processamento não leem segredo nenhum |
+| IAM | Uma execution role por serviço, cada uma lendo só os segredos que o contêiner recebe (o indexador lê `traco-hml/db-indexador-password`, não o segredo do dono). Task roles: API (S3, SQS envio, Bedrock `InvokeModel` só no perfil `us.amazon.nova-2-lite-v1:0`, Transcribe `StartStreamTranscription`), worker (S3, SQS consumo), Meilisearch (EFS). Indexador, migração, similaridade e processamento não têm task role. Similaridade e processamento não leem segredo nenhum |
 | ECR | `traco-hml-api`, `-indexador`, `-similaridade`, `-processamento`, `-migrate`, tags imutáveis por SHA. O worker usa a imagem da API. `traco-hml-backend` (Python) e `traco-hml-nest` saem do Terraform sem ser apagados |
 | Removidos | Módulo `nest` e o modo de convivência (peso de tráfego, regra por cabeçalho, target group paralelo), serviço do indexador Python, tarefa `meili-init` (era Python), roles `*-ecs-execution`, `*-nest-*` e `*-meili-init-task` |
 
@@ -167,7 +167,7 @@ aws logs tail /ecs/traco-hml --log-stream-name-prefix migrate --since 30m
 
 Os dois devem terminar com exit code 0. O 5a registra a `0_base` como aplicada; o 5b lista as
 migrações aplicadas (nenhuma, se não houver novas) e termina com `Senha do papel traco_app
-definida.`. Se o 5a falhar porque a base já consta como aplicada, siga para o 5b. Falha em
+definida.` e a linha equivalente do `traco_indexador`. Se o 5a falhar porque a base já consta como aplicada, siga para o 5b. Falha em
 qualquer um: pare aqui, o Terraform dos serviços ainda não foi aplicado e a API Python segue no ar.
 
 As migrações novas precisam continuar compatíveis com o backend Python enquanto ele atende (passo
@@ -238,7 +238,9 @@ Em seguida:
   (`api_image_tag`, e as outras se for o caso) e rode `terraform apply`. O circuit breaker do ECS
   já reverte sozinho um deploy que não estabiliza.
 - **Emergência, sem esperar o Terraform.** Aponte o serviço para a revisão anterior da task
-  definition e depois alinhe o Terraform:
+  definition e depois alinhe o Terraform. As task definitions têm `skip_destroy = true`: o apply
+  registra uma revisão nova e deixa a anterior ativa (revisões antigas acumulam; desative à mão com
+  `aws ecs deregister-task-definition` quando não servirem mais):
 
   ```bash
   aws ecs update-service --cluster $CLUSTER --service traco-hml-api \
@@ -266,6 +268,61 @@ Em seguida:
 - Esvazie e remova à mão os repositórios `traco-hml-backend` e `traco-hml-nest` quando não precisar mais das imagens.
 - A tabela `alembic_version` fica sem uso no banco. Remova-a só depois de a produção rodar estável no Prisma.
 - Os deploys seguintes usam `scripts/deploy-backend.sh`: publica as imagens, roda `terraform apply` com as tags, executa a tarefa `migrate` (`prisma migrate deploy`) e espera os serviços estabilizarem. Normalmente quem o roda é o workflow da seção seguinte. O corte em si segue os passos acima, não o script.
+
+## Papel próprio do indexador (`traco_indexador`, uma vez por ambiente)
+
+O indexador deixa de usar o usuário mestre do RDS. A migração `2_papel_indexador` cria o papel
+`traco_indexador` (sem superuser, sem `BYPASSRLS`, sem `CREATEDB`/`CREATEROLE`), dá `SELECT` nas
+tabelas que vão para os índices, `UPDATE` só nos marcadores (`indexado_em`, `documento.texto_indexado`)
+e acesso à fila `item_busca_pendente`, e políticas de RLS próprias para ele ler todas as empresas.
+O Terraform cria o segredo `traco-hml/db-indexador-password`, passa a senha à tarefa `migrate`
+(`DB_INDEXADOR_PASSWORD`) e troca o usuário da tarefa do indexador.
+
+O deploy automático recusa essa mudança (o plano mexe em segredo e IAM), mas publica as imagens
+antes de recusar. Depois do run recusado, com as `*_image_tag` do commit publicado no
+`terraform.tfvars`, você roda nesta ordem:
+
+```bash
+cd infra/envs/hml
+CLUSTER=traco-hml
+# 1. Segredo, permissões das execution roles e a tarefa migrate que conhece a senha nova.
+terraform plan -target=module.secrets -target=module.ecs.aws_iam_role_policy.execution_secrets \
+  -target=module.ecs.aws_ecs_task_definition.migrate -out=indexador-1.tfplan
+terraform apply indexador-1.tfplan
+
+# 2. Migração: cria o papel e define a senha (função `rodar` da seção 5).
+rodar traco-hml-migrate "$(terraform output -raw migrate_network_config)"
+aws logs tail /ecs/traco-hml --log-stream-name-prefix migrate --since 15m
+
+# 3. O resto: a tarefa do indexador passa a usar traco_indexador.
+terraform plan -out=indexador-2.tfplan
+terraform apply indexador-2.tfplan
+
+# 4. Uma execução do indexador com o papel novo.
+rodar traco-hml-indexador "$(terraform output -raw indexador_network_config)"
+
+# 5. Limpa a chave antiga que o indexador velho pode ter gravado entre os passos 2 e 3
+#    (como usuário mestre, por exemplo pelo bastion ou pela tarefa migrate em modo shell).
+#    UPDATE documento SET metadados = metadados - 'texto_indexado' WHERE metadados ? 'texto_indexado';
+```
+
+O que conferir:
+
+- Plano 1: `random_password.db_indexador`, o segredo e a versão novos; `execution_secrets` de
+  `indexador` e `migrate` atualizadas no lugar; `aws_ecs_task_definition.migrate` substituída.
+- Log da migração: `Applying migration 2_papel_indexador` e `Senha do papel traco_indexador definida.`
+- Plano 2: `aws_ecs_task_definition.indexador` substituída (`DB_USER=traco_indexador`, segredo
+  novo) e `skip_destroy` mudando no lugar nas outras task definitions, sem recriação nem mudança
+  de container. Nenhum serviço ECS recriado. Nesta primeira vez a revisão anterior do indexador e a
+  da `migrate` são desativadas, porque o state delas ainda não tinha `skip_destroy`.
+- Passo 4: exit code 0. Nos logs (prefixo `indexador`), `Ciclo concluído` ou `Índices em dia`.
+
+Se o passo 2 falhar, pare: o indexador segue com o usuário mestre até o passo 3. Entre o passo 2
+e o 3 o indexador antigo reindexa os textos uma vez, porque o marcador saiu de `metadados` para a
+coluna `texto_indexado`; os IDs são determinísticos e nada duplica. Se o passo 4
+falhar com erro de autenticação, a senha do segredo não chegou ao papel: rode o passo 2 de novo.
+Para voltar ao usuário mestre, reverta este PR e aplique; o papel e as políticas podem ficar no
+banco sem efeito.
 
 ## Deploy pelo GitHub Actions
 

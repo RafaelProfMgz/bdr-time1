@@ -341,6 +341,7 @@ resource "aws_security_group" "efs" {
 }
 
 output "vpc_id" { value = aws_vpc.this.id }
+output "api_port" { value = var.api_port }
 output "public_subnet_ids" { value = aws_subnet.public[*].id }
 output "private_subnet_ids" { value = aws_subnet.private[*].id }
 output "alb_sg_id" { value = aws_security_group.alb.id }

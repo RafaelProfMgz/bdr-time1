@@ -61,6 +61,7 @@ resource "aws_ecs_task_definition" "meili" {
   memory                   = var.meili_memory
   execution_role_arn       = aws_iam_role.execution["meili"].arn
   task_role_arn            = aws_iam_role.meili.arn
+  skip_destroy             = true
 
   volume {
     name = "dados"
