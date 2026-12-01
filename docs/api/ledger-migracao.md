@@ -91,4 +91,3 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 - O indexador conecta ao RDS com o usuário mestre, em vez de um papel próprio com o mínimo de permissões.
 - `api_port` está definido duas vezes: em `infra/modules/network/` (variável, padrão 8000) e em `infra/modules/ecs/` (local, 8000). Trocar um sem o outro quebra o security group ou o target group.
 - Build da imagem `migrate` (`backend/prisma/Dockerfile`) adicionado ao CI; execução ainda não verificada.
-- Os módulos `pedidos` e `arquivos` leem variáveis de ambiente direto, em vez de `src/infra/config/`.

@@ -36,3 +36,13 @@ test("CSV: texto livre que começa como fórmula é neutralizado; o valor negati
   assert.equal(colunas[3], "'=HYPERLINK(1)");
   assert.equal(colunas[7], "'+cmd");
 });
+
+test("CSV: fórmula precedida de espaços, tabs ou BOM também é neutralizada", () => {
+  for (const arquivo of ["  =1+1", "\t+cmd", "\uFEFF-2+3", " \t\uFEFF@SUM(A1)"]) {
+    const csv = gerarCsv([linhaDe(referencia({ arquivo }), null)]).toString("utf8");
+    const [, linha] = csv.split("\r\n");
+    assert.equal(linha.split(";")[3], `'${arquivo}`, JSON.stringify(arquivo));
+  }
+  const csv = gerarCsv([linhaDe(referencia({ arquivo: "  Planilha = final" }), null)]).toString("utf8");
+  assert.equal(csv.split("\r\n")[1].split(";")[3], "  Planilha = final");
+});
