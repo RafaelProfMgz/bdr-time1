@@ -662,6 +662,25 @@
         "title": "Body_transcrever_pedidos_transcricao_post",
         "type": "object"
       },
+      "CabecalhoDaPlanilha": {
+        "properties": {
+          "coluna": {
+            "description": "Índice da coluna, a partir de 0",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nome": {
+            "description": "Texto do cabeçalho; null quando a célula está vazia",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "coluna",
+          "nome"
+        ],
+        "type": "object"
+      },
       "CampoComparado": {
         "properties": {
           "campo": {
@@ -679,6 +698,36 @@
           "diferenca_pct"
         ],
         "title": "CampoComparado",
+        "type": "object"
+      },
+      "CampoDaImportacao": {
+        "properties": {
+          "campo": {
+            "enum": [
+              "razao_social",
+              "nome_fantasia",
+              "cnpj",
+              "contato",
+              "email",
+              "telefone",
+              "cidade",
+              "uf",
+              "ativo"
+            ],
+            "type": "string"
+          },
+          "obrigatorio": {
+            "type": "boolean"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "campo",
+          "rotulo",
+          "obrigatorio"
+        ],
         "type": "object"
       },
       "CelulaOrigem": {
@@ -1021,6 +1070,41 @@
         ],
         "type": "object"
       },
+      "ContagensDaImportacao": {
+        "properties": {
+          "alertas": {
+            "type": "integer"
+          },
+          "duplicados": {
+            "type": "integer"
+          },
+          "erros": {
+            "type": "integer"
+          },
+          "excluidas": {
+            "type": "integer"
+          },
+          "novos": {
+            "type": "integer"
+          },
+          "pendentes": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "novos",
+          "duplicados",
+          "erros",
+          "alertas",
+          "excluidas",
+          "pendentes"
+        ],
+        "type": "object"
+      },
       "ContagensObra": {
         "description": "Quanto de cada planilha está vinculado à obra (a ficha só mostra as abas com dado).",
         "properties": {
@@ -1322,6 +1406,32 @@
           "status"
         ],
         "title": "DocumentoResumo",
+        "type": "object"
+      },
+      "EdicaoDaLinha": {
+        "properties": {
+          "acao": {
+            "description": "Para CNPJ já cadastrado: ignorar a linha ou atualizar o cadastro (campos vazios não apagam nada). null desfaz a escolha",
+            "enum": [
+              "ignorar",
+              "atualizar"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "excluida": {
+            "description": "true tira a linha da importação; false a devolve",
+            "type": "boolean"
+          },
+          "valores": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ValoresEditados"
+              }
+            ],
+            "description": "Correções da linha. Editar desfaz a escolha de ignorar ou atualizar"
+          }
+        },
         "type": "object"
       },
       "EmpresaDetalhe": {
@@ -1706,6 +1816,60 @@
         ],
         "type": "object"
       },
+      "FornecedorDaPlanilha": {
+        "description": "Valores interpretados (com as edições); null: não identificado",
+        "properties": {
+          "ativo": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "cidade": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cnpj": {
+            "description": "Só dígitos",
+            "nullable": true,
+            "type": "string"
+          },
+          "contato": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nome_fantasia": {
+            "nullable": true,
+            "type": "string"
+          },
+          "razao_social": {
+            "nullable": true,
+            "type": "string"
+          },
+          "telefone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "uf": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "razao_social",
+          "nome_fantasia",
+          "cnpj",
+          "contato",
+          "email",
+          "telefone",
+          "cidade",
+          "uf",
+          "ativo"
+        ],
+        "type": "object"
+      },
       "FornecedorDetalhe": {
         "properties": {
           "ativo": {
@@ -1835,6 +1999,61 @@
           "pode_ver_precos"
         ],
         "title": "FornecedorDetalhe",
+        "type": "object"
+      },
+      "FornecedorJaCadastrado": {
+        "properties": {
+          "ativo": {
+            "type": "boolean"
+          },
+          "cidade": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cnpj": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contato": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nome_fantasia": {
+            "nullable": true,
+            "type": "string"
+          },
+          "razao_social": {
+            "type": "string"
+          },
+          "telefone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "uf": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "razao_social",
+          "nome_fantasia",
+          "cnpj",
+          "contato",
+          "email",
+          "telefone",
+          "cidade",
+          "uf",
+          "ativo"
+        ],
         "type": "object"
       },
       "FornecedorResumo": {
@@ -1976,6 +2195,126 @@
           "pode_ver_precos"
         ],
         "title": "HistoricoObra",
+        "type": "object"
+      },
+      "ImportacaoDeFornecedores": {
+        "properties": {
+          "aba": {
+            "nullable": true,
+            "type": "string"
+          },
+          "alertas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cabecalhos": {
+            "items": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "confirmado_em": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "contagens": {
+            "$ref": "#/components/schemas/ContagensDaImportacao"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "em_revisao",
+              "confirmado"
+            ],
+            "type": "string"
+          },
+          "formato": {
+            "enum": [
+              "csv",
+              "xlsx",
+              "xlsm"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "linha_cabecalho": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaImportacaoDeFornecedores"
+            },
+            "type": "array"
+          },
+          "mapeamento": {
+            "$ref": "#/components/schemas/MapeamentoDeFornecedores"
+          },
+          "nome_arquivo": {
+            "type": "string"
+          },
+          "resultado": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoDaImportacao"
+              }
+            ],
+            "description": "Só depois da confirmação",
+            "nullable": true,
+            "type": "object"
+          },
+          "separador": {
+            "enum": [
+              ",",
+              ";"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "sha256": {
+            "description": "SHA-256 do arquivo, calculado no servidor",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "fornecedor"
+            ],
+            "type": "string"
+          },
+          "total_linhas": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "estado",
+          "nome_arquivo",
+          "formato",
+          "sha256",
+          "aba",
+          "linha_cabecalho",
+          "separador",
+          "cabecalhos",
+          "mapeamento",
+          "alertas",
+          "total_linhas",
+          "resultado",
+          "criado_em",
+          "confirmado_em",
+          "contagens",
+          "linhas"
+        ],
         "type": "object"
       },
       "Indicador": {
@@ -2414,6 +2753,93 @@
         ],
         "type": "object"
       },
+      "LeituraDePlanilha": {
+        "properties": {
+          "aba": {
+            "description": "Aba lida; null no CSV",
+            "nullable": true,
+            "type": "string"
+          },
+          "abas": {
+            "description": "Abas do Excel; vazio no CSV",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "alertas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "amostra": {
+            "description": "Primeiras linhas de dados, com o texto original das células",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaAmostra"
+            },
+            "type": "array"
+          },
+          "cabecalhos": {
+            "items": {
+              "$ref": "#/components/schemas/CabecalhoDaPlanilha"
+            },
+            "type": "array"
+          },
+          "campos": {
+            "items": {
+              "$ref": "#/components/schemas/CampoDaImportacao"
+            },
+            "type": "array"
+          },
+          "formato": {
+            "enum": [
+              "csv",
+              "xlsx",
+              "xlsm"
+            ],
+            "type": "string"
+          },
+          "linha_cabecalho": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "mapeamento": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MapeamentoDeFornecedores"
+              }
+            ],
+            "description": "Mapeamento sugerido pelos cabeçalhos"
+          },
+          "separador": {
+            "description": "Separador do CSV; null no Excel",
+            "enum": [
+              ",",
+              ";"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "total_linhas": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "formato",
+          "abas",
+          "aba",
+          "separador",
+          "linha_cabecalho",
+          "cabecalhos",
+          "amostra",
+          "total_linhas",
+          "mapeamento",
+          "campos",
+          "alertas"
+        ],
+        "type": "object"
+      },
       "LinhaDaAba": {
         "properties": {
           "alertas": {
@@ -2505,6 +2931,148 @@
           "total",
           "status",
           "alertas"
+        ],
+        "type": "object"
+      },
+      "LinhaDaAmostra": {
+        "properties": {
+          "celulas": {
+            "items": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "numero": {
+            "description": "Número da linha na planilha",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numero",
+          "celulas"
+        ],
+        "type": "object"
+      },
+      "LinhaDaImportacaoDeFornecedores": {
+        "properties": {
+          "acao": {
+            "enum": [
+              "ignorar",
+              "atualizar"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "alteracoes": {
+            "description": "Campos que a atualização mudaria",
+            "items": {
+              "enum": [
+                "razao_social",
+                "nome_fantasia",
+                "cnpj",
+                "contato",
+                "email",
+                "telefone",
+                "cidade",
+                "uf",
+                "ativo"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "editados": {
+            "description": "Campos editados na prévia",
+            "items": {
+              "enum": [
+                "razao_social",
+                "nome_fantasia",
+                "cnpj",
+                "contato",
+                "email",
+                "telefone",
+                "cidade",
+                "uf",
+                "ativo"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "excluida": {
+            "type": "boolean"
+          },
+          "existente": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FornecedorJaCadastrado"
+              }
+            ],
+            "description": "Fornecedor da empresa com o mesmo CNPJ",
+            "nullable": true,
+            "type": "object"
+          },
+          "fornecedor_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "mensagens": {
+            "items": {
+              "$ref": "#/components/schemas/MensagemDaImportacao"
+            },
+            "type": "array"
+          },
+          "numero": {
+            "description": "Número da linha na planilha",
+            "type": "integer"
+          },
+          "original": {
+            "$ref": "#/components/schemas/TextosDoFornecedorNaPlanilha"
+          },
+          "pendente": {
+            "description": "Impede a confirmação: erro, ou CNPJ já cadastrado sem escolher ignorar ou atualizar",
+            "type": "boolean"
+          },
+          "resultado": {
+            "enum": [
+              "criado",
+              "atualizado",
+              "ignorado",
+              "excluida"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "novo",
+              "duplicado",
+              "erro",
+              "alerta",
+              "excluida"
+            ],
+            "type": "string"
+          },
+          "valores": {
+            "$ref": "#/components/schemas/FornecedorDaPlanilha"
+          }
+        },
+        "required": [
+          "numero",
+          "status",
+          "pendente",
+          "excluida",
+          "acao",
+          "original",
+          "valores",
+          "editados",
+          "mensagens",
+          "existente",
+          "alteracoes",
+          "resultado",
+          "fornecedor_id"
         ],
         "type": "object"
       },
@@ -2922,6 +3490,68 @@
         "title": "LinhaOrcamento",
         "type": "object"
       },
+      "MapeamentoDeFornecedores": {
+        "description": "Campo -> índice da coluna (a partir de 0); null: não vem do arquivo",
+        "properties": {
+          "ativo": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "cidade": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "cnpj": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "contato": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "email": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "nome_fantasia": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "razao_social": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "telefone": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          },
+          "uf": {
+            "minimum": 0,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "razao_social",
+          "nome_fantasia",
+          "cnpj",
+          "contato",
+          "email",
+          "telefone",
+          "cidade",
+          "uf",
+          "ativo"
+        ],
+        "type": "object"
+      },
       "MeOut": {
         "properties": {
           "empresas": {
@@ -3024,6 +3654,42 @@
           "ativo"
         ],
         "title": "MembroOut",
+        "type": "object"
+      },
+      "MensagemDaImportacao": {
+        "properties": {
+          "campo": {
+            "enum": [
+              "razao_social",
+              "nome_fantasia",
+              "cnpj",
+              "contato",
+              "email",
+              "telefone",
+              "cidade",
+              "uf",
+              "ativo"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "mensagem": {
+            "example": "Linha 12: razão social não informada.",
+            "type": "string"
+          },
+          "nivel": {
+            "enum": [
+              "erro",
+              "alerta"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nivel",
+          "campo",
+          "mensagem"
+        ],
         "type": "object"
       },
       "MetricaDeBaseline": {
@@ -5940,6 +6606,29 @@
         "title": "ResultadoBuscaTextos",
         "type": "object"
       },
+      "ResultadoDaImportacao": {
+        "properties": {
+          "atualizados": {
+            "type": "integer"
+          },
+          "criados": {
+            "type": "integer"
+          },
+          "excluidas": {
+            "type": "integer"
+          },
+          "ignorados": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criados",
+          "atualizados",
+          "ignorados",
+          "excluidas"
+        ],
+        "type": "object"
+      },
       "ResumoAba": {
         "properties": {
           "aba": {
@@ -6228,6 +6917,59 @@
         "title": "TextoEncontrado",
         "type": "object"
       },
+      "TextosDoFornecedorNaPlanilha": {
+        "description": "Texto original das células de cada campo; null: vazia ou não mapeada",
+        "properties": {
+          "ativo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cidade": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cnpj": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contato": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nome_fantasia": {
+            "nullable": true,
+            "type": "string"
+          },
+          "razao_social": {
+            "nullable": true,
+            "type": "string"
+          },
+          "telefone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "uf": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "razao_social",
+          "nome_fantasia",
+          "cnpj",
+          "contato",
+          "email",
+          "telefone",
+          "cidade",
+          "uf",
+          "ativo"
+        ],
+        "type": "object"
+      },
       "UrlArquivo": {
         "properties": {
           "expira_em_segundos": {
@@ -6315,6 +7057,57 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValoresEditados": {
+        "description": "Texto digitado na prévia, interpretado com as mesmas regras do arquivo. null ou vazio: limpa o campo",
+        "properties": {
+          "ativo": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "cidade": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "cnpj": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "contato": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "nome_fantasia": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "razao_social": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "telefone": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          },
+          "uf": {
+            "maxLength": 400,
+            "nullable": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -8262,6 +9055,800 @@
           }
         ],
         "summary": "Criar Fornecedor",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
+      }
+    },
+    "/fornecedores/importacoes": {
+      "post": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nGuarda o arquivo e as linhas num lote em revisão; nada entra no cadastro antes da confirmação.\n\nO mesmo arquivo (hash) com a mesma leitura e o mesmo mapeamento devolve o lote que já existe, com 200.",
+        "operationId": "criar_importacao_fornecedores_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "aba": {
+                    "description": "Aba do Excel. Ausente: a primeira com dados.",
+                    "maxLength": 31,
+                    "type": "string"
+                  },
+                  "arquivo": {
+                    "description": "Planilha .csv (UTF-8, vírgula ou ponto e vírgula), .xlsx ou .xlsm, até 10 MiB e 5.000 linhas de dados",
+                    "format": "binary",
+                    "title": "Arquivo",
+                    "type": "string"
+                  },
+                  "linha_cabecalho": {
+                    "description": "Linha do cabeçalho na planilha (a partir de 1). Ausente: a primeira linha preenchida.",
+                    "maximum": 1048576,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "mapeamento": {
+                    "description": "JSON de campo para o índice da coluna (a partir de 0) ou null. Ausente: o mapeamento sugerido pelos cabeçalhos.",
+                    "maxLength": 4000,
+                    "type": "string"
+                  },
+                  "separador": {
+                    "description": "Separador do CSV. Ausente: detectado pela primeira linha.",
+                    "enum": [
+                      ",",
+                      ";"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "arquivo"
+                ],
+                "title": "Body_criar_importacao_fornecedores_post",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDeFornecedores"
+                }
+              }
+            },
+            "description": "Lote já existente para o mesmo arquivo e mapeamento"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDeFornecedores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Criar Importação de Fornecedores",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
+      }
+    },
+    "/fornecedores/importacoes/leitura": {
+      "post": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nAbas, linha do cabeçalho, separador do CSV, amostra e mapeamento sugerido das colunas. Nada é guardado.\n\nArquivo recusado (formato, tamanho, codificação, macros num .xlsx, corrompido ou protegido) volta 422 com `detail` em texto.",
+        "operationId": "ler_planilha_importacao_fornecedores_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "aba": {
+                    "description": "Aba do Excel. Ausente: a primeira com dados.",
+                    "maxLength": 31,
+                    "type": "string"
+                  },
+                  "arquivo": {
+                    "description": "Planilha .csv (UTF-8, vírgula ou ponto e vírgula), .xlsx ou .xlsm, até 10 MiB e 5.000 linhas de dados",
+                    "format": "binary",
+                    "title": "Arquivo",
+                    "type": "string"
+                  },
+                  "linha_cabecalho": {
+                    "description": "Linha do cabeçalho na planilha (a partir de 1). Ausente: a primeira linha preenchida.",
+                    "maximum": 1048576,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "separador": {
+                    "description": "Separador do CSV. Ausente: detectado pela primeira linha.",
+                    "enum": [
+                      ",",
+                      ";"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "arquivo"
+                ],
+                "title": "Body_ler_planilha_importacao_fornecedores_post",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeituraDePlanilha"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ler Planilha de Fornecedores",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
+      }
+    },
+    "/fornecedores/importacoes/modelo": {
+      "get": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nCSV (UTF-8 com BOM, ponto e vírgula) só com os cabeçalhos esperados pela importação.",
+        "operationId": "baixar_modelo_importacao_fornecedores_get",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Baixar Modelo de Importação",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
+      }
+    },
+    "/fornecedores/importacoes/{lote_id}": {
+      "get": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nLote com a prévia por linha: valor original e interpretado, situação e mensagens, revalidada contra o cadastro atual.",
+        "operationId": "detalhar_importacao_fornecedores__lote_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDeFornecedores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalhar Importação de Fornecedores",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
+      }
+    },
+    "/fornecedores/importacoes/{lote_id}/confirmar": {
+      "post": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nRevalida o lote contra o cadastro atual e grava tudo numa transação: cria os novos, atualiza só os campos\npreenchidos dos duplicados marcados para atualizar e ignora o resto. Confirmar de novo devolve o mesmo resultado.\n\nLinha com erro, duplicado sem escolha ou cadastro alterado por outra pessoa: 409 com as linhas a revisar\n(`loc` = `[\"linhas\", numero, campo]`) e nada é gravado.",
+        "operationId": "confirmar_importacao_fornecedores__lote_id__confirmar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDeFornecedores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Linhas que precisam de revisão antes de confirmar"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirmar Importação de Fornecedores",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "fornecedor:gerenciar"
+      }
+    },
+    "/fornecedores/importacoes/{lote_id}/linhas/{numero}": {
+      "patch": {
+        "description": "**Permissão:** `fornecedor:gerenciar`\n\nCorrige valores, exclui ou devolve a linha e escolhe entre ignorar ou atualizar quando o CNPJ já está cadastrado.",
+        "operationId": "editar_linha_importacao_fornecedores__lote_id__linhas__numero__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lote_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "numero",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDaLinha"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDeFornecedores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Não encontrado (ou pertence a outra empresa)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Lote já confirmado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Editar Linha da Importação",
         "tags": [
           "Histórico"
         ],

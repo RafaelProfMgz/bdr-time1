@@ -9,6 +9,7 @@ O Prisma é o executor de migrações (substituiu o Alembic, que saiu do reposit
 | `schema.prisma` | Espelho do banco gerado por `prisma db pull`. A fonte da verdade é o SQL das migrações. |
 | `prisma.config.ts` | Lê a URL de `DATABASE_URL`. |
 | `migrations/2_papel_indexador/migration.sql` | Papel `traco_indexador` do indexador do Meilisearch: leitura de todas as empresas por política própria de RLS e escrita só nos marcadores de indexação. |
+| `migrations/3_importacao_planilha/migration.sql` | Lotes de importação de planilha (`importacao_lote`, `importacao_linha`) com RLS por empresa e grants para o `traco_app`. |
 | `migrar.mjs` e `Dockerfile` | Serviço `migrate` do Compose: `prisma migrate deploy` e senhas dos papéis do app e do indexador. |
 
 Os papéis `traco_app` e `traco_indexador` são criados sem senha, porque o Git não guarda segredo. Quem define as
