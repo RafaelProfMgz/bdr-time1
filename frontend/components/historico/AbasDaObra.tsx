@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Carregando, Moeda, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
 import { Alerta, botao, campo, card, NaoIdentificado, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
+import { rotas } from "@/lib/rotas";
 import { consultarAcervo } from "@/lib/api";
 import { formatarData } from "@/lib/formato";
 import type { ArmazemResumo, FonteOrcamento, PaginaOrcamento, PropostaDaObra } from "@/lib/historico";
@@ -80,7 +81,7 @@ export function ArmazensDaObra({ armazens }: { armazens: ArmazemResumo[] }) {
     <ul className="grid gap-3 md:grid-cols-2">
       {armazens.map((a) => (
         <li key={a.id} className={`${card} p-4`}>
-          <Link href={`/armazens/${a.id}`} className="font-semibold text-primary hover:underline">
+          <Link href={rotas.obras({ aba: "armazens", id: a.id })} scroll={false} className="inline-flex min-h-10 items-center font-semibold text-primary hover:underline">
             {a.obra_referencia}
           </Link>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
