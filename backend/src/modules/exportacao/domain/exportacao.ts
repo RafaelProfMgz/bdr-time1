@@ -58,7 +58,7 @@ export function linhaDe(referencia: ReferenciaRevisada, justificativa: string | 
 
 /** Índices das colunas com texto livre, que a planilha pode tomar por fórmula. */
 const COLUNAS_DE_TEXTO = new Set([1, 2, 3, 4, 5, 7]);
-const INICIO_DE_FORMULA = /^[=+\-@\t\r]/;
+const INICIO_DE_FORMULA = /^(?:[\t\r]|[\s\uFEFF]*[=+\-@])/;
 
 function celulaCsv(valor: string, coluna: number): string {
   const seguro = COLUNAS_DE_TEXTO.has(coluna) && INICIO_DE_FORMULA.test(valor) ? `'${valor}` : valor;
