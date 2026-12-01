@@ -40,6 +40,7 @@ async function subir() {
   const ids: string[] = [];
   const repositorio: PrecosRepositorio = {
     transacao: async (_ator, _empresa, _permissao, executar) => executar({
+      consultarReferencias: async () => ({ precos: [], truncado: false }),
       listar: async (filtro) => { filtros.push(filtro); return { total: 0, itens: [] }; },
       detalhar: async (id) => { ids.push(id); return { id: 5, preco_unitario: "32.5000", status: "pendente" }; },
       bloquear: async () => SEM_VALOR,

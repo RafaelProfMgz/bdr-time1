@@ -566,6 +566,32 @@
         "title": "Body_ler_arquivo_pedidos_arquivo_post",
         "type": "object"
       },
+      "Body_perguntar_ao_assistente_planejamento_assistente_post": {
+        "properties": {
+          "anexos": {
+            "description": "Até 3 arquivos (PDF, XLSX, CSV, TXT ou MD, até 10 MB cada). O assistente lê o texto sob demanda e não guarda o arquivo.",
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Anexos",
+            "type": "array"
+          },
+          "pergunta": {
+            "description": "Pedido em texto livre",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Pergunta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pergunta"
+        ],
+        "title": "Body_perguntar_ao_assistente_planejamento_assistente_post",
+        "type": "object"
+      },
       "Body_transcrever_pedidos_transcricao_post": {
         "properties": {
           "audio": {
@@ -10269,7 +10295,7 @@
     },
     "/planejamento/assistente": {
       "post": {
-        "description": "**Permissão:** `obra:ver`\n\nPedido em texto livre → IA (Bedrock) monta as chaves → busca + ranking → IA comenta.\n\nDevolve o entendimento, as chaves, a lista de obras semelhantes (a mesma de\n`/planejamento/semelhantes`) e um texto com referências e dicas. O que não veio da base vem\nmarcado como (estimativa).",
+        "description": "**Permissão:** `obra:ver`\n\nPedido em texto livre → IA (Bedrock) monta as chaves → busca + ranking → IA comenta.\n\nDevolve o entendimento, as chaves, a lista de obras semelhantes (a mesma de\n`/planejamento/semelhantes`) e um texto com referências e dicas. O que não veio da base vem\nmarcado como (estimativa).\n\nA IA pode consultar ferramentas da base da empresa (até 5 por pergunta): obras parecidas, ficha e\ncomparação de obras, itens orçados, preços de referência revisados (com `preco:ver`) e o texto dos anexos.\n\nO corpo é JSON (`pergunta`) ou `multipart/form-data` com `pergunta` e até 3 `anexos` (PDF, XLSX, CSV,\nTXT ou MD, até 10 MB cada). Os anexos não são guardados.",
         "operationId": "perguntar_ao_assistente_planejamento_assistente_post",
         "parameters": [
           {
@@ -10297,6 +10323,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PerguntaAoAssistente"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_perguntar_ao_assistente_planejamento_assistente_post"
               }
             }
           },
