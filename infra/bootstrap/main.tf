@@ -60,12 +60,19 @@ variable "github_oidc_provider_arn" {
   default     = ""
 }
 
+variable "github_sub_sufixo" {
+  description = "Opcional: \":ref:refs/heads/main\" depois de incluir o claim ref no sub (infra/RUNBOOK-NEST.md)."
+  type        = string
+  default     = ""
+}
+
 # Role do deploy pelo GitHub Actions (.github/workflows/deploy-backend.yml).
 module "github_oidc" {
   source            = "../modules/github-oidc"
   aws_region        = var.aws_region
   state_bucket      = aws_s3_bucket.state.bucket
   oidc_provider_arn = var.github_oidc_provider_arn
+  sub_sufixo        = var.github_sub_sufixo
 }
 
 output "state_bucket" {

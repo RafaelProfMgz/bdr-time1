@@ -1,5 +1,7 @@
 # Role que o workflow .github/workflows/deploy-backend.yml assume por OIDC, sem chave de acesso.
-# Só o environment do GitHub `ambiente_github` deste repositório a assume.
+# Só o environment do GitHub `ambiente_github` deste repositório a assume. A trust policy não vê a
+# branch: quem limita o environment à `main` é a regra "Deployment branches" dele, que tem de
+# existir antes desta role (infra/RUNBOOK-NEST.md).
 #
 # Cobre o deploy de imagem: publicar no ECR, o plan completo do envs/hml (leitura), o apply que só
 # troca task definitions e serviços ECS, a tarefa `migrate` e a espera dos serviços. Mudança de
@@ -43,7 +45,7 @@ data "aws_iam_policy_document" "assume" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc}:sub"
-      values   = ["repo:${var.repositorio}:environment:${var.ambiente_github}"]
+      values   = ["${var.sub_prefixo}:environment:${var.ambiente_github}${var.sub_sufixo}"]
     }
   }
 }

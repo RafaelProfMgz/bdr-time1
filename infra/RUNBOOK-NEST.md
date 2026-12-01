@@ -283,10 +283,43 @@ com `terraform plan`/`apply` em `infra/envs/hml` e depois rode o deploy de novo 
 A role do CI nem tem permissão para essas mudanças: criar ou alterar role IAM pelo CI daria a ele
 poder de administrador da conta.
 
-### Uma vez: role OIDC (bootstrap)
+### Uma vez, passo 1 (antes do bootstrap): environment `producao` no GitHub
+
+A role do CI confia em qualquer job que use o environment `producao` deste repositório; a trust
+policy não vê a branch. Quem segura o deploy na `main` e exige aprovação é a configuração do
+environment. **Crie o environment com as regras abaixo antes do `apply` do bootstrap.** Na ordem
+inversa, a role passa a existir enquanto `producao` ainda não existe, e o GitHub cria o environment
+sem regra nenhuma no primeiro job que o citar: qualquer pessoa com push pode então rodar, de outra
+branch e sem aprovação, um workflow com `environment: producao`, assumir a role e publicar imagem,
+atualizar serviço e ler os segredos `traco-hml/*`.
+
+Em Settings → Environments → New environment `producao`:
+
+- **Required reviewers:** quem aprova cada deploy. Marque "Prevent self-review" se quiser.
+- **Deployment branches and tags:** "Selected branches and tags", só a branch `main`.
+
+Pela CLI (`<ID>` de cada revisor: `gh api users/<login> --jq .id`):
+
+```bash
+gh api -X PUT repos/RafaelProfMgz/traco-time/environments/producao --input - <<'JSON'
+{"reviewers":[{"type":"User","id":<ID>}],"prevent_self_review":false,
+ "deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+JSON
+gh api -X POST repos/RafaelProfMgz/traco-time/environments/producao/deployment-branch-policies \
+  -f name=main -f type=branch
+```
+
+Confira antes de seguir: `gh api repos/RafaelProfMgz/traco-time/environments/producao` mostra a
+regra `required_reviewers` e `deployment_branch_policy.custom_branch_policies: true`, e
+`.../environments/producao/deployment-branch-policies` lista só `main`.
+
+### Uma vez, passo 2: role OIDC (bootstrap)
 
 O `infra/bootstrap` cria a role `traco-hml-github-deploy`, que só o environment `producao` de
-`RafaelProfMgz/traco-time` assume, sem chave de acesso. Rode com o mesmo state local do bootstrap
+`RafaelProfMgz/traco-time` assume, sem chave de acesso. O repositório usa o subject imutável do
+GitHub, e o `sub` esperado é `repo:RafaelProfMgz@154349177/traco-time@1475095887:environment:producao`
+(prefixo em `gh api repos/RafaelProfMgz/traco-time/actions/oidc/customization/sub`, campo
+`sub_claim_prefix`; variável `sub_prefixo` do módulo). Rode com o mesmo state local do bootstrap
 que criou o bucket (sem ele, importe o bucket antes: `terraform import aws_s3_bucket.state <bucket>`
 e o mesmo para versionamento, criptografia e bloqueio público):
 
@@ -302,20 +335,14 @@ terraform output -raw github_deploy_role_arn
 O plano mostra o provider OIDC (se não passou o ARN), a role e a política `deploy-backend`. Quem
 aplica precisa de `iam:CreateOpenIDConnectProvider`, `iam:CreateRole` e `iam:PutRolePolicy`.
 
-### Uma vez: environment `producao` no GitHub
+### Uma vez, passo 3: variáveis e segredo do environment
 
-Em Settings → Environments → New environment `producao`:
-
-- **Required reviewers:** quem aprova cada deploy. Marque "Prevent self-review" se quiser.
-- **Deployment branches and tags:** "Selected branches", só `main`.
 - **Variables:** `AWS_DEPLOY_ROLE_ARN` (a saída acima), `AWS_REGION` (`us-east-1`),
   `TF_STATE_BUCKET` (o bucket do `backend.hcl`) e, se a chave não for `hml/terraform.tfstate`,
   `TF_STATE_KEY`.
 - **Secrets:** `HML_TFVARS`, com o conteúdo do `infra/envs/hml/terraform.tfvars`. As linhas
   `*_image_tag` podem ficar; o script passa a tag do commit por cima. É segredo e não variável
   porque os logs de um repositório público são públicos e o GitHub mascara segredo no log.
-
-Pela CLI, com o environment já criado:
 
 ```bash
 gh variable set AWS_DEPLOY_ROLE_ARN --env producao --body "$(terraform -chdir=infra/bootstrap output -raw github_deploy_role_arn)"
@@ -325,6 +352,28 @@ gh secret set HML_TFVARS --env producao < infra/envs/hml/terraform.tfvars
 ```
 
 Mudou o `terraform.tfvars` local? Atualize o segredo também, senão o próximo deploy desfaz a mudança.
+
+O log do run mostra só o resumo do `terraform plan`; a saída completa fica em
+`$RUNNER_TEMP/terraform-plan.txt` e some com o runner. Para ver o diff inteiro, rode o `plan` à mão.
+
+### Opcional: branch também na trust policy
+
+Para a AWS recusar o token fora da `main` mesmo se a regra do environment for afrouxada, inclua o
+claim `ref` no `sub` do repositório. Isso muda o token de todos os workflows do repositório e é
+decisão de quem administra o repositório:
+
+```bash
+gh api -X PUT repos/RafaelProfMgz/traco-time/actions/oidc/customization/sub --input - <<'JSON'
+{"use_default":false,"include_claim_keys":["repo","context","ref"]}
+JSON
+```
+
+Rode um job de teste no environment, confira o `sub` emitido (por exemplo com
+`actions/github-script` e `core.getIDToken()`, decodificando só o payload) e, se terminar em
+`:environment:producao:ref:refs/heads/main`, aplique o bootstrap com
+`-var 'github_sub_sufixo=:ref:refs/heads/main'`. Se o prefixo emitido não for o do subject imutável,
+ajuste também `sub_prefixo` no módulo. Para desfazer: `{"use_default":true}` no mesmo endpoint e
+`github_sub_sufixo` vazio.
 
 ### Reverter
 

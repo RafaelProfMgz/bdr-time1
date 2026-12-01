@@ -34,6 +34,14 @@ VARS=(-var "api_image_tag=$TAG" -var "indexador_image_tag=$TAG"
   -var "similaridade_image_tag=$TAG" -var "processamento_image_tag=$TAG"
   -var "migrate_image_tag=$TAG")
 
+# Entrada: "ações<TAB>tipo<TAB>endereço" por linha. Saída: as linhas que o deploy automático não
+# aplica. Passam só create, update e substituição de task definition e update no lugar de serviço
+# ECS; delete puro desregistraria a revisão que o rollback usa.
+filtrar_fora_do_deploy() {
+  awk -F'\t' '!(($2 == "aws_ecs_task_definition" && $1 ~ /^(create|update|delete\+create|create\+delete)$/) ||
+    ($2 == "aws_ecs_service" && $1 == "update"))'
+}
+
 resumo() {
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then cat >>"$GITHUB_STEP_SUMMARY"; else cat >/dev/null; fi
 }
@@ -41,14 +49,21 @@ resumo() {
 if [[ "$EM_CI" == "true" ]]; then
   PLANO="deploy.tfplan"
   trap 'rm -f "$TF_DIR/$PLANO"' EXIT
+  # O log do run é público: o diff completo (ARNs, rede, environment dos contêineres) vai para um
+  # arquivo do runner, que some com ele. Só o resumo abaixo sai no log.
+  SAIDA_PLANO="${RUNNER_TEMP:-$(mktemp -d)}/terraform-plan.txt"
   echo "==> terraform plan (tag $TAG)"
-  tf plan -input=false -lock-timeout=5m -out="$PLANO" "${VARS[@]}"
+  if ! tf plan -input=false -lock-timeout=5m -no-color -out="$PLANO" "${VARS[@]}" >"$SAIDA_PLANO" 2>&1; then
+    echo "terraform plan falhou. Últimas linhas de erro:" >&2
+    grep -E '^(Error|│ Error)' "$SAIDA_PLANO" | tail -n 20 >&2 || true
+    exit 1
+  fi
 
   # O JSON do plano traz valores sensíveis em claro: só endereços e ações saem daqui.
   MUDANCAS="$(tf show -json "$PLANO" | jq -r '
     .resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])
     | "\(.change.actions | join("+"))\t\(.type)\t\(.address)"')"
-  FORA_DO_DEPLOY="$(awk -F'\t' '!($2 == "aws_ecs_task_definition" || ($2 == "aws_ecs_service" && $1 == "update"))' <<<"$MUDANCAS")"
+  FORA_DO_DEPLOY="$(filtrar_fora_do_deploy <<<"$MUDANCAS")"
 
   {
     echo "### terraform plan (tag \`$TAG\`)"
