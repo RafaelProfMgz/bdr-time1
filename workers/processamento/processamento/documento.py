@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from processamento.leitura import (
     LIMITE_LINHAS_PLANILHA,
+    LINHAS_VAZIAS_MAX,
     ArquivoInvalido,
     _decodificar,
     _linha,
@@ -29,7 +30,6 @@ BLOCO = 4000  # caracteres por parte nos formatos sem página
 ABA_MAX = 120
 PAGINAS_TABELAS_MAX = 30  # tabelas só em PDFs curtos; plantas são longas e a detecção é lenta
 LINHAS_TABELA_MAX = 20000
-LINHAS_VAZIAS_MAX = 1000  # para de ler a aba após tantas linhas vazias seguidas
 METADADO_MAX = 300
 
 _CABECALHO_ITENS = re.compile(

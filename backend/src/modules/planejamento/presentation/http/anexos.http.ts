@@ -12,6 +12,7 @@ import { PlanejamentoService } from "../../application/planejamento.service";
 import { MAX_ANEXOS, MENSAGEM_MAXIMO_ANEXOS, type Anexo } from "../../domain/ferramentas";
 
 export const CAMPO_ANEXOS = "anexos";
+export const MENSAGEM_CAMPO_DE_ARQUIVO = `Envie os arquivos no campo ${CAMPO_ANEXOS}.`;
 
 export interface ArquivoEnviado {
   fieldname: string;
@@ -59,7 +60,10 @@ export class PodePlanejar implements CanActivate {
   }
 }
 
-/** Recebe o multipart em memória, só no campo `anexos`. O corpo JSON passa direto. Formato e tamanho recusados viram `ArquivoInvalido`. */
+/**
+ * Recebe o multipart em memória, só no campo `anexos`. O corpo JSON passa direto. Arquivo em outro campo, formato e
+ * tamanho recusados viram `ArquivoInvalido` antes de o arquivo ser lido.
+ */
 @Injectable()
 export class ReceberAnexos implements NestInterceptor {
   private readonly multer: NestInterceptor;
@@ -70,7 +74,8 @@ export class ReceberAnexos implements NestInterceptor {
       limits: { fileSize: TAMANHO_MAXIMO_ARQUIVO + 1, files: MAX_ANEXOS + 1, fields: 20, parts: 30 },
       fileFilter: (_req, arquivo, aceitar) => {
         try {
-          if (arquivo.fieldname === CAMPO_ANEXOS) pedidos.validarNome(arquivo.originalname);
+          if (arquivo.fieldname !== CAMPO_ANEXOS) throw new ArquivoInvalido(MENSAGEM_CAMPO_DE_ARQUIVO);
+          pedidos.validarNome(arquivo.originalname);
           aceitar(null, true);
         } catch (erro) {
           aceitar(erro as Error, false);
@@ -91,7 +96,7 @@ export class ReceberAnexos implements NestInterceptor {
   }
 }
 
-/** Anexos do campo `anexos`, no máximo `MAX_ANEXOS` de até 10 MB. Arquivos de outros campos são ignorados. */
+/** Anexos do campo `anexos`, no máximo `MAX_ANEXOS` de até 10 MB. */
 export function anexosDoEnvio(arquivos: ArquivoEnviado[] | undefined): Anexo[] {
   const anexos = (arquivos ?? []).filter((arquivo) => arquivo.fieldname === CAMPO_ANEXOS)
     .map((arquivo) => ({ nome: arquivo.originalname, conteudo: arquivo.buffer }));
