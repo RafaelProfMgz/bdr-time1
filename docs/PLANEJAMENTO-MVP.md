@@ -3,6 +3,12 @@
 > Base: [HackaLucas-BDR.md](./HackaLucas-BDR.md) (Caderno de Desafios "Orçamentos Inteligentes").
 > Slogan: *O histórico da obra a serviço do próximo orçamento.*
 
+## Estado de implementação — 01/12/2026
+
+O plano abaixo preserva o escopo e as decisões originais. A arquitetura foi substituída pelo [plano de migração NestJS](PLANO-MIGRACAO-BACKEND-NEST.md): API e worker em `backend/`, Firebase para autenticação, Prisma para migrações, serviços Python privados em `workers/` e indexador Node em `indexador/`. As referências abaixo a FastAPI público, JWT próprio e Alembic são históricas, não instruções de execução atuais. Consulte o [ledger](api/ledger-migracao.md) para o estado da migração.
+
+A conferência estática encontrou busca/Planejar, acervo, orçamentos, anexos, importadores e revisão de preços implementados. Ainda não foi localizado o fluxo completo de revisão por documento com aprovação em lote (fase 3), comparação dedicada de 2–4 obras (5.3) nem exportação XLSX/CSV (5.5–5.6). A exportação PDF existente não substitui esses formatos. Baseline, gabarito, métricas antes/depois e homologação do fluxo completo precisam de evidências para encerrar as fases 0 e 6. Esta atualização não atesta testes executados nem implantação na AWS.
+
 ## 1. Visão do MVP
 
 Uma biblioteca pesquisável que importa PDFs (com texto selecionável) e planilhas de obras anteriores, extrai um conjunto pequeno de campos, submete esses campos à revisão humana e permite que o orçamentista filtre, compare e exporte referências para Excel, sempre com o vínculo para o documento de origem.

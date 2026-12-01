@@ -132,6 +132,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: docker build .
+      - name: Imagem de migrações Prisma
+        run: docker build -f prisma/Dockerfile .
       - run: docker compose config --quiet
         working-directory: .
 
@@ -203,6 +205,8 @@ jobs:
       - run: uv sync --frozen
       - name: Ruff (lint)
         run: uv run ruff check --output-format=github .
+      - name: Ruff (formatação)
+        run: uv run ruff format --check .
       - name: Pytest
         run: uv run pytest -q
       - run: docker build .
