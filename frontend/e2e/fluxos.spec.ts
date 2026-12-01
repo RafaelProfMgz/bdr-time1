@@ -34,7 +34,7 @@ test("Planejar com anexo: o arquivo vai ao assistente, o ranking aparece e as re
   expect(pedido?.tipo).toMatch(/^multipart\/form-data/);
   expect(pedido?.corpo).toContain('filename="memorial-ficticio.txt"');
 
-  const painel = page.getByRole("dialog");
+  const painel = page.getByRole("dialog").or(page.getByRole("region", { name: "Dados do projeto" }));
   await painel.getByRole("tab", { name: "Ranking" }).click();
   await expect(painel.getByText("Armazém Fictício Norte").first()).toBeVisible();
   await painel.getByRole("tab", { name: "Materiais" }).click();
@@ -56,7 +56,7 @@ test("Planejar: exportação recusada mostra o erro e não baixa nada", async ({
   await page.goto("/projetar");
   await page.locator("#pedido").fill("Armazém graneleiro de 5.000 m² em Mato Grosso");
   await page.getByRole("button", { name: /Buscar obras/ }).click();
-  const painel = page.getByRole("dialog");
+  const painel = page.getByRole("dialog").or(page.getByRole("region", { name: "Dados do projeto" }));
   await painel.getByRole("tab", { name: "Materiais" }).click();
   await painel.getByRole("button", { name: "Exportar XLSX" }).click();
   await expect(painel.getByText("Seu perfil não tem permissão para esta ação.", { exact: false })).toBeVisible();
