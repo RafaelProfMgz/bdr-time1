@@ -8,10 +8,11 @@ O Prisma é o executor de migrações (substituiu o Alembic, que saiu do reposit
 | `migrations/0_base/migration.sql` | Schema inteiro do head do Alembic (revisão `0018`), papel `traco_app`, grants, RLS, funções, gatilhos e dados iniciais (planos, grupos, permissões). |
 | `schema.prisma` | Espelho do banco gerado por `prisma db pull`. A fonte da verdade é o SQL das migrações. |
 | `prisma.config.ts` | Lê a URL de `DATABASE_URL`. |
-| `migrar.mjs` e `Dockerfile` | Serviço `migrate` do Compose: `prisma migrate deploy` e senha do papel do app. |
+| `migrations/2_papel_indexador/migration.sql` | Papel `traco_indexador` do indexador do Meilisearch: leitura de todas as empresas por política própria de RLS e escrita só nos marcadores de indexação. |
+| `migrar.mjs` e `Dockerfile` | Serviço `migrate` do Compose: `prisma migrate deploy` e senhas dos papéis do app e do indexador. |
 
-O papel `traco_app` é criado sem senha, porque o Git não guarda segredo. Quem define a senha é o
-`migrar.mjs` (`DB_APP_PASSWORD`) ou, fora do Compose, o `ALTER ROLE` abaixo.
+Os papéis `traco_app` e `traco_indexador` são criados sem senha, porque o Git não guarda segredo. Quem define as
+senhas é o `migrar.mjs` (`DB_APP_PASSWORD` e `DB_INDEXADOR_PASSWORD`) ou, fora do Compose, o `ALTER ROLE` abaixo.
 
 ## Banco novo (local, descartável)
 

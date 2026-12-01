@@ -8,7 +8,7 @@
 #   aplica se ele mexer apenas em task definitions e serviços ECS. Outra mudança é feita à mão.
 # Não serve para o corte em si (Cloud Map, repositórios e `migrate resolve`: ver o runbook).
 # O indexador roda por agendamento do EventBridge e a migração é a tarefa `migrate`, que
-# aplica `prisma migrate deploy` e define a senha do papel traco_app.
+# aplica `prisma migrate deploy` e define as senhas dos papéis traco_app e traco_indexador.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

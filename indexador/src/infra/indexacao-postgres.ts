@@ -14,7 +14,6 @@ import {
 const BLOQUEIO_INDICE = "SELECT pg_advisory_xact_lock(761131914)";
 const PENDENTE = "(indexado_em IS NULL OR indexado_em < atualizado_em)";
 const LIDO_EM = "(metadados #>> '{leitura,em}')";
-const TEXTO_INDEXADO = "(metadados ->> 'texto_indexado')";
 const CONSULTAVEL = `i.status = ANY($STATUS) AND d.status <> 'superado'`;
 
 type Linha = Record<string, unknown>;
@@ -36,7 +35,7 @@ function envolver(erro: unknown): unknown {
   return erro;
 }
 
-/** Conexão do papel dono do banco: lê todas as empresas e grava os marcadores. */
+/** Conexão do papel `traco_indexador`: lê todas as empresas e grava só os marcadores de indexação. */
 export class IndexacaoPostgres implements DadosIndexacao {
   constructor(private readonly pool: Pick<Pool, "connect" | "query">) {}
 
@@ -105,9 +104,9 @@ export class IndexacaoPostgres implements DadosIndexacao {
       if (!ids.length) return 0;
       const documentos = tipo === "obra" ? await documentosObras(c, ids as number[]) : await documentosOrcamentos(c, ids as string[]);
       await escrever(documentos);
-      // `atualizado_em` repetido: o marcador acompanha a versão lida e a linha não volta a ficar pendente.
+      // O marcador recebe a versão lida: a linha só volta a ficar pendente quando `atualizado_em` mudar.
       await c.query(
-        `UPDATE ${tabela} SET indexado_em = atualizado_em, atualizado_em = atualizado_em WHERE id = ANY($1::${tipoId}[])`, [ids],
+        `UPDATE ${tabela} SET indexado_em = atualizado_em WHERE id = ANY($1::${tipoId}[])`, [ids],
       );
       return ids.length;
     });
@@ -117,13 +116,13 @@ export class IndexacaoPostgres implements DadosIndexacao {
     return this.transacao(async (c) => {
       const lidos = (await c.query(
         `SELECT id, ${LIDO_EM} AS lido_em FROM documento
-         WHERE ${LIDO_EM} IS NOT NULL AND ${TEXTO_INDEXADO} IS DISTINCT FROM ${LIDO_EM}
+         WHERE ${LIDO_EM} IS NOT NULL AND texto_indexado IS DISTINCT FROM ${LIDO_EM}
          ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED`, [DOCUMENTOS_POR_LOTE],
       )).rows as { id: number; lido_em: string }[];
       for (const doc of lidos) {
         await escrever(doc.id, (await textos(c, [doc.id])).map(documentoTexto));
         await c.query(
-          "UPDATE documento SET metadados = metadados || jsonb_build_object('texto_indexado', $2::text) WHERE id = $1",
+          "UPDATE documento SET texto_indexado = $2 WHERE id = $1",
           [doc.id, doc.lido_em],
         );
       }
@@ -143,7 +142,7 @@ export class IndexacaoPostgres implements DadosIndexacao {
         if (!linhas.length) return 0;
         await escrever(linhas.map((r) => documentoHistorico(tabela, r)));
         await c.query(
-          `UPDATE ${tabela} SET indexado_em = atualizado_em, atualizado_em = atualizado_em WHERE id = ANY($1::bigint[])`,
+          `UPDATE ${tabela} SET indexado_em = atualizado_em WHERE id = ANY($1::bigint[])`,
           [linhas.map((r) => r.id)],
         );
         return linhas.length;
@@ -156,9 +155,9 @@ export class IndexacaoPostgres implements DadosIndexacao {
     await this.transacao(async (c) => {
       await c.query(BLOQUEIO_INDICE);
       await semear(c);
-      await c.query(`UPDATE documento SET metadados = metadados - 'texto_indexado' WHERE ${LIDO_EM} IS NOT NULL`);
+      await c.query("UPDATE documento SET texto_indexado = NULL WHERE texto_indexado IS NOT NULL");
       for (const tabela of ["obra", "orcamento", ...Object.keys(TABELAS_HISTORICO)]) {
-        await c.query(`UPDATE ${tabela} SET indexado_em = NULL, atualizado_em = atualizado_em`);
+        await c.query(`UPDATE ${tabela} SET indexado_em = NULL WHERE indexado_em IS NOT NULL`);
       }
     });
     return this.pendentes();
@@ -172,7 +171,7 @@ export class IndexacaoPostgres implements DadosIndexacao {
     }
     return {
       itens: await contar("SELECT count(*) AS n FROM item_busca_pendente"),
-      textos: await contar(`SELECT count(*) AS n FROM documento WHERE ${LIDO_EM} IS NOT NULL AND ${TEXTO_INDEXADO} IS DISTINCT FROM ${LIDO_EM}`),
+      textos: await contar(`SELECT count(*) AS n FROM documento WHERE ${LIDO_EM} IS NOT NULL AND texto_indexado IS DISTINCT FROM ${LIDO_EM}`),
       obras: await contar(`SELECT count(*) AS n FROM obra WHERE ${PENDENTE}`),
       orcamentos: await contar(`SELECT count(*) AS n FROM orcamento WHERE ${PENDENTE}`),
       historico,

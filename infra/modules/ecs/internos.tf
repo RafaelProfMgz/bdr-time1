@@ -20,6 +20,7 @@ resource "aws_ecs_task_definition" "similaridade" {
   cpu                      = var.similaridade_cpu
   memory                   = var.similaridade_memory
   execution_role_arn       = aws_iam_role.execution["similaridade"].arn
+  skip_destroy             = true
 
   container_definitions = jsonencode([{
     name         = "similaridade"
@@ -79,6 +80,7 @@ resource "aws_ecs_task_definition" "processamento" {
   cpu                      = var.processamento_cpu
   memory                   = var.processamento_memory
   execution_role_arn       = aws_iam_role.execution["processamento"].arn
+  skip_destroy             = true
 
   container_definitions = jsonencode([{
     name         = "processamento"

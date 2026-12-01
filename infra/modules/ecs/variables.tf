@@ -20,6 +20,11 @@ variable "similaridade_image" { type = string }
 variable "processamento_image" { type = string }
 variable "migrate_image" { type = string }
 
+variable "api_port" {
+  description = "Porta da API NestJS (contêiner e target group). Vem do módulo network, que abre o security group."
+  type        = number
+}
+
 variable "vpc_id" { type = string }
 variable "public_subnet_ids" { type = list(string) }
 variable "private_subnet_ids" { type = list(string) }
@@ -49,6 +54,7 @@ variable "db_user" { type = string }
 variable "db_master_secret_arn" { type = string }
 variable "db_app_user" { type = string }
 variable "db_app_password_arn" { type = string }
+variable "db_indexador_password_arn" { type = string }
 variable "db_pool_max" {
   description = "Conexões por tarefa da API. Some os pools de todas as réplicas e compare com max_connections do RDS."
   type        = number

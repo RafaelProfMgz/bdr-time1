@@ -32,7 +32,7 @@ function pedacos<T>(lista: T[], tamanho: number) {
 
 /**
  * Indexador do Meilisearch. No modo `ativo` usa os marcadores já existentes no banco (fila
- * `item_busca_pendente`, `indexado_em`, `metadados.texto_indexado`) e IDs determinísticos: reprocessar
+ * `item_busca_pendente`, `indexado_em`, `documento.texto_indexado`) e IDs determinísticos: reprocessar
  * regrava os mesmos documentos. No modo `homologacao` não toca em marcador algum: reconstrói um índice com
  * prefixo próprio a partir do Postgres.
  */

@@ -27,7 +27,7 @@ export const USO = `Uso: indexador (--uma-vez | --intervalo <segundos>) [--reind
   --intervalo <segundos> processa, espera e repete até receber SIGTERM ou SIGINT
   --reindexar            com --uma-vez: refaz todos os índices do zero
 
-Ambiente: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (papel dono do banco),
+Ambiente: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (papel traco_indexador),
 MEILI_URL, MEILI_INDEX_KEY (ou o arquivo ${MEILI_INDEX_KEY_FILE}), MEILI_INDEX, MEILI_TIMEOUT_MS,
 INDEXADOR_PREFIXO (índice de homologação, só com --uma-vez).`;
 
@@ -111,7 +111,7 @@ function prefixoDe(env: NodeJS.ProcessEnv, nome: string, padrao?: string) {
 }
 
 /**
- * O banco usa o papel dono (enxerga todas as empresas e grava os marcadores); a chave de escrita do Meilisearch
+ * O banco usa o papel traco_indexador (enxerga todas as empresas e grava só os marcadores); a chave de escrita do Meilisearch
  * é exclusiva deste serviço. `INDEXADOR_PREFIXO` diferente de `MEILI_INDEX` liga a homologação: índices
  * separados e marcadores intactos. Nenhuma mensagem de erro inclui valor de segredo.
  */

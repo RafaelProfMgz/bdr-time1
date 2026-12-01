@@ -88,7 +88,6 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 
 - O job de processamento agora inclui `ruff format --check`; resultado do CI ainda não verificado.
 - Migração `1_documento_sha_por_empresa` criada para substituir a unicidade global de `sha256` por `(empresa_id, sha256)`. Aplicação em ambientes existentes ainda não confirmada.
-- O indexador conecta ao RDS com o usuário mestre, em vez de um papel próprio com o mínimo de permissões.
-- `api_port` está definido duas vezes: em `infra/modules/network/` (variável, padrão 8000) e em `infra/modules/ecs/` (local, 8000). Trocar um sem o outro quebra o security group ou o target group.
+- Migração `2_papel_indexador` criada: o indexador usa o papel `traco_indexador` (segredo `db-indexador-password`). Aplicação em homologação ainda não confirmada (passos em `infra/RUNBOOK-NEST.md`, seção "Papel próprio do indexador").
 - Build da imagem `migrate` (`backend/prisma/Dockerfile`) adicionado ao CI; execução ainda não verificada.
 - Os módulos `pedidos` e `arquivos` leem variáveis de ambiente direto, em vez de `src/infra/config/`.

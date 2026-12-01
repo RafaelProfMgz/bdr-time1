@@ -1,5 +1,6 @@
-// Serviço `migrate` do Compose: aplica as migrações do Prisma e define a senha do papel do app.
-// Lê DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (dono) e DB_APP_USER, DB_APP_PASSWORD (runtime).
+// Serviço `migrate` do Compose: aplica as migrações do Prisma e define as senhas dos papéis do app e do indexador.
+// Lê DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (dono), DB_APP_USER, DB_APP_PASSWORD (runtime) e
+// DB_INDEXADOR_PASSWORD (papel traco_indexador).
 import { spawnSync } from "node:child_process";
 import pg from "pg";
 
@@ -12,7 +13,10 @@ const dono = {
   password: env("DB_PASSWORD", ""),
 };
 const usuarioApp = env("DB_APP_USER", "traco_app");
-const senhaApp = env("DB_APP_PASSWORD", "");
+const senhas = [
+  [usuarioApp, env("DB_APP_PASSWORD", "")],
+  ["traco_indexador", env("DB_INDEXADOR_PASSWORD", "")],
+];
 
 // A migração 0_base cria e concede privilégios a este papel; outro nome não receberia os GRANTs.
 if (usuarioApp !== "traco_app") {
@@ -34,19 +38,21 @@ const deploy = spawnSync(
 );
 if (deploy.status !== 0) process.exit(deploy.status ?? 1);
 
-if (!senhaApp) {
-  console.log("DB_APP_PASSWORD vazio: senha do papel do app mantida como está.");
-  process.exit(0);
-}
 const cliente = new pg.Client(dono);
 await cliente.connect();
 try {
-  const { rows } = await cliente.query("SELECT format('ALTER ROLE %I PASSWORD %L', $1::text, $2::text) AS comando", [
-    usuarioApp,
-    senhaApp,
-  ]);
-  await cliente.query(rows[0].comando);
-  console.log(`Senha do papel ${usuarioApp} definida.`);
+  for (const [papel, senha] of senhas) {
+    if (!senha) {
+      console.log(`Senha do papel ${papel} vazia: mantida como está.`);
+      continue;
+    }
+    const { rows } = await cliente.query("SELECT format('ALTER ROLE %I PASSWORD %L', $1::text, $2::text) AS comando", [
+      papel,
+      senha,
+    ]);
+    await cliente.query(rows[0].comando);
+    console.log(`Senha do papel ${papel} definida.`);
+  }
 } finally {
   await cliente.end();
 }

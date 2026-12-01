@@ -11,6 +11,7 @@ resource "aws_ecs_task_definition" "indexador" {
   cpu                      = var.indexador_cpu
   memory                   = var.indexador_memory
   execution_role_arn       = aws_iam_role.execution["indexador"].arn
+  skip_destroy             = true
 
   container_definitions = jsonencode([{
     name      = "indexador"
@@ -18,7 +19,7 @@ resource "aws_ecs_task_definition" "indexador" {
     essential = true
     # O ENTRYPOINT da imagem é `node dist/main.js`; o comando entra como argumentos.
     command = ["--uma-vez"]
-    environment = concat(local.environment_dono, [
+    environment = concat(local.environment_indexador, [
       { name = "MEILI_URL", value = local.meili_url },
       { name = "MEILI_INDEX", value = var.meili_index },
     ])

@@ -1,5 +1,5 @@
-# Segredos da aplicação. Valores gerados aqui (JWT, senha do usuário do app, chave mestra do
-# Meilisearch) ficam no state (bucket criptografado e privado). A senha do dono do banco é
+# Segredos da aplicação. Valores gerados aqui (JWT, senhas dos usuários do app e do indexador,
+# chave mestra do Meilisearch) ficam no state (bucket criptografado e privado). A senha do dono do banco é
 # gerenciada pelo RDS e não passa por este módulo.
 
 variable "name" { type = string }
@@ -33,6 +33,22 @@ resource "aws_secretsmanager_secret" "db_app" {
 resource "aws_secretsmanager_secret_version" "db_app" {
   secret_id     = aws_secretsmanager_secret.db_app.id
   secret_string = random_password.db_app.result
+}
+
+# ---------- Usuário do indexador no Postgres (traco_indexador, criado pela migração) ----------
+resource "random_password" "db_indexador" {
+  length  = 40
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "db_indexador" {
+  name                    = "${var.name}/db-indexador-password"
+  recovery_window_in_days = 7
+}
+
+resource "aws_secretsmanager_secret_version" "db_indexador" {
+  secret_id     = aws_secretsmanager_secret.db_indexador.id
+  secret_string = random_password.db_indexador.result
 }
 
 # ---------- Meilisearch ----------
@@ -72,6 +88,7 @@ resource "aws_secretsmanager_secret_version" "meili_keys" {
 
 output "jwt_secret_arn" { value = aws_secretsmanager_secret.jwt.arn }
 output "db_app_password_arn" { value = aws_secretsmanager_secret.db_app.arn }
+output "db_indexador_password_arn" { value = aws_secretsmanager_secret.db_indexador.arn }
 output "meili_master_key_arn" { value = aws_secretsmanager_secret.meili_master.arn }
 output "meili_search_key_arn" { value = aws_secretsmanager_secret.meili_keys["search"].arn }
 output "meili_index_key_arn" { value = aws_secretsmanager_secret.meili_keys["index"].arn }

@@ -15,7 +15,7 @@ x-backend-env: &backend-env
   DB_HOST: postgres
   DB_PORT: "5432"
   DB_NAME: traco
-  # Papel do app em runtime (sujeito ao RLS). As migrações e o indexador usam o dono, traco.
+  # Papel do app em runtime (sujeito ao RLS). As migrações usam o dono, traco; o indexador, traco_indexador.
   DB_APP_USER: traco_app
   DB_APP_PASSWORD: traco_app_local
   AWS_REGION: us-east-1
@@ -136,9 +136,10 @@ services:
       DB_NAME: traco
       DB_USER: traco
       DB_PASSWORD: traco_local
-      # Papel do app em runtime (sujeito ao RLS): a migração 0_base o cria e o serviço define a senha.
+      # Papéis do app em runtime (0_base) e do indexador (2_papel_indexador): a migração os cria e o serviço define a senha.
       DB_APP_USER: traco_app
       DB_APP_PASSWORD: traco_app_local
+      DB_INDEXADOR_PASSWORD: traco_indexador_local
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -182,8 +183,8 @@ services:
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: traco
-      DB_USER: traco
-      DB_PASSWORD: traco_local
+      DB_USER: traco_indexador
+      DB_PASSWORD: traco_indexador_local
       MEILI_URL: http://meilisearch:7700
       MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
     volumes: [meili-indexacao:/run/traco-meili:ro]
