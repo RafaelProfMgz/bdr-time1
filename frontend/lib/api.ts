@@ -77,7 +77,12 @@ export class ApiErro extends Error {
   }
 }
 
-async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string): Promise<T> {
+async function api<T>(
+  caminho: string,
+  opcoes: RequestInit = {},
+  token?: string,
+  leitura: "json" | "arquivo" = "json",
+): Promise<T> {
   if (!URL_API) throw new Error("O endereço da API do TRAÇO precisa ser configurado.");
   const idToken = token ?? (await tokenDaSessao());
   if (!idToken) throw new Error("Entre com a sua conta do TRAÇO para consultar o acervo.");
@@ -116,6 +121,7 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   }
   if (!resposta.ok) throw new Error("Não foi possível concluir a operação.");
   if (resposta.status === 204) return undefined as T;
+  if (leitura === "arquivo") return (await resposta.blob()) as T;
   return (await resposta.json()) as T;
 }
 
@@ -358,4 +364,13 @@ export function buscarItens(
   const parametros = new URLSearchParams({ q: termo, offset: String(offset) });
   if (obra) parametros.set("obra_id", obra);
   return api(`/busca/itens?${parametros}`, { headers: { "X-Empresa-Id": empresa } });
+}
+
+/** POST que devolve um arquivo (XLSX, CSV) em vez de JSON. */
+export function baixarArquivo(empresa: string, caminho: string, corpo: object): Promise<Blob> {
+  return api(caminho, {
+    method: "POST",
+    headers: { "X-Empresa-Id": empresa, "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  }, undefined, "arquivo");
 }

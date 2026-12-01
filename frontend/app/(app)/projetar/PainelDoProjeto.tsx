@@ -3,11 +3,13 @@
 import { Calculator, ListOrdered, Package, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DialogObra } from "@/components/DialogObra";
+import { ExportarReferencias } from "@/components/ExportarReferencias";
 import { MontadorOrcamento, type RascunhoOrcamento } from "@/components/MontadorOrcamento";
 import { QuadroMateriais } from "@/components/QuadroMateriais";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { Alerta, AvisoHistorico, card, Similaridade, Texto, Valor } from "@/components/ui";
+import { idsDosItens } from "@/lib/exportacao";
 import { ROTULOS, UNIDADES } from "@/lib/extracao";
 import { formatarPct } from "@/lib/formato";
 import { agregarMateriais } from "@/lib/materiais";
@@ -60,6 +62,7 @@ export function PainelDoProjeto({
     () => agregarMateriais(resultado.semelhantes.filter((s) => selecionadas.has(s.obra.id)).map((s) => s.obra)),
     [resultado, selecionadas],
   );
+  const idsParaExportar = useMemo(() => idsDosItens(materiais), [materiais]);
 
   return (
     <Sheet open={aberto} onOpenChange={(open) => { if (!open) aoFechar(); }}>
@@ -193,6 +196,7 @@ export function PainelDoProjeto({
           <TabsContent value="materiais" className={estiloDaAba}>
             <div className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">Materiais das obras de referência</h2>
+              <ExportarReferencias empresaId={empresaId} ids={idsParaExportar} />
               <QuadroMateriais materiais={materiais} />
             </div>
           </TabsContent>

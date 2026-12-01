@@ -1533,6 +1533,30 @@
         "title": "Erro",
         "type": "object"
       },
+      "ExportarReferencias": {
+        "properties": {
+          "formato": {
+            "enum": [
+              "xlsx",
+              "csv"
+            ],
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemParaExportar"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "formato",
+          "itens"
+        ],
+        "type": "object"
+      },
       "FornecedorDetalhe": {
         "properties": {
           "ativo": {
@@ -2214,6 +2238,31 @@
           "n_obras"
         ],
         "title": "ItemNovo",
+        "type": "object"
+      },
+      "ItemParaExportar": {
+        "properties": {
+          "id": {
+            "description": "Id do item da planilha (`ItemEncontrado.id`)",
+            "pattern": "^[1-9]\\d{0,17}$",
+            "type": "string"
+          },
+          "justificativa": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Justificativa ou ajuste do orçamentista"
+          }
+        },
+        "required": [
+          "id"
+        ],
         "type": "object"
       },
       "LinhaDaAba": {
@@ -7609,6 +7658,132 @@
         "tags": [
           "empresas"
         ]
+      }
+    },
+    "/exportacao/referencias": {
+      "post": {
+        "description": "**Permissão:** `projeto:ver`\n\nArquivo com uma linha por item revisado (aprovado ou corrigido), no layout da aba de importação:\nvalor, unidade, obra, arquivo, revisão, página, status de validação e justificativa.\n\n`xlsx` traz todas as células como texto. `csv` sai em UTF-8 com BOM, separado por `;`. Em ambos o valor\né o decimal em texto, com a escala do campo; item sem quantidade sai em branco, nunca zero.",
+        "operationId": "exportar_referencias_exportacao_referencias_post",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportarReferencias"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Arquivo gerado"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Algum item não existe na empresa ativa ou ainda não foi revisado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Exportar Referencias",
+        "tags": [
+          "Exportação"
+        ],
+        "x-permissao": "projeto:ver"
       }
     },
     "/fornecedores": {

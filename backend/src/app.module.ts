@@ -8,9 +8,10 @@ import { BuscaModule } from "./modules/busca/busca.module";
 import { ArquivosModule } from "./modules/arquivos/arquivos.module";
 import { PedidosModule } from "./modules/pedidos/pedidos.module";
 import { PlanejamentoModule } from "./modules/planejamento/planejamento.module";
+import { ExportacaoModule } from "./modules/exportacao/exportacao.module";
 
 @Module({
-  imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule, ArquivosModule, PedidosModule, PlanejamentoModule],
+  imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule, ArquivosModule, PedidosModule, PlanejamentoModule, ExportacaoModule],
 })
 export class AppModule {
   static register(config: Config): DynamicModule {
