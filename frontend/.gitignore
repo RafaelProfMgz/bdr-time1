@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# capturas de tela
+/capturas-saida/
+
 # next.js
 /.next/
 /out/

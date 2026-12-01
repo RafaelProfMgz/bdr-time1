@@ -1,0 +1,40 @@
+import { test } from "@playwright/test";
+import { entrar, simularApi } from "../e2e/api-simulada";
+import { rotasExtras } from "./dados-capturas";
+
+const PUBLICAS = ["/", "/login", "/cadastro", "/instalar", "/termos", "/401"];
+const APP = ["/dashboard", "/obras", "/obras/1", "/obras/comparar?ids=1,2", "/acervo", "/armazens", "/armazens/1", "/fornecedores", "/fornecedores/1", "/fornecedores/importar", "/precos", "/precos/importar", "/historicos", "/historicos/1", "/revisao", "/revisao/aba?documento=7&aba=Or%C3%A7amento", "/painel", "/conta", "/empresa"];
+const OUT = process.env.OUT_DIR ?? "capturas-saida";
+const nome = (r: string) => (r === "/" ? "inicio" : r.replace(/^\//, "").replace(/[/?=&,%]+/g, "-"));
+const VIEWS = [{ n: "desktop", w: 1440, h: 900 }, { n: "mobile", w: 390, h: 844 }];
+
+for (const v of VIEWS) {
+  test.describe(v.n, () => {
+    test.use({ viewport: { width: v.w, height: v.h } });
+    test(`publicas`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.route("http://api.traco.e2e/**", (rt) => rt.fulfill({ status: 401, json: { detail: "x" }, headers: { "access-control-allow-origin": "*" } }));
+      for (const r of PUBLICAS) {
+        await page.goto(r, { waitUntil: "load" }).catch(() => {});
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: `${OUT}/${v.n}/${nome(r)}.png`, fullPage: true });
+      }
+    });
+    test(`app`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await simularApi(page, rotasExtras);
+      await entrar(page);
+      for (const r of APP) {
+        await page.goto(r, { waitUntil: "load" }).catch(() => {});
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: `${OUT}/${v.n}/${nome(r)}.png`, fullPage: true });
+      }
+      await page.goto("/projetar");
+      await page.locator("#pedido").fill("Armazém graneleiro de 5.000 m² em Mato Grosso");
+      await page.screenshot({ path: `${OUT}/${v.n}/projetar-pedido.png`, fullPage: true });
+      await page.getByRole("button", { name: /Buscar obras/ }).click();
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${OUT}/${v.n}/projetar-resultado.png`, fullPage: true });
+    });
+  });
+}
