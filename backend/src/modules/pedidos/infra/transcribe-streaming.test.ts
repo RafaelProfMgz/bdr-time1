@@ -4,7 +4,7 @@ import type { StartStreamTranscriptionCommand } from "@aws-sdk/client-transcribe
 import { TranscricaoIndisponivel } from "../domain/pedido";
 import { BYTES_POR_BLOCO, TranscribeStreaming, type ClienteTranscribe } from "./transcribe-streaming";
 
-const CONFIG = { region: "us-east-1", timeoutMs: 5000 };
+const CONFIG = { region: "us-east-1", timeoutMs: 5000, ritmo: Infinity };
 
 type Resultados = Array<{ IsPartial?: boolean; Alternatives?: Array<{ Transcript?: string }> }>;
 
@@ -19,6 +19,7 @@ function cliente(eventos: Resultados[] | Error) {
         const chunk = (evento as { AudioEvent?: { AudioChunk?: Uint8Array } }).AudioEvent?.AudioChunk;
         if (chunk) registro.blocos.push(chunk);
       }
+      if (abortSignal.aborted) throw abortSignal.reason;
       return {
         TranscriptResultStream: (async function* () {
           for (const Results of eventos) yield { TranscriptEvent: { Transcript: { Results } } };
@@ -83,4 +84,20 @@ test("o prazo configurado aborta a chamada", async () => {
     new TranscribeStreaming({ ...CONFIG, timeoutMs: 20 }, falso).transcrever(Buffer.alloc(100)),
     TranscricaoIndisponivel,
   );
+});
+
+test("envia no ritmo do áudio: 4 blocos de 100 ms levam ao menos 250 ms", async () => {
+  const { falso } = cliente([]);
+  const inicio = performance.now();
+  await new TranscribeStreaming({ ...CONFIG, ritmo: 1 }, falso).transcrever(Buffer.alloc(BYTES_POR_BLOCO * 4));
+  assert.ok(performance.now() - inicio >= 250);
+});
+
+test("o prazo interrompe o envio em andamento", async () => {
+  const { falso, enviados } = cliente([]);
+  await assert.rejects(
+    new TranscribeStreaming({ ...CONFIG, ritmo: 1, timeoutMs: 150 }, falso).transcrever(Buffer.alloc(BYTES_POR_BLOCO * 50)),
+    TranscricaoIndisponivel,
+  );
+  assert.ok(enviados[0].blocos.length < 50);
 });

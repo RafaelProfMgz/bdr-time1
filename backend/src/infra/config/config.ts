@@ -153,7 +153,7 @@ export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_F
     bedrockSecretAccessKey: segredoOpcional(env, "BEDROCK_AWS_SECRET_ACCESS_KEY"),
     bedrockApiKey: segredoOpcional(env, "AWS_BEDROCK_KEY"),
     transcribeRegion: textoOpcional(env, "TRANSCRIBE_REGION", env.AWS_REGION?.trim() || env.BEDROCK_REGION?.trim() || "us-east-1", REGIAO_AWS),
-    transcribeTimeoutMs: integer(env, "TRANSCRIBE_TIMEOUT_MS", 120_000, 600_000),
+    transcribeTimeoutMs: integer(env, "TRANSCRIBE_TIMEOUT_MS", 360_000, 900_000),
   };
 }
 

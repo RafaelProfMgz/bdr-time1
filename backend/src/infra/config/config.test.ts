@@ -189,7 +189,7 @@ test("prazos do processamento são inteiros dentro da faixa", () => {
 
 test("Transcribe usa a região da AWS, depois a do Bedrock, e valida região e prazo", () => {
   const padrao = readConfig(env, missingFile);
-  assert.deepEqual([padrao.transcribeRegion, padrao.transcribeTimeoutMs], ["us-east-1", 120_000]);
+  assert.deepEqual([padrao.transcribeRegion, padrao.transcribeTimeoutMs], ["us-east-1", 360_000]);
   assert.equal(readConfig({ ...env, BEDROCK_REGION: "sa-east-1" }, missingFile).transcribeRegion, "sa-east-1");
   assert.equal(readConfig({ ...env, BEDROCK_REGION: "sa-east-1", AWS_REGION: "us-west-2" }, missingFile).transcribeRegion, "us-west-2");
   const propria = readConfig({
@@ -198,7 +198,7 @@ test("Transcribe usa a região da AWS, depois a do Bedrock, e valida região e p
   assert.deepEqual([propria.transcribeRegion, propria.transcribeTimeoutMs], ["eu-west-1", 30_000]);
   assert.equal(readConfig({ ...env, TRANSCRIBE_REGION: "  " }, missingFile).transcribeRegion, "us-east-1");
   assert.throws(() => readConfig({ ...env, TRANSCRIBE_REGION: "Brasil" }, missingFile), /TRANSCRIBE_REGION/);
-  for (const value of ["0", "600001", "2m", ""]) {
+  for (const value of ["0", "900001", "2m", ""]) {
     assert.throws(() => readConfig({ ...env, TRANSCRIBE_TIMEOUT_MS: value }, missingFile), /TRANSCRIBE_TIMEOUT_MS/, value);
   }
 });

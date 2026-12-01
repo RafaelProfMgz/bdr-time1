@@ -171,6 +171,8 @@ resource "aws_lb" "this" {
   subnets                    = var.public_subnet_ids
   security_groups            = [var.alb_sg_id]
   drop_invalid_header_fields = true
+  # A transcrição de áudio segue o tempo real (até 5 minutos) sem trafegar bytes na conexão do ALB.
+  idle_timeout = 360
 }
 
 resource "aws_lb_target_group" "api" {

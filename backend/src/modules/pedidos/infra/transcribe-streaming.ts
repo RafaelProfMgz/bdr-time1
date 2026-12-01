@@ -10,6 +10,8 @@ export const BYTES_POR_BLOCO = TAXA_AMOSTRAGEM * 2 / 10;
 export interface ConfigTranscribe {
   region: string;
   timeoutMs: number;
+  /** Velocidade do envio em múltiplos do tempo real. A AWS recomenda 1; `Infinity` envia sem pausa (testes). */
+  ritmo?: number;
 }
 
 interface EventoDeAudio {
@@ -28,9 +30,30 @@ export interface ClienteTranscribe {
   }>;
 }
 
-async function* blocos(pcm: Buffer): AsyncGenerator<EventoDeAudio> {
-  for (let inicio = 0; inicio < pcm.length; inicio += BYTES_POR_BLOCO) {
-    yield { AudioEvent: { AudioChunk: pcm.subarray(inicio, inicio + BYTES_POR_BLOCO) } };
+const BLOCO_MS = 100;
+
+function pausar(ms: number, sinal: AbortSignal): Promise<void> {
+  return new Promise((resolver) => {
+    const fim = () => {
+      clearTimeout(timer);
+      sinal.removeEventListener("abort", fim);
+      resolver();
+    };
+    const timer = setTimeout(fim, ms);
+    sinal.addEventListener("abort", fim, { once: true });
+  });
+}
+
+/** Envia em blocos de 100 ms e no ritmo do áudio: a AWS pede um fluxo o mais próximo possível do tempo real. */
+async function* blocos(pcm: Buffer, ritmo: number, sinal: AbortSignal): AsyncGenerator<EventoDeAudio> {
+  const inicio = performance.now();
+  for (let posicao = 0; posicao < pcm.length && !sinal.aborted; posicao += BYTES_POR_BLOCO) {
+    yield { AudioEvent: { AudioChunk: pcm.subarray(posicao, posicao + BYTES_POR_BLOCO) } };
+    const proximo = posicao + BYTES_POR_BLOCO;
+    if (proximo < pcm.length && Number.isFinite(ritmo)) {
+      const espera = inicio + (proximo / BYTES_POR_BLOCO) * (BLOCO_MS / ritmo) - performance.now();
+      if (espera > 0) await pausar(espera, sinal);
+    }
   }
 }
 
@@ -47,14 +70,16 @@ export class TranscribeStreaming implements Transcritor {
 
   async transcrever(pcm: Buffer): Promise<string> {
     const inicio = performance.now();
+    const controle = new AbortController();
+    const prazo = setTimeout(() => controle.abort(new DOMException("Prazo esgotado", "TimeoutError")), this.config.timeoutMs);
     try {
       const comando = new StartStreamTranscriptionCommand({
         LanguageCode: "pt-BR",
         MediaEncoding: "pcm",
         MediaSampleRateHertz: TAXA_AMOSTRAGEM,
-        AudioStream: blocos(pcm),
+        AudioStream: blocos(pcm, this.config.ritmo ?? 1, controle.signal),
       });
-      const resposta = await this.obterCliente().send(comando, { abortSignal: AbortSignal.timeout(this.config.timeoutMs) });
+      const resposta = await this.obterCliente().send(comando, { abortSignal: controle.signal });
       const trechos: string[] = [];
       for await (const evento of resposta.TranscriptResultStream ?? []) {
         for (const resultado of evento.TranscriptEvent?.Transcript?.Results ?? []) {
@@ -64,12 +89,15 @@ export class TranscribeStreaming implements Transcritor {
       }
       return trechos.join(" ");
     } catch (erro) {
+      controle.abort();
       logger.warn({
         message: "Falha ao consultar o Amazon Transcribe",
         motivo: erro instanceof Error ? erro.name : "desconhecido",
         duration_ms: Math.round(performance.now() - inicio),
       }, "Pedidos");
       throw new TranscricaoIndisponivel();
+    } finally {
+      clearTimeout(prazo);
     }
   }
 
