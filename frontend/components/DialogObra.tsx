@@ -36,7 +36,7 @@ export function DialogObra({
       onClose={aoFechar}
       aria-labelledby="titulo-dialog-obra"
       // Tela cheia, por cima de tudo (o showModal põe o dialog na camada superior do navegador).
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain rounded-none border-0 bg-surface p-0 text-foreground backdrop:bg-black/60"
+      className="dialog-animado fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain rounded-none border-0 bg-surface p-0 text-foreground backdrop:bg-black/60"
     >
       {item ? (
         <div className="flex flex-col">
@@ -51,8 +51,8 @@ export function DialogObra({
               </p>
             </div>
             <div className="flex gap-2">
-              <Link href={`/obras/${item.obra.id}`} target="_blank" className={botao.pequeno}>
-                Ficha completa e PDF ↗
+              <Link href={`/obras/${item.obra.id}`} target="_blank" rel="noopener" className={botao.pequeno}>
+                Ficha completa e PDF ↗<span className="sr-only"> (abre em nova aba)</span>
               </Link>
               <button type="button" onClick={aoFechar} className={botao.pequeno}>
                 Fechar

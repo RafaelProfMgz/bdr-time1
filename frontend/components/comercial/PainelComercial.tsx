@@ -9,6 +9,7 @@ import { daApi, filtrarPropostas, type FiltroPropostas, type PropostaDaApi, type
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { ProposalList } from "./ProposalList";
+import { card } from "@/components/ui";
 import { Button } from "./Button";
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -182,7 +183,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
               {d.tipos.map((t) => (
                 <li key={t.nome}>
                   <div className="mb-1 flex items-center justify-between gap-2 text-sm"><span>{t.nome}</span><Contagem total={t.total} label={`Ver propostas — ${t.nome}`} onClick={() => abrirGrupo("tipo", t.nome)} /></div>
-                  <div className="h-2 rounded-full bg-surface-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${d.total ? (t.total / d.total) * 100 : 0}%` }} /></div>
+                  <div className="h-2 rounded-full bg-surface-muted"><div className="h-2 rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${d.total ? (t.total / d.total) * 100 : 0}%` }} /></div>
                 </li>
               ))}
             </ul>
@@ -219,7 +220,7 @@ function AnoLink({ ano, ativo, label }: { ano?: number; ativo: boolean; label: s
 
 function Kpi({ titulo, valor, sub, destaque, onVer }: { titulo: string; valor: string; sub: string; destaque?: boolean; onVer?: () => void }) {
   return (
-    <div className={`rounded-xl border p-5 ${destaque ? "border-primary/50 bg-primary/10" : "border-border bg-surface"}`}>
+    <div className={`rounded-lg border p-5 shadow-xs ${destaque ? "border-primary/50 bg-primary/10" : "border-border bg-surface"}`}>
       <p className="text-xs uppercase tracking-wider text-muted">{titulo}</p>
       {onVer ? <Button variant="link" className="mt-2 h-auto p-0 tabular-nums text-3xl font-semibold" onClick={onVer} aria-label={`Ver ${titulo.toLowerCase()}`}>{valor}</Button> : <p className={`mt-2 tabular-nums text-3xl font-semibold ${destaque ? "text-primary" : ""}`}>{valor}</p>}
       <p className="mt-1 text-xs text-muted">{sub}</p>
@@ -229,7 +230,7 @@ function Kpi({ titulo, valor, sub, destaque, onVer }: { titulo: string; valor: s
 
 function Painel2({ titulo, children, className = "" }: { titulo: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-border bg-surface p-5 ${className}`}>
+    <section className={`${card} min-w-0 p-5 ${className}`}>
       <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-muted">{titulo}</h2>
       {children}
     </section>
@@ -273,7 +274,7 @@ function TabelaConv({ linhas, onVer }: { linhas: { nome: string; total: number; 
             <td className="py-2 text-right tabular-nums"><Contagem total={l.ganhas} label={`Ver propostas ganhas — ${l.nome}`} onClick={() => onVer(l.nome, true)} /></td>
             <td className="py-2 pl-4">
               <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 rounded-full bg-surface-muted"><div className="h-1.5 rounded-full bg-[var(--chart-2)]" style={{ width: `${(l.taxa ?? 0) * 100}%` }} /></div>
+                <div className="h-1.5 flex-1 rounded-full bg-surface-muted"><div className="h-1.5 rounded-full bg-[var(--chart-2)] transition-[width] duration-300 ease-out" style={{ width: `${(l.taxa ?? 0) * 100}%` }} /></div>
                 <span className="w-14 text-right text-xs tabular-nums" title={l.taxa === null ? "Não identificado: nenhuma proposta decidida" : undefined}>{l.taxa === null ? "—" : pct(l.taxa)}</span>
               </div>
             </td>

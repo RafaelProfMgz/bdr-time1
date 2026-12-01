@@ -458,7 +458,7 @@ export default function Cadastro() {
                     />
                     <label htmlFor="campo-aceite" className="text-sm">
                       Li e concordo com os{" "}
-                      <Link href="/termos" target="_blank" className="font-medium text-primary underline underline-offset-2">
+                      <Link href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">
                         Termos de Uso<span className="sr-only"> (abre em nova aba)</span>
                       </Link>{" "}
                       do TRAÇO, em meu nome e em nome da empresa.

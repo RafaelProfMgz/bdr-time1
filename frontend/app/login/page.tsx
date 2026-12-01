@@ -140,6 +140,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setAvisoSenha(false); }}
                 aria-describedby={erro ? "erro-login" : undefined}
+                aria-invalid={erro ? true : undefined}
                 className={`${campo} h-10`}
               />
             </div>
@@ -157,6 +158,7 @@ export default function Login() {
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   aria-describedby={erro ? "erro-login" : undefined}
+                  aria-invalid={erro ? true : undefined}
                   className={`${campo} h-10 min-w-0`}
                 />
                 <button

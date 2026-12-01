@@ -46,7 +46,7 @@ export function SelecaoDePlano({ planos, selecionado, erro, aoSelecionar, aoTent
             return (
               <div
                 key={plano.codigo}
-                className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4 hover:border-border-input has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
+                className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4 transition-colors duration-150 ease-out hover:border-border-input has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
               >
                 <input
                   id={id}
