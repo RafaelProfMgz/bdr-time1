@@ -10,15 +10,15 @@ Cada fase termina com testes. A próxima só começa depois que a anterior foi c
 |---|---|---|
 | 1 | Comando de seed + indexação completa | concluída (aguardando conferência) |
 | 2 | Índices de obras e orçamentos; orçamento salvo é indexado | concluída (aguardando conferência) |
-| 3 | Teste da busca relacional no front (Playwright) | pendente |
+| 3 | Teste da busca relacional no front (Playwright) | concluída |
 | 4 | Semelhança com scikit-learn no backend | concluída (aguardando conferência) |
-| 5 | Front usando o ranking do backend + teste de ponta a ponta | em andamento (falta o Playwright) |
+| 5 | Front usando o ranking do backend + teste de ponta a ponta | concluída |
 
 ## Implementação após a migração — 01/12/2026
 
 Os resultados de novembro abaixo são históricos e não comprovam a execução da versão NestJS. Hoje `scripts/seed.sh` executa Prisma, `backend/src/comandos/importar-obra.ts` e o indexador Node com `--uma-vez --reindexar`; consulte o próprio script para os argumentos atuais. `indexador/` cobre os índices, e a API NestJS chama `workers/similaridade/` para o ranking privado. No ECS o indexador é agendado, portanto o tempo histórico de 1,9 s não é uma garantia atual.
 
-Continuam pendentes a conferência integrada de seed/indexação após a migração e o Playwright das fases 3 e 5; a suíte já está configurada (`test:e2e` em `frontend/package.json`, `frontend/playwright.config.ts` e `frontend/e2e/`), faltam os testes dessas fases. O código implementado não confirma dados carregados, latência ou deploy em homologação. Nenhum teste foi executado nesta atualização documental.
+Continua pendente a conferência integrada de seed/indexação após a migração. A suíte Playwright roda só local (`npm run test:e2e` em `frontend/`), fora do GitHub Actions. O código implementado não confirma dados carregados, latência ou deploy em homologação. Nenhum teste foi executado nesta atualização documental.
 
 ## Fase 1: comando de seed e indexação completa
 

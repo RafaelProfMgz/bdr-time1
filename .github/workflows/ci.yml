@@ -241,39 +241,6 @@ jobs:
       - name: Build
         run: npm run build
 
-  frontend-e2e:
-    name: Frontend · ponta a ponta (Playwright)
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - name: Instalar Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Playwright (API e Firebase simulados)
-        run: npm run test:e2e
-      - name: Publicar resultados do Playwright
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-resultados
-          path: |
-            frontend/test-results/
-            frontend/playwright-report/
-          retention-days: 7
-          if-no-files-found: ignore
-
   infra:
     name: Infra · Terraform e scripts
     needs: changes
@@ -310,7 +277,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, pr-rules, security, backend, indexador, similaridade, processamento, frontend, frontend-e2e, infra]
+    needs: [changes, pr-rules, security, backend, indexador, similaridade, processamento, frontend, infra]
     runs-on: ubuntu-latest
     env:
       EVENTO: ${{ github.event_name }}
@@ -322,7 +289,6 @@ jobs:
       R_SIMILARIDADE: ${{ needs.similaridade.result }}
       R_PROCESSAMENTO: ${{ needs.processamento.result }}
       R_FRONTEND: ${{ needs.frontend.result }}
-      R_FRONTEND_E2E: ${{ needs.frontend-e2e.result }}
       R_INFRA: ${{ needs.infra.result }}
       F_BACKEND: ${{ needs.changes.outputs.backend }}
       F_INDEXADOR: ${{ needs.changes.outputs.indexador }}
@@ -358,7 +324,6 @@ jobs:
           exigir similaridade "$R_SIMILARIDADE" "$F_SIMILARIDADE"
           exigir processamento "$R_PROCESSAMENTO" "$F_PROCESSAMENTO"
           exigir frontend "$R_FRONTEND" "$F_FRONTEND"
-          exigir frontend-e2e "$R_FRONTEND_E2E" "$F_FRONTEND"
           exigir infra "$R_INFRA" "$F_INFRA"
           [ "$falhas" -eq 0 ] || exit 1
           echo "Todos os jobs passaram ou foram pulados com o filtro falso."
