@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatarNumero } from "@/lib/formato";
 
@@ -58,8 +59,22 @@ export function Texto({ valor }: { valor: string | null | undefined }) {
 export const AVISO_HISTORICO =
   "Referência histórica. Não confirma aplicabilidade à nova obra; a validação é do profissional habilitado.";
 
-/** Aviso fixo (M16) nos resultados, no quadro de materiais, no dialog e no PDF. */
-export function AvisoHistorico({ className = "" }: { className?: string }) {
+/**
+ * Aviso fixo (M16) nos resultados, no quadro de materiais, no dialog e no PDF.
+ * `compacto` troca o bloco cheio por uma linha com ícone, para telas de detalhe.
+ */
+export function AvisoHistorico({ className = "", compacto = false }: { className?: string; compacto?: boolean }) {
+  if (compacto) {
+    return (
+      <p role="note" className={`flex items-start gap-2 text-sm text-muted ${className}`}>
+        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary-text" />
+        <span>
+          <strong className="font-semibold text-foreground">Referência histórica.</strong> Não confirma
+          aplicabilidade à nova obra; a validação é do profissional habilitado.
+        </span>
+      </p>
+    );
+  }
   return (
     <p
       role="note"

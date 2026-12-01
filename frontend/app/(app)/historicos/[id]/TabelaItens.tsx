@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { botao, campo, card, NaoIdentificado } from "@/components/ui";
@@ -125,7 +126,7 @@ export function TabelaItens({
                 </>
               ) : null}
               <th scope="col" className={rotuloTabela}>Fonte</th>
-              <th scope="col" className={`${rotuloTabela} no-print sticky right-0 w-24 bg-surface-muted text-right`}>
+              <th scope="col" className={`${rotuloTabela} no-print sticky right-0 w-28 bg-surface-muted text-right`}>
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
@@ -165,12 +166,12 @@ export function TabelaItens({
             ) : null}
           </tbody>
           {precos ? (
-            <tfoot className="border-t-2 border-border bg-surface-muted/60">
+            <tfoot className="border-t-2 border-primary/50 bg-primary-soft">
               <tr>
-                <th scope="row" colSpan={5} className="px-3 py-2.5 text-right font-semibold">
+                <th scope="row" colSpan={5} className="px-3 py-3.5 text-right text-base font-semibold">
                   Custo total
                 </th>
-                <td className="px-3 py-2.5 text-right text-base font-semibold whitespace-nowrap tabular-nums">
+                <td className="px-3 py-3.5 text-right text-xl font-semibold whitespace-nowrap tabular-nums">
                   {total === null ? <NaoIdentificado /> : formatarMoeda(Number(total))}
                 </td>
                 <td colSpan={2} className="px-3 py-2.5 text-xs text-muted">
@@ -249,24 +250,26 @@ function Linha({
         <Origens item={item} />
       </td>
       <td className="no-print sticky right-0 border-l border-border bg-surface px-2 py-1.5 whitespace-nowrap">
-        <div className="flex flex-col items-stretch gap-1">
+        <div className="flex items-center justify-end gap-1">
           <button
             type="button"
             onClick={aoEditar}
             disabled={ocupado}
-            className={`${botao.fantasma} justify-start px-2`}
+            className={`${botao.fantasma} size-10 p-0`}
             aria-label={`Editar item ${numero}: ${item.descricao}`}
+            title="Editar"
           >
-            Editar
+            <Pencil aria-hidden="true" className="size-4" />
           </button>
           <button
             type="button"
             onClick={aoRemover}
             disabled={ocupado}
-            className={`${botao.fantasma} justify-start px-2 text-danger`}
+            className={`${botao.fantasma} size-10 p-0 text-danger`}
             aria-label={`Remover item ${numero}: ${item.descricao}`}
+            title="Remover"
           >
-            Remover
+            <Trash2 aria-hidden="true" className="size-4" />
           </button>
         </div>
       </td>
@@ -666,11 +669,11 @@ function Calculo({ item, precos }: { item: Item; precos: boolean }) {
 function LinhaOrigem({ origem }: { origem: Origem }) {
   return (
     <>
-      <Link href={`/obras/${origem.obra_id}`} className="font-medium text-primary hover:underline">
+      <Link href={`/obras/${origem.obra_id}`} className="block break-words font-medium text-primary hover:underline" title={origem.obra_nome}>
         {origem.obra_nome}
       </Link>
-      <span className="block truncate text-muted" title={origem.nome_arquivo}>
-        <span className="font-mono">{origem.nome_arquivo}</span>
+      <span className="block break-words text-muted" title={origem.nome_arquivo}>
+        <span className="font-mono break-all">{origem.nome_arquivo}</span>
         {origem.revisao ? ` · rev. ${origem.revisao}` : ""} · {origem.aba}, linha {origem.linha}
       </span>
     </>
@@ -684,13 +687,13 @@ function Origens({ item }: { item: Item }) {
   }
   const [primeira, ...demais] = item.origens;
   return (
-    <div className="max-w-64 text-xs">
+    <div className="max-w-72 text-xs">
       <LinhaOrigem origem={primeira} />
       {demais.length ? (
         <>
           <details className="no-print mt-1">
-            <summary className="cursor-pointer rounded-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              Mais {demais.length} {demais.length === 1 ? "origem" : "origens"}
+            <summary className="cursor-pointer rounded-sm font-medium text-muted hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              +{demais.length} {demais.length === 1 ? "origem" : "origens"}
             </summary>
             <ul className="mt-1 space-y-1.5 border-l-2 border-border pl-2">
               {demais.map((origem) => (
