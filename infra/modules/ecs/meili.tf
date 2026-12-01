@@ -63,6 +63,11 @@ resource "aws_ecs_task_definition" "meili" {
   task_role_arn            = aws_iam_role.meili.arn
   skip_destroy             = true
 
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
+
   volume {
     name = "dados"
     efs_volume_configuration {

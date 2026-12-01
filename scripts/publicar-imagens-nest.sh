@@ -6,6 +6,8 @@
 # Uso: com credenciais da AWS no ambiente, ex.: AWS_PROFILE=hackalucas1 ./scripts/publicar-imagens-nest.sh
 # Pré-requisito: repositórios criados (runbook, passo 2: terraform apply -target=module.repos).
 # A última linha da saída padrão é o SHA publicado.
+# As tarefas rodam em ARM64 (cpu_architecture no módulo ecs). Fora de uma máquina arm64 o build
+# precisa de QEMU (docker run --privileged --rm tonistiigi/binfmt --install arm64).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,6 +19,7 @@ if [[ -n "$(git -C "$ROOT" status --porcelain backend indexador workers)" ]]; th
 fi
 
 TAG="$(git -C "$ROOT" rev-parse --short HEAD)"
+PLATAFORMA="${PLATAFORMA:-linux/arm64}"
 
 # Com o state vazio, "terraform output" sai com código 0 e saída vazia: testar o valor.
 REPOS="$(terraform -chdir="$TF_DIR" output -json ecr_repositorios 2>/dev/null || true)"
@@ -40,7 +43,7 @@ publicar() { # nome, contexto, [argumentos extras do docker build]
   if existe_no_ecr "$u" "$TAG"; then
     echo "    já existe no ECR, pulando build" >&2
   else
-    docker build --platform linux/amd64 "${@:3}" -t "$u:$TAG" "$2" >&2
+    docker build --platform "$PLATAFORMA" "${@:3}" -t "$u:$TAG" "$2" >&2
     docker push "$u:$TAG" >&2
   fi
 }

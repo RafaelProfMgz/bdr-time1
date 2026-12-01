@@ -26,7 +26,7 @@ migrate_image_tag       = "<sha-do-commit>"
 # Opcionais (valores padrão abaixo).
 # api_desired_count           = 2
 # worker_desired_count        = 1
-# similaridade_desired_count  = 2
+# similaridade_desired_count  = 1
 # processamento_desired_count = 1
 # db_pool_max                 = 5
 # indexador_intervalo_minutos = 5

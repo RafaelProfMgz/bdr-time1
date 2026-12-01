@@ -44,7 +44,8 @@ jobs:
   deploy:
     name: Deploy hml
     needs: aguardar-ci
-    runs-on: ubuntu-latest
+    # As imagens são ARM64 (tarefas em Graviton): o build roda nativo, sem QEMU.
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: producao
     concurrency:

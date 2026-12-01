@@ -90,3 +90,4 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 - Migração `1_documento_sha_por_empresa` criada para substituir a unicidade global de `sha256` por `(empresa_id, sha256)`. Aplicação em ambientes existentes ainda não confirmada.
 - Migração `2_papel_indexador` criada: o indexador usa o papel `traco_indexador` (segredo `db-indexador-password`). Aplicação em homologação ainda não confirmada (passos em `infra/RUNBOOK-NEST.md`, seção "Papel próprio do indexador").
 - Build da imagem `migrate` (`backend/prisma/Dockerfile`) adicionado ao CI; execução ainda não verificada.
+- ECS em ARM64 com FARGATE_SPOT para worker, similaridade (1 tarefa), processamento e indexador; aplicação manual em homologação ainda não feita (`infra/RUNBOOK-NEST.md`, seção "Custos").

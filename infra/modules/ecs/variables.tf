@@ -20,6 +20,16 @@ variable "similaridade_image" { type = string }
 variable "processamento_image" { type = string }
 variable "migrate_image" { type = string }
 
+variable "cpu_architecture" {
+  description = "Arquitetura de todas as tarefas. Tem de bater com a plataforma das imagens (scripts/publicar-imagens-nest.sh)."
+  type        = string
+  default     = "ARM64"
+  validation {
+    condition     = contains(["ARM64", "X86_64"], var.cpu_architecture)
+    error_message = "cpu_architecture deve ser ARM64 ou X86_64."
+  }
+}
+
 variable "api_port" {
   description = "Porta da API NestJS (contêiner e target group). Vem do módulo network, que abre o security group."
   type        = number
@@ -136,8 +146,9 @@ variable "worker_desired_count" {
 }
 
 variable "worker_stop_timeout" {
-  type    = number
-  default = 60
+  description = "Segundos entre SIGTERM e SIGKILL no worker. O Fargate Spot avisa 2 minutos antes; 120 é o máximo do Fargate."
+  type        = number
+  default     = 120
 }
 
 variable "indexador_cpu" {
@@ -187,11 +198,12 @@ variable "similaridade_memory" {
 }
 
 variable "similaridade_desired_count" {
-  type    = number
-  default = 2
+  description = "Tarefas do ranking. Com mais de uma, a primeira fica em FARGATE e as demais em FARGATE_SPOT."
+  type        = number
+  default     = 1
   validation {
-    condition     = var.similaridade_desired_count >= 2
-    error_message = "O ranking exige pelo menos duas tarefas."
+    condition     = var.similaridade_desired_count >= 1
+    error_message = "O ranking exige pelo menos uma tarefa."
   }
 }
 

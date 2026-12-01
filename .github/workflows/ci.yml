@@ -114,7 +114,8 @@ jobs:
     name: Backend · lint, tipos, contrato e imagem
     needs: changes
     if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
     defaults:
       run:
         working-directory: backend
@@ -142,7 +143,8 @@ jobs:
     name: Indexador · lint, tipos, testes e imagem
     needs: changes
     if: needs.changes.outputs.indexador == 'true'
-    runs-on: ubuntu-latest
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
     defaults:
       run:
         working-directory: indexador
@@ -166,7 +168,8 @@ jobs:
     name: Similaridade · lint, testes e imagem
     needs: changes
     if: needs.changes.outputs.similaridade == 'true'
-    runs-on: ubuntu-latest
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
     defaults:
       run:
         working-directory: workers/similaridade
@@ -191,7 +194,8 @@ jobs:
     name: Processamento · lint, testes e imagem
     needs: changes
     if: needs.changes.outputs.processamento == 'true'
-    runs-on: ubuntu-latest
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
     defaults:
       run:
         working-directory: workers/processamento
