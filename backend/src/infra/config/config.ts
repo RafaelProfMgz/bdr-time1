@@ -51,7 +51,7 @@ function httpUrl(value: string, name: string) {
   return url;
 }
 
-const BEDROCK_REGIAO = /^[a-z]{2}(?:-[a-z]+)+-\d+$/;
+const REGIAO_AWS = /^[a-z]{2}(?:-[a-z]+)+-\d+$/;
 const BEDROCK_MODELO = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 
 function urlBase(value: string | undefined, name: string) {
@@ -146,13 +146,14 @@ export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_F
     similaridadeMaxRespostaBytes: integer(env, "SIMILARIDADE_MAX_RESPOSTA_BYTES", 262_144, 16_777_216),
     processamentoUrl: urlBase(env.PROCESSAMENTO_URL, "PROCESSAMENTO_URL"),
     processamentoTimeoutMs: integer(env, "PROCESSAMENTO_TIMEOUT_MS", 30_000, 1_800_000),
-    processamentoTranscricaoTimeoutMs: integer(env, "PROCESSAMENTO_TRANSCRICAO_TIMEOUT_MS", 300_000, 1_800_000),
     s3EndpointPublico: optionalUrl("S3_ENDPOINT_PUBLICO"),
     bedrockModelo: textoOpcional(env, "BEDROCK_MODELO", "us.amazon.nova-2-lite-v1:0", BEDROCK_MODELO),
-    bedrockRegion: textoOpcional(env, "BEDROCK_REGION", "us-east-1", BEDROCK_REGIAO),
+    bedrockRegion: textoOpcional(env, "BEDROCK_REGION", "us-east-1", REGIAO_AWS),
     bedrockAccessKeyId: segredoOpcional(env, "BEDROCK_AWS_ACCESS_KEY_ID"),
     bedrockSecretAccessKey: segredoOpcional(env, "BEDROCK_AWS_SECRET_ACCESS_KEY"),
     bedrockApiKey: segredoOpcional(env, "AWS_BEDROCK_KEY"),
+    transcribeRegion: textoOpcional(env, "TRANSCRIBE_REGION", env.AWS_REGION?.trim() || env.BEDROCK_REGION?.trim() || "us-east-1", REGIAO_AWS),
+    transcribeTimeoutMs: integer(env, "TRANSCRIBE_TIMEOUT_MS", 360_000, 900_000),
   };
 }
 

@@ -9,8 +9,10 @@ import { FastApiExceptionFilter, legacyValidation } from "../../../../infra/http
 import { EmpresaService, type Ator } from "../../../empresa/application/empresa.service";
 import { ErroAcesso } from "../../../empresa/domain/acesso";
 import { AcessoPostgres } from "../../../empresa/infra/acesso-postgres";
+import { montarWav, transcritorFalso } from "../../application/dobles";
 import { PedidosService } from "../../application/pedidos.service";
-import { TAMANHO_MAXIMO, TAMANHO_MAXIMO_AUDIO } from "../../domain/pedido";
+import type { Transcritor } from "../../application/portas";
+import { TAMANHO_MAXIMO, TAMANHO_MAXIMO_AUDIO, TranscricaoIndisponivel } from "../../domain/pedido";
 import { ProcessamentoHttp } from "../../infra/processamento-http";
 import { PedidosController } from "./pedidos.controller";
 
@@ -46,7 +48,7 @@ async function subirServico(resposta: () => Resposta) {
   };
 }
 
-async function subir(url: string | undefined, timeoutTextoMs = 2000) {
+async function subir(url: string | undefined, timeoutTextoMs = 2000, transcritor: Transcritor = transcritorFalso().transcritor) {
   const autorizacoes: Array<{ empresa?: string; permissao?: string }> = [];
   const empresas = {
     autenticar: async (token?: string) => {
@@ -62,14 +64,14 @@ async function subir(url: string | undefined, timeoutTextoMs = 2000) {
     },
   };
   const acesso = { transacaoComCliente: async <T>(executar: (tx: unknown) => Promise<T>) => executar({}) };
-  const config = { url, timeoutTextoMs, timeoutTranscricaoMs: timeoutTextoMs };
+  const config = { url, timeoutTextoMs };
 
   @Module({
     controllers: [PedidosController],
     providers: [
       { provide: EmpresaService, useValue: empresas },
       { provide: AcessoPostgres, useValue: acesso },
-      { provide: PedidosService, useValue: new PedidosService(new ProcessamentoHttp(config)) },
+      { provide: PedidosService, useValue: new PedidosService(new ProcessamentoHttp(config), transcritor) },
     ],
   })
   class Teste {}
@@ -108,16 +110,17 @@ test("arquivo: encaminha ao processamento e devolve o texto como o legado", asyn
   assert.doesNotMatch(recebida.corpo, /pedido\.TXT/);
 });
 
-test("transcricao: encaminha o áudio e devolve o texto", async (t) => {
-  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "Silo metálico" } }));
-  const { app, enviar, formulario } = await subir(servico.url);
+test("transcricao: manda só o PCM do WAV ao transcritor e devolve o texto", async (t) => {
+  const { chamadas, transcritor } = transcritorFalso("Silo metálico");
+  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "x" } }));
+  const { app, enviar, formulario } = await subir(servico.url, 2000, transcritor);
   t.after(async () => { await app.close(); servico.fechar(); });
 
-  const resposta = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array([1, 2, 3]), "fala.webm"));
-  assert.equal(resposta.status, 200);
-  assert.deepEqual(resposta.corpo, { texto: "Silo metálico" });
-  assert.equal(servico.recebidas[0].caminho, "/v1/transcricao");
-  assert.match(servico.recebidas[0].corpo, /name="audio"/);
+  const pcm = Buffer.from([1, 0, 2, 0, 3, 0]);
+  const resposta = await enviar("/pedidos/transcricao", formulario("audio", montarWav(pcm), "pedido.wav"));
+  assert.deepEqual([resposta.status, resposta.corpo], [200, { texto: "Silo metálico" }]);
+  assert.deepEqual(chamadas, [pcm]);
+  assert.equal(servico.recebidas.length, 0);
 });
 
 test("acesso: sem token 401, sem permissão 403 e empresa ambígua 400, sempre antes de ler o arquivo", async (t) => {
@@ -136,7 +139,7 @@ test("acesso: sem token 401, sem permissão 403 e empresa ambígua 400, sempre a
   assert.deepEqual(semPermissao.corpo, { detail: "Sem permissão" });
   assert.deepEqual(autorizacoes.at(-1), { empresa: B, permissao: "orcamento:criar" });
 
-  const semEmpresa = await enviar("/pedidos/transcricao", formulario("audio", "x", "f.webm"), { Authorization: "Bearer valido" });
+  const semEmpresa = await enviar("/pedidos/transcricao", formulario("audio", montarWav(4), "f.wav"), { Authorization: "Bearer valido" });
   assert.equal(semEmpresa.status, 400);
 
   const empresaInvalida = await enviar("/pedidos/arquivo", invalido(), { ...AUTH, "X-Empresa-Id": "abc" });
@@ -186,20 +189,60 @@ test("arquivo: 10 MB exatos seguem para o processamento", async (t) => {
   assert.equal(servico.recebidas.length, 1);
 });
 
-test("transcricao: áudio vazio, acima de 25 MB e campo ausente", async (t) => {
-  const servico = await subirServico(() => ({ status: 200, corpo: { texto: "x" } }));
-  const { app, enviar, formulario } = await subir(servico.url);
-  t.after(async () => { await app.close(); servico.fechar(); });
+test("transcricao: vazio, acima de 25 MB, fora do formato, acima de 5 minutos e campo ausente não chegam ao transcritor", async (t) => {
+  const { chamadas, transcritor } = transcritorFalso();
+  const { app, enviar, formulario } = await subir(undefined, 2000, transcritor);
+  t.after(async () => { await app.close(); });
 
-  const vazio = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array(0), "f.webm"));
+  const vazio = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array(0), "f.wav"));
   assert.deepEqual([vazio.status, vazio.corpo], [422, { detail: "Nenhum áudio recebido." }]);
-  const grande = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array(TAMANHO_MAXIMO_AUDIO + 1), "f.webm"));
+  const grande = await enviar("/pedidos/transcricao", formulario("audio", new Uint8Array(TAMANHO_MAXIMO_AUDIO + 1), "f.wav"));
   assert.deepEqual([grande.status, grande.corpo], [422, { detail: "Áudio maior que 25 MB. Grave um trecho menor." }]);
-  const ausente = await enviar("/pedidos/transcricao", formulario("arquivo", "x", "f.webm"));
+  const webm = await enviar("/pedidos/transcricao", formulario("audio", "\x1aE\xdf\xa3 webm", "f.webm"));
+  assert.deepEqual([webm.status, webm.corpo], [
+    422, { detail: "Áudio em formato não aceito. Envie WAV PCM de 16 kHz, 16 bits e mono." },
+  ]);
+  const estereo = await enviar("/pedidos/transcricao", formulario("audio", montarWav(64, { canais: 2 }), "f.wav"));
+  assert.equal(estereo.status, 422);
+  const longo = await enviar("/pedidos/transcricao", formulario("audio", montarWav(300 * 32_000 + 2), "f.wav"));
+  assert.deepEqual([longo.status, longo.corpo], [422, { detail: "Áudio maior que 5 minutos. Grave um trecho menor." }]);
+  const ausente = await enviar("/pedidos/transcricao", formulario("arquivo", "x", "f.wav"));
   assert.deepEqual([ausente.status, ausente.corpo], [
     422, { detail: [{ type: "missing", loc: ["body", "audio"], msg: "Field required", input: null }] },
   ]);
-  assert.equal(servico.recebidas.length, 0);
+  assert.deepEqual(chamadas, []);
+});
+
+test("transcricao: 5 minutos exatos seguem para o transcritor", async (t) => {
+  const { chamadas, transcritor } = transcritorFalso("ok");
+  const { app, enviar, formulario } = await subir(undefined, 2000, transcritor);
+  t.after(async () => { await app.close(); });
+
+  const resposta = await enviar("/pedidos/transcricao", formulario("audio", montarWav(300 * 32_000), "f.wav"));
+  assert.deepEqual([resposta.status, resposta.corpo], [200, { texto: "ok" }]);
+  assert.equal(chamadas.length, 1);
+});
+
+test("transcricao: sem fala é 422 com mensagem clara e nunca texto vazio", async (t) => {
+  const { app, enviar, formulario } = await subir(undefined, 2000, transcritorFalso("  ").transcritor);
+  t.after(async () => { await app.close(); });
+
+  const resposta = await enviar("/pedidos/transcricao", formulario("audio", montarWav(64), "f.wav"));
+  assert.deepEqual([resposta.status, resposta.corpo], [422, { detail: "Nenhuma fala foi reconhecida. Grave novamente." }]);
+});
+
+test("transcricao: provedor indisponível é 503 com detail, e a falta de permissão barra antes do transcritor", async (t) => {
+  const falha = transcritorFalso(new TranscricaoIndisponivel());
+  const { app, enviar, formulario } = await subir(undefined, 2000, falha.transcritor);
+  t.after(async () => { await app.close(); });
+
+  const resposta = await enviar("/pedidos/transcricao", formulario("audio", montarWav(64), "f.wav"));
+  assert.deepEqual([resposta.status, resposta.corpo], [503, { detail: "Transcrição temporariamente indisponível. Digite o pedido." }]);
+  assert.equal(falha.chamadas.length, 1);
+
+  const semPermissao = await enviar("/pedidos/transcricao", formulario("audio", montarWav(64), "f.wav"), { ...AUTH, "X-Empresa-Id": B });
+  assert.deepEqual([semPermissao.status, semPermissao.corpo], [403, { detail: "Sem permissão" }]);
+  assert.equal(falha.chamadas.length, 1);
 });
 
 test("a mensagem de recusa do processamento chega igual ao cliente", async (t) => {
@@ -237,7 +280,5 @@ test("processamento fora do ar, com erro, lento ou sem URL: 503 com detail, nunc
   for (const { enviar, formulario } of [a, b, c, semUrl, d]) {
     const arquivo = await enviar("/pedidos/arquivo", formulario("arquivo", "x", "p.txt"));
     assert.deepEqual([arquivo.status, arquivo.corpo], [503, indisponivel]);
-    const audio = await enviar("/pedidos/transcricao", formulario("audio", "x", "f.webm"));
-    assert.deepEqual([audio.status, audio.corpo], [503, indisponivel]);
   }
 });

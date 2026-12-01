@@ -100,7 +100,7 @@ resource "aws_security_group" "alb" {
 }
 
 # Cada processo tem o seu grupo. A saída é por CIDR da VPC (portas internas) e 443 (ECR, logs,
-# Secrets Manager, S3, SQS, Bedrock e Firebase). Não há regra de saída que referencie outro grupo:
+# Secrets Manager, S3, SQS, Bedrock, Transcribe e Firebase). Não há regra de saída que referencie outro grupo:
 # o RDS e o Meilisearch referenciam estes grupos na entrada, e regras inline nos dois lados
 # criariam dependência circular.
 
@@ -268,8 +268,8 @@ resource "aws_security_group" "similaridade" {
   }
 }
 
-# Processamento (PDF, planilhas e transcrição): interno, sem ALB. Entrada só da API e do worker.
-# A saída HTTPS cobre o ECR, os logs e o download dos pesos do Whisper.
+# Processamento (PDF, planilhas e texto): interno, sem ALB. Entrada só da API e do worker.
+# A saída HTTPS cobre o ECR e os logs.
 resource "aws_security_group" "processamento" {
   name        = "${var.name}-processamento"
   description = "Processamento: entrada apenas da API e do worker; saida so HTTPS"

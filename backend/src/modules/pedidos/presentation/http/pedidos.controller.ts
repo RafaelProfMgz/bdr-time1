@@ -7,8 +7,8 @@ import type { Response } from "express";
 import { ErroAcessoFilter, FirebaseGuard } from "../../../empresa/presentation/http/acesso.http";
 import { PedidosService } from "../../application/pedidos.service";
 import {
-  ArquivoInvalido, DETALHE_INDISPONIVEL, MENSAGEM_ARQUIVO_GRANDE, MENSAGEM_AUDIO_GRANDE, ProcessamentoIndisponivel,
-  TAMANHO_MAXIMO, TAMANHO_MAXIMO_AUDIO, validarFormato,
+  ArquivoInvalido, DETALHE_INDISPONIVEL, DETALHE_TRANSCRICAO_INDISPONIVEL, MENSAGEM_ARQUIVO_GRANDE, MENSAGEM_AUDIO_GRANDE,
+  ProcessamentoIndisponivel, TAMANHO_MAXIMO, TAMANHO_MAXIMO_AUDIO, TranscricaoIndisponivel, validarFormato,
 } from "../../domain/pedido";
 import { PodeCriarOrcamento } from "./permissao.guard";
 import { ApiPedido } from "./pedidos.openapi";
@@ -17,7 +17,8 @@ import { arquivoDoCampo, receberArquivo, type ArquivoEnviado } from "./upload";
 @Catch(ArquivoInvalido, ProcessamentoIndisponivel)
 export class PedidosFilter implements ExceptionFilter<ArquivoInvalido | ProcessamentoIndisponivel> {
   catch(erro: ArquivoInvalido | ProcessamentoIndisponivel, host: ArgumentsHost) {
-    const [status, detail] = erro instanceof ArquivoInvalido ? [422, erro.message] : [503, DETALHE_INDISPONIVEL];
+    const [status, detail] = erro instanceof ArquivoInvalido ? [422, erro.message]
+      : [503, erro instanceof TranscricaoIndisponivel ? DETALHE_TRANSCRICAO_INDISPONIVEL : DETALHE_INDISPONIVEL];
     host.switchToHttp().getResponse<Response>().status(status).json({ detail });
   }
 }
@@ -53,8 +54,8 @@ export class PedidosController {
   @UseInterceptors(receberAudio)
   @ApiPedido({
     operationId: "transcrever_pedidos_transcricao_post", summary: "Transcrever", campo: "audio",
-    descricaoCampo: "Áudio gravado no navegador, até 25 MB",
-    detalhe: "Transcreve o áudio do pedido com Whisper rodando no backend. O áudio não é guardado.",
+    descricaoCampo: "WAV PCM de 16 kHz, 16 bits e mono, até 5 minutos e 25 MB",
+    detalhe: "Transcreve o áudio do pedido (pt-BR) com o Amazon Transcribe Streaming. O áudio não é guardado.",
   })
   transcrever(@UploadedFiles() arquivos: ArquivoEnviado[] | undefined) {
     return this.pedidos.transcrever(arquivoDoCampo(arquivos, "audio").buffer);

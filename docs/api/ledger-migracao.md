@@ -74,7 +74,7 @@ Todas as 44 operações estão implementadas no NestJS, em `backend/src/modules/
 | 4. Ranking e planejamento | feita | Nenhuma. |
 | 5. Arquivos, worker e indexação | parcial | 5.1–5.5 têm implementação: processamento privado, comandos em `backend/src/comandos/`, `scripts/seed.sh`, worker e indexador Node. Compose e Terraform configuram `WORKER_NEST_ATIVO=true` (no Compose pode ser sobrescrito). Falta confirmar execução em homologação, reconciliação dos índices e reentrega sem perda ou duplicação. |
 | 6. Homologação e troca | parcial | Código, Compose, CI e Terraform do corte feitos (#76, #77). 6.2 a 6.5 dependem do usuário: apply, migração, troca de tráfego, `main` e deploy. |
-| 7. Transcrição (Transcribe) | aguardando | Depende da decisão do usuário sobre região, retenção e orçamento. |
+| 7. Transcrição (Transcribe) | feita | Streaming pela API, sem S3 nem tabela. Falta o `terraform apply` da permissão `transcribe:StartStreamTranscription` e a validação com gravações reais em homologação. |
 
 ## Divergências intencionais do legado
 

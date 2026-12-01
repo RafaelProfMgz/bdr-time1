@@ -80,12 +80,6 @@ variable "bedrock_modelo" {
   default     = "us.amazon.nova-2-lite-v1:0"
 }
 
-variable "whisper_model" {
-  description = "Modelo do faster-whisper no processamento (tiny, base, small, medium)."
-  type        = string
-  default     = "base"
-}
-
 variable "bucket_name" { type = string }
 variable "bucket_arn" { type = string }
 variable "queue_url" { type = string }
@@ -196,14 +190,13 @@ variable "similaridade_desired_count" {
 }
 
 variable "processamento_cpu" {
-  description = "CPU própria do processamento: a transcrição de áudio roda em CPU."
-  type        = number
-  default     = 2048
+  type    = number
+  default = 1024
 }
 
 variable "processamento_memory" {
   type    = number
-  default = 4096
+  default = 2048
 }
 
 variable "processamento_desired_count" {
@@ -216,9 +209,9 @@ variable "processamento_desired_count" {
 }
 
 variable "processamento_stop_timeout" {
-  description = "Tempo para terminar uma transcrição em andamento antes do SIGKILL (máximo do Fargate: 120)."
+  description = "Tempo para terminar uma leitura em andamento antes do SIGKILL (máximo do Fargate: 120)."
   type        = number
-  default     = 120
+  default     = 30
 }
 
 variable "service_discovery_namespace" {

@@ -177,7 +177,7 @@ Porte o fluxo do Bedrock, lacunas e limites atuais.
 ### Seu papel: Arquivos e filas (fase 5)
 
 `/pedidos/arquivo` e `/pedidos/transcricao` com validação de formato e tamanho; parsers de CSV,
-XLSX e PDF com paridade; transcrição local, sem provedor externo. Worker SQS com mesmo formato de
+XLSX e PDF com paridade; transcrição pelo Amazon Transcribe Streaming (fase 7). Worker SQS com mesmo formato de
 mensagem, visibilidade, DLQ e confirmação só após sucesso durável. Indexação com marcadores,
 IDs determinísticos e índice de homologação separado. Nunca dois consumidores ativos na mesma função.
 """,

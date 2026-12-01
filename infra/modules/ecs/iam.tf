@@ -53,7 +53,7 @@ resource "aws_iam_role_policy" "execution_secrets" {
   policy   = data.aws_iam_policy_document.execution_secrets[each.key].json
 }
 
-# ---------- Task role da API: documentos, fila e Bedrock ----------
+# ---------- Task role da API: documentos, fila, Bedrock e Transcribe ----------
 resource "aws_iam_role" "api" {
   name               = "${var.name}-api-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
@@ -85,6 +85,11 @@ data "aws_iam_policy_document" "api" {
       "arn:aws:bedrock:${var.aws_region}:${data.aws_caller_identity.current.account_id}:inference-profile/${var.bedrock_modelo}",
       "arn:aws:bedrock:*::foundation-model/${local.bedrock_modelo_base}",
     ]
+  }
+  # Só a API transcreve áudio (Amazon Transcribe Streaming, HTTP/2). A ação não aceita restrição por recurso.
+  statement {
+    actions   = ["transcribe:StartStreamTranscription"]
+    resources = ["*"]
   }
 }
 

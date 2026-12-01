@@ -1,22 +1,18 @@
-"""Leitura do arquivo anexado ao pedido do cliente e transcrição do áudio gravado.
+"""Leitura do arquivo anexado ao pedido do cliente.
 
-Porte de `pedido.py`, do backend Python (removido). Tudo roda neste serviço: arquivos e áudio da BDR
+Porte de `pedido.py`, do backend Python (removido). Tudo roda neste serviço: arquivos da BDR
 não vão para serviços externos.
 """
 
 import csv
 import io
 import logging
-import threading
 from pathlib import PurePath
-
-from processamento.config import configuracao
 
 logger = logging.getLogger(__name__)
 
 FORMATOS_ACEITOS = (".pdf", ".xlsx", ".csv", ".txt", ".md")
 TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB
-TAMANHO_MAXIMO_AUDIO = 25 * 1024 * 1024  # 25 MB, uns 20 min de áudio comprimido
 LIMITE_CARACTERES = 20_000  # mesmo limite de pedido_texto no orçamento
 LIMITE_LINHAS_PLANILHA = 500
 LIMITE_PAGINAS_PDF = 50
@@ -133,47 +129,3 @@ def ler_arquivo(nome: str, conteudo: bytes) -> str:
     if not texto:
         raise ArquivoInvalido("O arquivo está vazio.")
     return texto[:LIMITE_CARACTERES]
-
-
-_modelo = None
-_trava_modelo = threading.Lock()
-
-
-def _whisper():
-    """Carrega o modelo uma vez por processo (o primeiro uso baixa os pesos)."""
-    global _modelo
-    if _modelo is None:
-        with _trava_modelo:
-            if _modelo is None:
-                from faster_whisper import WhisperModel
-
-                s = configuracao()
-                logger.info("Carregando modelo Whisper %s", s.whisper_model)
-                _modelo = WhisperModel(
-                    s.whisper_model,
-                    device="cpu",
-                    compute_type="int8",
-                    download_root=s.whisper_dir or None,
-                )
-    return _modelo
-
-
-def transcrever(conteudo: bytes) -> str:
-    """Converte o áudio gravado no navegador (webm/ogg/mp4/wav) em texto, em português."""
-    if not conteudo:
-        raise ArquivoInvalido("Nenhum áudio recebido.")
-    if len(conteudo) > TAMANHO_MAXIMO_AUDIO:
-        raise ArquivoInvalido("Áudio maior que 25 MB. Grave um trecho menor.")
-    try:
-        segmentos, _ = _whisper().transcribe(io.BytesIO(conteudo), language="pt", vad_filter=True)
-        texto = " ".join(segmento.text.strip() for segmento in segmentos).strip()
-    except ArquivoInvalido:
-        raise
-    except Exception as exc:  # áudio corrompido ou formato que o PyAV não decodifica
-        logger.warning("Falha ao transcrever áudio: %s", type(exc).__name__)
-        raise ArquivoInvalido("Não consegui entender o áudio. Grave de novo.") from exc
-    if not texto:
-        raise ArquivoInvalido(
-            "Não identifiquei fala no áudio. Grave de novo, mais perto do microfone."
-        )
-    return texto

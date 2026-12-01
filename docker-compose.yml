@@ -202,8 +202,6 @@ services:
     init: true
     restart: unless-stopped
     expose: ["8002"]
-    volumes:
-      - whisper-cache:/var/cache/whisper
 
 volumes:
   pgdata:
@@ -212,4 +210,3 @@ volumes:
   meili-master:
   meili-busca:
   meili-indexacao:
-  whisper-cache:

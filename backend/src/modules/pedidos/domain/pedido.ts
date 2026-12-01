@@ -10,6 +10,11 @@ export class ArquivoInvalido extends Error {}
 /** O serviço de processamento não respondeu ou respondeu algo que não é o contrato. */
 export class ProcessamentoIndisponivel extends Error {}
 
+export const DETALHE_TRANSCRICAO_INDISPONIVEL = "Transcrição temporariamente indisponível. Digite o pedido.";
+
+/** O provedor de transcrição não respondeu, estourou o tempo ou não está configurado. */
+export class TranscricaoIndisponivel extends ProcessamentoIndisponivel {}
+
 /** Mesma regra de `PurePath(nome).suffix.lower()` do Python. */
 export function extensao(nome: string): string {
   const base = nome.split("/").filter((parte) => parte && parte !== ".").pop() ?? "";

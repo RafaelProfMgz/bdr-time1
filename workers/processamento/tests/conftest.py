@@ -11,14 +11,7 @@ from processamento.main import app
 
 @pytest.fixture(autouse=True)
 def configuracao_limpa(monkeypatch):
-    for nome in (
-        "WHISPER_MODEL",
-        "WHISPER_DIR",
-        "MAX_CORPO_BYTES",
-        "MAX_TRANSCRICOES",
-        "ESPERA_VAGA_SEGUNDOS",
-    ):
-        monkeypatch.delenv(f"PROCESSAMENTO_{nome}", raising=False)
+    monkeypatch.delenv("PROCESSAMENTO_MAX_CORPO_BYTES", raising=False)
     configuracao.cache_clear()
     yield
     configuracao.cache_clear()
