@@ -24,13 +24,13 @@ export const REDIRECTS_LEGADOS: RedirecionamentoLegado[] = [
   { source: "/armazens", destination: "/obras?aba=armazens", ativo: false },
   { source: "/armazens/:id", destination: "/obras?aba=armazens&id=:id", ativo: false },
   { source: "/acervo", destination: "/obras", ativo: false },
-  { source: "/fornecedores/importar", destination: "/fornecedores?importar=1", ativo: false },
-  { source: "/fornecedores/:id", destination: "/fornecedores?id=:id", ativo: false },
-  { source: "/precos/importar", destination: "/precos?importar=1", ativo: false },
+  { source: "/fornecedores/importar", destination: "/fornecedores?importar=1", ativo: true },
+  { source: "/fornecedores/:id", destination: "/fornecedores?id=:id", ativo: true },
+  { source: "/precos/importar", destination: "/precos?importar=1", ativo: true },
   { source: "/empresa", destination: "/dashboard?config=empresa", ativo: false },
   { source: "/conta", destination: "/dashboard?config=conta", ativo: false },
   { source: "/painel", destination: "/dashboard?aba=qualidade", ativo: false },
-  { source: "/revisao/aba", destination: "/revisao", ativo: false },
+  { source: "/revisao/aba", destination: "/revisao", ativo: true },
 ];
 
 type RegraNext = {

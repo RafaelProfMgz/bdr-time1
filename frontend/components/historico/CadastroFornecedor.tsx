@@ -12,6 +12,7 @@ import {
   SheetTrigger,
 } from "@/components/shadcn/sheet";
 import { botao, campo } from "@/components/ui";
+import { rotas } from "@/lib/rotas";
 import { cnpjValido, criarFornecedor, UFS, type NovoFornecedor } from "@/lib/historico";
 
 const VAZIO: Required<{ [K in keyof NovoFornecedor]: string }> = {
@@ -69,7 +70,7 @@ export function CadastroFornecedor({ empresa }: { empresa: string }) {
       const criado = await criarFornecedor(empresa, corpo);
       setAberto(false);
       setDados(VAZIO);
-      router.push(`/fornecedores/${criado.id}`);
+      router.push(rotas.fornecedores({ id: criado.id }), { scroll: false });
     } catch (e) {
       setErroGeral(e instanceof Error ? e.message : "Não foi possível cadastrar o fornecedor.");
     } finally {

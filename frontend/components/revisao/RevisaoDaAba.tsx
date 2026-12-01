@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cabecalho, Carregando } from "@/components/historico/comum";
 import { TabelaDeLinhas } from "@/components/revisao/comum";
+import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { Alerta, botao, campo, card } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
-import { aprovarAba, caminhoDaAba, linhasAAprovar, type AprovacaoDaAba, type DetalheDaAba } from "@/lib/revisao";
+import { rotas } from "@/lib/rotas";
+import {
+  aprovarAba, caminhoDaAba, linhasAAprovar, ROTULO_ALERTA, type Alerta as TipoAlerta, type AprovacaoDaAba, type DetalheDaAba,
+} from "@/lib/revisao";
 
 const VOLTAR = (
-  <Link href="/revisao" className={botao.secundario}>
+  <Link href={rotas.revisao()} scroll={false} className={botao.secundario}>
     Voltar para a fila
   </Link>
 );
@@ -21,19 +24,13 @@ const VOLTAR = (
  * aprova tudo de uma vez. Linhas com alerta só entram com justificativa.
  */
 export function RevisaoDaAba() {
-  const parametros = useSearchParams();
-  const documento = Number(parametros.get("documento"));
-  const aba = parametros.get("aba") ?? "";
+  const { ler } = useParametrosUrl();
+  const documento = Number(ler("documento"));
+  const aba = ler("aba") ?? "";
   const valido = Number.isInteger(documento) && documento > 0 && aba !== "";
   const empresaId = empresaAtiva(useSessao())?.id;
   const chave = `${empresaId ?? ""}:${documento}:${aba}`;
   const [consulta, setConsulta] = useState<{ chave: string; detalhe?: DetalheDaAba; erro?: string } | null>(null);
-  const [conferido, setConferido] = useState(false);
-  const [incluirAlertas, setIncluirAlertas] = useState(false);
-  const [justificativa, setJustificativa] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [erroAcao, setErroAcao] = useState<string | null>(null);
-  const [aprovada, setAprovada] = useState<AprovacaoDaAba | null>(null);
 
   useEffect(() => {
     if (!empresaId || !valido) return;
@@ -71,6 +68,56 @@ export function RevisaoDaAba() {
     );
   }
 
+  return <RevisaoCarregada key={chave} empresaId={empresaId} documento={documento} aba={aba} detalhe={atual.detalhe} />;
+}
+
+function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: string; documento: number; aba: string; detalhe: DetalheDaAba }) {
+  const [conferido, setConferido] = useState(false);
+  const [incluirAlertas, setIncluirAlertas] = useState(false);
+  const [justificativa, setJustificativa] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [aprovada, setAprovada] = useState<AprovacaoDaAba | null>(null);
+  const caixaConferi = useRef<HTMLInputElement>(null);
+  const { resumo, linhas_com_alerta: comAlerta, amostra } = detalhe;
+  const quantidade = linhasAAprovar(resumo, incluirAlertas);
+  const porTipo = useMemo(() => {
+    const contagem = new Map<TipoAlerta, number>();
+    for (const l of comAlerta) for (const a of l.alertas) contagem.set(a, (contagem.get(a) ?? 0) + 1);
+    return [...contagem.entries()].sort((x, y) => y[1] - x[1]);
+  }, [comAlerta]);
+
+  const aprovar = useCallback(async () => {
+    if (incluirAlertas && justificativa.trim().length < 5) {
+      setErroAcao("Escreva uma justificativa com pelo menos 5 caracteres para aprovar as linhas com alerta.");
+      return;
+    }
+    setEnviando(true);
+    setErroAcao(null);
+    try {
+      setAprovada(await aprovarAba(empresaId, documento, aba, incluirAlertas, justificativa.trim()));
+    } catch (e) {
+      setErroAcao(e instanceof Error ? e.message : "Não foi possível aprovar a aba.");
+    } finally {
+      setEnviando(false);
+    }
+  }, [empresaId, documento, aba, incluirAlertas, justificativa]);
+
+  useEffect(() => {
+    function aoTeclar(e: KeyboardEvent) {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || enviando || quantidade === 0 || aprovada) return;
+      e.preventDefault();
+      if (!conferido) {
+        setErroAcao("Marque que conferiu a amostra e as linhas com alerta antes de aprovar.");
+        caixaConferi.current?.focus();
+        return;
+      }
+      void aprovar();
+    }
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [aprovar, conferido, enviando, quantidade, aprovada]);
+
   if (aprovada) {
     return (
       <div className={`${card} flex max-w-2xl flex-col gap-3 p-4`} role="status">
@@ -87,26 +134,6 @@ export function RevisaoDaAba() {
         <div>{VOLTAR}</div>
       </div>
     );
-  }
-
-  const { resumo, linhas_com_alerta: comAlerta, amostra } = atual.detalhe;
-  const quantidade = linhasAAprovar(resumo, incluirAlertas);
-
-  async function aprovar() {
-    if (!empresaId) return;
-    if (incluirAlertas && justificativa.trim().length < 5) {
-      setErroAcao("Escreva uma justificativa com pelo menos 5 caracteres para aprovar as linhas com alerta.");
-      return;
-    }
-    setEnviando(true);
-    setErroAcao(null);
-    try {
-      setAprovada(await aprovarAba(empresaId, documento, aba, incluirAlertas, justificativa.trim()));
-    } catch (e) {
-      setErroAcao(e instanceof Error ? e.message : "Não foi possível aprovar a aba.");
-    } finally {
-      setEnviando(false);
-    }
   }
 
   return (
@@ -127,6 +154,33 @@ export function RevisaoDaAba() {
         <p className={`${card} p-6 text-muted`}>Esta aba não tem linhas pendentes.</p>
       ) : (
         <>
+          <section aria-label="Resumo da aba" className={`${card} flex flex-col gap-3 p-4`}>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <p>
+                <strong className="text-xl tabular-nums">{resumo.pendentes}</strong> pendentes de {resumo.total}
+              </p>
+              <p className={resumo.com_alerta ? "text-warning" : "text-muted"}>
+                <strong className="text-xl tabular-nums">{resumo.com_alerta}</strong> com alerta
+              </p>
+              <p className="text-muted">
+                <strong className="text-xl tabular-nums text-foreground">{resumo.pendentes - resumo.com_alerta}</strong> sem alerta
+              </p>
+            </div>
+            {porTipo.length ? (
+              <ul aria-label="Alertas por tipo" className="flex flex-wrap gap-2">
+                {porTipo.map(([tipo, n]) => (
+                  <li key={tipo} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-warning px-2.5 py-1 text-xs font-medium text-warning">
+                    {ROTULO_ALERTA[tipo]}
+                    <span className="tabular-nums">{n}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {resumo.com_alerta > comAlerta.length ? (
+              <p className="text-xs text-muted">Contagem por tipo das {comAlerta.length} primeiras linhas com alerta.</p>
+            ) : null}
+          </section>
+
           <section aria-labelledby="titulo-alertas" className={`${card} flex flex-col`}>
             <h2 id="titulo-alertas" className="px-4 pt-4 text-lg font-semibold">
               Linhas com alerta ({resumo.com_alerta})
@@ -168,7 +222,7 @@ export function RevisaoDaAba() {
               Aprovar a aba
             </h2>
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={conferido} onChange={(e) => setConferido(e.target.checked)} className="mt-1 size-4" />
+              <input ref={caixaConferi} type="checkbox" checked={conferido} onChange={(e) => setConferido(e.target.checked)} className="mt-1 size-5" />
               <span>Conferi a amostra e as linhas com alerta contra a planilha de origem.</span>
             </label>
             {resumo.com_alerta > 0 ? (
@@ -177,7 +231,7 @@ export function RevisaoDaAba() {
                   type="checkbox"
                   checked={incluirAlertas}
                   onChange={(e) => setIncluirAlertas(e.target.checked)}
-                  className="mt-1 size-4"
+                  className="mt-1 size-5"
                 />
                 <span>Aprovar também as {resumo.com_alerta} linhas com alerta (exige justificativa).</span>
               </label>
@@ -199,10 +253,15 @@ export function RevisaoDaAba() {
                 {erroAcao}
               </Alerta>
             ) : null}
-            <div>
-              <button type="button" className={botao.primario} disabled={!conferido || enviando || quantidade === 0} onClick={aprovar}>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className={botao.primario} disabled={!conferido || enviando || quantidade === 0} onClick={() => void aprovar()}>
                 {enviando ? "Aprovando…" : `Aprovar ${quantidade} ${quantidade === 1 ? "linha" : "linhas"}`}
               </button>
+              <span className="text-xs text-muted">
+                ou <kbd className="rounded border border-border-input bg-surface-muted px-1.5 py-0.5 font-mono">Ctrl</kbd>
+                {" + "}
+                <kbd className="rounded border border-border-input bg-surface-muted px-1.5 py-0.5 font-mono">Enter</kbd>
+              </span>
             </div>
             <p className="text-xs text-muted">
               Cada linha aprovada fica registrada na auditoria com o seu nome e a data. Linhas rejeitadas ou já revisadas não mudam.

@@ -4,7 +4,9 @@ import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { Alerta, botao, campo, card, NaoIdentificado } from "@/components/ui";
+import { ZonaDeArquivo } from "@/components/historico/ZonaDeArquivo";
 import { formatarCnpj } from "@/lib/historico";
+import { rotas } from "@/lib/rotas";
 import {
   baixarModelo, CAMPOS_FORNECEDOR, confirmarImportacao, criarImportacao, editarLinha, FORMATOS_ACEITOS, lerPlanilha,
   mensagensDoErro, TAMANHO_MAXIMO,
@@ -257,7 +259,7 @@ function LinhaDaPrevia({
           {linha.status === "duplicado" && linha.existente ? (
             <fieldset className="mt-2 flex flex-col gap-1 text-sm">
               <legend className="font-medium">
-                Já cadastrado: <Link className="text-primary underline" href={`/fornecedores/${linha.existente.id}`}>{linha.existente.razao_social}</Link>
+                Já cadastrado: <Link className="text-primary underline" href={rotas.fornecedores({ id: linha.existente.id })}>{linha.existente.razao_social}</Link>
               </legend>
               {(["ignorar", "atualizar"] as AcaoDuplicado[]).map((acao) => (
                 <label key={acao} className="flex items-center gap-2">
@@ -323,14 +325,14 @@ function Resultado({ lote, aoRecomecar }: { lote: ImportacaoDeFornecedores; aoRe
         <ul aria-label="Fornecedores gravados" className="flex flex-col gap-1 text-sm">
           {gravados.slice(0, 50).map((l) => (
             <li key={l.numero}>
-              <Link href={`/fornecedores/${l.fornecedor_id}`} className="text-primary underline">{l.valores.razao_social}</Link>
+              <Link href={rotas.fornecedores({ id: l.fornecedor_id! })} className="text-primary underline">{l.valores.razao_social}</Link>
               <span className="text-muted"> · linha {l.numero} · {RESULTADO[l.resultado!].toLowerCase()}</span>
             </li>
           ))}
         </ul>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Link href="/fornecedores" className={botao.primario}>Ver fornecedores</Link>
+        <Link href={rotas.fornecedores()} className={botao.primario}>Ver fornecedores</Link>
         <button type="button" className={botao.secundario} onClick={aoRecomecar}>Importar outra planilha</button>
       </div>
     </section>
@@ -415,26 +417,22 @@ export function ImportarFornecedores({ empresa }: { empresa: string }) {
           CSV em UTF-8 (vírgula ou ponto e vírgula), XLSX ou XLSM, até 10 MiB e 5.000 linhas de dados. Macros, fórmulas e
           vínculos não são executados: valem os valores gravados nas células.
         </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Planilha de fornecedores
-            <input
-              type="file"
-              accept={FORMATOS_ACEITOS}
-              className="text-sm font-normal"
-              onChange={(e) => {
-                const escolhido = e.target.files?.[0] ?? null;
-                setArquivo(escolhido);
-                if (escolhido) void ler(escolhido, {});
-              }}
-            />
-          </label>
+        <ZonaDeArquivo
+          rotulo="Planilha de fornecedores"
+          aceitos={FORMATOS_ACEITOS}
+          arquivo={arquivo}
+          ocupado={carregando}
+          aoEscolher={(escolhido) => {
+            setArquivo(escolhido);
+            void ler(escolhido, {});
+          }}
+        />
+        <div>
           <button type="button" className={botao.secundario} onClick={() => void modelo()}>
             <Download aria-hidden="true" className="size-4" />
             Baixar modelo
           </button>
         </div>
-        {carregando ? <p role="status" className="text-sm text-muted">{carregando}</p> : null}
         {erros.length ? (
           <Alerta tom="danger" titulo="Não foi possível continuar">
             <ul className="list-disc pl-5">{erros.map((m) => <li key={m}>{m}</li>)}</ul>
