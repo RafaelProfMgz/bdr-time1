@@ -1,0 +1,67 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/frontend"
+      - "/backend"
+      - "/indexador"
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-e-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: uv
+    directories:
+      - "/workers/processamento"
+      - "/workers/similaridade"
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-e-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: docker
+    directories:
+      - "/backend"
+      - "/backend/prisma"
+      - "/indexador"
+      - "/workers/processamento"
+      - "/workers/similaridade"
+      - "/firebase-local"
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: terraform
+    directories:
+      - "/infra/bootstrap"
+      - "/infra/envs/hml"
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
