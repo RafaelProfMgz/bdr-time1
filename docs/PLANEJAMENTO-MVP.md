@@ -367,6 +367,12 @@ Dependências: 0 → 1 → 2 → 3 → 4 → 5 → 6. As Fases 4 e 5 podem andar
 
 **Critério de conclusão:** comparação antes/depois apresentada com dados reais da amostra.
 
+| Estado | Fase 6 |
+|---|---|
+| Feito | 6.4: tela `/painel` e `GET /painel` (cobertura de campos, consistência de unidades, acesso à fonte, revisados × pendentes, medidos no banco sob RLS); antes × depois lido de `docs/metricas/baseline.json`, exibido como *não medido* enquanto `null`. 6.5: roteiro em [DEMO.md](DEMO.md). 6.6: limitações e expansão no README e texto do slide em [DEMO.md](DEMO.md). |
+| Falta | 6.1 e 6.1a (suíte e carga da busca), 6.2 (precisão contra gabarito real), 6.3 e o preenchimento da baseline com a medição real. |
+| Impede | Amostra real autorizada da BDR e sessão de medição com orçamentistas (etapas 0.6 e 6.3). |
+
 ### Fase 7: Pós-MVP (fora da entrega obrigatória)
 
 | Etapa | Evolução |

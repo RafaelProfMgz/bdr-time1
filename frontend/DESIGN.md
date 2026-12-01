@@ -212,16 +212,12 @@ Tamanhos: `sm` 32 px, `md` 40 px (padrão), `lg` 48 px. Alvo de toque mínimo de
 - [ ] Estados de vazio, carregando e erro tratados
 - [ ] Funciona em 375 px de largura e no modo escuro
 
-## 11. Painel do acervo
+## 11. Painel de métricas
 
-`/dashboard` usa o layout do painel comercial (`dudanespolo44-nesp/painel-comercial`):
-KPIs, gráficos e filtro por ano. O layout fica em `app/(app)/dashboard/painel.css` e o
-componente em `components/painel/PainelAcervo.tsx`.
-
-Os números vêm de `GET /painel`, calculados no banco da empresa ativa; não há snapshot
-de planilha no front. Taxa sem orçamento decidido e soma sem nenhum dado informado
-aparecem como *não identificado*, nunca como zero. Valores em reais só aparecem com a
-permissão `preco:ver`.
+`/painel` (componente `components/painel/PainelMetricas.tsx`) mostra a qualidade do acervo e o
+antes × depois. Os números vêm de `GET /painel`, calculados no banco da empresa ativa; não há
+snapshot no front. Percentual sem base aparece como *sem dados* e métrica da baseline ainda
+não medida como *não medido*, nunca como zero.
 
 ## 12. Paleta institucional da área interna
 

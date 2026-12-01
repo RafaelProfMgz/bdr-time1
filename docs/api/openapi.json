@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "AcessoAFonte": {
+        "properties": {
+          "com_fonte": {
+            "description": "Com documento e aba/linha (planilha) ou página (PDF).",
+            "type": "integer"
+          },
+          "percentual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentual dos registros. Uma casa decimal; null quando não há base para medir."
+          },
+          "total": {
+            "description": "Itens de planilha e campos extraídos de documentos vigentes.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "com_fonte",
+          "percentual"
+        ],
+        "type": "object"
+      },
       "AprovacaoDaAba": {
         "properties": {
           "aba": {
@@ -551,6 +580,32 @@
         "title": "ArquivoCriado",
         "type": "object"
       },
+      "BaselineDoPainel": {
+        "properties": {
+          "medido_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data da medição; null = não medido."
+          },
+          "metricas": {
+            "items": {
+              "$ref": "#/components/schemas/MetricaDeBaseline"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "medido_em",
+          "metricas"
+        ],
+        "type": "object"
+      },
       "Body_ler_arquivo_pedidos_arquivo_post": {
         "properties": {
           "arquivo": {
@@ -896,6 +951,74 @@
           "tipologia"
         ],
         "title": "ChavesDoPedido",
+        "type": "object"
+      },
+      "CoberturaDeCampo": {
+        "properties": {
+          "campo": {
+            "enum": [
+              "cidade",
+              "uf",
+              "ano",
+              "area_m2",
+              "comprimento",
+              "largura",
+              "altura",
+              "capacidade",
+              "fundacao"
+            ],
+            "type": "string"
+          },
+          "obras": {
+            "description": "Obras com o campo preenchido (extraídos: só valores revisados).",
+            "type": "integer"
+          },
+          "percentual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentual das obras. Uma casa decimal; null quando não há base para medir."
+          }
+        },
+        "required": [
+          "campo",
+          "obras",
+          "percentual"
+        ],
+        "type": "object"
+      },
+      "ConsistenciaDeUnidades": {
+        "properties": {
+          "conhecidas": {
+            "description": "Itens com unidade da lista de unidades conhecidas.",
+            "type": "integer"
+          },
+          "percentual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentual dos itens. Uma casa decimal; null quando não há base para medir."
+          },
+          "total": {
+            "description": "Itens de planilha de documentos vigentes.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "conhecidas",
+          "percentual"
+        ],
         "type": "object"
       },
       "ContagensObra": {
@@ -2903,6 +3026,54 @@
         "title": "MembroOut",
         "type": "object"
       },
+      "MetricaDeBaseline": {
+        "properties": {
+          "antes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sem o Traço (etapa 0.6). null = não medido."
+          },
+          "chave": {
+            "enum": [
+              "tempo_pesquisa",
+              "arquivos_abertos",
+              "etapas"
+            ],
+            "type": "string"
+          },
+          "depois": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Com o Traço (etapa 6.3). null = não medido."
+          },
+          "nome": {
+            "type": "string"
+          },
+          "unidade": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "nome",
+          "unidade",
+          "antes",
+          "depois"
+        ],
+        "type": "object"
+      },
       "NovoArquivo": {
         "properties": {
           "content_type": {
@@ -4209,6 +4380,45 @@
           "pode_ver_precos"
         ],
         "title": "PaginaQuantitativos",
+        "type": "object"
+      },
+      "Painel": {
+        "properties": {
+          "baseline": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaselineDoPainel"
+              }
+            ],
+            "description": "Métricas antes × depois de docs/metricas/baseline.json."
+          },
+          "cobertura_campos": {
+            "items": {
+              "$ref": "#/components/schemas/CoberturaDeCampo"
+            },
+            "type": "array"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/AcessoAFonte"
+          },
+          "obras": {
+            "type": "integer"
+          },
+          "revisao": {
+            "$ref": "#/components/schemas/SituacaoDaRevisao"
+          },
+          "unidades": {
+            "$ref": "#/components/schemas/ConsistenciaDeUnidades"
+          }
+        },
+        "required": [
+          "obras",
+          "cobertura_campos",
+          "unidades",
+          "fonte",
+          "revisao",
+          "baseline"
+        ],
         "type": "object"
       },
       "Parametro": {
@@ -5883,6 +6093,42 @@
           "depois"
         ],
         "title": "RevisaoRegistrada",
+        "type": "object"
+      },
+      "SituacaoDaRevisao": {
+        "properties": {
+          "pendentes": {
+            "type": "integer"
+          },
+          "percentual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Percentual revisado. Uma casa decimal; null quando não há base para medir."
+          },
+          "rejeitados": {
+            "type": "integer"
+          },
+          "revisados": {
+            "description": "Aprovados ou corrigidos.",
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "revisados",
+          "pendentes",
+          "rejeitados",
+          "percentual"
+        ],
         "type": "object"
       },
       "TextoDoPedido": {
@@ -10073,6 +10319,106 @@
           "Acervo"
         ],
         "x-permissao": "orcamento:criar"
+      }
+    },
+    "/painel": {
+      "get": {
+        "description": "**Permissão:** `obra:ver`\n\nCobertura de campos, consistência de unidades, acesso à fonte e situação da revisão, medidos no acervo da\nempresa (documentos superados não contam), e as métricas antes × depois da baseline (null = não medido).",
+        "operationId": "painel_painel_get",
+        "parameters": [
+          {
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "in": "header",
+            "name": "x-empresa-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+              "title": "X-Empresa-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Painel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Painel De Metricas",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "obra:ver"
       }
     },
     "/pedidos/arquivo": {
