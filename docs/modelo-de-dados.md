@@ -75,7 +75,13 @@ erDiagram
 
 ## Importação de planilhas
 
-`importacao_lote` guarda o arquivo enviado (bytes e SHA-256 calculado no servidor), a leitura (aba, linha do cabeçalho, separador do CSV), o mapeamento das colunas, quem enviou e quem confirmou. `importacao_linha` guarda, por linha da planilha, as células originais dos campos mapeados, as edições feitas na prévia, a exclusão e a escolha entre ignorar ou atualizar um duplicado. As linhas ficam fora do cadastro até a confirmação, que grava tudo numa transação e marca em cada linha o resultado e o registro criado ou atualizado. A chave `(empresa_id, tipo, chave)` é única: o mesmo arquivo com a mesma leitura e o mesmo mapeamento devolve o lote que já existe. `tipo` separa as importações (hoje `fornecedor`).
+`importacao_lote` guarda o arquivo enviado (bytes e SHA-256 calculado no servidor), a leitura (aba, linha do cabeçalho, separador do CSV), o mapeamento das colunas, quem enviou e quem confirmou. `importacao_linha` guarda, por linha da planilha, as células originais dos campos mapeados, as edições feitas na prévia, a exclusão e a escolha entre ignorar ou atualizar um duplicado. As linhas ficam fora do cadastro até a confirmação, que grava tudo numa transação e marca em cada linha o resultado e o registro criado ou atualizado. A chave `(empresa_id, tipo, chave)` é única: o mesmo arquivo com a mesma leitura e o mesmo mapeamento devolve o lote que já existe. `tipo` separa as importações: `fornecedor`, `preco_referencia` e `preco_fornecedor`. O mesmo arquivo (mesmo SHA-256 na empresa) é guardado uma vez: os lotes seguintes ficam com `arquivo` nulo.
+
+`importacao_lote.parametros` guarda as escolhas do revisor para o lote (convenção decimal, confirmação de que a tabela está em BRL, fornecedor e vigência do lote, associação das categorias). `importacao_linha.decisoes` guarda as da linha (conferência de zero ou valor ambíguo, insumo associado ou aprovado como novo, fornecedor da linha, justificativa de substituição).
+
+Na importação de preços, cada linha confirmada do histórico vira um `custo_insumo_referencia` aprovado com `importacao_lote_id` e `linha` (a origem é o documento **ou** o lote, nunca os dois). Na tabela de fornecedor, cada linha vira um `insumo_fornecedor` novo por vigência: a vigência anterior continua no histórico, o mesmo preço na mesma vigência é ignorado e um preço diferente só substitui o atual com justificativa registrada em `log_auditoria`. A importação nunca altera `insumo.custo_referencia` nem orçamentos.
+
+Uso da tela e regras de leitura dos valores: `docs/importacao-precos.md`.
 
 ## Permissões
 

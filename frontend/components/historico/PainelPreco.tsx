@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Carregando, Moeda, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
+import { Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
@@ -14,6 +14,7 @@ const ROTULO_ACAO: Record<string, string> = {
   aprovar: "Aprovado",
   corrigir: "Corrigido",
   rejeitar: "Rejeitado",
+  importar: "Importado da planilha",
 };
 
 const ROTULO_CAMPO: Record<string, string> = {
@@ -188,6 +189,8 @@ function ConteudoPreco({
                 </dl>
                 {preco.origem ? (
                   <p className="mt-2"><OrigemValor origem={preco.origem} /></p>
+                ) : preco.importacao ? (
+                  <p className="mt-2"><OrigemImportada origem={preco.importacao} /></p>
                 ) : null}
               </section>
 

@@ -26,6 +26,8 @@ export interface LoteGuardado extends LeituraDoLote {
   alertas: string[];
   total_linhas: number;
   resultado: ResultadoDoLote | null;
+  /** Escolhas do revisor para o lote inteiro, próprias de cada tipo. */
+  parametros: Record<string, unknown>;
   criado_em: string;
   confirmado_em: string | null;
 }
@@ -47,6 +49,7 @@ export interface MudancaDaLinha {
   excluida?: boolean;
   acao?: string | null;
   alvo?: { id: string; versao: string } | null;
+  decisoes?: Record<string, unknown>;
 }
 
 /** Origem gravada na auditoria de cada fornecedor criado ou atualizado pela importação. */
@@ -63,6 +66,7 @@ export interface LotesTransacao {
   lote(tipo: string, id: string, bloquear?: boolean): Promise<LoteGuardado | undefined>;
   linhas(loteId: string): Promise<LinhaDoLote[]>;
   editarLinha(loteId: string, numero: number, mudanca: MudancaDaLinha): Promise<boolean>;
+  definirParametros(loteId: string, parametros: Record<string, unknown>): Promise<void>;
   /** Serializa as confirmações do mesmo tipo na empresa até o fim da transação. */
   bloquearConfirmacoes(tipo: string): Promise<void>;
   /** Ponto de retorno antes da gravação: um conflito desfaz tudo o que o lote gravou. */

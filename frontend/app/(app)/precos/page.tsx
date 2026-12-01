@@ -1,7 +1,11 @@
 "use client";
 
+import { FileSpreadsheet } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AvisoPendentes, Cabecalho, Carregando, Moeda, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
+import {
+  AvisoPendentes, Cabecalho, Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, casasPara,
+} from "@/components/historico/comum";
 import { PainelPreco } from "@/components/historico/PainelPreco";
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
@@ -18,6 +22,15 @@ const CATEGORIAS: Record<string, string> = {
   verba: "Verba",
   eletromecanica: "Eletromecânica",
 };
+
+function ImportarTabela() {
+  return (
+    <Link href="/precos/importar" className={botao.secundario}>
+      <FileSpreadsheet aria-hidden="true" className="size-4" />
+      Importar tabela de preços
+    </Link>
+  );
+}
 
 export default function Precos() {
   const empresa = empresaAtiva(useSessao());
@@ -72,6 +85,7 @@ export default function Precos() {
       <Cabecalho
         titulo="Tabela de preços"
         descricao="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
+        acoes={empresa ? <ImportarTabela /> : null}
       />
 
       <form
@@ -122,7 +136,14 @@ export default function Precos() {
       ) : !dados ? (
         <Carregando rotulo="Carregando preços…" />
       ) : dados.total === 0 ? (
-        <p className={`${card} p-6 text-muted`}>{termo || categoria ? "Nenhum preço com esses filtros." : "Nenhum preço importado nesta empresa."}</p>
+        termo || categoria ? (
+          <p className={`${card} p-6 text-muted`}>Nenhum preço com esses filtros.</p>
+        ) : (
+          <div className={`${card} flex flex-col items-start gap-3 p-6`}>
+            <p className="text-muted">Nenhum preço importado nesta empresa. Importe uma tabela de preços em CSV ou Excel.</p>
+            <ImportarTabela />
+          </div>
+        )
       ) : (
         <>
           <AvisoPendentes quantidade={dados.itens.filter((p) => p.status === "pendente").length} />
@@ -169,6 +190,8 @@ export default function Precos() {
                     <td className="px-3 py-1.5">
                       {p.origem ? (
                         <OrigemValor origem={p.origem} />
+                      ) : p.importacao ? (
+                        <OrigemImportada origem={p.importacao} />
                       ) : (
                         <span className="text-xs text-muted">
                           {p.fornecedor} · desde {p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}

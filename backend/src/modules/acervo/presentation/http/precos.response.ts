@@ -12,7 +12,15 @@ export class Origem {
   @ApiProperty({ type: "integer", nullable: true, required: false }) coluna?: number | null;
 }
 
-@ApiExtraModels(Origem)
+@ApiSchema({ name: "OrigemDaImportacao", description: "Lote de importação de planilha de onde veio o preço histórico" })
+export class OrigemDaImportacao {
+  @ApiProperty({ format: "uuid" }) lote_id!: string;
+  @ApiProperty() nome_arquivo!: string;
+  @ApiProperty({ type: String, nullable: true, description: "Aba do Excel; null no CSV" }) aba!: string | null;
+  @ApiProperty({ type: "integer" }) linha!: number;
+}
+
+@ApiExtraModels(Origem, OrigemDaImportacao)
 export class PrecoReferencia {
   @ApiProperty({ type: "integer", nullable: true }) id!: number | null;
   @ApiProperty({ enum: ["planilha", "fornecedor"] }) fonte!: string;
@@ -26,6 +34,10 @@ export class PrecoReferencia {
   @ApiProperty({ type: String, format: "date", nullable: true }) vigente_desde!: string | null;
   @ApiProperty({ enum: STATUS_REVISAO, nullable: true }) status!: string | null;
   @ApiProperty({ anyOf: [{ $ref: getSchemaPath(Origem) }, { type: "null" }] }) origem!: Origem | null;
+  @ApiProperty({
+    anyOf: [{ $ref: getSchemaPath(OrigemDaImportacao) }, { type: "null" }], required: false,
+    description: "Preço histórico importado por planilha: o lote e a linha. null nos demais",
+  }) importacao?: OrigemDaImportacao | null;
 }
 
 export class PaginaPrecos {

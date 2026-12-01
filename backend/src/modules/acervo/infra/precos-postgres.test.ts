@@ -80,10 +80,26 @@ test("listar devolve id inteiro, escalas do banco, null e origem só no preço d
   assert.equal(JSON.stringify(pagina), '{"total":2,"itens":['
     + '{"id":9007199254740993,"fonte":"planilha","categoria":"material","centro_custo_codigo":"102","descricao":"Cimento",'
     + '"unidade":"saco","preco_unitario":"32.5000","quantidade":"10.0000","fornecedor":null,"vigente_desde":null,'
-    + '"status":"pendente","origem":{"documento_id":5,"nome_arquivo":"a.xlsx","aba":"Materiais","linha":11,"coluna":null}},'
+    + '"status":"pendente","origem":{"documento_id":5,"nome_arquivo":"a.xlsx","aba":"Materiais","linha":11,"coluna":null},'
+    + '"importacao":null},'
     + '{"id":null,"fonte":"fornecedor","categoria":"material","centro_custo_codigo":null,"descricao":"Areia","unidade":"m3",'
     + '"preco_unitario":"60.0000","quantidade":null,"fornecedor":"Fornecedor","vigente_desde":"2026-11-20","status":null,'
-    + '"origem":null}]}');
+    + '"origem":null,"importacao":null}]}');
+});
+
+test("listar devolve a origem do lote no preço histórico importado por planilha", async () => {
+  const { client } = clienteFalso([[{ total: 1 }], [
+    { id: "8", fonte: "planilha", categoria: "mao_de_obra", centro_custo_codigo: null, descricao: "Pedreiro", unidade: "h",
+      preco_unitario: "25.0000", quantidade: null, fornecedor: null, vigente_desde: null, status: "aprovado",
+      documento_id: null, nome_arquivo: null, aba: "", linha: 4, lote_id: "0a1b2c3d-0000-4000-8000-000000000001",
+      lote_arquivo: "precos.csv" },
+  ]]);
+  const pagina = await new PrecosTx(client, EMPRESA).listar({ limite: 100, deslocamento: 0 }) as { itens: object[] };
+  assert.deepEqual(pagina.itens.map((item) => ({ ...item })), [{
+    id: 8, fonte: "planilha", categoria: "mao_de_obra", centro_custo_codigo: null, descricao: "Pedreiro", unidade: "h",
+    preco_unitario: "25.0000", quantidade: null, fornecedor: null, vigente_desde: null, status: "aprovado", origem: null,
+    importacao: { lote_id: "0a1b2c3d-0000-4000-8000-000000000001", nome_arquivo: "precos.csv", aba: null, linha: 4 },
+  }]);
 });
 
 test("detalhar filtra por empresa em todas as consultas e devolve undefined sem o preço", async () => {

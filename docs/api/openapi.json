@@ -5369,6 +5369,17 @@
               }
             ],
             "title": "Vigente Desde"
+          },
+          "importacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrigemDaImportacao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preço histórico importado por planilha: o lote e a linha. null nos demais"
           }
         },
         "required": [
@@ -5587,6 +5598,17 @@
               }
             ],
             "title": "Vigente Desde"
+          },
+          "importacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrigemDaImportacao"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preço histórico importado por planilha: o lote e a linha. null nos demais"
           }
         },
         "required": [
@@ -7109,6 +7131,1112 @@
           }
         },
         "type": "object"
+      },
+      "OrigemDaImportacao": {
+        "type": "object",
+        "properties": {
+          "lote_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome_arquivo": {
+            "type": "string"
+          },
+          "aba": {
+            "type": "string",
+            "nullable": true,
+            "description": "Aba do Excel; null no CSV"
+          },
+          "linha": {
+            "type": "integer"
+          }
+        },
+        "description": "Lote de importação de planilha de onde veio o preço histórico",
+        "required": [
+          "lote_id",
+          "nome_arquivo",
+          "aba",
+          "linha"
+        ]
+      },
+      "CampoDaImportacaoDePrecos": {
+        "type": "object",
+        "properties": {
+          "campo": {
+            "type": "string",
+            "enum": [
+              "descricao",
+              "unidade",
+              "preco_unitario",
+              "categoria",
+              "centro_custo_codigo",
+              "quantidade",
+              "referencia",
+              "moeda",
+              "codigo_insumo",
+              "fornecedor",
+              "codigo_no_fornecedor",
+              "vigente_desde"
+            ]
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "obrigatorio": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "campo",
+          "rotulo",
+          "obrigatorio"
+        ]
+      },
+      "MapeamentoDePrecos": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "unidade": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "preco_unitario": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "categoria": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "centro_custo_codigo": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "quantidade": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "referencia": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "codigo_insumo": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "fornecedor": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "codigo_no_fornecedor": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "vigente_desde": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "moeda": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          }
+        },
+        "description": "Campo -> índice da coluna (a partir de 0); null: não vem do arquivo. Só os campos do modo aparecem"
+      },
+      "LeituraDeTabelaDePrecos": {
+        "type": "object",
+        "properties": {
+          "modo": {
+            "type": "string",
+            "enum": [
+              "referencia",
+              "fornecedor"
+            ]
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx",
+              "xlsm"
+            ]
+          },
+          "abas": {
+            "description": "Abas do Excel; vazio no CSV",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aba": {
+            "type": "string",
+            "nullable": true,
+            "description": "Aba lida; null no CSV"
+          },
+          "separador": {
+            "type": "string",
+            "enum": [
+              ",",
+              ";"
+            ],
+            "nullable": true,
+            "description": "Separador do CSV; null no Excel"
+          },
+          "linha_cabecalho": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cabecalhos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CabecalhoDaPlanilha"
+            }
+          },
+          "amostra": {
+            "description": "Primeiras linhas de dados, com o texto original das células",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaAmostra"
+            }
+          },
+          "total_linhas": {
+            "type": "integer"
+          },
+          "mapeamento": {
+            "description": "Mapeamento sugerido pelos cabeçalhos",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MapeamentoDePrecos"
+              }
+            ]
+          },
+          "campos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampoDaImportacaoDePrecos"
+            }
+          },
+          "alertas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "modo",
+          "formato",
+          "abas",
+          "aba",
+          "separador",
+          "linha_cabecalho",
+          "cabecalhos",
+          "amostra",
+          "total_linhas",
+          "mapeamento",
+          "campos",
+          "alertas"
+        ]
+      },
+      "TextosDoPrecoNaPlanilha": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "unidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "preco_unitario": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoria": {
+            "type": "string",
+            "nullable": true
+          },
+          "centro_custo_codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "referencia": {
+            "type": "string",
+            "nullable": true
+          },
+          "codigo_insumo": {
+            "type": "string",
+            "nullable": true
+          },
+          "fornecedor": {
+            "type": "string",
+            "nullable": true
+          },
+          "codigo_no_fornecedor": {
+            "type": "string",
+            "nullable": true
+          },
+          "vigente_desde": {
+            "type": "string",
+            "nullable": true
+          },
+          "moeda": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "description": "Texto original das células de cada campo do modo; null: vazia ou não mapeada",
+        "required": [
+          "descricao",
+          "unidade",
+          "preco_unitario",
+          "categoria",
+          "centro_custo_codigo",
+          "quantidade",
+          "referencia",
+          "codigo_insumo",
+          "fornecedor",
+          "codigo_no_fornecedor",
+          "vigente_desde",
+          "moeda"
+        ]
+      },
+      "PrecoDaPlanilha": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "unidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "preco_unitario": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal com ponto, sem arredondamento",
+            "example": "1234.5600"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "material",
+              "mao_de_obra",
+              "equipamento",
+              "verba",
+              "eletromecanica",
+              "servico"
+            ],
+            "nullable": true,
+            "description": "Categoria do destino, depois do mapeamento confirmado"
+          },
+          "categoria_planilha": {
+            "type": "string",
+            "nullable": true,
+            "description": "Categoria como está na planilha"
+          },
+          "centro_custo_codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantidade": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal com ponto",
+            "example": "1234.5600"
+          },
+          "referencia": {
+            "type": "string",
+            "nullable": true
+          },
+          "codigo_insumo": {
+            "type": "string",
+            "nullable": true
+          },
+          "fornecedor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fornecedor como está na planilha"
+          },
+          "codigo_no_fornecedor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Texto, com os zeros preservados"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "moeda": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "description": "Valores interpretados (com as edições); null: ausente ou não identificado, nunca zero",
+        "required": [
+          "descricao",
+          "unidade",
+          "preco_unitario",
+          "categoria",
+          "categoria_planilha",
+          "centro_custo_codigo",
+          "quantidade",
+          "referencia",
+          "codigo_insumo",
+          "fornecedor",
+          "codigo_no_fornecedor",
+          "vigente_desde",
+          "moeda"
+        ]
+      },
+      "MensagemDaImportacaoDePrecos": {
+        "type": "object",
+        "properties": {
+          "nivel": {
+            "type": "string",
+            "enum": [
+              "erro",
+              "alerta"
+            ]
+          },
+          "campo": {
+            "type": "string",
+            "enum": [
+              "descricao",
+              "unidade",
+              "preco_unitario",
+              "categoria",
+              "centro_custo_codigo",
+              "quantidade",
+              "referencia",
+              "moeda",
+              "codigo_insumo",
+              "fornecedor",
+              "codigo_no_fornecedor",
+              "vigente_desde"
+            ],
+            "nullable": true
+          },
+          "mensagem": {
+            "type": "string",
+            "example": "Linha 12: preço unitário não informado; uma célula vazia não vira zero."
+          }
+        },
+        "required": [
+          "nivel",
+          "campo",
+          "mensagem"
+        ]
+      },
+      "InsumoDaLinha": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "codigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "unidade": {
+            "type": "string",
+            "nullable": true
+          },
+          "novo": {
+            "type": "boolean"
+          }
+        },
+        "description": "Insumo do catálogo associado à linha, ou o insumo novo aprovado (id null)",
+        "required": [
+          "id",
+          "codigo",
+          "descricao",
+          "unidade",
+          "novo"
+        ]
+      },
+      "FornecedorDaLinha": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "razao_social": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "razao_social"
+        ]
+      },
+      "PrecoJaCadastrado": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "preco": {
+            "type": "string",
+            "example": "12.5000"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "Preço do mesmo insumo e fornecedor na mesma vigência",
+        "required": [
+          "id",
+          "preco",
+          "vigente_desde"
+        ]
+      },
+      "LinhaDaImportacaoDePrecos": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "description": "Número da linha na planilha"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "novo",
+              "duplicado",
+              "erro",
+              "alerta",
+              "excluida"
+            ]
+          },
+          "pendente": {
+            "type": "boolean",
+            "description": "Impede a confirmação: erro, conferência que falta ou conflito sem decisão"
+          },
+          "excluida": {
+            "type": "boolean"
+          },
+          "conferir": {
+            "type": "boolean",
+            "description": "Zero explícito ou valor ambíguo: exige conferência"
+          },
+          "conferido": {
+            "type": "boolean"
+          },
+          "acao": {
+            "type": "string",
+            "enum": [
+              "manter",
+              "substituir"
+            ],
+            "nullable": true
+          },
+          "justificativa": {
+            "type": "string",
+            "nullable": true
+          },
+          "original": {
+            "$ref": "#/components/schemas/TextosDoPrecoNaPlanilha"
+          },
+          "valores": {
+            "$ref": "#/components/schemas/PrecoDaPlanilha"
+          },
+          "editados": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "descricao",
+                "unidade",
+                "preco_unitario",
+                "categoria",
+                "centro_custo_codigo",
+                "quantidade",
+                "referencia",
+                "moeda",
+                "codigo_insumo",
+                "fornecedor",
+                "codigo_no_fornecedor",
+                "vigente_desde"
+              ]
+            },
+            "description": "Campos editados na prévia"
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MensagemDaImportacaoDePrecos"
+            }
+          },
+          "insumo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InsumoDaLinha"
+              }
+            ]
+          },
+          "insumo_escolhido": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decisão do revisor: id do insumo ou \"novo\""
+          },
+          "fornecedor": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FornecedorDaLinha"
+              }
+            ]
+          },
+          "fornecedor_escolhido": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Fornecedor associado pelo revisor"
+          },
+          "existente": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrecoJaCadastrado"
+              }
+            ]
+          },
+          "conflito": {
+            "type": "boolean",
+            "description": "Preço diferente já cadastrado na mesma vigência"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "criado",
+              "atualizado",
+              "ignorado",
+              "excluida"
+            ],
+            "nullable": true
+          },
+          "preco_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Preço gravado: id do histórico ou do preço de fornecedor"
+          }
+        },
+        "required": [
+          "numero",
+          "status",
+          "pendente",
+          "excluida",
+          "conferir",
+          "conferido",
+          "acao",
+          "justificativa",
+          "original",
+          "valores",
+          "editados",
+          "mensagens",
+          "insumo",
+          "insumo_escolhido",
+          "fornecedor",
+          "fornecedor_escolhido",
+          "existente",
+          "conflito",
+          "resultado",
+          "preco_id"
+        ]
+      },
+      "ParametrosDePrecos": {
+        "type": "object",
+        "properties": {
+          "convencao_decimal": {
+            "type": "string",
+            "enum": [
+              "virgula",
+              "ponto"
+            ],
+            "nullable": true
+          },
+          "moeda": {
+            "type": "string",
+            "enum": [
+              "BRL"
+            ],
+            "nullable": true
+          },
+          "fornecedor_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "categorias": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "convencao_decimal",
+          "moeda",
+          "fornecedor_id",
+          "vigente_desde",
+          "categorias"
+        ]
+      },
+      "CategoriaDaPlanilha": {
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string",
+            "description": "Chave usada no mapeamento (sem acento, minúscula; \"\" para vazia)"
+          },
+          "valor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Como está na planilha; null: linhas sem categoria"
+          },
+          "linhas": {
+            "type": "integer"
+          },
+          "sugestao": {
+            "type": "string",
+            "enum": [
+              "material",
+              "mao_de_obra",
+              "equipamento",
+              "verba",
+              "eletromecanica",
+              "servico"
+            ],
+            "nullable": true,
+            "description": "Só sugestão: o revisor confirma"
+          },
+          "destino": {
+            "type": "string",
+            "enum": [
+              "material",
+              "mao_de_obra",
+              "equipamento",
+              "verba",
+              "eletromecanica",
+              "servico"
+            ],
+            "nullable": true,
+            "description": "Associação confirmada"
+          }
+        },
+        "required": [
+          "chave",
+          "valor",
+          "linhas",
+          "sugestao",
+          "destino"
+        ]
+      },
+      "PendenciaDoLote": {
+        "type": "object",
+        "properties": {
+          "campo": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "campo",
+          "mensagem"
+        ]
+      },
+      "FornecedorParaAssociar": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "razao_social": {
+            "type": "string"
+          },
+          "cnpj": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "razao_social",
+          "cnpj"
+        ]
+      },
+      "ImportacaoDePrecos": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "preco_referencia",
+              "preco_fornecedor"
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "referencia",
+              "fornecedor"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "em_revisao",
+              "confirmado"
+            ]
+          },
+          "nome_arquivo": {
+            "type": "string"
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx",
+              "xlsm"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 do arquivo, calculado no servidor"
+          },
+          "aba": {
+            "type": "string",
+            "nullable": true
+          },
+          "linha_cabecalho": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "separador": {
+            "type": "string",
+            "enum": [
+              ",",
+              ";"
+            ],
+            "nullable": true
+          },
+          "cabecalhos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "mapeamento": {
+            "$ref": "#/components/schemas/MapeamentoDePrecos"
+          },
+          "alertas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "total_linhas": {
+            "type": "integer"
+          },
+          "resultado": {
+            "nullable": true,
+            "description": "Só depois da confirmação. criados: preços cadastrados; atualizados: substituídos; ignorados: já cadastrados",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoDaImportacao"
+              }
+            ]
+          },
+          "parametros": {
+            "$ref": "#/components/schemas/ParametrosDePrecos"
+          },
+          "pendencias_do_lote": {
+            "description": "O que falta escolher no lote antes de confirmar",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendenciaDoLote"
+            }
+          },
+          "categorias_destino": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "material",
+                "mao_de_obra",
+                "equipamento",
+                "verba",
+                "eletromecanica",
+                "servico"
+              ]
+            }
+          },
+          "categorias": {
+            "description": "Categorias das linhas a gravar, com a associação ao destino",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoriaDaPlanilha"
+            }
+          },
+          "fornecedores": {
+            "description": "Modo fornecedor: fornecedores da empresa; vazio no histórico",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FornecedorParaAssociar"
+            }
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmado_em": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "contagens": {
+            "$ref": "#/components/schemas/ContagensDaImportacao"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaImportacaoDePrecos"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "modo",
+          "estado",
+          "nome_arquivo",
+          "formato",
+          "sha256",
+          "aba",
+          "linha_cabecalho",
+          "separador",
+          "cabecalhos",
+          "mapeamento",
+          "alertas",
+          "total_linhas",
+          "resultado",
+          "parametros",
+          "pendencias_do_lote",
+          "categorias_destino",
+          "categorias",
+          "fornecedores",
+          "criado_em",
+          "confirmado_em",
+          "contagens",
+          "linhas"
+        ]
+      },
+      "ValoresDoPrecoEditados": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "unidade": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "preco_unitario": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "categoria": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "centro_custo_codigo": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "quantidade": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "referencia": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "codigo_insumo": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "fornecedor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "codigo_no_fornecedor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "vigente_desde": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          },
+          "moeda": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 400
+          }
+        },
+        "description": "Texto digitado na prévia, interpretado com as mesmas regras do arquivo (incluindo a convenção decimal). null ou vazio: limpa o campo"
+      },
+      "EdicaoDaLinhaDePreco": {
+        "type": "object",
+        "properties": {
+          "valores": {
+            "description": "Correções da linha. Corrigir desfaz a conferência e a escolha de manter ou substituir",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ValoresDoPrecoEditados"
+              }
+            ]
+          },
+          "excluida": {
+            "type": "boolean",
+            "description": "true tira a linha da importação; false a devolve"
+          },
+          "conferido": {
+            "type": "boolean",
+            "description": "Confirma que o zero explícito ou o valor ambíguo foi conferido"
+          },
+          "insumo": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(novo|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+            "description": "Modo fornecedor: id do insumo do catálogo associado à linha, ou \"novo\" para aprovar um insumo novo. null desfaz"
+          },
+          "fornecedor_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Modo fornecedor: fornecedor cadastrado associado à linha. null desfaz"
+          },
+          "acao": {
+            "type": "string",
+            "enum": [
+              "manter",
+              "substituir"
+            ],
+            "nullable": true,
+            "description": "Preço diferente já cadastrado na mesma vigência: manter o atual ou substituir (exige justificativa). null desfaz"
+          },
+          "justificativa": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "Motivo da substituição, gravado na auditoria"
+          }
+        }
+      },
+      "ParametrosDaImportacaoDePrecos": {
+        "type": "object",
+        "properties": {
+          "convencao_decimal": {
+            "type": "string",
+            "enum": [
+              "virgula",
+              "ponto"
+            ],
+            "nullable": true,
+            "description": "virgula: 1.234,56; ponto: 1,234.56. Trocar desfaz as conferências"
+          },
+          "moeda": {
+            "type": "string",
+            "enum": [
+              "BRL"
+            ],
+            "nullable": true,
+            "description": "Confirmação de que os valores estão em reais. Obrigatória para confirmar"
+          },
+          "fornecedor_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Modo fornecedor: fornecedor das linhas sem fornecedor próprio"
+          },
+          "vigente_desde": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Modo fornecedor: vigência das linhas sem vigência própria"
+          },
+          "categorias": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Chave da categoria na planilha (\"\" para vazia) -> categoria do destino; null desfaz a associação"
+          }
+        },
+        "description": "Escolhas do revisor para o lote inteiro. Campo ausente fica como está; null limpa"
       }
     },
     "securitySchemes": {
@@ -13608,6 +14736,968 @@
           }
         ],
         "summary": "Aprovar Aba",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/precos/importacoes/modelo": {
+      "get": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nCSV (UTF-8 com BOM, ponto e vírgula) só com os cabeçalhos do modo escolhido.",
+        "operationId": "baixar_modelo_importacao_precos_get",
+        "parameters": [
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          },
+          {
+            "name": "modo",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "referencia",
+                "fornecedor"
+              ],
+              "description": "referencia: preço histórico; fornecedor: tabela de um fornecedor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Baixar Modelo da Tabela de Preços",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/precos/importacoes/leitura": {
+      "post": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nAbas, linha do cabeçalho, separador do CSV, amostra e mapeamento sugerido das colunas para o modo. Nada é guardado.\n\nArquivo recusado (formato, tamanho, codificação, macros num .xlsx, corrompido ou protegido) volta 422 com `detail` em texto.",
+        "operationId": "ler_planilha_importacao_precos_post",
+        "parameters": [
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "title": "Body_ler_planilha_importacao_precos_post",
+                "type": "object",
+                "required": [
+                  "arquivo",
+                  "modo"
+                ],
+                "properties": {
+                  "modo": {
+                    "type": "string",
+                    "enum": [
+                      "referencia",
+                      "fornecedor"
+                    ],
+                    "description": "referencia: preço histórico; fornecedor: tabela de um fornecedor"
+                  },
+                  "arquivo": {
+                    "title": "Arquivo",
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Planilha .csv (UTF-8, vírgula ou ponto e vírgula), .xlsx ou .xlsm, até 10 MiB e 5.000 linhas de dados"
+                  },
+                  "aba": {
+                    "type": "string",
+                    "maxLength": 31,
+                    "description": "Aba do Excel. Ausente: a primeira com dados."
+                  },
+                  "linha_cabecalho": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1048576,
+                    "description": "Linha do cabeçalho na planilha (a partir de 1). Ausente: a primeira linha preenchida."
+                  },
+                  "separador": {
+                    "type": "string",
+                    "enum": [
+                      ",",
+                      ";"
+                    ],
+                    "description": "Separador do CSV. Ausente: detectado pela primeira linha."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeituraDeTabelaDePrecos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ler Tabela de Preços",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/precos/importacoes": {
+      "post": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nGuarda o arquivo e as linhas num lote em revisão; nenhum preço aparece em `/precos` antes da confirmação.\n\nO mesmo arquivo (hash) com o mesmo modo, a mesma leitura e o mesmo mapeamento devolve o lote que já existe, com 200.",
+        "operationId": "criar_importacao_precos_post",
+        "parameters": [
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "title": "Body_criar_importacao_precos_post",
+                "type": "object",
+                "required": [
+                  "arquivo",
+                  "modo"
+                ],
+                "properties": {
+                  "modo": {
+                    "type": "string",
+                    "enum": [
+                      "referencia",
+                      "fornecedor"
+                    ],
+                    "description": "referencia: preço histórico; fornecedor: tabela de um fornecedor"
+                  },
+                  "arquivo": {
+                    "title": "Arquivo",
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Planilha .csv (UTF-8, vírgula ou ponto e vírgula), .xlsx ou .xlsm, até 10 MiB e 5.000 linhas de dados"
+                  },
+                  "aba": {
+                    "type": "string",
+                    "maxLength": 31,
+                    "description": "Aba do Excel. Ausente: a primeira com dados."
+                  },
+                  "linha_cabecalho": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1048576,
+                    "description": "Linha do cabeçalho na planilha (a partir de 1). Ausente: a primeira linha preenchida."
+                  },
+                  "separador": {
+                    "type": "string",
+                    "enum": [
+                      ",",
+                      ";"
+                    ],
+                    "description": "Separador do CSV. Ausente: detectado pela primeira linha."
+                  },
+                  "mapeamento": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "JSON de campo para o índice da coluna (a partir de 0) ou null. Ausente: o mapeamento sugerido pelos cabeçalhos."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lote já existente para o mesmo arquivo, modo e mapeamento",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDePrecos"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDePrecos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Criar Importação da Tabela de Preços",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/precos/importacoes/{lote_id}": {
+      "get": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nLote com a prévia por linha (valor original e interpretado, destino, situação e mensagens), revalidada contra o catálogo e os preços atuais.",
+        "operationId": "detalhar_importacao_precos__lote_id__get",
+        "parameters": [
+          {
+            "name": "lote_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDePrecos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (ou pertence a outra empresa)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalhar Importação da Tabela de Preços",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      },
+      "patch": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nConvenção decimal, confirmação da moeda (BRL), fornecedor e vigência do lote e associação das categorias.",
+        "operationId": "definir_parametros_importacao_precos__lote_id__patch",
+        "parameters": [
+          {
+            "name": "lote_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParametrosDaImportacaoDePrecos"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDePrecos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (ou pertence a outra empresa)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lote já confirmado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Definir Parâmetros da Importação de Preços",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/precos/importacoes/{lote_id}/linhas/{numero}": {
+      "patch": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nCorrige valores, exclui ou devolve a linha, marca a conferência de zero ou valor ambíguo, associa o insumo (ou aprova um insumo novo) e o fornecedor, e decide entre manter ou substituir um preço já cadastrado na mesma vigência.",
+        "operationId": "editar_linha_importacao_precos__lote_id__linhas__numero__patch",
+        "parameters": [
+          {
+            "name": "lote_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "numero",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDaLinhaDePreco"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDePrecos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (ou pertence a outra empresa)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lote já confirmado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Editar Linha da Importação de Preços",
+        "tags": [
+          "Histórico"
+        ],
+        "x-permissao": "insumo:gerenciar"
+      }
+    },
+    "/precos/importacoes/{lote_id}/confirmar": {
+      "post": {
+        "description": "**Permissão:** `insumo:gerenciar`\n\n**Também exige:** `preco:ver`.\n\nRevalida o lote contra o catálogo e os preços atuais e grava tudo numa transação. No histórico, cada linha vira\num preço aprovado com a origem do lote; no fornecedor, cada linha vira uma vigência nova (a anterior fica no histórico),\no mesmo preço na mesma vigência é ignorado e o preço diferente só é substituído com justificativa. Nada recalcula\norçamentos nem muda o custo de referência do insumo. Confirmar de novo devolve o mesmo resultado.\n\nLinha pendente, parâmetro do lote faltando ou preço alterado por outra pessoa: 409 com as pendências\n(`loc` = `[\"linhas\", numero, campo]` ou `[\"parametros\", campo]`) e nada é gravado.",
+        "operationId": "confirmar_importacao_precos__lote_id__confirmar_post",
+        "parameters": [
+          {
+            "name": "lote_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-empresa-id",
+            "in": "header",
+            "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Empresa-Id",
+              "description": "Empresa ativa. Opcional se o usuário pertence a uma só empresa."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDePrecos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`X-Empresa-Id` ausente quando o usuário tem várias empresas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, expirado ou revogado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem vínculo com a empresa ou sem a permissão exigida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (ou pertence a outra empresa)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pendências que precisam de revisão antes de confirmar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada no servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirmar Importação da Tabela de Preços",
         "tags": [
           "Histórico"
         ],

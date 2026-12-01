@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { NaoIdentificado } from "@/components/ui";
 import { formatarMoeda, formatarNumero } from "@/lib/formato";
-import { num, type Origem, type StatusRevisao } from "@/lib/historico";
+import { num, type Origem, type OrigemDaImportacao, type StatusRevisao } from "@/lib/historico";
 
 const TOM_REVISAO: Record<StatusRevisao, string> = {
   pendente: "border border-dashed border-warning text-warning",
@@ -37,6 +37,16 @@ export function OrigemValor({ origem }: { origem: Origem }) {
     <span className="text-xs text-muted">
       <span className="font-mono">{origem.nome_arquivo}</span> · aba {origem.aba} · linha {origem.linha}
       {origem.coluna ? ` · coluna ${origem.coluna}` : null}
+    </span>
+  );
+}
+
+/** Origem de um preço que entrou pela importação da tabela de preços. */
+export function OrigemImportada({ origem }: { origem: OrigemDaImportacao }) {
+  return (
+    <span className="text-xs text-muted">
+      <span className="font-mono">{origem.nome_arquivo}</span>
+      {origem.aba ? ` · aba ${origem.aba}` : null} · linha {origem.linha} · importado
     </span>
   );
 }

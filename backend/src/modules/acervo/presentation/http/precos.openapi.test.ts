@@ -25,7 +25,7 @@ const OPERACOES: [string, string][] = [
   ["/fornecedores", "get"], ["/fornecedores", "post"], ["/fornecedores/{fornecedor_id}", "get"],
 ];
 const COMPONENTES = [
-  "PaginaPrecos", "PrecoReferencia", "PrecoDetalhe", "CelulaOrigem", "RevisaoRegistrada", "Origem", "FornecedorResumo",
+  "PaginaPrecos", "PrecoReferencia", "PrecoDetalhe", "CelulaOrigem", "RevisaoRegistrada", "Origem", "OrigemDaImportacao", "FornecedorResumo",
   "FornecedorDetalhe", "PrecoFornecedor", "NovoFornecedor", "RevisaoPreco", "CorrecaoPreco",
 ];
 

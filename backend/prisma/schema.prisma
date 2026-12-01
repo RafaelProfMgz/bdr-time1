@@ -320,33 +320,36 @@ model custo_centro_obra {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model custo_insumo_referencia {
-  id                                                                   BigInt    @id(map: "pk_custo_insumo_referencia") @default(autoincrement())
-  categoria                                                            String    @db.VarChar(20)
-  centro_custo_codigo                                                  String?   @db.VarChar(20)
+  id                                                                   BigInt           @id(map: "pk_custo_insumo_referencia") @default(autoincrement())
+  categoria                                                            String           @db.VarChar(20)
+  centro_custo_codigo                                                  String?          @db.VarChar(20)
   descricao                                                            String
   descricao_normalizada                                                String
-  unidade                                                              String?   @db.VarChar(20)
-  preco_unitario                                                       Decimal?  @db.Decimal(18, 4)
-  quantidade                                                           Decimal?  @db.Decimal(18, 4)
-  custo_orcado                                                         Decimal?  @db.Decimal(18, 2)
-  tipo                                                                 String?   @db.VarChar(80)
-  referencia                                                           String?   @db.VarChar(255)
-  empresa_id                                                           String    @db.Uuid
-  criado_em                                                            DateTime  @default(now()) @db.Timestamptz(6)
-  atualizado_em                                                        DateTime  @default(now()) @db.Timestamptz(6)
-  aba                                                                  String    @db.VarChar(120)
+  unidade                                                              String?          @db.VarChar(20)
+  preco_unitario                                                       Decimal?         @db.Decimal(18, 4)
+  quantidade                                                           Decimal?         @db.Decimal(18, 4)
+  custo_orcado                                                         Decimal?         @db.Decimal(18, 2)
+  tipo                                                                 String?          @db.VarChar(80)
+  referencia                                                           String?          @db.VarChar(255)
+  empresa_id                                                           String           @db.Uuid
+  criado_em                                                            DateTime         @default(now()) @db.Timestamptz(6)
+  atualizado_em                                                        DateTime         @default(now()) @db.Timestamptz(6)
+  aba                                                                  String           @db.VarChar(120)
   linha                                                                Int
-  status                                                               String    @default("pendente") @db.VarChar(15)
-  revisado_em                                                          DateTime? @db.Timestamptz(6)
-  documento_id                                                         Int
-  revisado_por                                                         String?   @db.Uuid
-  indexado_em                                                          DateTime? @db.Timestamptz(6)
-  documento_custo_insumo_referencia_documento_idTodocumento            documento @relation("custo_insumo_referencia_documento_idTodocumento", fields: [documento_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_custo_insumo_referencia_documento_id_documento")
-  documento_custo_insumo_referencia_empresa_id_documento_idTodocumento documento @relation("custo_insumo_referencia_empresa_id_documento_idTodocumento", fields: [empresa_id, documento_id], references: [empresa_id, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_custo_insumo_referencia_documento_id_mesma_empresa")
-  empresa                                                              empresa   @relation(fields: [empresa_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_custo_insumo_referencia_empresa_id_empresa")
-  usuario                                                              usuario?  @relation(fields: [revisado_por], references: [id], onUpdate: NoAction, map: "fk_custo_insumo_referencia_revisado_por_usuario")
+  status                                                               String           @default("pendente") @db.VarChar(15)
+  revisado_em                                                          DateTime?        @db.Timestamptz(6)
+  documento_id                                                         Int?
+  revisado_por                                                         String?          @db.Uuid
+  indexado_em                                                          DateTime?        @db.Timestamptz(6)
+  importacao_lote_id                                                   String?          @db.Uuid
+  documento_custo_insumo_referencia_documento_idTodocumento            documento?       @relation("custo_insumo_referencia_documento_idTodocumento", fields: [documento_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_custo_insumo_referencia_documento_id_documento")
+  documento_custo_insumo_referencia_empresa_id_documento_idTodocumento documento?       @relation("custo_insumo_referencia_empresa_id_documento_idTodocumento", fields: [empresa_id, documento_id], references: [empresa_id, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_custo_insumo_referencia_documento_id_mesma_empresa")
+  empresa                                                              empresa          @relation(fields: [empresa_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_custo_insumo_referencia_empresa_id_empresa")
+  importacao_lote                                                      importacao_lote? @relation(fields: [empresa_id, importacao_lote_id], references: [empresa_id, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_custo_insumo_referencia_importacao_lote")
+  usuario                                                              usuario?         @relation(fields: [revisado_por], references: [id], onUpdate: NoAction, map: "fk_custo_insumo_referencia_revisado_por_usuario")
 
   @@unique([documento_id, aba, linha], map: "uq_custo_insumo_referencia_origem")
+  @@unique([importacao_lote_id, linha], map: "uq_custo_insumo_referencia_importacao", where: raw("(importacao_lote_id IS NOT NULL)"))
   @@index([empresa_id, categoria], map: "ix_custo_insumo_referencia_empresa_cat")
   @@index([empresa_id, centro_custo_codigo], map: "ix_custo_insumo_referencia_empresa_cc")
   @@index([empresa_id, descricao_normalizada], map: "ix_custo_insumo_referencia_empresa_desc")
@@ -1316,6 +1319,7 @@ model importacao_linha {
   resultado       String?         @db.VarChar(20)
   entidade_id     String?         @db.VarChar(64)
   atualizado_em   DateTime        @default(now()) @db.Timestamptz(6)
+  decisoes        Json            @default("{}")
   importacao_lote importacao_lote @relation(fields: [empresa_id, lote_id], references: [empresa_id, id], onDelete: Cascade, onUpdate: NoAction, map: "fk_importacao_linha_lote_mesma_empresa")
 
   @@id([lote_id, numero], map: "pk_importacao_linha")
@@ -1325,38 +1329,41 @@ model importacao_linha {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model importacao_lote {
-  id                                              String             @id(map: "pk_importacao_lote") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  empresa_id                                      String             @db.Uuid
-  tipo                                            String             @db.VarChar(40)
-  estado                                          String             @default("em_revisao") @db.VarChar(20)
-  nome_arquivo                                    String             @db.VarChar(255)
-  formato                                         String             @db.VarChar(5)
-  arquivo                                         Bytes
-  sha256                                          String             @db.VarChar(64)
-  chave                                           String             @db.VarChar(64)
-  aba                                             String?            @db.VarChar(31)
+  id                                              String                    @id(map: "pk_importacao_lote") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id                                      String                    @db.Uuid
+  tipo                                            String                    @db.VarChar(40)
+  estado                                          String                    @default("em_revisao") @db.VarChar(20)
+  nome_arquivo                                    String                    @db.VarChar(255)
+  formato                                         String                    @db.VarChar(5)
+  arquivo                                         Bytes?
+  sha256                                          String                    @db.VarChar(64)
+  chave                                           String                    @db.VarChar(64)
+  aba                                             String?                   @db.VarChar(31)
   linha_cabecalho                                 Int
-  separador                                       String?            @db.VarChar(1)
+  separador                                       String?                   @db.VarChar(1)
   cabecalhos                                      Json
   mapeamento                                      Json
-  alertas                                         Json               @default("[]")
+  alertas                                         Json                      @default("[]")
   total_linhas                                    Int
   criados                                         Int?
   atualizados                                     Int?
   ignorados                                       Int?
   excluidas                                       Int?
-  enviado_por                                     String?            @db.Uuid
-  confirmado_por                                  String?            @db.Uuid
-  confirmado_em                                   DateTime?          @db.Timestamptz(6)
-  criado_em                                       DateTime           @default(now()) @db.Timestamptz(6)
-  atualizado_em                                   DateTime           @default(now()) @db.Timestamptz(6)
+  enviado_por                                     String?                   @db.Uuid
+  confirmado_por                                  String?                   @db.Uuid
+  confirmado_em                                   DateTime?                 @db.Timestamptz(6)
+  criado_em                                       DateTime                  @default(now()) @db.Timestamptz(6)
+  atualizado_em                                   DateTime                  @default(now()) @db.Timestamptz(6)
+  parametros                                      Json                      @default("{}")
+  custo_insumo_referencia                         custo_insumo_referencia[]
   importacao_linha                                importacao_linha[]
-  usuario_importacao_lote_confirmado_porTousuario usuario?           @relation("importacao_lote_confirmado_porTousuario", fields: [confirmado_por], references: [id], onUpdate: NoAction, map: "fk_importacao_lote_confirmado_por_usuario")
-  empresa                                         empresa            @relation(fields: [empresa_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_importacao_lote_empresa_id_empresa")
-  usuario_importacao_lote_enviado_porTousuario    usuario?           @relation("importacao_lote_enviado_porTousuario", fields: [enviado_por], references: [id], onUpdate: NoAction, map: "fk_importacao_lote_enviado_por_usuario")
+  usuario_importacao_lote_confirmado_porTousuario usuario?                  @relation("importacao_lote_confirmado_porTousuario", fields: [confirmado_por], references: [id], onUpdate: NoAction, map: "fk_importacao_lote_confirmado_por_usuario")
+  empresa                                         empresa                   @relation(fields: [empresa_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_importacao_lote_empresa_id_empresa")
+  usuario_importacao_lote_enviado_porTousuario    usuario?                  @relation("importacao_lote_enviado_porTousuario", fields: [enviado_por], references: [id], onUpdate: NoAction, map: "fk_importacao_lote_enviado_por_usuario")
 
   @@unique([empresa_id, tipo, chave], map: "uq_importacao_lote_chave")
   @@unique([empresa_id, id], map: "uq_importacao_lote_empresa_id_id")
+  @@index([empresa_id, sha256], map: "ix_importacao_lote_empresa_sha256")
 }
 
 enum status_documento {
