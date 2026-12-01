@@ -3,12 +3,15 @@
 import { LoaderCircle, MessageSquarePlus, PanelRightOpen, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 import { CampoPedido } from "@/components/CampoPedido";
 import { TextoDaIa } from "@/components/TextoDaIa";
 import { Alerta, botao } from "@/components/ui";
+import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarNumero } from "@/lib/formato";
+import { CHAVE_SESSAO } from "@/lib/rascunho-planejar";
+import { rotas } from "@/lib/rotas";
 import { agregarMateriais } from "@/lib/materiais";
 import {
   ErroPedido,
@@ -32,8 +35,6 @@ type Turno = { pedido: string; anexos: string[] } & (
   | { tipo: "erro"; mensagem: string; lacunas: string[] }
   | ({ tipo: "pronto" } & DadosDoProjeto)
 );
-
-const CHAVE_SESSAO = "traco:projetar";
 
 type TurnoSalvo = Omit<Extract<Turno, { tipo: "pronto" }>, "selecionadas"> & { selecionadas: string[] };
 
@@ -79,11 +80,13 @@ export default function Projetar() {
   const [chat, setChat] = useState(0);
 
   return (
-    <ConversaDoProjeto
-      key={chat}
-      focarPedido={chat > 0}
-      aoCriarChat={() => setChat((atual) => atual + 1)}
-    />
+    <Suspense fallback={<p role="status" className="text-muted">Carregando o Planejar…</p>}>
+      <ConversaDoProjeto
+        key={chat}
+        focarPedido={chat > 0}
+        aoCriarChat={() => setChat((atual) => atual + 1)}
+      />
+    </Suspense>
   );
 }
 
@@ -97,7 +100,9 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [erroArquivo, setErroArquivo] = useState<string | null>(null);
   const [turnos, setTurnos] = useState<Turno[]>([]);
-  const [painel, setPainel] = useState<{ indice: number; aberto: boolean } | null>(null);
+  const { ler, escrever } = useParametrosUrl();
+  const indicePainel = Number(ler("projeto"));
+  const painel = ler("projeto") !== null && Number.isInteger(indicePainel) ? { indice: indicePainel, aberto: true } : null;
   const [salvando, setSalvando] = useState(false);
   const [restaurado, setRestaurado] = useState(false);
   const conversa = useRef<HTMLDivElement>(null);
@@ -166,7 +171,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
         rascunho: rascunhoInicial(resultado),
         erroSalvar: null,
       }));
-      setPainel({ indice, aberto: true });
+      escrever({ projeto: String(indice) }, { modo: "push" });
     } catch (err) {
       atualizarTurno(indice, () => ({
         ...mensagem,
@@ -197,7 +202,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
 
   function abrirPainel(e: MouseEvent<HTMLButtonElement>, indice: number) {
     botaoDoPainel.current = e.currentTarget;
-    setPainel({ indice, aberto: true });
+    escrever({ projeto: String(indice) }, { modo: "push" });
   }
 
   function atualizarProjeto(indice: number, atualizar: (dados: DadosDoProjeto) => DadosDoProjeto) {
@@ -226,6 +231,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
     } catch {
       // Sem armazenamento disponível, não há o que limpar.
     }
+    escrever({ projeto: null });
     aoCriarChat();
   }
 
@@ -245,8 +251,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           .filter((s) => selecionadas.has(s.obra.id))
           .map((s) => ({ id: s.obra.id, similaridade: s.similaridade })),
       });
-      setPainel(null);
-      router.push(`/historicos/${encodeURIComponent(id)}`);
+      router.push(rotas.historico(id));
     } catch (e) {
       atualizarProjeto(indice, (dados) => ({
         ...dados,
@@ -283,7 +288,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
             </div>
           ) : (
             <p className="mx-auto mt-2 max-w-prose text-muted">
-              Descreva o pedido do cliente ou anexe um arquivo. O TRAÇO busca obras semelhantes no acervo para ajudar a montar o orçamento.
+              Descreva o pedido do cliente por texto, arquivo ou áudio. O TRAÇO busca obras semelhantes no acervo e monta a base do orçamento; você revisa e ajusta antes de salvar.
             </p>
           )}
         </header>
@@ -306,10 +311,17 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                   <div className="flex min-w-0 flex-col gap-2">
                     <p className="text-xs font-semibold text-muted">TRAÇO</p>
                     {turno.tipo === "processando" ? (
-                      <p role="status" className="flex items-center gap-2 text-muted">
-                        <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-                        Analisando o pedido e buscando obras semelhantes…
-                      </p>
+                      <div role="status" className="flex flex-col gap-3">
+                        <p className="flex items-center gap-2 text-muted">
+                          <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                          Lendo o pedido e buscando obras semelhantes no acervo…
+                        </p>
+                        <div aria-hidden="true" className="flex flex-col gap-2 motion-safe:animate-pulse">
+                          <div className="h-3 w-4/5 rounded bg-surface-muted" />
+                          <div className="h-3 w-3/5 rounded bg-surface-muted" />
+                          <div className="h-10 w-48 rounded-md bg-surface-muted" />
+                        </div>
+                      </div>
                     ) : turno.tipo === "erro" ? (
                       <Alerta tom="danger" titulo="Não consegui processar o pedido">
                         <p>{turno.mensagem}</p>
@@ -340,7 +352,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                           </p>
                         ) : (
                           <p className="text-sm text-muted">
-                            O acervo não tem obras semelhantes a este pedido. <Link href="/obras" className="font-medium text-primary underline underline-offset-2">Importe obras anteriores</Link> para ter referências.
+                            O acervo não tem obras semelhantes a este pedido. <Link href={rotas.obras()} className="inline-flex min-h-10 items-center font-medium text-primary-text underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Importe obras anteriores</Link> para ter referências.
                           </p>
                         )}
                         <button
@@ -388,7 +400,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           aoAlternarReferencia={(id) => alternarReferencia(painel.indice, id)}
           aoMudarRascunho={(rascunho) => atualizarProjeto(painel.indice, (dados) => ({ ...dados, rascunho }))}
           aoSalvar={(itens) => void salvar(painel.indice, itens)}
-          aoFechar={() => setPainel({ ...painel, aberto: false })}
+          aoFechar={() => escrever({ projeto: null })}
           aoRestaurarFoco={() => botaoDoPainel.current?.focus()}
         />
       ) : null}

@@ -3,7 +3,7 @@ import { entrar, simularApi } from "../e2e/api-simulada";
 import { rotasExtras } from "./dados-capturas";
 
 const PUBLICAS = ["/", "/login", "/cadastro", "/instalar", "/termos", "/401"];
-const APP = ["/dashboard", "/obras", "/obras?id=1", "/obras?comparar=1,2", "/obras?aba=armazens", "/obras?aba=armazens&id=1", "/fornecedores", "/fornecedores?id=1", "/fornecedores?importar=1", "/precos", "/precos?importar=1", "/historicos", "/historicos/1", "/revisao", "/revisao?documento=7&aba=Or%C3%A7amento", "/painel", "/conta", "/empresa"];
+const APP = ["/dashboard", "/dashboard?aba=qualidade", "/dashboard?config=empresa", "/dashboard?config=conta", "/projetar", "/obras", "/obras?id=1", "/obras?comparar=1,2", "/obras?aba=armazens", "/obras?aba=armazens&id=1", "/fornecedores", "/fornecedores?id=1", "/fornecedores?importar=1", "/precos", "/precos?importar=1", "/historicos", "/historicos/1", "/revisao", "/revisao?documento=7&aba=Or%C3%A7amento"];
 const OUT = process.env.OUT_DIR ?? "capturas-saida";
 const nome = (r: string) => (r === "/" ? "inicio" : r.replace(/^\//, "").replace(/[/?=&,%]+/g, "-"));
 const VIEWS = [{ n: "desktop", w: 1440, h: 900 }, { n: "mobile", w: 390, h: 844 }];

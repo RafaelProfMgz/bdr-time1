@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { taxaConversao, prazoMedioDias, contarPor, conversaoPor, volumeInformado, GANHAS, PERDIDAS, ABERTAS } from "@/lib/comercial/metrics";
 import { daApi, filtrarPropostas, type FiltroPropostas, type PropostaDaApi, type PropostaDetalhada } from "@/lib/comercial/proposal-details";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
-import { botao } from "@/components/ui";
 import { ProposalList } from "./ProposalList";
 import { card } from "@/components/ui";
 import { formatarNumero, formatarPct } from "@/lib/formato";
 import { Button } from "./Button";
+import { useParametrosUrl } from "@/hooks/use-parametro-url";
+import { rotas } from "@/lib/rotas";
 
 const fmt = (n: number) => formatarNumero(n, 0);
 // Sem dado para calcular, o painel mostra "Não identificado", nunca zero.
@@ -41,18 +41,24 @@ export function PainelComercial() {
   const propostas = useMemo(() => (consulta && "dados" in consulta ? consulta.dados.map(daApi) : null), [consulta]);
 
   if (!empresa) return <Estado>Entre numa empresa para ver o painel.</Estado>;
-  if (!consulta) return <Estado>Carregando painel comercial…</Estado>;
+  if (!consulta) return <Estado>Carregando indicadores comerciais…</Estado>;
   if ("erro" in consulta) return <Estado erro>{consulta.erro}</Estado>;
-  if (!propostas?.length) return <Estado>Nenhum orçamento cadastrado nesta empresa ainda.</Estado>;
+  if (!propostas?.length) {
+    return (
+      <Estado vazio>
+        <span className="block font-medium text-foreground">Nenhuma proposta cadastrada nesta empresa ainda.</span>
+        <span className="mt-1 block">Os indicadores de conversão, clientes e volume aparecem aqui quando houver propostas. Comece planejando um orçamento.</span>
+        <Link href={rotas.projetar()} className="mt-3 inline-flex min-h-10 items-center font-medium text-[var(--primary-text)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Planejar um orçamento</Link>
+      </Estado>
+    );
+  }
   return <Painel propostas={propostas} />;
 }
 
-function Estado({ children, erro }: { children: ReactNode; erro?: boolean }) {
+function Estado({ children, erro, vazio }: { children: ReactNode; erro?: boolean; vazio?: boolean }) {
   return (
     <div data-painel-comercial className="text-foreground">
-      <div>
-        <p role={erro ? "alert" : "status"} className={erro ? "text-danger" : "text-muted"}>{children}</p>
-      </div>
+      <div role={erro ? "alert" : "status"} className={`${vazio ? `${card} p-5` : ""} ${erro ? "text-danger" : "text-muted"}`}>{children}</div>
     </div>
   );
 }
@@ -60,8 +66,8 @@ function Estado({ children, erro }: { children: ReactNode; erro?: boolean }) {
 function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
   const animar = useAnimarGraficos();
   const ANOS = useMemo(() => [...new Set(propostas.map((p) => p.ano))].sort(), [propostas]);
-  const searchParams = useSearchParams();
-  const anoSolicitado = Number(searchParams.get("ano"));
+  const { ler, escrever } = useParametrosUrl();
+  const anoSolicitado = Number(ler("ano"));
   const ano = ANOS.includes(anoSolicitado) ? anoSolicitado : undefined;
   const [consulta, setConsulta] = useState<{ titulo: string; filtro: FiltroPropostas } | null>(null);
   const lista = useMemo(() => (ano ? propostas.filter((p) => p.ano === ano) : propostas), [ano, propostas]);
@@ -109,18 +115,14 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
   return (
     <div data-painel-comercial className="text-foreground">
       <div className="space-y-6">
-        <header className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary-text)]">Gestão Comercial</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Painel de Orçamentos</h1>
+            <h2 className="text-xl font-semibold tracking-tight">Gestão comercial</h2>
             <p className="mt-1 text-sm text-muted">{fmt(d.total)} propostas {ano ? `em ${ano}` : `de ${ANOS[0]} a ${ANOS[ANOS.length - 1]}`}</p>
           </div>
-          <div className="flex flex-col gap-3 md:items-end">
-          <Link href="/projetar" className={`${botao.primario} self-start md:self-end`}>Novo orçamento</Link>
-          <nav className="flex flex-wrap gap-2" aria-label="Filtrar por ano">
-            <AnoLink ativo={!ano} label="Todos" />
-            {ANOS.map((a) => <AnoLink key={a} ano={a} ativo={ano === a} label={String(a)} />)}
-          </nav>
+          <div role="group" className="flex flex-wrap gap-2" aria-label="Filtrar por ano">
+            <AnoLink ativo={!ano} label="Todos" aoEscolher={() => escrever({ ano: null })} />
+            {ANOS.map((a) => <AnoLink key={a} ativo={ano === a} label={String(a)} aoEscolher={() => escrever({ ano: String(a) })} />)}
           </div>
         </header>
 
@@ -204,7 +206,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
             </ResponsiveContainer>
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
-              {d.estados.map((e) => <Button key={e.nome} variant="link" size="sm" className="h-auto px-0" onClick={() => abrirGrupo("estado", e.nome)} aria-label={`Ver propostas — ${e.nome}`}>{e.nome} · {fmt(e.total)}</Button>)}
+              {d.estados.map((e) => <Button key={e.nome} variant="link" size="sm" className="px-1" onClick={() => abrirGrupo("estado", e.nome)} aria-label={`Ver propostas — ${e.nome}`}>{e.nome} · {fmt(e.total)}</Button>)}
             </div>
           </Painel2>
           {!semDado(d.tipos) && <Painel2 titulo="Tipo de proposta">
@@ -231,19 +233,19 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
           <Painel2 titulo="Desempenho por orçamentista"><TabelaConv linhas={d.orc} onVer={(nome, ganhas) => abrirGrupo("orcamentista", nome, ganhas)} /></Painel2>
         </section>
 
-        <footer className="pt-4 text-xs text-muted">Fonte: orçamentos cadastrados no TRAÇO para esta empresa. Campos sem dado aparecem como “Não informado” ou “Não identificado”.</footer>
+        <footer className="pt-4 text-xs text-muted">Fonte: propostas cadastradas no TRAÇO para esta empresa. Campos sem dado aparecem como “Não informado” ou “Não identificado”.</footer>
       </div>
       {consulta && <ProposalList key={`${ano ?? "todos"}-${consulta.titulo}`} titulo={consulta.titulo} lista={filtrarPropostas(lista, consulta.filtro)} ano={ano} onClose={() => setConsulta(null)} />}
     </div>
   );
 }
 
-function AnoLink({ ano, ativo, label }: { ano?: number; ativo: boolean; label: string }) {
+function AnoLink({ ativo, label, aoEscolher }: { ativo: boolean; label: string; aoEscolher: () => void }) {
   return (
-    <Link href={ano ? `/dashboard?ano=${ano}` : "/dashboard"} scroll={false} aria-current={ativo ? "page" : undefined}
-      className={`rounded-md border px-3 py-1.5 text-sm font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted hover:text-foreground"}`}>
+    <button type="button" onClick={aoEscolher} aria-pressed={ativo}
+      className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-medium tabular-nums transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border-input bg-surface text-foreground hover:bg-surface-muted"}`}>
       {label}
-    </Link>
+    </button>
   );
 }
 
@@ -251,7 +253,7 @@ function Kpi({ titulo, valor, sub, destaque, onVer }: { titulo: string; valor: s
   return (
     <div className={`rounded-lg border p-5 shadow-xs ${destaque ? "border-primary/50 bg-primary/10" : "border-border bg-surface"}`}>
       <p className="text-xs uppercase tracking-wider text-muted">{titulo}</p>
-      {onVer ? <Button variant="link" className="mt-2 h-auto p-0 tabular-nums text-3xl font-semibold" onClick={onVer} aria-label={`Ver ${titulo.toLowerCase()}`}>{valor}</Button> : <p className={`mt-2 tabular-nums text-3xl font-semibold ${destaque ? "text-primary" : ""}`}>{valor}</p>}
+      {onVer ? <Button variant="link" className="mt-2 min-h-10 p-0 tabular-nums text-3xl font-semibold" onClick={onVer} aria-label={`Ver ${titulo.toLowerCase()}`}>{valor}</Button> : <p className={`mt-2 tabular-nums text-3xl font-semibold ${destaque ? "text-primary" : ""}`}>{valor}</p>}
       <p className="mt-1 text-xs text-muted">{sub}</p>
     </div>
   );
@@ -292,7 +294,7 @@ function Mini({ rotulo, volume, unidade, propostas, divisor = 1 }: {
 }
 
 function Contagem({ total, label, onClick }: { total: number; label: string; onClick: () => void }) {
-  return <Button variant="link" className="h-auto p-0 tabular-nums" onClick={onClick} aria-label={label} title={label}>{fmt(total)}</Button>;
+  return <Button variant="link" className="min-h-10 min-w-10 justify-end p-0 tabular-nums" onClick={onClick} aria-label={label} title={label}>{fmt(total)}</Button>;
 }
 
 function TabelaConv({ linhas, onVer }: { linhas: { nome: string; total: number; ganhas: number; taxa: number | null }[]; onVer: (nome: string, ganhas: boolean) => void }) {

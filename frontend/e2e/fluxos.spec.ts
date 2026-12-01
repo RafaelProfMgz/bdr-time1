@@ -172,3 +172,61 @@ test("revisão em lote: incluir as linhas com alerta exige justificativa", async
   const pedido = chamadas.find((c) => c.caminho.endsWith("/aprovacao"));
   expect(JSON.parse(pedido?.corpo ?? "{}")).toEqual({ incluir_alertas: true, justificativa: "Conferido na planilha de origem" });
 });
+
+const ORCAMENTO = { id: "o1", codigo: "ORC-001", titulo: "Armazém Fictício 5.000 m²", status: "rascunho", criado_em: "2026-03-10T12:00:00Z", total: "1250000.00", autor: null, n_itens: 4, itens_sem_custo: 0 };
+const orcamentosSimulados = (lista: object[]) => (_: unknown, u: URL) => (u.pathname === "/orcamentos" ? { json: { orcamentos: lista, pode_ver_precos: true } } : undefined);
+
+test("Início: abre em Comercial, troca para Qualidade pela URL e mostra os últimos orçamentos", async ({ page }) => {
+  await simularApi(page, [orcamentosSimulados([ORCAMENTO])]);
+  await entrar(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Continuar de onde parou" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Armazém Fictício 5\.000 m²/ })).toHaveAttribute("href", "/historicos/o1");
+  await expect(page.getByRole("tab", { name: "Comercial" })).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("tab", { name: "Qualidade do acervo" }).click();
+  await expect(page).toHaveURL(/\/dashboard\?aba=qualidade$/);
+  await expect(page.getByText("Qualidade do acervo medida no banco")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Comercial" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("Início: sem orçamentos mostra os primeiros passos; com rascunho do Planejar, oferece continuar", async ({ page }) => {
+  await simularApi(page, [orcamentosSimulados([])]);
+  await entrar(page);
+  await expect(page.getByRole("heading", { name: "Primeiros passos" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Importar fornecedores" })).toHaveAttribute("href", "/fornecedores?importar=1");
+
+  await page.evaluate(() => sessionStorage.setItem("traco:projetar", JSON.stringify({ turnos: [], texto: "Galpão de 2.000 m² no Paraná" })));
+  await page.reload();
+  const bloco = page.getByRole("region", { name: "Continuar de onde parou" });
+  await expect(bloco).toContainText("Galpão de 2.000 m² no Paraná");
+  await bloco.getByRole("link", { name: /Rascunho no Planejar/ }).click();
+  await expect(page).toHaveURL(/\/projetar$/);
+  await expect(page.locator("#pedido")).toHaveValue("Galpão de 2.000 m² no Paraná");
+});
+
+test("rotas antigas /painel, /empresa e /conta redirecionam para o Início", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.goto("/painel");
+  await expect(page).toHaveURL(/\/dashboard\?aba=qualidade$/);
+  await page.goto("/conta");
+  await expect(page).toHaveURL(/\/dashboard\?config=conta$/);
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("Planejar: o painel do projeto abre pela URL (?projeto=) e o Voltar o fecha", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.goto("/projetar");
+  await page.locator("#pedido").fill("Armazém graneleiro de 5.000 m² em Mato Grosso");
+  await page.getByRole("button", { name: /Buscar obras/ }).click();
+  await expect(page).toHaveURL(/\/projetar\?projeto=0$/);
+  const painel = page.getByRole("dialog").or(page.getByRole("region", { name: "Dados do projeto" }));
+  await expect(painel.getByRole("tab", { name: "Ranking" })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/projetar$/);
+  await expect(painel.getByRole("tab", { name: "Ranking" })).toHaveCount(0);
+});

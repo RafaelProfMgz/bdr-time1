@@ -149,7 +149,7 @@ export function CampoPedido({
   const transcrevendo = gravacao.tipo === "transcrevendo";
   const preparando = gravacao.tipo === "preparando";
   const podeEnviar = !ocupado && gravacao.tipo === "parado" && Boolean(texto.trim() || arquivos.length);
-  const iconeBotao = "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  const iconeBotao = "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-sm font-medium border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
   const formulario = (
     <form onSubmit={enviar} className="no-print flex w-full flex-col gap-2">
@@ -185,7 +185,7 @@ export function CampoPedido({
                 <span className="max-w-64 truncate font-mono" title={arquivo.name}>
                   {arquivo.name}
                 </span>
-                <button type="button" onClick={() => removerArquivo(indice)} className={botao.fantasma} aria-label={`Remover ${arquivo.name}`}>
+                <button type="button" onClick={() => removerArquivo(indice)} className={`${botao.fantasma} min-h-10`} aria-label={`Remover ${arquivo.name}`}>
                   Remover
                 </button>
               </li>
@@ -217,6 +217,7 @@ export function CampoPedido({
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="size-5">
                 <path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" />
               </svg>
+              <span className="hidden sm:inline">Anexar</span>
             </button>
             {gravando ? (
               <button
@@ -242,6 +243,7 @@ export function CampoPedido({
                   <rect x="9" y="3" width="6" height="11" rx="3" />
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
                 </svg>
+                <span className="hidden sm:inline">Gravar áudio</span>
               </button>
             )}
             {transcrevendo || preparando ? (
@@ -263,7 +265,7 @@ export function CampoPedido({
 
       <p id="dica-pedido" className={`text-xs text-muted ${centralizado ? "sm:text-center" : ""}`}>
         <span className="hidden pointer-fine:inline">Enter envia, Shift + Enter quebra a linha. </span>
-        Anexe até 3 arquivos: PDF com texto selecionável, XLSX, XLS, XLSB, CSV, TXT ou MD (até 10 MB cada). Ao parar a gravação, o TRAÇO transcreve e envia o pedido.
+        Escreva, anexe até {MAXIMO_ANEXOS} arquivos (PDF com texto selecionável, XLSX, XLS, XLSB, CSV, TXT ou MD, até 10 MB cada) ou grave um áudio: ao parar, o TRAÇO transcreve e envia o pedido.
       </p>
       {erro || erroAudio ? (
         <p role="alert" className="text-xs text-danger">
@@ -282,7 +284,7 @@ export function CampoPedido({
                     aoMudarTexto(ex);
                     areaTexto.current?.focus();
                   }}
-                  className="block min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-sm leading-snug hover:border-border-input hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="block min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-sm leading-snug transition-colors duration-150 ease-out hover:border-border-input hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {ex}
                 </button>
