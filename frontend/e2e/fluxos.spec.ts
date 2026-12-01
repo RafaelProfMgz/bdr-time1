@@ -65,19 +65,52 @@ test("Planejar: exportação recusada mostra o erro e não baixa nada", async ({
 test("comparar obras: as duas obras lado a lado e o item em comum entre elas", async ({ page }) => {
   await simularApi(page);
   await entrar(page);
-  await page.goto("/obras/comparar?ids=1,2");
+  await page.goto("/obras?comparar=1,2");
 
-  const tabela = page.getByRole("table").first();
+  const painel = page.getByRole("dialog", { name: "Comparar obras" });
+  const tabela = painel.getByRole("table").first();
   await expect(tabela).toContainText("Armazém Fictício Norte");
   await expect(tabela).toContainText("Armazém Fictício Sul");
   await expect(tabela).toContainText("memorial-sul.pdf");
 
-  const itens = page.getByRole("region", { name: /Itens de planilha/ });
+  const itens = painel.getByRole("region", { name: /Itens de planilha/ });
   await expect(itens.getByRole("heading")).toHaveText("Itens de planilha (1)");
   await expect(itens).toContainText("Concreto fck 30 MPa");
   await expect(itens).not.toContainText("Telha metálica");
   await itens.getByLabel("Só itens presentes em mais de uma obra").uncheck();
   await expect(itens).toContainText("Telha metálica");
+});
+
+test("obras: marcar duas obras abre a comparação e o detalhe abre em painel", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/obras");
+
+  await page.getByRole("checkbox", { name: "Comparar Armazém Fictício Norte" }).check();
+  const barra = page.getByRole("region", { name: "Comparar obras marcadas" });
+  await expect(barra.getByRole("button", { name: "Comparar" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Comparar Armazém Fictício Sul" }).check();
+  await barra.getByRole("button", { name: "Comparar" }).click();
+  await expect(page).toHaveURL(/\/obras\?comparar=1,2$/);
+  await expect(page.getByRole("dialog", { name: "Comparar obras" })).toContainText("memorial-sul.pdf");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/obras$/);
+
+  await page.getByRole("link", { name: "Armazém Fictício Norte" }).click();
+  await expect(page).toHaveURL(/\/obras\?id=1$/);
+  await expect(page.getByRole("dialog", { name: "Obra" })).toContainText("Dados do projeto");
+});
+
+test("rotas antigas de obras e armazéns redirecionam para os painéis", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.goto("/obras/1");
+  await expect(page).toHaveURL(/\/obras\?id=1$/);
+  await page.goto("/armazens");
+  await expect(page).toHaveURL(/\/obras\?aba=armazens$/);
+  await page.goto("/acervo");
+  await expect(page).toHaveURL(/\/obras$/);
 });
 
 test("revisão em lote: da fila até aprovar a aba sem as linhas com alerta", async ({ page }) => {
@@ -86,7 +119,7 @@ test("revisão em lote: da fila até aprovar a aba sem as linhas com alerta", as
   await page.goto("/revisao");
 
   await page.getByRole("link", { name: "Revisar" }).click();
-  await expect(page).toHaveURL(/\/revisao\/aba\?documento=7&aba=/);
+  await expect(page).toHaveURL(/\/revisao\?documento=7&aba=/);
   const aprovar = page.getByRole("button", { name: "Aprovar 28 linhas" });
   await expect(aprovar).toBeDisabled();
   await page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.").check();
@@ -98,10 +131,34 @@ test("revisão em lote: da fila até aprovar a aba sem as linhas com alerta", as
   expect(JSON.parse(pedido?.corpo ?? "{}")).toEqual({ incluir_alertas: false, justificativa: null });
 });
 
+test("revisão em lote: Ctrl+Enter aprova depois da conferência", async ({ page }) => {
+  const chamadas = await simularApi(page);
+  await entrar(page);
+  await page.goto(`/revisao?documento=7&aba=${encodeURIComponent("Orçamento")}`);
+
+  const conferi = page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.");
+  await expect(conferi).toBeVisible();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByText("Marque que conferiu a amostra")).toBeVisible();
+  expect(chamadas.some((c) => c.caminho.endsWith("/aprovacao"))).toBe(false);
+  await conferi.check();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByRole("status")).toContainText("28 linhas aprovadas na aba Orçamento.");
+});
+
+test("redirects: rotas antigas de cadastros e revisão levam às telas novas", async ({ page }) => {
+  await simularApi(page);
+  await entrar(page);
+  await page.goto("/fornecedores/1");
+  await expect(page).toHaveURL(/\/fornecedores\?id=1$/);
+  await page.goto("/revisao/aba?documento=7&aba=Or%C3%A7amento");
+  await expect(page).toHaveURL(/\/revisao\?documento=7&aba=Or%C3%A7amento$/);
+});
+
 test("revisão em lote: incluir as linhas com alerta exige justificativa", async ({ page }) => {
   const chamadas = await simularApi(page);
   await entrar(page);
-  await page.goto(`/revisao/aba?documento=7&aba=${encodeURIComponent("Orçamento")}`);
+  await page.goto(`/revisao?documento=7&aba=${encodeURIComponent("Orçamento")}`);
 
   await page.getByLabel("Conferi a amostra e as linhas com alerta contra a planilha de origem.").check();
   await page.getByLabel(/Aprovar também as 2 linhas com alerta/).check();

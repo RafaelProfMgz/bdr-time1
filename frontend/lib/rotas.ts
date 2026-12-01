@@ -18,19 +18,19 @@ export type RedirecionamentoLegado = {
  * `/fornecedores/importar`) ficam antes de `/:id`. A query original é repassada ao destino pelo Next.
  */
 export const REDIRECTS_LEGADOS: RedirecionamentoLegado[] = [
-  { source: "/obras/comparar", consulta: ["ids"], destination: "/obras?comparar=:ids", ativo: false },
-  { source: "/obras/comparar", destination: "/obras", ativo: false },
-  { source: "/obras/:id", destination: "/obras?id=:id", ativo: false },
-  { source: "/armazens", destination: "/obras?aba=armazens", ativo: false },
-  { source: "/armazens/:id", destination: "/obras?aba=armazens&id=:id", ativo: false },
-  { source: "/acervo", destination: "/obras", ativo: false },
-  { source: "/fornecedores/importar", destination: "/fornecedores?importar=1", ativo: false },
-  { source: "/fornecedores/:id", destination: "/fornecedores?id=:id", ativo: false },
-  { source: "/precos/importar", destination: "/precos?importar=1", ativo: false },
+  { source: "/obras/comparar", consulta: ["ids"], destination: "/obras?comparar=:ids", ativo: true },
+  { source: "/obras/comparar", destination: "/obras", ativo: true },
+  { source: "/obras/:id", destination: "/obras?id=:id", ativo: true },
+  { source: "/armazens", destination: "/obras?aba=armazens", ativo: true },
+  { source: "/armazens/:id", destination: "/obras?aba=armazens&id=:id", ativo: true },
+  { source: "/acervo", destination: "/obras", ativo: true },
+  { source: "/fornecedores/importar", destination: "/fornecedores?importar=1", ativo: true },
+  { source: "/fornecedores/:id", destination: "/fornecedores?id=:id", ativo: true },
+  { source: "/precos/importar", destination: "/precos?importar=1", ativo: true },
   { source: "/empresa", destination: "/dashboard?config=empresa", ativo: true },
   { source: "/conta", destination: "/dashboard?config=conta", ativo: true },
   { source: "/painel", destination: "/dashboard?aba=qualidade", ativo: true },
-  { source: "/revisao/aba", destination: "/revisao", ativo: false },
+  { source: "/revisao/aba", destination: "/revisao", ativo: true },
 ];
 
 type RegraNext = {

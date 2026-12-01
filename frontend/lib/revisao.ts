@@ -1,5 +1,6 @@
 import { chamarApi } from "@/lib/api";
 import type { StatusRevisao } from "@/lib/historico";
+import { rotas } from "@/lib/rotas";
 
 export type Alerta = "unidade_desconhecida" | "valor_fora_da_faixa" | "descricao_vazia";
 
@@ -43,8 +44,7 @@ export type AprovacaoDaAba = { documento_id: number; aba: string; aprovadas: num
 export const caminhoDaAba = (documento: number, aba: string) =>
   `/revisao/documentos/${documento}/abas/${encodeURIComponent(aba)}`;
 
-export const enderecoDaAba = (documento: number, aba: string) =>
-  `/revisao/aba?${new URLSearchParams({ documento: String(documento), aba })}`;
+export const enderecoDaAba = (documento: number, aba: string) => rotas.revisao({ documento, aba });
 
 export function aprovarAba(
   empresa: string,

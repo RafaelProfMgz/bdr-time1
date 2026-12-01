@@ -113,7 +113,8 @@ test("importar tabela de preços de fornecedor: da tabela vazia à conferência,
 
   await expect(page.getByText("Nenhum preço importado nesta empresa.", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Importar tabela de preços" }).last().click();
-  await expect(page).toHaveURL(/\/precos\/importar$/);
+  await expect(page).toHaveURL(/\/precos\?importar=1$/);
+  await expect(page.getByRole("dialog", { name: "Importar tabela de preços" })).toBeVisible();
 
   await page.getByLabel(/Preços de fornecedor/).check();
   const download = page.waitForEvent("download");
@@ -121,7 +122,7 @@ test("importar tabela de preços de fornecedor: da tabela vazia à conferência,
   expect((await download).suggestedFilename()).toBe("modelo-precos-fornecedor.csv");
   expect(chamadas.find((c) => c.caminho === "/precos/importacoes/modelo")).toBeTruthy();
 
-  await page.getByLabel("Tabela de preços").setInputFiles({
+  await page.getByLabel("Tabela de preços", { exact: true }).setInputFiles({
     name: "tabela-ficticia.csv", mimeType: "text/csv", buffer: Buffer.from("Código;Unidade;Valor unitário;Vigência\n0042;saco;0,00;01/11/2026\n"),
   });
   await expect(page.getByRole("heading", { name: "2. Leitura e colunas" })).toBeVisible();
@@ -169,6 +170,6 @@ test("importar tabela de preços de fornecedor: da tabela vazia à conferência,
   await expect(page.getByRole("status").filter({ hasText: "preço cadastrado" })).toHaveText(
     "1 preço cadastrado, 1 substituído, 0 já existentes ignorados e 1 linha excluída.");
   await expect(page.getByRole("list", { name: "Fichas dos fornecedores" }).getByRole("link", { name: FORNECEDOR.razao_social }))
-    .toHaveAttribute("href", `/fornecedores/${FORNECEDOR.id}`);
+    .toHaveAttribute("href", `/fornecedores?id=${FORNECEDOR.id}`);
   await expect(page.getByRole("link", { name: "Ver tabela de preços" })).toHaveAttribute("href", "/precos");
 });

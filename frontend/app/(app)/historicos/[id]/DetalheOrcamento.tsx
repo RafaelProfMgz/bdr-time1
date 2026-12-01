@@ -29,6 +29,7 @@ import {
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda } from "@/lib/formato";
+import { rotas } from "@/lib/rotas";
 import { Logo } from "@/components/Logo";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { TabelaItens, type Item } from "./TabelaItens";
@@ -64,7 +65,7 @@ export function DetalheOrcamento() {
     return (
       <Alerta tom="danger" titulo={consulta.ausente ? "Orçamento não encontrado" : "Erro ao consultar o orçamento"}>
         <p>{consulta.erro}</p>
-        <Link href="/historicos" className="font-medium underline">Voltar aos históricos</Link>
+        <Link href={rotas.historicos()} className="font-medium underline">Voltar aos orçamentos</Link>
       </Alerta>
     );
   }
@@ -149,7 +150,17 @@ export function FichaOrcamento({
 
       <section aria-labelledby="titulo-resumo">
         <h2 id="titulo-resumo" className="sr-only">Resumo</h2>
-        <dl className={`${card} grid grid-cols-2 sm:grid-cols-3 ${precos ? "lg:grid-cols-5 print:grid-cols-4" : "lg:grid-cols-4 print:grid-cols-3"}`}>
+        <dl className={`${card} grid grid-cols-2 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1 sm:grid-cols-3 ${precos ? "lg:grid-cols-5 print:grid-cols-4" : "lg:grid-cols-4 print:grid-cols-3"}`}>
+          {precos ? (
+            <Dado rotulo="Custo total" destaque>
+              {orcamento.total === null ? <NaoIdentificado /> : formatarMoeda(Number(orcamento.total))}
+              {orcamento.total === null || semCusto ? (
+                <span className="mt-0.5 block text-xs font-normal text-muted">
+                  {semCusto} {semCusto === 1 ? "item sem custo, fora do total" : "itens sem custo, fora do total"}
+                </span>
+              ) : null}
+            </Dado>
+          ) : null}
           <Dado rotulo="Cliente"><Texto valor={orcamento.cliente} /></Dado>
           <Dado rotulo="Responsável"><Texto valor={orcamento.autor} /></Dado>
           <Dado rotulo="Itens">
@@ -158,11 +169,6 @@ export function FichaOrcamento({
           <Dado rotulo="Itens sem custo" className="print:hidden">
             <span className={`tabular-nums ${semCusto ? "text-warning" : ""}`}>{semCusto}</span>
           </Dado>
-          {precos ? (
-            <Dado rotulo="Custo total" destaque>
-              {orcamento.total === null ? <NaoIdentificado /> : formatarMoeda(Number(orcamento.total))}
-            </Dado>
-          ) : null}
         </dl>
       </section>
 
@@ -179,7 +185,7 @@ export function FichaOrcamento({
             <ul className="mt-2 divide-y divide-border">
               {orcamento.referencias.map((obra) => (
                 <li key={obra.obra_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-                  <Link href={`/obras/${obra.obra_id}`} className="min-w-0 font-medium text-primary hover:underline">
+                  <Link href={rotas.obras({ id: obra.obra_id })} className="min-w-0 font-medium text-primary hover:underline">
                     {obra.obra_nome}
                   </Link>
                   {obra.similaridade === null ? (
@@ -249,8 +255,8 @@ function Cabecalho({
       <nav aria-label="Trilha" className="no-print text-xs">
         <ol className="flex flex-wrap items-center gap-1 text-muted">
           <li>
-            <Link href="/historicos" className="rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              Históricos
+            <Link href={rotas.historicos()} className="rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              Orçamentos
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -318,9 +324,54 @@ function Cabecalho({
             Exportar PDF
           </button>
         </div>
+        <Compartilhar orcamento={orcamento} />
       </div>
       <p className="no-print text-xs text-muted" aria-hidden="true">{AJUDA_SITUACAO[situacao]}</p>
     </header>
+  );
+}
+
+function resumoTexto(orcamento: FichaDoOrcamento) {
+  const linhas = [`${orcamento.codigo} - ${orcamento.titulo}`];
+  if (orcamento.cliente) linhas.push(`Cliente: ${orcamento.cliente}`);
+  linhas.push(`Itens: ${orcamento.itens.length}`);
+  if (orcamento.pode_ver_precos) {
+    linhas.push(`Custo total: ${orcamento.total === null ? "não identificado" : formatarMoeda(Number(orcamento.total))}`);
+  }
+  linhas.push(`Situação: ${rotuloStatus(orcamento.status)}`);
+  linhas.push(window.location.href);
+  return linhas.join("\n");
+}
+
+function Compartilhar({ orcamento }: { orcamento: FichaDoOrcamento }) {
+  const [copiado, setCopiado] = useState(false);
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(resumoTexto(orcamento));
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  }
+
+  function enviarPorEmail() {
+    const assunto = encodeURIComponent(`Orçamento ${orcamento.codigo} - ${orcamento.titulo}`);
+    const corpo = encodeURIComponent(resumoTexto(orcamento));
+    window.location.href = `mailto:?subject=${assunto}&body=${corpo}`;
+  }
+
+  return (
+    <div className="no-print flex w-full flex-wrap items-center gap-2">
+      <button type="button" onClick={copiar} className={botao.secundario}>
+        {copiado ? "Resumo copiado" : "Copiar resumo"}
+      </button>
+      <button type="button" onClick={enviarPorEmail} className={botao.secundario}>
+        Enviar por e-mail
+      </button>
+      <span role="status" className="sr-only">{copiado ? "Resumo copiado para a área de transferência." : ""}</span>
+    </div>
   );
 }
 
@@ -481,7 +532,7 @@ function Dado({
   return (
     <div className={`flex flex-col gap-1 border-b border-border p-4 last:border-b-0 sm:border-b-0 ${className}`}>
       <dt className="text-xs text-muted">{rotulo}</dt>
-      <dd className={destaque ? "text-xl font-semibold tabular-nums" : "font-medium"}>{children}</dd>
+      <dd className={destaque ? "text-3xl font-semibold tabular-nums" : "font-medium"}>{children}</dd>
     </div>
   );
 }

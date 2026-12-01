@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Alerta, botao, campo, card, SeloSituacao, Texto, Valor } from "@/components/ui";
+import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao, Texto, Valor } from "@/components/ui";
+import { rotas } from "@/lib/rotas";
 import {
   rotuloStatus,
   useConsultaAcervo,
@@ -12,7 +13,6 @@ import {
 } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda, formatarNumero } from "@/lib/formato";
-import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const SITUACOES = ["rascunho", "validado", "enviado", "aprovado", "recusado"] as const;
 const ABERTAS = new Set(["rascunho", "validado", "enviado"]);
@@ -50,15 +50,15 @@ export default function Historicos() {
 
   return (
     <>
-      <title>Históricos | TRAÇO</title>
+      <title>Orçamentos | TRAÇO</title>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Históricos</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Orçamentos</h1>
           <p className="mt-1 text-muted">
             {empresa ? <>Orçamentos salvos e obras de referência de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
           </p>
         </div>
-        <Link href="/projetar" className={botao.primario}>
+        <Link href={rotas.projetar()} className={botao.primario}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -71,13 +71,13 @@ export default function Historicos() {
       ) : "erro" in orcamentos ? (
         <Alerta tom="danger" titulo="Orçamentos indisponíveis">{orcamentos.erro}</Alerta>
       ) : orcamentos.dados.orcamentos.length === 0 ? (
-        <section className={`${card} flex flex-col items-start gap-3 p-6`}>
-          <h2 className="text-base font-semibold">Nenhum orçamento ainda</h2>
+        <section className={`${card} flex flex-col items-start gap-3 border-dashed p-8`}>
+          <h2 className="text-xl font-semibold">Nenhum orçamento ainda</h2>
           <p className="max-w-prose text-muted">
             Em <strong className="font-medium text-foreground">Planejar</strong>, descreva o pedido do cliente: o TRAÇO
             encontra obras semelhantes no acervo e sugere os materiais para o primeiro orçamento.
           </p>
-          <Link href="/projetar" className={botao.primario}>Planejar o primeiro orçamento</Link>
+          <Link href={rotas.projetar()} className={botao.primario}>Planejar o primeiro orçamento</Link>
         </section>
       ) : (
         <ListaDeOrcamentos lista={orcamentos.dados.orcamentos} podeVerPrecos={orcamentos.dados.pode_ver_precos} />
@@ -99,7 +99,7 @@ export default function Historicos() {
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[...referencias.dados].sort((a, b) => (b.ano ?? 0) - (a.ano ?? 0)).slice(0, 6).map((o) => (
                 <li key={o.id} className={`${card} relative p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-border-input`}>
-                  <Link href={`/obras/${o.id}`} className="text-base font-semibold text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+                  <Link href={rotas.obras({ id: o.id })} className="text-base font-semibold text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
                     {o.nome}
                   </Link>
                   <p className="mt-1 text-xs text-muted">
@@ -228,82 +228,42 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
           </div>
         ) : (
           <>
-            {/* Tela larga: tabela */}
-            <TabelaRolavel rotulo="Orçamentos da empresa" className="hidden md:block">
-              <table className="w-full text-left">
-                <caption className="sr-only">Orçamentos da empresa, {ORDENS.find((o) => o.valor === ordem)?.rotulo.toLowerCase()}</caption>
-                <thead className="border-b border-border bg-surface-muted text-xs tracking-wide text-muted uppercase">
-                  <tr>
-                    <th scope="col" className="h-10 px-4 font-medium">Orçamento</th>
-                    <th scope="col" className="h-10 px-4 font-medium">Cliente</th>
-                    <th scope="col" className="h-10 px-4 font-medium">Situação</th>
-                    <th scope="col" className="h-10 px-4 text-right font-medium">Itens</th>
-                    {podeVerPrecos ? <th scope="col" className="h-10 px-4 text-right font-medium">Total</th> : null}
-                    <th scope="col" className="h-10 px-4 font-medium">Criado em</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visiveis.map((o) => (
-                    <tr key={o.id} className="relative border-t border-border first:border-t-0 hover:bg-surface-muted focus-within:bg-surface-muted">
-                      <td className="max-w-80 px-4 py-3">
-                        <Link href={`/historicos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
-                          {o.titulo}
-                        </Link>
-                        <p className="mt-0.5 font-mono text-xs text-muted">
-                          {o.codigo}
-                          {o.autor ? <span className="font-sans"> · {o.autor}</span> : null}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">{o.cliente ?? <span className="text-muted">não informado</span>}</td>
-                      <td className="px-4 py-3"><SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} /></td>
-                      <td className="px-4 py-3 text-right">
-                        <span className="tabular-nums">{o.n_itens}</span>
-                        {o.itens_sem_custo ? <p className="text-xs text-warning">{o.itens_sem_custo} sem custo</p> : null}
-                      </td>
-                      {podeVerPrecos ? (
-                        <td className="px-4 py-3 text-right tabular-nums">
-                          {o.total === null ? <span className="font-sans text-xs text-muted">custo incompleto</span> : formatarMoeda(Number(o.total))}
-                        </td>
-                      ) : null}
-                      <td className="px-4 py-3 whitespace-nowrap text-muted">
-                        <time dateTime={o.criado_em}>{formatarData(o.criado_em)}</time>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TabelaRolavel>
-
-            {/* Celular: cartões */}
-            <ul className="flex flex-col gap-3 md:hidden">
+            <ul aria-label="Orçamentos da empresa" className="flex flex-col gap-3">
               {visiveis.map((o) => (
-                <li key={o.id} className={`${card} relative flex flex-col gap-2 p-4 focus-within:ring-2 focus-within:ring-ring`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <Link href={`/historicos/${o.id}`} className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+                <li
+                  key={o.id}
+                  className={`${card} group relative grid gap-x-6 gap-y-2 p-4 transition-colors duration-150 ease-out focus-within:ring-2 focus-within:ring-ring hover:border-border-input md:grid-cols-[minmax(0,1fr)_auto] md:items-center`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} />
+                      <span className="font-mono text-xs text-muted">{o.codigo}</span>
+                      <time dateTime={o.criado_em} className="text-xs text-muted">{formatarData(o.criado_em)}</time>
+                    </div>
+                    <p className="mt-2 truncate text-lg leading-snug font-semibold">
+                      {o.cliente ?? <span className="text-muted">Cliente não informado</span>}
+                    </p>
+                    <Link
+                      href={rotas.historico(o.id)}
+                      className="mt-0.5 block truncate rounded-sm text-primary after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none"
+                    >
                       {o.titulo}
                     </Link>
-                    <SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} />
+                    <p className="mt-1 text-xs text-muted">
+                      <span className="tabular-nums">{o.n_itens}</span> {o.n_itens === 1 ? "item" : "itens"}
+                      {o.itens_sem_custo ? <span className="text-warning"> · {o.itens_sem_custo} sem custo</span> : null}
+                      {o.autor ? <> · {o.autor}</> : null}
+                    </p>
                   </div>
-                  <p className="font-mono text-xs text-muted">{o.codigo}</p>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                    <dt className="text-muted">Cliente</dt>
-                    <dd className="text-right">{o.cliente ?? "não informado"}</dd>
-                    <dt className="text-muted">Itens</dt>
-                    <dd className="text-right tabular-nums">
-                      {o.n_itens}
-                      {o.itens_sem_custo ? <span className="font-sans text-xs text-warning"> ({o.itens_sem_custo} sem custo)</span> : null}
-                    </dd>
-                    {podeVerPrecos ? (
-                      <>
-                        <dt className="text-muted">Total</dt>
-                        <dd className="text-right tabular-nums">
-                          {o.total === null ? <span className="font-sans text-xs text-muted">custo incompleto</span> : formatarMoeda(Number(o.total))}
-                        </dd>
-                      </>
-                    ) : null}
-                    <dt className="text-muted">Criado em</dt>
-                    <dd className="text-right"><time dateTime={o.criado_em}>{formatarData(o.criado_em)}</time></dd>
-                  </dl>
+                  {podeVerPrecos ? (
+                    <div className="md:text-right">
+                      <p className="text-xs text-muted">Custo total</p>
+                      <p className="text-xl font-semibold tabular-nums">
+                        {o.total === null ? <NaoIdentificado /> : formatarMoeda(Number(o.total))}
+                      </p>
+                      {o.total === null ? <p className="text-xs text-muted">custo incompleto</p> : null}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -326,7 +286,7 @@ function Resumo({ titulo, valor, detalhe }: { titulo: string; valor: string; det
   return (
     <div className={`${card} p-4`}>
       <p className="text-xs font-medium tracking-wide text-muted uppercase">{titulo}</p>
-      <p className="mt-1 tabular-nums text-2xl font-semibold tabular-nums">{valor}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{valor}</p>
       <p className="mt-0.5 text-xs text-muted">{detalhe}</p>
     </div>
   );
@@ -338,7 +298,7 @@ function Filtro({ ativo, onClick, rotulo, total }: { ativo: boolean; onClick: ()
       type="button"
       aria-pressed={ativo}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-2 rounded-full border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border-input bg-surface hover:bg-surface-muted"}`}
+      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border-input bg-surface hover:bg-surface-muted"}`}
     >
       {rotulo}
       <span className={`font-mono text-xs tabular-nums ${ativo ? "" : "text-muted"}`}>{total}</span>
