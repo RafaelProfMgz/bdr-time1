@@ -157,10 +157,10 @@ test("arquivo: formato, tamanho e campo ausente são 422 do legado e não chegam
 
   const formato = await enviar("/pedidos/arquivo", formulario("arquivo", "x", "pedido.docx"));
   assert.equal(formato.status, 422);
-  assert.deepEqual(formato.corpo, { detail: "Formato .docx não aceito. Envie PDF, XLSX, CSV, TXT, MD." });
+  assert.deepEqual(formato.corpo, { detail: "Formato .docx não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT, MD." });
 
   const semExtensao = await enviar("/pedidos/arquivo", formulario("arquivo", "x", "sem-extensao"));
-  assert.deepEqual(semExtensao.corpo, { detail: "Formato desconhecido não aceito. Envie PDF, XLSX, CSV, TXT, MD." });
+  assert.deepEqual(semExtensao.corpo, { detail: "Formato desconhecido não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT, MD." });
 
   const grande = "Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.";
   const umByteAcima = await enviar("/pedidos/arquivo", formulario("arquivo", new Uint8Array(TAMANHO_MAXIMO + 1), "g.txt"));

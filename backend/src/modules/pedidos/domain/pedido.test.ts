@@ -16,9 +16,9 @@ test("extensao segue PurePath(nome).suffix.lower() do Python", () => {
 
 test("formato fora da lista é recusado com a mensagem do legado", () => {
   assert.throws(() => validarFormato("pedido.docx"), (erro) =>
-    erro instanceof ArquivoInvalido && erro.message === "Formato .docx não aceito. Envie PDF, XLSX, CSV, TXT, MD.");
-  assert.throws(() => validarFormato("sem-extensao"), { message: "Formato desconhecido não aceito. Envie PDF, XLSX, CSV, TXT, MD." });
-  for (const nome of ["a.pdf", "a.XLSX", "a.csv", "a.txt", "a.md"]) assert.doesNotThrow(() => validarFormato(nome));
+    erro instanceof ArquivoInvalido && erro.message === "Formato .docx não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT, MD.");
+  assert.throws(() => validarFormato("sem-extensao"), { message: "Formato desconhecido não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT, MD." });
+  for (const nome of ["a.pdf", "a.XLSX", "a.xls", "a.XLSB", "a.csv", "a.txt", "a.md"]) assert.doesNotThrow(() => validarFormato(nome));
 });
 
 test("o formato é conferido antes do tamanho, e 10 MB exatos passam", () => {

@@ -11,7 +11,7 @@ from pathlib import PurePath
 
 logger = logging.getLogger(__name__)
 
-FORMATOS_ACEITOS = (".pdf", ".xlsx", ".csv", ".txt", ".md")
+FORMATOS_ACEITOS = (".pdf", ".xlsx", ".xls", ".xlsb", ".csv", ".txt", ".md")
 TAMANHO_MAXIMO = 10 * 1024 * 1024  # 10 MB
 LIMITE_CARACTERES = 20_000  # mesmo limite de pedido_texto no orçamento
 LIMITE_LINHAS_PLANILHA = 500
@@ -87,6 +87,24 @@ def _ler_xlsx(conteudo: bytes) -> str:
     return "\n\n".join(partes)
 
 
+def _ler_planilha_binaria(extensao: str, conteudo: bytes) -> str:
+    from processamento.planilhas import abas
+
+    partes = []
+    with abas(extensao, conteudo) as lista:
+        for titulo, linhas_da_aba in lista:
+            linhas = []
+            for celulas in linhas_da_aba:
+                linha = _linha(celulas)
+                if linha:
+                    linhas.append(linha)
+                if len(linhas) >= LIMITE_LINHAS_PLANILHA:
+                    break
+            if linhas:
+                partes.append(f"## Aba {titulo}\n" + "\n".join(linhas))
+    return "\n\n".join(partes)
+
+
 def _ler_csv(conteudo: bytes) -> str:
     texto = _decodificar(conteudo)
     try:
@@ -121,6 +139,8 @@ def ler_arquivo(nome: str, conteudo: bytes) -> str:
         texto = _ler_pdf(conteudo)
     elif extensao == ".xlsx":
         texto = _ler_xlsx(conteudo)
+    elif extensao in (".xls", ".xlsb"):
+        texto = _ler_planilha_binaria(extensao, conteudo)
     elif extensao == ".csv":
         texto = _ler_csv(conteudo)
     else:

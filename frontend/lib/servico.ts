@@ -25,7 +25,7 @@ export class ErroPedido extends Error {
   }
 }
 
-export const FORMATOS_ACEITOS = [".pdf", ".xlsx", ".csv", ".txt", ".md"];
+export const FORMATOS_ACEITOS = [".pdf", ".xlsx", ".xls", ".xlsb", ".csv", ".txt", ".md"];
 export const TAMANHO_MAXIMO = 10 * 1024 * 1024;
 export const MAXIMO_ANEXOS = 3;
 const PEDIDO_NOS_ANEXOS = "Pedido nos anexos.";
@@ -124,14 +124,14 @@ async function detalhar(empresa: string, id: string): Promise<Obra> {
 function validarAnexo(arquivo: File) {
   const ext = arquivo.name.slice(arquivo.name.lastIndexOf(".")).toLowerCase();
   if (!FORMATOS_ACEITOS.includes(ext)) {
-    throw new ErroPedido(`Formato ${ext || "desconhecido"} não aceito. Envie PDF, XLSX, CSV, TXT ou MD.`);
+    throw new ErroPedido(`Formato ${ext || "desconhecido"} não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT ou MD.`);
   }
   if (arquivo.size > TAMANHO_MAXIMO) {
     throw new ErroPedido("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.");
   }
 }
 
-/** Texto do arquivo anexado ao pedido. A leitura (PDF, XLSX, CSV, TXT, MD) é feita na API. */
+/** Texto do arquivo anexado ao pedido. A leitura (PDF, XLSX, XLS, XLSB, CSV, TXT, MD) é feita na API. */
 export async function lerArquivoDoPedido(empresa: string, arquivo: File): Promise<string> {
   validarAnexo(arquivo);
   const corpo = new FormData();

@@ -230,6 +230,22 @@ def _ler_xlsx(conteudo: bytes) -> Documento:
     return _montar_planilha("xlsx", partes, cortado)
 
 
+def _ler_planilha_binaria(extensao: str, conteudo: bytes) -> Documento:
+    from processamento.planilhas import abas
+
+    partes: list[Parte] = []
+    cortado = False
+    with abas(extensao, conteudo) as lista:
+        for titulo, linhas_da_aba in lista:
+            linhas, mais = _linhas_da_aba(linhas_da_aba)
+            cortado = cortado or mais
+            partes.extend(
+                Parte(parte=0, pagina=None, aba=titulo[:ABA_MAX], linha=n, texto=t)
+                for n, t in linhas
+            )
+    return _montar_planilha(extensao.removeprefix("."), partes, cortado)
+
+
 def _ler_csv(nome: str, conteudo: bytes) -> Documento:
     texto = _decodificar(conteudo)
     try:
@@ -262,6 +278,8 @@ def ler_documento(nome: str, conteudo: bytes) -> Documento:
         return _ler_pdf(conteudo)
     if extensao == ".xlsx":
         return _ler_xlsx(conteudo)
+    if extensao in (".xls", ".xlsb"):
+        return _ler_planilha_binaria(extensao, conteudo)
     if extensao == ".csv":
         return _ler_csv(nome, conteudo)
     return _ler_texto(extensao.removeprefix("."), conteudo)

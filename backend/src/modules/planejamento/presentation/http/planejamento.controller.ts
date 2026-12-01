@@ -97,7 +97,7 @@ export class PlanejamentoController {
       + "marcado como (estimativa).\n\n"
       + "A IA pode consultar ferramentas da base da empresa (até 5 por pergunta): obras parecidas, ficha e\n"
       + "comparação de obras, itens orçados, preços de referência revisados (com `preco:ver`) e o texto dos anexos.\n\n"
-      + "O corpo é JSON (`pergunta`) ou `multipart/form-data` com `pergunta` e até 3 `anexos` (PDF, XLSX, CSV,\n"
+      + "O corpo é JSON (`pergunta`) ou `multipart/form-data` com `pergunta` e até 3 `anexos` (PDF, XLSX, XLS, XLSB, CSV,\n"
       + "TXT ou MD, até 10 MB cada). Os anexos não são guardados.",
     PerguntaAoAssistenteDto, RespostaDoAssistenteResposta,
   )

@@ -18,7 +18,7 @@ export const TAMANHO_MAXIMO_ARQUIVO = TAMANHO_MAXIMO;
  * Quem chama já autorizou o ator e a empresa; esta interface não revalida acesso.
  */
 export abstract class PedidosPublico {
-  /** Recusa o nome com formato fora de PDF, XLSX, CSV, TXT e MD. Lança `ArquivoInvalido`. */
+  /** Recusa o nome com formato fora de PDF, XLSX, XLS, XLSB, CSV, TXT e MD. Lança `ArquivoInvalido`. */
   abstract validarNome(nome: string): void;
 
   /** Texto do arquivo, pelo mesmo caminho de `POST /pedidos/arquivo`. Lança `ArquivoInvalido` ou `ProcessamentoIndisponivel`. */

@@ -123,7 +123,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
     for (const f of escolhidos) {
       const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
       if (!FORMATOS_ACEITOS.includes(ext)) {
-        setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, CSV, TXT ou MD.`);
+        setErroArquivo(`Formato ${ext} não aceito. Envie PDF com texto selecionável, XLSX, XLS, XLSB, CSV, TXT ou MD.`);
       } else if (f.size > TAMANHO_MAXIMO) {
         setErroArquivo(`${f.name} tem mais de 10 MB. Envie um arquivo menor ou cole o texto.`);
       } else if (aceitos.length >= MAXIMO_ANEXOS) {
