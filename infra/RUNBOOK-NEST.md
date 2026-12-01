@@ -300,6 +300,10 @@ terraform apply indexador-2.tfplan
 
 # 4. Uma execução do indexador com o papel novo.
 rodar traco-hml-indexador "$(terraform output -raw indexador_network_config)"
+
+# 5. Limpa a chave antiga que o indexador velho pode ter gravado entre os passos 2 e 3
+#    (como usuário mestre, por exemplo pelo bastion ou pela tarefa migrate em modo shell).
+#    UPDATE documento SET metadados = metadados - 'texto_indexado' WHERE metadados ? 'texto_indexado';
 ```
 
 O que conferir:
