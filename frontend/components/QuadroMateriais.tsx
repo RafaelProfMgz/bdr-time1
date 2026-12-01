@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { AvisoHistorico, card, Fonte, NaoIdentificado, Valor } from "@/components/ui";
-import { casasDaUnidade, formatarMoeda } from "@/lib/formato";
+import { casasDaTaxa, casasDaUnidade, formatarMoeda } from "@/lib/formato";
 import type { Material, ResumoEstatistico } from "@/lib/tipos";
 
 function Moeda({ valor }: { valor: number | null | undefined }) {
@@ -19,6 +19,7 @@ function Moda({ r, unidade, casas }: { r: ResumoEstatistico; unidade?: string; c
 export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Material[]; comAviso?: boolean }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const [todosNoCelular, setTodosNoCelular] = useState(false);
+  const [estatisticas, setEstatisticas] = useState(false);
   const VISIVEIS_NO_CELULAR = 6;
 
   if (materiais.length === 0) {
@@ -33,6 +34,21 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
   return (
     <div className="@container flex flex-col gap-3">
       {comAviso ? <AvisoHistorico /> : null}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button
+          type="button"
+          aria-pressed={estatisticas}
+          onClick={() => setEstatisticas(!estatisticas)}
+          className="min-h-11 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @3xl:min-h-8"
+        >
+          {estatisticas ? "Ocultar estatísticas" : "Ver estatísticas"}
+        </button>
+        <p className="text-xs text-muted">
+          “Típico” é a mediana: o valor do meio entre as obras, pouco afetado por valores extremos.
+          {estatisticas ? " A média soma tudo e divide pelo número de obras; a moda é o valor que mais se repete." : ""}
+        </p>
+      </div>
 
       {/* Em espaços estreitos, cada material tem um cartão com dados e fontes por obra. */}
       <ul className="flex flex-col gap-2 @3xl:hidden">
@@ -52,7 +68,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                 <span className="min-w-0">
                   <span className="block font-medium text-primary">{m.descricao}</span>
                   <span className="block text-xs text-muted">
-                    {m.unidade} · {m.quantidade.n} {m.quantidade.n === 1 ? "obra" : "obras"}
+                    {m.unidade} · usado em {m.quantidade.n} {m.quantidade.n === 1 ? "obra" : "obras"}
                     {m.quantidade.n === 1 ? <span className="text-warning"> · sem base estatística</span> : null}
                   </span>
                 </span>
@@ -61,24 +77,30 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                 </svg>
               </button>
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border px-3 py-2 text-sm">
-                <dt className="text-muted">Qtd. mediana</dt>
+                <dt className="text-muted">Quantidade típica</dt>
                 <dd className="text-right"><Valor valor={m.quantidade.mediana} unidade={m.unidade} casas={casas} /></dd>
-                <dt className="text-muted">Média · moda</dt>
+                <dt className="text-muted">Quantidade por m² construído</dt>
                 <dd className="text-right">
-                  <Valor valor={m.quantidade.media} casas={casas} /> · <Moda r={m.quantidade} casas={casas} />
+                  {m.taxaM2 ? <Valor valor={m.taxaM2.mediana} unidade={`${m.unidade}/m²`} casas={casasDaTaxa(m.unidade)} /> : <NaoIdentificado />}
                 </dd>
-                <dt className="text-muted">Taxa/m²</dt>
-                <dd className="text-right">
-                  {m.taxaM2 ? <Valor valor={m.taxaM2.mediana} unidade={`${m.unidade}/m²`} casas={casas === 0 ? 2 : 3} /> : <NaoIdentificado />}
-                </dd>
-                <dt className="text-muted">Custo (mediana)</dt>
+                <dt className="text-muted">Custo típico</dt>
                 <dd className="text-right">{m.custo ? <Moeda valor={m.custo.mediana} /> : <NaoIdentificado />}</dd>
-                {m.custo ? (
+                <dt className="text-muted">Faixa de custo</dt>
+                <dd className="text-right whitespace-nowrap">
+                  {m.custo ? <><Moeda valor={m.custo.min} /> – <Moeda valor={m.custo.max} /></> : <NaoIdentificado />}
+                </dd>
+                {estatisticas ? (
                   <>
-                    <dt className="text-muted">Custo (moda)</dt>
-                    <dd className="text-right">{m.custo.moda === null ? "sem moda" : <Moeda valor={m.custo.moda} />}</dd>
-                    <dt className="text-muted">Custo mín.–máx.</dt>
-                    <dd className="text-right"><Moeda valor={m.custo.min} /> – <Moeda valor={m.custo.max} /></dd>
+                    <dt className="text-muted">Quantidade média</dt>
+                    <dd className="text-right"><Valor valor={m.quantidade.media} unidade={m.unidade} casas={casas} /></dd>
+                    <dt className="text-muted">Quantidade mais repetida</dt>
+                    <dd className="text-right"><Moda r={m.quantidade} unidade={m.unidade} casas={casas} /></dd>
+                    {m.custo ? (
+                      <>
+                        <dt className="text-muted">Custo mais repetido</dt>
+                        <dd className="text-right">{m.custo.moda === null ? "sem moda" : <Moeda valor={m.custo.moda} />}</dd>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
               </dl>
@@ -92,7 +114,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                       </p>
                       <p className="flex flex-wrap justify-between gap-x-3">
                         <Valor valor={u.quantidade} unidade={m.unidade} casas={casas} />
-                        <Valor valor={u.taxaM2} unidade={`${m.unidade}/m²`} casas={3} />
+                        <Valor valor={u.taxaM2} unidade={`${m.unidade}/m²`} casas={casasDaTaxa(m.unidade)} />
                         <span>
                           <Moeda valor={u.custoUnitario} />
                           {u.custoUnitario !== null && u.ano !== null ? <span className="text-xs text-muted"> ({u.ano})</span> : null}
@@ -119,17 +141,22 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
       ) : null}
 
       <div className={`${card} hidden overflow-x-auto @3xl:block`}>
-        <table className="w-full min-w-[60rem] text-left">
+        <table className={`w-full ${estatisticas ? "min-w-[75rem]" : "min-w-[56rem]"} text-left`}>
           <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
             <tr>
               <th className="h-10 px-3 font-medium">Material</th>
-              <th className="h-10 px-3 text-right font-medium">n</th>
-              <th className="h-10 px-3 text-right font-medium">Qtd. média</th>
-              <th className="h-10 px-3 text-right font-medium">Qtd. mediana</th>
-              <th className="h-10 px-3 text-right font-medium">Qtd. moda</th>
-              <th className="h-10 px-3 text-right font-medium">Taxa/m² (mediana)</th>
-              <th className="h-10 px-3 text-right font-medium">Custo unit. (med. · moda)</th>
-              <th className="h-10 px-3 text-right font-medium">Custo mín.–máx.</th>
+              <th className="h-10 px-3 text-right font-medium">Obras</th>
+              <th className="h-10 px-3 text-right font-medium">Quantidade típica</th>
+              <th className="h-10 px-3 text-right font-medium">Quantidade por m² construído</th>
+              <th className="h-10 px-3 text-right font-medium">Custo típico</th>
+              <th className="h-10 px-3 text-right font-medium">Faixa de custo</th>
+              {estatisticas ? (
+                <>
+                  <th className="h-10 px-3 text-right font-medium">Quantidade média</th>
+                  <th className="h-10 px-3 text-right font-medium">Quantidade mais repetida</th>
+                  <th className="h-10 px-3 text-right font-medium">Custo mais repetido</th>
+                </>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -158,37 +185,17 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                     </td>
                     <td className="h-10 px-3 text-right tabular-nums">{m.quantidade.n}</td>
                     <td className="h-10 px-3 text-right">
-                      <Valor valor={m.quantidade.media} unidade={m.unidade} casas={casas} />
-                    </td>
-                    <td className="h-10 px-3 text-right">
                       <Valor valor={m.quantidade.mediana} unidade={m.unidade} casas={casas} />
                     </td>
                     <td className="h-10 px-3 text-right">
-                      <Moda r={m.quantidade} unidade={m.unidade} casas={casas} />
-                    </td>
-                    <td className="h-10 px-3 text-right">
                       {m.taxaM2 ? (
-                        <Valor valor={m.taxaM2.mediana} unidade={`${m.unidade}/m²`} casas={casas === 0 ? 2 : 3} />
+                        <Valor valor={m.taxaM2.mediana} unidade={`${m.unidade}/m²`} casas={casasDaTaxa(m.unidade)} />
                       ) : (
                         <NaoIdentificado />
                       )}
                     </td>
-                    <td className="h-10 px-3 text-right">
-                      {m.custo ? (
-                        <>
-                          <Moeda valor={m.custo.mediana} />
-                          <span className="text-muted"> · </span>
-                          {m.custo.moda === null ? (
-                            <span className="text-xs text-muted">sem moda</span>
-                          ) : (
-                            <Moeda valor={m.custo.moda} />
-                          )}
-                        </>
-                      ) : (
-                        <NaoIdentificado />
-                      )}
-                    </td>
-                    <td className="h-10 px-3 text-right text-xs">
+                    <td className="h-10 px-3 text-right">{m.custo ? <Moeda valor={m.custo.mediana} /> : <NaoIdentificado />}</td>
+                    <td className="h-10 px-3 text-right whitespace-nowrap">
                       {m.custo ? (
                         <>
                           <Moeda valor={m.custo.min} /> – <Moeda valor={m.custo.max} />
@@ -197,10 +204,27 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                         <NaoIdentificado />
                       )}
                     </td>
+                    {estatisticas ? (
+                      <>
+                        <td className="h-10 px-3 text-right">
+                          <Valor valor={m.quantidade.media} unidade={m.unidade} casas={casas} />
+                        </td>
+                        <td className="h-10 px-3 text-right">
+                          <Moda r={m.quantidade} unidade={m.unidade} casas={casas} />
+                        </td>
+                        <td className="h-10 px-3 text-right">
+                          {m.custo ? (
+                            m.custo.moda === null ? <span className="text-xs text-muted">sem moda</span> : <Moeda valor={m.custo.moda} />
+                          ) : (
+                            <NaoIdentificado />
+                          )}
+                        </td>
+                      </>
+                    ) : null}
                   </tr>
                   {expandido ? (
                     <tr className="border-t border-border bg-background">
-                      <td colSpan={8} className="px-3 py-3">
+                      <td colSpan={estatisticas ? 9 : 6} className="px-3 py-3">
                         <table className="w-full text-left">
                           <caption className="sr-only">Uso de {m.descricao} em cada obra</caption>
                           <thead className="text-xs text-muted">
@@ -208,7 +232,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                               <th className="px-2 py-1 font-medium">Obra</th>
                               <th className="px-2 py-1 font-medium">Como está na planilha</th>
                               <th className="px-2 py-1 text-right font-medium">Quantidade</th>
-                              <th className="px-2 py-1 text-right font-medium">Taxa/m²</th>
+                              <th className="px-2 py-1 text-right font-medium">Quantidade por m² construído</th>
                               <th className="px-2 py-1 text-right font-medium">Custo unit.</th>
                               <th className="px-2 py-1 font-medium">Origem</th>
                             </tr>
@@ -228,7 +252,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
                                   <Valor valor={u.quantidade} unidade={m.unidade} casas={casas} />
                                 </td>
                                 <td className="px-2 py-1.5 text-right">
-                                  <Valor valor={u.taxaM2} unidade={`${m.unidade}/m²`} casas={3} />
+                                  <Valor valor={u.taxaM2} unidade={`${m.unidade}/m²`} casas={casasDaTaxa(m.unidade)} />
                                 </td>
                                 <td className="px-2 py-1.5 text-right">
                                   <Moeda valor={u.custoUnitario} />
@@ -253,7 +277,7 @@ export function QuadroMateriais({ materiais, comAviso = true }: { materiais: Mat
         </table>
       </div>
       <p className="text-xs text-muted">
-        Custos sem correção monetária: o ano de cada custo aparece no detalhe do material. A moda usa
+        Custos sem correção monetária: o ano de cada custo aparece no detalhe do material. A moda compara
         quantidades com 2 casas e custos ao centavo.
       </p>
     </div>

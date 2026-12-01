@@ -13,6 +13,12 @@ export function casasDaUnidade(unidade: string): number {
   return CASAS_POR_UNIDADE[unidade] ?? 2;
 }
 
+/** Taxa por m² construído: uma casa a mais que a quantidade, e no mínimo 2 para unidades inteiras. */
+export function casasDaTaxa(unidade: string): number {
+  const casas = casasDaUnidade(unidade);
+  return casas === 0 ? 2 : casas + 1;
+}
+
 const cacheFormatadores = new Map<number, Intl.NumberFormat>();
 
 export function formatarNumero(valor: number, casas = 2): string {
@@ -27,20 +33,46 @@ export function formatarNumero(valor: number, casas = 2): string {
   return f.format(valor);
 }
 
+const formatadoresLivres = new Map<number, Intl.NumberFormat>();
+
+/** Número sem casas fixas (até `maxCasas`), para valores de planilha de grandeza desconhecida. */
+export function formatarNumeroLivre(valor: number, maxCasas = 6): string {
+  let f = formatadoresLivres.get(maxCasas);
+  if (!f) {
+    f = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: maxCasas });
+    formatadoresLivres.set(maxCasas, f);
+  }
+  return f.format(valor);
+}
+
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export function formatarMoeda(valor: number): string {
   return moeda.format(valor);
 }
 
-const data = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const dataHora = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const soData = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
+/** Data com ano de 4 dígitos; texto só com data (AAAA-MM-DD) não ganha hora nem desloca o dia. */
 export function formatarData(iso: string): string {
-  return data.format(new Date(iso));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return soData.format(new Date(iso));
+  return dataHora.format(new Date(iso));
 }
 
-export function formatarPct(valor: number): string {
-  return `${formatarNumero(valor, 0)}%`;
+export function formatarPct(valor: number, casas = 0): string {
+  return `${formatarNumero(valor, casas)}%`;
 }
 
 /**

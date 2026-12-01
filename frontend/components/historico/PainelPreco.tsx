@@ -5,7 +5,7 @@ import { Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, c
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
-import { formatarData } from "@/lib/formato";
+import { formatarData, formatarNumero, formatarNumeroLivre } from "@/lib/formato";
 import { revisarPreco, type CorrecaoPreco, type PrecoDetalhe } from "@/lib/historico";
 
 type Modo = "ver" | "corrigir" | "rejeitar";
@@ -27,7 +27,7 @@ const ROTULO_CAMPO: Record<string, string> = {
 
 function valorCelula(v: string | number | boolean | null): string {
   if (v === null) return "";
-  if (typeof v === "number") return Number.isInteger(v) ? v.toLocaleString("pt-BR") : v.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
+  if (typeof v === "number") return Number.isInteger(v) ? formatarNumero(v, 0) : formatarNumeroLivre(v, 6);
   return String(v);
 }
 

@@ -11,11 +11,12 @@ import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { botao } from "@/components/ui";
 import { ProposalList } from "./ProposalList";
 import { card } from "@/components/ui";
+import { formatarNumero, formatarPct } from "@/lib/formato";
 import { Button } from "./Button";
 
-const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+const fmt = (n: number) => formatarNumero(n, 0);
 // Sem dado para calcular, o painel mostra "Não identificado", nunca zero.
-const pct = (n: number | null) => (n === null ? "Não identificado" : `${(n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
+const pct = (n: number | null) => (n === null ? "Não identificado" : formatarPct(n * 100, 1));
 const tip = { contentStyle: { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)" } };
 const axis = { stroke: "var(--muted)", fontSize: 12 };
 
@@ -116,7 +117,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
 
         <section className="grid gap-4 lg:grid-cols-3">
           <Painel2 titulo="Propostas e conversão por ano" className="lg:col-span-2">
-            <div role="img" aria-label={`Gráfico de propostas e conversão por ano. ${d.porAno.map((x) => `${x.ano}: ${fmt(x.propostas)} propostas, conversão ${x.conversao === null ? "não identificada" : `${x.conversao.toLocaleString("pt-BR")}%`}`).join("; ")}.`}>
+            <div role="img" aria-label={`Gráfico de propostas e conversão por ano. ${d.porAno.map((x) => `${x.ano}: ${fmt(x.propostas)} propostas, conversão ${x.conversao === null ? "não identificada" : formatarPct(x.conversao, 1)}`).join("; ")}.`}>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={d.porAno}>
                 <CartesianGrid stroke="var(--border)" vertical={false} />

@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/ta
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { consultarAcervo } from "@/lib/api";
+import { formatarNumero } from "@/lib/formato";
 import { ROTULO_FONTE, type ContagensObra, type HistoricoObra, type Indicador, type PaginaQuantitativos } from "@/lib/historico";
 
 const POR_PAGINA = 50;
@@ -93,7 +94,7 @@ export function HistoricoDaObra({ empresa, obraId }: { empresa: string; obraId: 
             <TabsTrigger key={a.valor} value={a.valor} className="flex-none">
               {a.rotulo}
               {a.quantidade !== null ? (
-                <span className="ml-1 text-xs text-muted tabular-nums">{a.quantidade.toLocaleString("pt-BR")}</span>
+                <span className="ml-1 text-xs text-muted tabular-nums">{formatarNumero(a.quantidade, 0)}</span>
               ) : null}
             </TabsTrigger>
           ))}

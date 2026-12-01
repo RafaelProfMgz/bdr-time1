@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { botao, campo, card, NaoIdentificado } from "@/components/ui";
 import type { EdicaoDoItem, FichaDoOrcamento, ItemManualDoOrcamento } from "@/lib/acervo";
 import { NOME_ESTATISTICA } from "@/lib/estatistica";
-import { casasDaUnidade, formatarNumero, lerNumero } from "@/lib/formato";
+import { casasDaUnidade, formatarMoeda, formatarNumero, lerNumero } from "@/lib/formato";
 
 export type Item = FichaDoOrcamento["itens"][number];
 type Origem = Item["origens"][number];
@@ -48,14 +48,61 @@ export function TabelaItens({
   const [editando, setEditando] = useState<string | null>(null);
   const [adicionando, setAdicionando] = useState(false);
   const colunas = precos ? 8 : 6;
+  const semCusto = itens.filter((item) => item.custo_unitario === null).length;
+  const avisoSemCusto = semCusto
+    ? `${semCusto} ${semCusto === 1 ? "item sem custo, fora do total" : "itens sem custo, fora do total"}`
+    : null;
 
   return (
     <div className="flex flex-col gap-3">
+      <ul aria-labelledby={idTitulo} className="flex flex-col gap-2 md:hidden print:hidden">
+        {itens.map((item, i) =>
+          editando === item.id ? (
+            <CartaoEmEdicao
+              key={item.id}
+              item={item}
+              numero={i + 1}
+              precos={precos}
+              ocupado={acoes.ocupado}
+              aoCancelar={() => setEditando(null)}
+              aoSalvar={async (dados) => {
+                if (await acoes.aoEditar(item.id, dados)) setEditando(null);
+              }}
+            />
+          ) : (
+            <Cartao
+              key={item.id}
+              item={item}
+              numero={i + 1}
+              precos={precos}
+              ocupado={acoes.ocupado || editando !== null}
+              aoEditar={() => setEditando(item.id)}
+              aoRemover={() => acoes.aoRemover(item)}
+            />
+          ),
+        )}
+        {!itens.length ? (
+          <li className={`${card} p-4 text-center text-muted`}>Este orçamento ainda não tem itens. Adicione o primeiro abaixo.</li>
+        ) : null}
+        {precos ? (
+          <li className={`${card} flex flex-col gap-1 bg-surface-muted/60 p-3`}>
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="font-semibold">Custo total</span>
+              <span className="text-base font-semibold whitespace-nowrap tabular-nums">
+                {total === null ? <NaoIdentificado /> : formatarMoeda(Number(total))}
+              </span>
+            </p>
+            <p className="text-xs text-muted">Soma dos itens com custo informado</p>
+            {avisoSemCusto ? <p className="text-xs text-warning">{avisoSemCusto}</p> : null}
+          </li>
+        ) : null}
+      </ul>
+
       <div
         role="region"
         aria-labelledby={idTitulo}
         tabIndex={0}
-        className={`${card} overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+        className={`${card} hidden overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:block print:block`}
       >
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <caption className="sr-only">
@@ -74,10 +121,10 @@ export function TabelaItens({
               {precos ? (
                 <>
                   <th scope="col" className={`${rotuloTabela} text-right`}>
-                    <abbr title="Custo unitário em reais" className="no-underline">Custo unit. (R$)</abbr>
+                    <abbr title="Custo unitário, em reais" className="no-underline">Custo unit.</abbr>
                   </th>
                   <th scope="col" className={`${rotuloTabela} text-right`}>
-                    <abbr title="Custo total em reais (quantidade × custo unitário)" className="no-underline">Custo total (R$)</abbr>
+                    <abbr title="Custo total, em reais (quantidade × custo unitário)" className="no-underline">Custo total</abbr>
                   </th>
                 </>
               ) : null}
@@ -128,10 +175,11 @@ export function TabelaItens({
                   Custo total
                 </th>
                 <td className="px-3 py-2.5 text-right text-base font-semibold whitespace-nowrap tabular-nums">
-                  {total === null ? <NaoIdentificado /> : formatarNumero(Number(total), 2)}
+                  {total === null ? <NaoIdentificado /> : formatarMoeda(Number(total))}
                 </td>
                 <td colSpan={2} className="px-3 py-2.5 text-xs text-muted">
                   Soma dos itens com custo informado
+                  {avisoSemCusto ? <span className="mt-0.5 block text-warning">{avisoSemCusto}</span> : null}
                 </td>
               </tr>
             </tfoot>
@@ -194,10 +242,10 @@ function Linha({
       {precos ? (
         <>
           <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-            {item.custo_unitario === null ? <NaoIdentificado /> : formatarNumero(Number(item.custo_unitario), 2)}
+            {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
           </td>
           <td className="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">
-            {valorSubtotal === null ? <NaoIdentificado /> : formatarNumero(valorSubtotal, 2)}
+            {valorSubtotal === null ? <NaoIdentificado /> : formatarMoeda(valorSubtotal)}
           </td>
         </>
       ) : null}
@@ -230,6 +278,70 @@ function Linha({
   );
 }
 
+function Cartao({
+  item,
+  numero,
+  precos,
+  ocupado,
+  aoEditar,
+  aoRemover,
+}: {
+  item: Item;
+  numero: number;
+  precos: boolean;
+  ocupado: boolean;
+  aoEditar: () => void;
+  aoRemover: () => void;
+}) {
+  const valorSubtotal = subtotal(item);
+  return (
+    <li className={`${card} flex flex-col gap-2 p-3`}>
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 w-6 shrink-0 text-right text-xs text-muted tabular-nums">{numero}</span>
+        <div className="min-w-0">
+          <p className="font-medium wrap-anywhere">{item.descricao}</p>
+          <Calculo item={item} precos={precos} />
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border pt-2">
+        <dt className="text-muted">Unidade</dt>
+        <dd className="text-right">{item.unidade || <NaoIdentificado />}</dd>
+        <dt className="text-muted">Quantidade</dt>
+        <dd className="text-right tabular-nums">{formatarNumero(Number(item.quantidade), casasDaUnidade(item.unidade))}</dd>
+        {precos ? (
+          <>
+            <dt className="text-muted">Custo unit.</dt>
+            <dd className="text-right tabular-nums">
+              {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
+            </dd>
+            <dt className="text-muted">Custo total</dt>
+            <dd className="text-right font-medium tabular-nums">
+              {valorSubtotal === null ? <NaoIdentificado /> : formatarMoeda(valorSubtotal)}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      <div className="border-t border-border pt-2">
+        <Origens item={item} />
+      </div>
+      <div className="no-print flex gap-2 border-t border-border pt-2">
+        <button type="button" onClick={aoEditar} disabled={ocupado} className={botao.secundario} aria-label={`Editar item ${numero}: ${item.descricao}`}>
+          Editar
+        </button>
+        <button
+          type="button"
+          onClick={aoRemover}
+          disabled={ocupado}
+          className={`${botao.secundario} text-danger`}
+          aria-label={`Remover item ${numero}: ${item.descricao}`}
+        >
+          Remover
+        </button>
+      </div>
+    </li>
+  );
+}
+
 type Erros = Partial<Record<"descricao" | "unidade" | "quantidade" | "custo", string>>;
 
 function validar(valores: { descricao: string; unidade: string; quantidade: string; custo: string }) {
@@ -250,22 +362,17 @@ function Erro({ id, texto }: { id: string; texto?: string }) {
   );
 }
 
-function LinhaEmEdicao({
+function useEdicaoDoItem({
   item,
-  numero,
   precos,
-  ocupado,
   aoCancelar,
   aoSalvar,
 }: {
   item: Item;
-  numero: number;
   precos: boolean;
-  ocupado: boolean;
   aoCancelar: () => void;
   aoSalvar: (dados: EdicaoDoItem) => Promise<void>;
 }) {
-  const id = useId();
   const casas = Math.max(casasDaUnidade(item.unidade), 2);
   const [valores, setValores] = useState({
     descricao: item.descricao,
@@ -302,6 +409,72 @@ function LinhaEmEdicao({
       void salvar();
     }
   };
+
+  return { valores, erros, mudar, salvar, teclas };
+}
+
+type PropsEdicao = {
+  item: Item;
+  numero: number;
+  precos: boolean;
+  ocupado: boolean;
+  aoCancelar: () => void;
+  aoSalvar: (dados: EdicaoDoItem) => Promise<void>;
+};
+
+function CartaoEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: PropsEdicao) {
+  const id = useId();
+  const { valores, erros, mudar, salvar, teclas } = useEdicaoDoItem({ item, precos, aoCancelar, aoSalvar });
+  const entrada = (
+    nome: keyof typeof valores,
+    rotulo: string,
+    extra: { erro?: keyof Erros; decimal?: boolean; largura?: string; maxLength?: number; placeholder?: string },
+  ) => {
+    const erro = extra.erro ? erros[extra.erro] : undefined;
+    return (
+      <div className={`flex flex-col gap-1 ${extra.largura ?? ""}`}>
+        <label htmlFor={`${id}-${nome}`} className="text-xs font-medium">{rotulo}</label>
+        <input
+          id={`${id}-${nome}`}
+          value={valores[nome]}
+          onChange={mudar(nome)}
+          maxLength={extra.maxLength}
+          placeholder={extra.placeholder}
+          inputMode={extra.decimal ? "decimal" : undefined}
+          aria-invalid={Boolean(erro)}
+          aria-describedby={erro ? `${id}-${nome}-erro` : undefined}
+          className={`${campo} h-11 w-full min-w-0 ${extra.decimal ? "text-right tabular-nums" : ""}`}
+        />
+        <Erro id={`${id}-${nome}-erro`} texto={erro} />
+      </div>
+    );
+  };
+
+  return (
+    <li className={`${card} flex flex-col gap-3 border-primary p-3`} onKeyDown={teclas}>
+      <p className="text-xs text-muted">Editando o item {numero}</p>
+      {entrada("descricao", "Descrição", { erro: "descricao", maxLength: 255 })}
+      <div className="grid grid-cols-2 gap-3">
+        {entrada("unidade", "Unidade", { erro: "unidade", maxLength: 20 })}
+        {entrada("quantidade", "Quantidade", { erro: "quantidade", decimal: true })}
+        {precos ? entrada("custo", "Custo unit. em R$", { erro: "custo", decimal: true, placeholder: "não identificado" }) : null}
+      </div>
+      <Origens item={item} />
+      <div className="flex gap-2">
+        <button type="button" onClick={() => void salvar()} disabled={ocupado} className={botao.primario}>
+          {ocupado ? "Salvando…" : "Salvar"}
+        </button>
+        <button type="button" onClick={aoCancelar} disabled={ocupado} className={botao.secundario}>
+          Cancelar
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function LinhaEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: PropsEdicao) {
+  const id = useId();
+  const { valores, erros, mudar, salvar, teclas } = useEdicaoDoItem({ item, precos, aoCancelar, aoSalvar });
 
   return (
     <tr className="border-t border-border bg-primary-soft/40 align-top" onKeyDown={teclas}>
