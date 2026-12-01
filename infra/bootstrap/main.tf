@@ -1,5 +1,5 @@
-# Cria o bucket S3 que guarda o state do Terraform. Rodar uma única vez por conta AWS.
-# O state deste bootstrap fica local (é só um bucket).
+# Cria o bucket S3 que guarda o state do Terraform e a role OIDC do deploy pelo GitHub Actions.
+# Rodar uma vez por conta AWS (e de novo quando a role mudar). O state deste bootstrap fica local.
 
 terraform {
   required_version = ">= 1.10"
@@ -54,6 +54,24 @@ resource "aws_s3_bucket_public_access_block" "state" {
   restrict_public_buckets = true
 }
 
+variable "github_oidc_provider_arn" {
+  description = "ARN do provider OIDC do GitHub, se a conta já tiver um. Vazio = criar."
+  type        = string
+  default     = ""
+}
+
+# Role do deploy pelo GitHub Actions (.github/workflows/deploy-backend.yml).
+module "github_oidc" {
+  source            = "../modules/github-oidc"
+  aws_region        = var.aws_region
+  state_bucket      = aws_s3_bucket.state.bucket
+  oidc_provider_arn = var.github_oidc_provider_arn
+}
+
 output "state_bucket" {
   value = aws_s3_bucket.state.bucket
+}
+
+output "github_deploy_role_arn" {
+  value = module.github_oidc.role_arn
 }
