@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { taxaConversao, prazoMedioDias, contarPor, conversaoPor, volumeInformado, GANHAS, PERDIDAS, ABERTAS } from "@/lib/comercial/metrics";
 import { daApi, filtrarPropostas, type FiltroPropostas, type PropostaDaApi, type PropostaDetalhada } from "@/lib/comercial/proposal-details";
 import { useConsultaAcervo } from "@/lib/acervo";
@@ -19,6 +19,19 @@ const fmt = (n: number) => formatarNumero(n, 0);
 const pct = (n: number | null) => (n === null ? "Não identificado" : formatarPct(n * 100, 1));
 const tip = { contentStyle: { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)" } };
 const axis = { stroke: "var(--muted)", fontSize: 12 };
+
+const MOVIMENTO_REDUZIDO = "(prefers-reduced-motion: reduce)";
+function useAnimarGraficos() {
+  return !useSyncExternalStore(
+    (aviso) => {
+      const lista = window.matchMedia(MOVIMENTO_REDUZIDO);
+      lista.addEventListener("change", aviso);
+      return () => lista.removeEventListener("change", aviso);
+    },
+    () => window.matchMedia(MOVIMENTO_REDUZIDO).matches,
+    () => true,
+  );
+}
 
 export function PainelComercial() {
   const empresa = empresaAtiva(useSessao());
@@ -43,6 +56,7 @@ function Estado({ children, erro }: { children: ReactNode; erro?: boolean }) {
 }
 
 function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
+  const animar = useAnimarGraficos();
   const ANOS = useMemo(() => [...new Set(propostas.map((p) => p.ano))].sort(), [propostas]);
   const searchParams = useSearchParams();
   const anoSolicitado = Number(searchParams.get("ano"));
@@ -118,23 +132,28 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
         <section className="grid gap-4 lg:grid-cols-3">
           <Painel2 titulo="Propostas e conversão por ano" className="lg:col-span-2">
             <div role="img" aria-label={`Gráfico de propostas e conversão por ano. ${d.porAno.map((x) => `${x.ano}: ${fmt(x.propostas)} propostas, conversão ${x.conversao === null ? "não identificada" : formatarPct(x.conversao, 1)}`).join("; ")}.`}>
-            <ResponsiveContainer width="100%" height={260}>
+            <p className="mb-1 text-xs font-medium text-muted">Propostas por ano</p>
+            <ResponsiveContainer width="100%" height={220}>
               <BarChart data={d.porAno}>
                 <CartesianGrid stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="ano" {...axis} />
                 <YAxis {...axis} />
                 <Tooltip {...tip} cursor={{ fill: "var(--surface-muted)" }} />
-                <Bar dataKey="propostas" name="Propostas" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="propostas" name="Propostas" radius={[4, 4, 0, 0]} isAnimationActive={animar}>
                   {d.porAno.map((x) => <Cell key={x.ano} fill={ano && String(ano) !== x.ano ? "var(--surface-muted)" : "var(--chart-1)"} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            <ResponsiveContainer width="100%" height={110}>
-              <LineChart data={d.porAno}>
-                <XAxis dataKey="ano" hide />
-                <YAxis {...axis} unit="%" width={45} />
+            <p className="mt-4 mb-1 text-xs font-medium text-muted">Taxa de conversão por ano (ganhas ÷ ganhas + perdidas)</p>
+            <ResponsiveContainer width="100%" height={170}>
+              <LineChart data={d.porAno} margin={{ top: 20, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="ano" {...axis} padding={{ left: 32, right: 32 }} />
+                <YAxis {...axis} unit="%" width={45} domain={[0, 100]} />
                 <Tooltip {...tip} formatter={(v) => [`${String(v)}%`, "Conversão"]} />
-                <Line dataKey="conversao" stroke="var(--chart-2)" strokeWidth={2.5} dot={{ r: 4 }} />
+                <Line dataKey="conversao" name="Conversão" stroke="var(--chart-2)" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={animar}>
+                  <LabelList dataKey="conversao" position="top" formatter={(v: unknown) => `${String(v)}%`} fill="var(--foreground)" fontSize={12} />
+                </Line>
               </LineChart>
             </ResponsiveContainer>
             </div>

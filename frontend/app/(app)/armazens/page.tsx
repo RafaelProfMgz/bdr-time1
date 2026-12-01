@@ -7,6 +7,7 @@ import { Alerta, AvisoHistorico, campo, card, NaoIdentificado, Texto } from "@/c
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { normalizar, num, type ArmazemResumo } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 type Ordem = "ano" | "capacidade" | "area" | "vao";
 
@@ -97,7 +98,7 @@ export default function Armazens() {
             </p>
           </section>
 
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Armazéns graneleiros do histórico">
             <table className="w-full min-w-[64rem] text-left text-sm">
               <caption className="sr-only">Armazéns graneleiros do histórico</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -138,7 +139,7 @@ export default function Armazens() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
           <p className="text-xs text-muted">
             Medidas como estão na planilha de origem, sem unidade presumida. Abra o armazém para ver os parâmetros de
             estacas, blocos, pilares, placas, túnel, telhas, estrutura metálica e demais grupos, cada um com a origem.

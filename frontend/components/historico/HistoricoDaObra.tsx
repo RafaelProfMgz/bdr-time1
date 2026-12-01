@@ -18,6 +18,7 @@ import { useConsultaAcervo } from "@/lib/acervo";
 import { consultarAcervo } from "@/lib/api";
 import { formatarNumero } from "@/lib/formato";
 import { ROTULO_FONTE, type ContagensObra, type HistoricoObra, type Indicador, type PaginaQuantitativos } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const POR_PAGINA = 50;
 
@@ -162,7 +163,7 @@ function Custos({ historico }: { historico: HistoricoObra }) {
       <h2 id="titulo-custos" className="text-lg font-semibold">
         Custos por centro de custo
       </h2>
-      <div className={`${card} overflow-x-auto`}>
+      <TabelaRolavel rotulo="Orçado, realizado e comprometido por centro de custo">
         <table className="w-full min-w-[48rem] text-left text-sm">
           <caption className="sr-only">Orçado, realizado e comprometido por centro de custo</caption>
           <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -204,7 +205,7 @@ function Custos({ historico }: { historico: HistoricoObra }) {
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TabelaRolavel>
       <p className="text-xs text-muted">
         <OrigemValor origem={{ ...custos[0].origem, linha: custos[0].origem.linha, coluna: null }} /> e linhas seguintes.
         Total soma só as linhas com valor; linhas sem valor ficam como não identificado.
@@ -270,7 +271,7 @@ function Quantitativos({ empresa, obraId }: { empresa: string; obraId: number })
         <Carregando rotulo="Carregando quantitativos…" />
       ) : (
         <>
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Quantitativos orçados e de projeto por serviço">
             <table className="w-full min-w-[60rem] text-left text-sm">
               <caption className="sr-only">Quantitativos orçados e de projeto por serviço</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -315,7 +316,7 @@ function Quantitativos({ empresa, obraId }: { empresa: string; obraId: number })
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
           {dados.itens[0] ? (
             <p className="text-xs text-muted">
               Origem: <span className="font-mono">{dados.itens[0].origem.nome_arquivo}</span> · aba {dados.itens[0].origem.aba}.

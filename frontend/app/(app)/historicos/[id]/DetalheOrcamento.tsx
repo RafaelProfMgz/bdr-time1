@@ -259,7 +259,7 @@ function Cabecalho({
       </nav>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-w-0 basis-full flex-col gap-2 md:flex-1 md:basis-0">
           {editandoTitulo ? (
             <FormTitulo
               atual={orcamento.titulo}
@@ -294,8 +294,8 @@ function Cabecalho({
           </p>
         </div>
 
-        <div className="no-print flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
+        <div className="no-print flex w-full items-end gap-2 md:w-auto">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
             <label htmlFor={idSituacao} className="text-xs font-medium">Situação</label>
             <select
               id={idSituacao}
@@ -306,7 +306,7 @@ function Cabecalho({
                 const nova = e.target.value as SituacaoDoOrcamento;
                 void aoAlterar({ status: nova }, `Situação alterada para ${rotuloStatus(nova)}.`);
               }}
-              className={`${campo} h-10 min-w-40`}
+              className={`${campo} h-10 w-full md:min-w-40`}
             >
               {SITUACOES_DO_ORCAMENTO.map((s) => (
                 <option key={s} value={s}>{rotuloStatus(s)}</option>

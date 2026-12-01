@@ -21,6 +21,7 @@ import {
 import { casasDaUnidade, formatarNumero } from "@/lib/formato";
 import { obterObra } from "@/lib/servico";
 import type { Obra } from "@/lib/tipos";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 type Carregada = { id: string; obra: Obra | null; erro?: string };
 type Consulta = { chave: string; obras: Carregada[] };
@@ -217,7 +218,7 @@ export function Comparacao() {
             <p className={`${card} p-6 text-muted`}>Escolha pelo menos {MINIMO_COMPARACAO} obras para ver a comparação.</p>
           ) : (
             <>
-              <div className={`${card} overflow-x-auto`}>
+              <TabelaRolavel rotulo="Comparação dos dados do projeto entre as obras escolhidas">
                 <table className="w-full min-w-[40rem] text-left text-sm">
                   <caption className="sr-only">Comparação dos dados do projeto entre as obras escolhidas</caption>
                   <thead className="bg-surface-muted">
@@ -289,7 +290,7 @@ export function Comparacao() {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+              </TabelaRolavel>
 
               <section aria-labelledby="itens-comparados" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -308,7 +309,7 @@ export function Comparacao() {
                       : "Nenhum item aparece em mais de uma obra. Desmarque o filtro para ver todos."}
                   </p>
                 ) : (
-                  <div className={`${card} overflow-x-auto`}>
+                  <TabelaRolavel rotulo="Quantidades dos itens de planilha por obra">
                     <table className="w-full min-w-[40rem] text-left text-sm">
                       <caption className="sr-only">Quantidades dos itens de planilha por obra</caption>
                       <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -353,7 +354,7 @@ export function Comparacao() {
                         })}
                       </tbody>
                     </table>
-                  </div>
+                  </TabelaRolavel>
                 )}
               </section>
             </>

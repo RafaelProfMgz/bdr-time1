@@ -9,6 +9,7 @@ import { Alerta, botao, campo, card, NaoIdentificado, Texto } from "@/components
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarCnpj, normalizar, type FornecedorResumo } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 function ImportarPlanilha() {
   return (
@@ -76,7 +77,7 @@ export default function Fornecedores() {
               {filtrados.length} de {todos.length} fornecedores
             </span>
           </label>
-          <div className={`${card} overflow-x-auto`}>
+          <TabelaRolavel rotulo="Fornecedores">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <caption className="sr-only">Fornecedores</caption>
               <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
@@ -111,7 +112,7 @@ export default function Fornecedores() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
         </>
       )}
     </>
