@@ -570,7 +570,7 @@
         "properties": {
           "audio": {
             "contentMediaType": "application/octet-stream",
-            "description": "Áudio gravado no navegador, até 25 MB",
+            "description": "WAV PCM de 16 kHz, 16 bits e mono, até 5 minutos e 25 MB",
             "title": "Audio",
             "type": "string"
           }
@@ -10160,7 +10160,7 @@
     },
     "/pedidos/transcricao": {
       "post": {
-        "description": "**Permissão:** `orcamento:criar`\n\nTranscreve o áudio do pedido com Whisper rodando no backend. O áudio não é guardado.",
+        "description": "**Permissão:** `orcamento:criar`\n\nTranscreve o áudio do pedido (pt-BR) com o Amazon Transcribe Streaming. O áudio não é guardado.",
         "operationId": "transcrever_pedidos_transcricao_post",
         "parameters": [
           {

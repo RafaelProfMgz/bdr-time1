@@ -7,20 +7,6 @@ from processamento import leitura, main
 from tests.conftest import pdf, xlsx
 
 
-class _Segmento:
-    def __init__(self, texto):
-        self.text = texto
-
-
-class _Modelo:
-    def __init__(self, textos):
-        self.textos = textos
-
-    def transcribe(self, _audio, **opcoes):
-        assert opcoes["language"] == "pt"
-        return iter(_Segmento(t) for t in self.textos), None
-
-
 def enviar_arquivo(client, nome, conteudo, campo="arquivo"):
     return client.post("/v1/texto", files={campo: (nome, conteudo, "application/octet-stream")})
 
@@ -72,43 +58,6 @@ def test_campo_ausente_devolve_422_em_lista_sem_input(client):
     assert resposta.json() == {
         "detail": [{"type": "missing", "loc": ["body", "arquivo"], "msg": "Field required"}]
     }
-
-
-def test_transcricao(client, monkeypatch):
-    monkeypatch.setattr(leitura, "_whisper", lambda: _Modelo([" Silo metálico "]))
-    resposta = client.post("/v1/transcricao", files={"audio": ("fala.webm", b"x", "audio/webm")})
-    assert resposta.status_code == 200
-    assert resposta.json() == {"texto": "Silo metálico"}
-
-
-def test_transcricao_recusa_audio_vazio_grande_e_sem_fala(client, monkeypatch):
-    monkeypatch.setattr(leitura, "_whisper", lambda: _Modelo([]))
-
-    def enviar(conteudo):
-        return client.post("/v1/transcricao", files={"audio": ("f.webm", conteudo, "audio/webm")})
-
-    assert enviar(b"").json() == {"detail": "Nenhum áudio recebido."}
-    assert enviar(b"x" * (leitura.TAMANHO_MAXIMO_AUDIO + 1)).json() == {
-        "detail": "Áudio maior que 25 MB. Grave um trecho menor."
-    }
-    assert enviar(b"x").json() == {
-        "detail": "Não identifiquei fala no áudio. Grave de novo, mais perto do microfone."
-    }
-
-
-def test_sem_vaga_de_transcricao_devolve_503_com_retry_after(client, monkeypatch):
-    monkeypatch.setenv("PROCESSAMENTO_ESPERA_VAGA_SEGUNDOS", "0.05")
-    monkeypatch.setattr(leitura, "_whisper", lambda: _Modelo(["x"]))
-    ocupadas = 0
-    while main._vagas.acquire(blocking=False):
-        ocupadas += 1
-    try:
-        resposta = client.post("/v1/transcricao", files={"audio": ("f.webm", b"x", "audio/webm")})
-    finally:
-        for _ in range(ocupadas):
-            main._vagas.release()
-    assert resposta.status_code == 503
-    assert resposta.headers["retry-after"] == "5"
 
 
 def test_corpo_acima_do_limite_devolve_413(client, monkeypatch):

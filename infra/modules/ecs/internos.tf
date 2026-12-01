@@ -1,4 +1,4 @@
-# Serviços Python privados: similaridade (ranking) e processamento (PDF, planilhas, transcrição).
+# Serviços Python privados: similaridade (ranking) e processamento (PDF, planilhas, texto).
 # Sem ALB. Endereço interno pela Cloud Map (serviços criados pela CLI, como o do Meilisearch).
 # Os security groups aceitam só a API e o worker. Nenhum dos dois tem task role: não acessam
 # banco, S3, SQS nem segredos.
@@ -71,7 +71,7 @@ resource "aws_ecs_service" "similaridade" {
   }
 }
 
-# A transcrição (faster-whisper em CPU) e a leitura de PDF pedem mais CPU e memória que o resto.
+# Leitura de PDF, planilhas e texto do pedido. A transcrição de áudio é do Amazon Transcribe, chamado pela API.
 resource "aws_ecs_task_definition" "processamento" {
   family                   = "${var.name}-processamento"
   requires_compatibilities = ["FARGATE"]
@@ -86,9 +86,6 @@ resource "aws_ecs_task_definition" "processamento" {
     essential    = true
     stopTimeout  = var.processamento_stop_timeout
     portMappings = [{ containerPort = 8002, protocol = "tcp" }]
-    environment = [
-      { name = "PROCESSAMENTO_WHISPER_MODEL", value = var.whisper_model },
-    ]
     healthCheck = {
       command     = ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3).status == 200 else 1)"]
       interval    = 15

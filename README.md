@@ -14,7 +14,7 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 | Pasta | Conteúdo |
 |---|---|
 | `backend/` | API e worker em NestJS (Node 22, TypeScript, `pnpm`, Docker) e migrações Prisma (`backend/prisma/`) |
-| `workers/` | Serviços Python privados: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, transcrição). Python 3.12, `uv`, Docker |
+| `workers/` | Serviços Python privados: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, texto). Python 3.12, `uv`, Docker |
 | `indexador/` | Indexador do Meilisearch (Node, `pnpm`, contêiner próprio) |
 | `frontend/` | Next.js 16 + TypeScript (Vercel) |
 | `infra/` | Terraform da AWS (ECS Fargate, RDS, S3, SQS, Secrets Manager) |

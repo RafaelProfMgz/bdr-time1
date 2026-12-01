@@ -12,10 +12,6 @@ export class ProcessamentoHttp implements Processamento {
     return this.enviar("v1/texto", "arquivo", `arquivo${extensao}`, conteudo, this.config.timeoutTextoMs);
   }
 
-  transcrever(conteudo: Buffer) {
-    return this.enviar("v1/transcricao", "audio", "audio", conteudo, this.config.timeoutTranscricaoMs);
-  }
-
   private async enviar(
     caminho: string, campo: string, nome: string, conteudo: Buffer, timeoutMs: number,
   ): Promise<TextoDoPedido> {

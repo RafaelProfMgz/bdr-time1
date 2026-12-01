@@ -1,7 +1,7 @@
 [project]
 name = "traco-processamento"
 version = "1.0.0"
-description = "Serviço privado temporário de leitura de arquivos e transcrição de áudio do pedido (Traço)"
+description = "Serviço privado temporário de leitura de arquivos do pedido (Traço)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -12,7 +12,6 @@ dependencies = [
     "pdfplumber>=0.11",
     "pypdfium2>=5",
     "openpyxl>=3.1",
-    "faster-whisper>=1.1",
 ]
 
 [dependency-groups]

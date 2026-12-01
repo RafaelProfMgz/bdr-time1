@@ -57,7 +57,7 @@ Ledger vivo: `docs/api/ledger-migracao.md`.
 ## Corte (decisão do usuário)
 
 - Não há convivência: o backend Python deixou de existir e o NestJS sobe no lugar dele no mesmo deploy, na mesma porta (8000) e com o mesmo contrato.
-- Estrutura final: `backend/` (NestJS), `workers/` com os serviços Python privados (`workers/similaridade/` com sklearn e `workers/processamento/` com PDF, planilhas e transcrição), `indexador/` (Node, contêiner próprio) e `frontend/`.
+- Estrutura final: `backend/` (NestJS), `workers/` com os serviços Python privados (`workers/similaridade/` com sklearn e `workers/processamento/` com PDF, planilhas e texto; a transcrição é do Amazon Transcribe Streaming, chamado pela API), `indexador/` (Node, contêiner próprio) e `frontend/`.
 - O indexador do Meilisearch tem pasta e contêiner próprios e roda de tempos em tempos, fora da API.
 
 ## Banco

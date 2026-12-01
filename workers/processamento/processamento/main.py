@@ -1,8 +1,7 @@
-import threading
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -95,9 +94,6 @@ async def entrada_invalida(_: Request, erro: RequestValidationError) -> JSONResp
     return JSONResponse({"detail": jsonable_encoder(detalhe)}, status_code=422)
 
 
-_vagas = threading.BoundedSemaphore(configuracao().max_transcricoes)
-
-
 @app.get("/health", response_model=RespostaSaude)
 def health() -> RespostaSaude:
     return RespostaSaude(status="ok")
@@ -113,18 +109,3 @@ def texto(arquivo: Annotated[UploadFile, File()]) -> TextoDoPedido:
 def documento_com_origem(arquivo: Annotated[UploadFile, File()]) -> documento.Documento:
     conteudo = arquivo.file.read(leitura.TAMANHO_MAXIMO + 1)
     return documento.ler_documento(arquivo.filename or "", conteudo)
-
-
-@app.post("/v1/transcricao", response_model=TextoDoPedido)
-def transcricao(audio: Annotated[UploadFile, File()]) -> TextoDoPedido:
-    conteudo = audio.file.read(leitura.TAMANHO_MAXIMO_AUDIO + 1)
-    if not _vagas.acquire(timeout=configuracao().espera_vaga_segundos):
-        raise HTTPException(
-            status_code=503,
-            detail="Serviço de transcrição ocupado.",
-            headers={"Retry-After": "5"},
-        )
-    try:
-        return TextoDoPedido(texto=leitura.transcrever(conteudo))
-    finally:
-        _vagas.release()

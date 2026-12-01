@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { ArquivoInvalido, ProcessamentoIndisponivel } from "../domain/pedido";
 import { ProcessamentoHttp } from "./processamento-http";
 
-const CONFIG = { url: "http://processamento:8002/", timeoutTextoMs: 1000, timeoutTranscricaoMs: 5000 };
+const CONFIG = { url: "http://processamento:8002/", timeoutTextoMs: 1000 };
 
 type Chamada = { url: string; form: FormData; redirect?: string; sinal?: AbortSignal | null };
 
@@ -28,14 +28,6 @@ test("texto envia o arquivo com a extensão e devolve o texto", async () => {
   assert.equal(arquivo.name, "arquivo.pdf");
   assert.equal(await arquivo.text(), "conteudo");
   assert.ok(chamada.sinal);
-});
-
-test("transcrever envia o áudio no campo audio", async () => {
-  const { chamadas, cliente } = http(() => json({ texto: "falado" }));
-  assert.deepEqual(await cliente.transcrever(Buffer.from([1, 2, 3])), { texto: "falado" });
-  assert.equal(chamadas[0].url, "http://processamento:8002/v1/transcricao");
-  const audio = chamadas[0].form.get("audio") as File;
-  assert.deepEqual(new Uint8Array(await audio.arrayBuffer()), new Uint8Array([1, 2, 3]));
 });
 
 test("422 com detail em texto vira ArquivoInvalido com a mesma mensagem", async () => {
@@ -67,7 +59,7 @@ test("falhas e respostas fora do contrato são indisponibilidade", async () => {
 test("sem URL configurada não chama ninguém", async () => {
   const chamadas: unknown[] = [];
   const cliente = new ProcessamentoHttp({ ...CONFIG, url: undefined }, (async () => { chamadas.push(1); return json({}); }) as typeof fetch);
-  await assert.rejects(cliente.transcrever(Buffer.from("x")), ProcessamentoIndisponivel);
+  await assert.rejects(cliente.texto(".txt", Buffer.from("x")), ProcessamentoIndisponivel);
   assert.deepEqual(chamadas, []);
 });
 

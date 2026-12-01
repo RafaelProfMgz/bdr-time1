@@ -117,7 +117,7 @@ flowchart LR
 ## Fase 5 — Migrar processamento de arquivos, indexação e filas
 
 1. **Portar a entrada do pedido.** No NestJS, validar formatos e tamanho, controlar upload, tratar falhas e compor a resposta. Testar parsing de CSV, XLSX e PDF com os arquivos da referência, preservando valores calculados, páginas, linhas, codificação e erros atuais.
-2. **Isolar transformações técnicas durante a transição.** Manter o `faster-whisper` e parsers Python necessários num processo técnico temporário, separado do ranking. O NestJS controla autorização, estado e persistência. Na validação de paridade, decidir quais parsers passam para Node e qual runtime executará a transcrição em definitivo. Preservar transcrição no próprio ambiente, sem enviar áudio a um provedor externo.
+2. **Isolar transformações técnicas durante a transição.** Manter os parsers Python necessários num processo técnico temporário, separado do ranking. O NestJS controla autorização, estado e persistência. Na validação de paridade, decidir quais parsers passam para Node. A transcrição de áudio é da fase 7 (Amazon Transcribe Streaming) e não passa por esse processo.
 3. **Migrar os comandos de operação.** Inventariar importação de obras, planilhas de gestão, extração de texto, seeds locais e reindexação. Transferir regras de vínculo, deduplicação e escrita para módulos ou comandos NestJS e reconciliar contagens e totais com os resultados do legado.
 4. **Implementar o worker NestJS sem duplicar consumidores.** Preservar formato das mensagens SQS, política de visibilidade e DLQ. Confirmar a mensagem após sucesso durável. Validar reentrega e idempotência. Durante a troca, drenar o consumidor anterior antes de ativar o novo para a mesma função.
 5. **Migrar a indexação com reconciliação.** Reaproveitar marcadores de indexação, validar IDs determinísticos e produzir índices de homologação separados. Comparar contagem por empresa, filtros e resultados. Trocar o índice ativo após validação e manter o índice anterior disponível para rollback durante a janela acordada.
@@ -141,25 +141,23 @@ flowchart LR
 3. Simular failover do PostgreSQL e encerrar um worker com uma mensagem em processamento. Conferir reconexão, isolamento por empresa, retomada de tarefas e ausência de perda ou duplicação de escritas confirmadas.
 4. Registrar janela de interrupção por operação, erros, p95, atraso de fila, tempo de reposição de réplica e capacidade remanescente. Acordar limites com base no tráfego medido na fase 0. Bloquear a promoção se a queda de um contêiner crítico derrubar o serviço inteiro, se uma falha se propagar para operações independentes ou se houver perda de dados.
 
-## Fase 7 — Transcrição com Amazon Transcribe
+## Fase 7 — Transcrição com Amazon Transcribe Streaming
 
-Prioridade média, depois da troca de tráfego. Hoje o áudio é transcrito pelo Whisper no serviço privado `workers/processamento` (rota pública `POST /pedidos/transcricao`). Esta fase acrescenta o Amazon Transcribe como provedor configurável, sem rodar reconhecimento de fala na API, e mantém o texto para revisão antes de buscar obras ou gerar orçamento. O assistente Amazon Nova 2 Lite continua só interpretando o pedido depois da transcrição.
+Feita. O áudio gravado é transcrito pelo Amazon Transcribe Streaming, chamado pela API em `POST /pedidos/transcricao`. Nenhum reconhecimento de fala roda nos contêineres: o `faster-whisper` saiu do `workers/processamento`. O texto volta para o campo do pedido, para revisão antes de buscar obras ou gerar orçamento. O assistente Amazon Nova 2 Lite continua só interpretando o pedido depois da transcrição.
 
-**Escopo.** Só gravações concluídas, sem transcrição ao vivo. Provedor por configuração: `whisper` ou `amazon_transcribe`, com o Whisper mantido para reversão. Limites atuais: até 5 minutos e 25 MB, validados também no backend. Nenhuma troca silenciosa de provedor depois de falha. Fora do escopo: transcrição ao vivo, conversa por voz, síntese de fala e envio automático de propostas.
+**Escopo.** Gravações concluídas, enviadas de uma vez e transcritas por streaming (HTTP/2). Sem bucket S3, sem tabela de tarefas, sem migração e sem job de limpeza: o áudio não é guardado em lugar nenhum. Sem provedor alternativo nem reversão para o Whisper. Fora do escopo: transcrição ao vivo no navegador, conversa por voz, síntese de fala e envio automático de propostas.
 
-1. **Decidir com o usuário.** Região AWS, retenção dos arquivos temporários, limites de uso e orçamento operacional. Sem essa decisão, nada é criado na AWS.
-2. **Infra.** Bucket S3 privado e criptografado só para áudio temporário, com regra de ciclo de vida conforme a retenção. Permissões IAM da tarefa da API restritas ao Transcribe e a esse bucket. Credenciais só pela função IAM.
-3. **Contrato e registro.** Tarefa de transcrição persistida (migração Prisma) com empresa, solicitante, estado (`aguardando`, `processando`, `concluido`, `falhou`), duração e provedor. Início idempotente por hash do áudio e solicitante, para não criar tarefa nem cobrança duplicada. Consulta do estado e do texto só pela empresa e pelo usuário autorizado, com RLS.
-4. **Fluxo.** O backend valida autenticação, empresa, permissão, formato, tamanho e duração; grava o áudio no bucket; inicia a tarefa no Transcribe (`pt-BR`) e devolve o identificador interno. O frontend acompanha o estado e recebe o texto no campo do pedido. Formatos do `MediaRecorder` são validados e convertidos quando o Transcribe não aceitar.
-5. **Falhas.** Indisponibilidade, limite de espera, áudio sem fala e falha de processamento viram mensagens compreensíveis. Abandonar a espera no frontend não é apresentado como cancelamento da cobrança.
-6. **Limpeza.** Um job remove os arquivos temporários no prazo definido e reconcilia tarefas abandonadas.
-7. **Interface e docs.** Progresso, erros e opção de abandonar a espera no `frontend/components/CampoPedido.tsx` e em `frontend/lib/servico.ts`. Textos sobre onde o áudio é processado.
-8. **Observabilidade.** Duração processada, latência, falhas e consumo por empresa, sem registrar áudio, transcrição ou URL assinada em log.
-9. **Validação.** Ambiente AWS isolado antes de habilitar em produção. Gravações reais com termos de construção, localidades, números e unidades.
+1. **Decisões fixas.** Idioma `pt-BR`. Região de `TRANSCRIBE_REGION`, que cai em `AWS_REGION`, depois em `BEDROCK_REGION` e por fim em `us-east-1`. Prazo da chamada em `TRANSCRIBE_TIMEOUT_MS` (120 s por padrão). Credenciais só pela função IAM da tarefa da API.
+2. **Formato.** O Transcribe Streaming aceita `pcm`, `flac` e `ogg-opus`, não o `webm` do `MediaRecorder`. O frontend grava PCM de 16 kHz, 16 bits e mono pela Web Audio e envia WAV. O backend valida o cabeçalho (PCM, 16 kHz, mono, 16 bits), recusa o resto com 422 e envia só as amostras ao Transcribe, em blocos de 100 ms. Sem ffmpeg.
+3. **Limites.** Até 5 minutos e 25 MB, validados no backend. Áudio vazio, fora do formato ou longo demais: 422 com mensagem clara. Sem fala reconhecida: 422, nunca texto vazio.
+4. **Falhas.** Transcribe indisponível, sem credencial (ambiente local) ou fora do prazo: 503 com `{"detail": ...}`. Não há troca silenciosa de provedor. Nem o áudio nem a transcrição vão para o log.
+5. **IAM.** A task role da API ganha `transcribe:StartStreamTranscription`, que não aceita restrição por recurso. A saída HTTPS (443) da API já cobre o endpoint do Transcribe.
+6. **Custo.** Cerca de US$ 0,024 por minuto de áudio transcrito.
+7. **Validação.** Antes de habilitar em produção, rodar gravações reais em homologação com termos de construção, localidades, números e unidades, e confirmar o envio mais rápido que o tempo real em áudios de 5 minutos.
 
-**Critérios de aceite.** Áudio em português retorna texto editável; nenhuma busca ou orçamento é enviado sozinho; outra empresa ou usuário sem permissão não acessa tarefa nem resultado; repetir a solicitação não duplica tarefa; áudio inválido, longo demais ou sem fala tem mensagem clara; arquivos temporários somem no prazo; testes cobrem autorização, estados, falhas, repetição e limpeza; a configuração volta ao Whisper.
+**Critérios de aceite.** Áudio em português retorna texto editável; nenhuma busca ou orçamento é enviado sozinho; outra empresa ou usuário sem permissão não transcreve; áudio inválido, longo demais ou sem fala tem mensagem clara; testes cobrem validação do WAV, limites, sem fala, indisponibilidade, permissão e ausência de empresa.
 
-**Dependências.** Ambiente AWS de testes, permissões IAM, bucket privado e decisão de orçamento e retenção, todos com o usuário. Referências: [idiomas do Amazon Transcribe](https://docs.aws.amazon.com/transcribe/latest/dg/supported-languages.html) e [modalidades do Amazon Nova](https://docs.aws.amazon.com/nova/latest/nova2-userguide/what-is-nova-2.html).
+**Dependências.** `terraform apply` pelo usuário para a nova permissão da role antes do deploy, que leva front e back juntos. Referências: [idiomas do Amazon Transcribe](https://docs.aws.amazon.com/transcribe/latest/dg/supported-languages.html) e [modalidades do Amazon Nova](https://docs.aws.amazon.com/nova/latest/nova2-userguide/what-is-nova-2.html).
 
 ## Riscos e condições para avançar
 

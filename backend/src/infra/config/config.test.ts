@@ -168,7 +168,6 @@ test("processamento e endpoint público do S3 usam os padrões dos módulos sem 
   const config = readConfig(env, missingFile);
   assert.equal(config.processamentoUrl, undefined);
   assert.equal(config.processamentoTimeoutMs, 30_000);
-  assert.equal(config.processamentoTranscricaoTimeoutMs, 300_000);
   assert.equal(config.s3EndpointPublico, undefined);
 });
 
@@ -182,12 +181,25 @@ test("PROCESSAMENTO_URL é normalizada e recusa credenciais, consulta e esquema 
 });
 
 test("prazos do processamento são inteiros dentro da faixa", () => {
-  const config = readConfig({ ...env, PROCESSAMENTO_TIMEOUT_MS: "9000", PROCESSAMENTO_TRANSCRICAO_TIMEOUT_MS: "600000" }, missingFile);
-  assert.deepEqual([config.processamentoTimeoutMs, config.processamentoTranscricaoTimeoutMs], [9000, 600_000]);
-  for (const name of ["PROCESSAMENTO_TIMEOUT_MS", "PROCESSAMENTO_TRANSCRICAO_TIMEOUT_MS"]) {
-    for (const value of ["0", "1800001", "5s", ""]) {
-      assert.throws(() => readConfig({ ...env, [name]: value }, missingFile), new RegExp(name), `${name}=${value}`);
-    }
+  assert.equal(readConfig({ ...env, PROCESSAMENTO_TIMEOUT_MS: "9000" }, missingFile).processamentoTimeoutMs, 9000);
+  for (const value of ["0", "1800001", "5s", ""]) {
+    assert.throws(() => readConfig({ ...env, PROCESSAMENTO_TIMEOUT_MS: value }, missingFile), /PROCESSAMENTO_TIMEOUT_MS/, value);
+  }
+});
+
+test("Transcribe usa a região da AWS, depois a do Bedrock, e valida região e prazo", () => {
+  const padrao = readConfig(env, missingFile);
+  assert.deepEqual([padrao.transcribeRegion, padrao.transcribeTimeoutMs], ["us-east-1", 120_000]);
+  assert.equal(readConfig({ ...env, BEDROCK_REGION: "sa-east-1" }, missingFile).transcribeRegion, "sa-east-1");
+  assert.equal(readConfig({ ...env, BEDROCK_REGION: "sa-east-1", AWS_REGION: "us-west-2" }, missingFile).transcribeRegion, "us-west-2");
+  const propria = readConfig({
+    ...env, AWS_REGION: "us-west-2", TRANSCRIBE_REGION: " eu-west-1 ", TRANSCRIBE_TIMEOUT_MS: "30000",
+  }, missingFile);
+  assert.deepEqual([propria.transcribeRegion, propria.transcribeTimeoutMs], ["eu-west-1", 30_000]);
+  assert.equal(readConfig({ ...env, TRANSCRIBE_REGION: "  " }, missingFile).transcribeRegion, "us-east-1");
+  assert.throws(() => readConfig({ ...env, TRANSCRIBE_REGION: "Brasil" }, missingFile), /TRANSCRIBE_REGION/);
+  for (const value of ["0", "600001", "2m", ""]) {
+    assert.throws(() => readConfig({ ...env, TRANSCRIBE_TIMEOUT_MS: value }, missingFile), /TRANSCRIBE_TIMEOUT_MS/, value);
   }
 });
 

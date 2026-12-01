@@ -134,11 +134,10 @@ export async function lerArquivoDoPedido(empresa: string, arquivo: File): Promis
   return texto;
 }
 
-/** Converte o áudio gravado em texto. A transcrição roda no backend (o áudio não sai da BDR). */
+/** Converte em texto o WAV gravado (PCM, 16 kHz, 16 bits, mono). A API transcreve com o Amazon Transcribe e não guarda o áudio. */
 export async function transcreverAudio(empresa: string, audio: Blob): Promise<string> {
-  const tipo = audio.type.includes("ogg") ? "ogg" : audio.type.includes("mp4") ? "m4a" : "webm";
   const corpo = new FormData();
-  corpo.append("audio", audio, `pedido.${tipo}`);
+  corpo.append("audio", audio, "pedido.wav");
   const { texto } = await chamarApi<{ texto: string }>(empresa, "/pedidos/transcricao", "POST", corpo);
   return texto;
 }

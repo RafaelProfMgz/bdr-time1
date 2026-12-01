@@ -16,16 +16,17 @@ algo, nem a migração. Nada neste repositório dispara a tarefa `migrate` sozin
 | Serviço ECS `traco-hml-worker` | Mesmo serviço. Roda `node dist/src/worker/main.js` com `WORKER_NEST_ATIVO=true`, 1 tarefa, imagem da API |
 | Agendamento `traco-hml-indexador` (EventBridge Scheduler) | Roda a tarefa `traco-hml-indexador` com `--uma-vez` a cada 5 minutos (`indexador_intervalo_minutos`). A trava `pg_try_advisory_lock` do indexador impede duas execuções ao mesmo tempo: quem não obtém a trava sai com 0. O serviço contínuo do indexador Python é removido |
 | Serviço ECS `traco-hml-similaridade` | 2 tarefas, sem ALB, `http://similaridade.<namespace>:8001` (Cloud Map). Já existia no módulo `nest` e muda de endereço no Terraform com `moved`, sem recriar |
-| Serviço ECS `traco-hml-processamento` | 1 tarefa de 2 vCPU e 4 GB, sem ALB, `http://processamento.<namespace>:8002` (Cloud Map). PDF, planilhas e transcrição (faster-whisper em CPU) |
+| Serviço ECS `traco-hml-processamento` | 1 tarefa de 1 vCPU e 2 GB, sem ALB, `http://processamento.<namespace>:8002` (Cloud Map). PDF, planilhas e texto |
 | Tarefa ECS `traco-hml-migrate` | Imagem do Prisma. Só a definição existe; quem a executa é você |
 | Security groups | `ecs` vira o SG dedicado da API (mesmo nome na AWS, saída restrita a 443 e às portas internas da VPC). Novos: `worker`, `indexador`, `migrate`, `processamento`. `similaridade` e `processamento` aceitam entrada só da API e do worker. O RDS aceita 5432 da API, do worker, do indexador e da migração. O Meilisearch aceita 7700 da API e do indexador |
-| IAM | Uma execution role por serviço, cada uma lendo só os segredos que o contêiner recebe. Task roles: API (S3, SQS envio, Bedrock `InvokeModel` só no perfil `us.amazon.nova-2-lite-v1:0`), worker (S3, SQS consumo), Meilisearch (EFS). Indexador, migração, similaridade e processamento não têm task role. Similaridade e processamento não leem segredo nenhum |
+| IAM | Uma execution role por serviço, cada uma lendo só os segredos que o contêiner recebe. Task roles: API (S3, SQS envio, Bedrock `InvokeModel` só no perfil `us.amazon.nova-2-lite-v1:0`, Transcribe `StartStreamTranscription`), worker (S3, SQS consumo), Meilisearch (EFS). Indexador, migração, similaridade e processamento não têm task role. Similaridade e processamento não leem segredo nenhum |
 | ECR | `traco-hml-api`, `-indexador`, `-similaridade`, `-processamento`, `-migrate`, tags imutáveis por SHA. O worker usa a imagem da API. `traco-hml-backend` (Python) e `traco-hml-nest` saem do Terraform sem ser apagados |
 | Removidos | Módulo `nest` e o modo de convivência (peso de tráfego, regra por cabeçalho, target group paralelo), serviço do indexador Python, tarefa `meili-init` (era Python), roles `*-ecs-execution`, `*-nest-*` e `*-meili-init-task` |
 
-Custo: o item novo relevante é o `processamento` (2 vCPU e 4 GB, 24 h por dia), na ordem de
-US$ 70 por mês em Fargate x86 em `us-east-1`. Ajuste com `processamento_cpu` e
-`processamento_memory` no módulo se a transcrição não precisar disso. O agendamento do indexador
+Custo: o item novo relevante é o `processamento` (1 vCPU e 2 GB, 24 h por dia), na ordem de
+US$ 35 por mês em Fargate x86 em `us-east-1`. Ajuste com `processamento_cpu` e
+`processamento_memory` no módulo. A transcrição de áudio é cobrada pelo Amazon Transcribe
+(cerca de US$ 0,024 por minuto) e não pesa nas tarefas. O agendamento do indexador
 substitui um serviço sempre ligado por tarefas curtas.
 
 ## Antes de começar

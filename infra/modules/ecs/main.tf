@@ -29,6 +29,7 @@ locals {
     { name = "MEILI_INDEX", value = var.meili_index },
     { name = "BEDROCK_REGION", value = var.aws_region },
     { name = "BEDROCK_MODELO", value = var.bedrock_modelo },
+    { name = "TRANSCRIBE_REGION", value = var.aws_region },
   ])
 
   environment_worker = concat(local.environment_base, [
