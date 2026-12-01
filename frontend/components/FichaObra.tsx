@@ -26,7 +26,7 @@ export function FichaObra({ obra, semelhante }: { obra: Obra; semelhante?: ObraS
 
   return (
     <div className="flex flex-col gap-6">
-      <AvisoHistorico />
+      <AvisoHistorico compacto />
 
       {semelhante ? (
         <section aria-labelledby="por-que" className="flex flex-col gap-2">

@@ -198,7 +198,7 @@ export function FichaOrcamento({
         <h2 id="titulo-itens" className="text-xl font-semibold">
           Itens <span className="font-normal text-muted">({orcamento.itens.length})</span>
         </h2>
-        {orcamento.itens.length ? <AvisoHistorico /> : null}
+        {orcamento.itens.length ? <AvisoHistorico compacto /> : null}
         {precos && semCusto ? (
           <div className="no-print">
           <Alerta tom="warning" titulo={`${semCusto} ${semCusto === 1 ? "item está" : "itens estão"} sem custo unitário`}>

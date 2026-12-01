@@ -17,6 +17,8 @@ import { Button } from "./Button";
 const fmt = (n: number) => formatarNumero(n, 0);
 // Sem dado para calcular, o painel mostra "Não identificado", nunca zero.
 const pct = (n: number | null) => (n === null ? "Não identificado" : formatarPct(n * 100, 1));
+const SEM_DADO = "Não informado";
+const semDado = (linhas: { nome: string }[]) => linhas.every((l) => l.nome === SEM_DADO);
 const tip = { contentStyle: { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--foreground)" } };
 const axis = { stroke: "var(--muted)", fontSize: 12 };
 
@@ -159,11 +161,11 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
             </div>
           </Painel2>
 
-          <Painel2 titulo="Resultado das propostas">
+          <Painel2 titulo="Resultado das propostas" className="flex flex-col justify-center gap-4 [&>h2]:mb-0 [&>h2]:self-start">
             <div aria-hidden="true">
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie rootTabIndex={-1} data={d.funil} dataKey="total" nameKey="nome" innerRadius={60} outerRadius={95} paddingAngle={2} stroke="none" onClick={(x) => abrirResultado(String(x.nome))} className="cursor-pointer">
+            <ResponsiveContainer width="100%" height={260}>
+              <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                <Pie rootTabIndex={-1} data={d.funil} dataKey="total" nameKey="nome" innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="none" isAnimationActive={animar} onClick={(x) => abrirResultado(String(x.nome))} className="cursor-pointer">
                   {d.funil.map((x) => <Cell key={x.nome} fill={x.cor} />)}
                 </Pie>
                 <Tooltip {...tip} />
@@ -182,7 +184,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <Painel2 titulo="Conversão por segmento"><TabelaConv linhas={d.segmentos} onVer={(nome, ganhas) => abrirGrupo("segmento", nome, ganhas)} /></Painel2>
+          {semDado(d.segmentos) ? <CartaoVazio titulo="Conversão por segmento" convite="Preencha o segmento nas propostas para ver a conversão por segmento." /> : <Painel2 titulo="Conversão por segmento"><TabelaConv linhas={d.segmentos} onVer={(nome, ganhas) => abrirGrupo("segmento", nome, ganhas)} /></Painel2>}
           <Painel2 titulo="Conversão por categoria"><TabelaConv linhas={d.categorias} onVer={(nome, ganhas) => abrirGrupo("categoria", nome, ganhas)} /></Painel2>
         </section>
 
@@ -202,7 +204,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
               {d.estados.map((e) => <Button key={e.nome} variant="link" size="sm" className="h-auto px-0" onClick={() => abrirGrupo("estado", e.nome)} aria-label={`Ver propostas — ${e.nome}`}>{e.nome} · {fmt(e.total)}</Button>)}
             </div>
           </Painel2>
-          <Painel2 titulo="Tipo de proposta">
+          {semDado(d.tipos) ? <CartaoVazio titulo="Tipo de proposta" convite="Preencha o tipo nas propostas para ver a distribuição por tipo." /> : <Painel2 titulo="Tipo de proposta">
             <ul className="space-y-4 pt-2">
               {d.tipos.map((t) => (
                 <li key={t.nome}>
@@ -211,7 +213,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
                 </li>
               ))}
             </ul>
-          </Painel2>
+          </Painel2>}
           <Painel2 titulo="Volume das obras ganhas">
             <div className="grid gap-4 pt-2">
               <Mini rotulo="Área construída" volume={d.area} unidade="m²" propostas={d.ganhas} />
@@ -261,6 +263,15 @@ function Painel2({ titulo, children, className = "" }: { titulo: string; childre
   );
 }
 
+function CartaoVazio({ titulo, convite }: { titulo: string; convite: string }) {
+  return (
+    <section className="flex min-w-0 flex-wrap items-center gap-x-3 self-start gap-y-1 rounded-lg border border-dashed border-input px-4 py-3 text-sm">
+      <h2 className="font-medium uppercase tracking-wider text-muted text-xs">{titulo}</h2>
+      <p className="text-muted">{convite}</p>
+    </section>
+  );
+}
+
 function Mini({ rotulo, volume, unidade, propostas, divisor = 1 }: {
   rotulo: string;
   volume: ReturnType<typeof volumeInformado>;
@@ -299,7 +310,7 @@ function TabelaConv({ linhas, onVer }: { linhas: { nome: string; total: number; 
             <td className="py-2 pl-4">
               <div className="flex items-center gap-2">
                 <div className="h-1.5 flex-1 rounded-full bg-surface-muted"><div className="h-1.5 rounded-full bg-[var(--chart-2)] transition-[width] duration-300 ease-out" style={{ width: `${(l.taxa ?? 0) * 100}%` }} /></div>
-                <span className="w-14 text-right text-xs tabular-nums" title={l.taxa === null ? "Não identificado: nenhuma proposta decidida" : undefined}>{l.taxa === null ? "—" : pct(l.taxa)}</span>
+                <span className="w-14 text-right text-xs tabular-nums" title={l.taxa === null ? "Não identificado: nenhuma proposta decidida" : undefined}>{l.taxa === null ? "—" : l.taxa === 0 ? "0%" : pct(l.taxa)}</span>
               </div>
             </td>
           </tr>
