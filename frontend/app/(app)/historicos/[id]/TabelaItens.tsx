@@ -7,6 +7,7 @@ import { botao, campo, card, NaoIdentificado } from "@/components/ui";
 import { TabelaRolavel } from "@/components/TabelaRolavel";
 import type { EdicaoDoItem, FichaDoOrcamento, ItemManualDoOrcamento } from "@/lib/acervo";
 import { NOME_ESTATISTICA } from "@/lib/estatistica";
+import { rotas } from "@/lib/rotas";
 import { casasDaUnidade, formatarMoeda, formatarNumero, lerNumero } from "@/lib/formato";
 
 export type Item = FichaDoOrcamento["itens"][number];
@@ -669,7 +670,7 @@ function Calculo({ item, precos }: { item: Item; precos: boolean }) {
 function LinhaOrigem({ origem }: { origem: Origem }) {
   return (
     <>
-      <Link href={`/obras/${origem.obra_id}`} className="block break-words font-medium text-primary hover:underline" title={origem.obra_nome}>
+      <Link href={rotas.obras({ id: origem.obra_id })} className="block break-words font-medium text-primary hover:underline" title={origem.obra_nome}>
         {origem.obra_nome}
       </Link>
       <span className="block break-words text-muted" title={origem.nome_arquivo}>
