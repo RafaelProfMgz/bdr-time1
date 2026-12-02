@@ -5,11 +5,14 @@ import {
   floatPython, instrucaoDaResposta, prefixo, resumoDasObras, semPrecos, sistema, textoDaMensagem,
   quantidadeFloat, textoPython, usoDaFerramenta, type Bloco, type ContextoTecnico, type Ferramenta, type Json, type Mensagem,
 } from "../domain/assistente";
+import { aplicarBdi, calcularQuantitativo, converterUnidade } from "../domain/calculos";
 import {
-  COMPARAR_OBRAS, CONSULTAR_PRECOS, DETALHAR_OBRA, ErroFerramenta, LER_ANEXO, LIMITE_CHAMADAS, LIMITE_ITENS_OBRA,
-  MAX_RODADAS, MENSAGEM_LIMITE_CHAMADAS, OBRAS_PARECIDAS, SECAO_PRECOS, filtroDePreco, idDeObra, idsDeObras,
-  indiceDoAnexo, jsonPlano, nomeDoAnexo, notaDosAnexos, textoDoAnexo, type Anexo,
+  APLICAR_BDI, CALCULAR_QUANTITATIVO, COMPARAR_OBRAS, CONSULTAR_PRECOS, CONVERTER_UNIDADE, DETALHAR_OBRA, ErroFerramenta,
+  FERRAMENTAS_DE_CALCULO, ITENS_FALTANTES, LER_ANEXO, LIMITE_CHAMADAS, LIMITE_ITENS_OBRA, MAX_RODADAS,
+  MENSAGEM_LIMITE_CHAMADAS, OBRAS_PARECIDAS, SECAO_PRECOS, filtroDePreco, idDeObra, idsDeObras, indiceDoAnexo,
+  jsonPlano, nomeDoAnexo, notaDosAnexos, textoDoAnexo, type Anexo,
 } from "../domain/ferramentas";
+import { itensFaltantes } from "../domain/itens-faltantes";
 import {
   BuscaIndisponivel, IaErro, PERMISSAO_PLANEJAR, RankingIndisponivel, RankingNaoFinito, atributosDaObra,
   atributosDoPedido, chavesJson, medidasDoPedido, recompor, type Chaves, type ObrasSemelhantes,
@@ -51,7 +54,7 @@ export class PlanejamentoService {
   async assistente(ator: Ator, acesso: Acesso, pergunta: string, anexos: Anexo[] = []): Promise<RespostaDoAssistente> {
     const tipologias = await this.d.dados.tipologias(ator, acesso, LIMITE_TIPOLOGIAS);
     const ferramentas = this.ferramentasDaPergunta(acesso, anexos.length > 0);
-    const comPrecos = ferramentas.some(({ name }) => name === CONSULTAR_PRECOS.name);
+    const comPrecos = ferramentas.some(({ name }) => name === CONSULTAR_PRECOS.name || name === APLICAR_BDI.name);
     const instrucoes = sistema(contextoDaEmpresa(tipologias), comPrecos ? [SECAO_PRECOS] : []);
 
     const primeira = await this.d.modelo.conversar(
@@ -121,6 +124,8 @@ export class PlanejamentoService {
       ferramentas.push(DETALHAR_OBRA, COMPARAR_OBRAS);
       if (acesso.permissoes.includes("preco:ver")) ferramentas.push(CONSULTAR_PRECOS);
     }
+    ferramentas.push(...FERRAMENTAS_DE_CALCULO);
+    if (acesso.permissoes.includes("preco:ver")) ferramentas.push(APLICAR_BDI);
     if (comAnexos && this.d.anexos) ferramentas.push(LER_ANEXO);
     return ferramentas;
   }
@@ -153,6 +158,14 @@ export class PlanejamentoService {
       case COMPARAR_OBRAS.name: return this.executarComparacao(sessao, entrada);
       case CONSULTAR_PRECOS.name: return this.executarPrecos(sessao, entrada);
       case LER_ANEXO.name: return this.executarAnexo(sessao, entrada);
+      case CALCULAR_QUANTITATIVO.name: return calcularQuantitativo(entrada);
+      case CONVERTER_UNIDADE.name: return converterUnidade(entrada);
+      case ITENS_FALTANTES.name: return itensFaltantes(entrada);
+      case APLICAR_BDI.name: {
+        const bdi = aplicarBdi(entrada);
+        sessao.precosLiberados = true;
+        return bdi;
+      }
       default: throw new ErroFerramenta("ferramenta desconhecida");
     }
   }
@@ -259,7 +272,7 @@ interface Sessao {
   anexos: Anexo[];
   /** Texto já extraído de cada anexo, para não reler o mesmo arquivo na pergunta. */
   textos: Map<number, string>;
-  /** Uma consulta de preço devolveu valores: só então o comentário pode citar preço. */
+  /** Uma consulta de preço devolveu valores ou o BDI foi aplicado: só então o comentário pode citar preço. */
   precosLiberados: boolean;
 }
 

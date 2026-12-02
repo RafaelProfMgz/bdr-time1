@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AVISO_PRECO, PyFloat, type Bloco, type ContextoTecnico, type Mensagem } from "../domain/assistente";
 import {
-  COMPARAR_OBRAS, CONSULTAR_PRECOS, DETALHAR_OBRA, ErroFerramenta, LER_ANEXO, LIMITE_ITENS_OBRA, LIMITE_TEXTO_ANEXO,
-  MENSAGEM_LIMITE_CHAMADAS, OBRAS_PARECIDAS, SECAO_PRECOS, type Anexo,
+  APLICAR_BDI, CALCULAR_QUANTITATIVO, COMPARAR_OBRAS, CONSULTAR_PRECOS, CONVERTER_UNIDADE, DETALHAR_OBRA, ErroFerramenta,
+  ITENS_FALTANTES, LER_ANEXO, LIMITE_ITENS_OBRA, LIMITE_TEXTO_ANEXO, MENSAGEM_LIMITE_CHAMADAS, OBRAS_PARECIDAS, SECAO_PRECOS,
+  type Anexo,
 } from "../domain/ferramentas";
 import type { ObraReferencia } from "../domain/planejamento";
 import {
@@ -106,7 +107,8 @@ test("ferramentas: o prompt da resposta traz o id das obras quando há acervo", 
   const prompt = (modelo.chamadas[1].mensagens[0].content[0] as { text: string }).text;
   assert.match(prompt, /"obras_semelhantes": \[\{"id": 1, "nome": "Obra 1"/);
   assert.deepEqual(modelo.chamadas[1].ferramentas?.map((f) => f.name),
-    [OBRAS_PARECIDAS.name, "buscar_itens_orcados", DETALHAR_OBRA.name, COMPARAR_OBRAS.name, CONSULTAR_PRECOS.name]);
+    [OBRAS_PARECIDAS.name, "buscar_itens_orcados", DETALHAR_OBRA.name, COMPARAR_OBRAS.name, CONSULTAR_PRECOS.name,
+      CALCULAR_QUANTITATIVO.name, CONVERTER_UNIDADE.name, ITENS_FALTANTES.name, APLICAR_BDI.name]);
 });
 
 test("ferramentas: obras_parecidas sem resultado avisa em vez de devolver vazio", async () => {
@@ -372,4 +374,65 @@ test("ferramentas: isolamento, a empresa B nunca vê obra nem preço da empresa 
   assert.equal(comparacao.status, "error");
   assert.deepEqual((json(precos).precos as { preco_unitario: string }[]).map((p) => p.preco_unitario), ["999.0000"]);
   assert.ok(acervo.chamadas.every((c) => c.empresa === EMPRESA_B));
+});
+
+test("ferramentas: cálculo e itens faltantes são oferecidos sem preco:ver e devolvem a conta feita", async () => {
+  const { servico, modelo } = montar();
+  modelo.respostas.push(
+    montarBusca(),
+    usar(
+      ["q", "calcular_quantitativo", { tipo: "area", comprimento: "50", largura: "20" }],
+      ["c", "converter_unidade", { valor: "1200", de: "saca", para: "t" }],
+      ["f", "itens_faltantes", { tipologia: "Moega", itens: ["Grelha"] }],
+      ["e", "converter_unidade", { valor: "1", de: "saca", para: "m³" }],
+    ),
+    texto("Área de 1000 m²"),
+  );
+  const r = await servico.assistente(ATOR, SEM_PRECO, "galpão");
+  const nomes = modelo.chamadas[1].ferramentas?.map((f) => f.name) ?? [];
+  assert.ok([CALCULAR_QUANTITATIVO.name, CONVERTER_UNIDADE.name, ITENS_FALTANTES.name].every((n) => nomes.includes(n)));
+  assert.ok(!nomes.includes(APLICAR_BDI.name));
+  const [quantitativo, conversao, faltantes, invalida] = resultados(modelo, 2);
+  assert.deepEqual([json(quantitativo).quantidade, json(quantitativo).unidade], ["1000.0000", "m²"]);
+  assert.equal(json(conversao).resultado, "72");
+  assert.ok((json(faltantes).ja_levantados as string[]).includes("Grelha"));
+  assert.deepEqual([invalida.status, json(invalida).erro], ["error", "sem regra para converter saca (60 kg) (massa) em m³ (volume)"]);
+  assert.equal(r.resposta, "Área de 1000 m²");
+});
+
+test("ferramentas: aplicar_bdi só com preco:ver e libera o preço de venda na resposta", async () => {
+  const parcelas = { custo_direto: "1000", ac: "4", s: "0.4", r: "1.27", g: "0.4", df: "1.23", l: "7.4", i: "6.65" };
+  const sem = montar();
+  sem.modelo.respostas.push(montarBusca(), usar(["b", "aplicar_bdi", parcelas]), texto("Venda por R$ 1.235,35"));
+  const negado = await sem.servico.assistente(ATOR, SEM_PRECO, "galpão");
+  assert.equal(json(resultados(sem.modelo, 2)[0]).erro, "ferramenta desconhecida");
+  assert.equal(negado.resposta, AVISO_PRECO);
+
+  const { servico, modelo } = montar();
+  modelo.respostas.push(
+    montarBusca(),
+    usar(["x", "aplicar_bdi", { ...parcelas, i: "100" }]),
+    texto("Sem BDI, custo de R$ 1.000"),
+  );
+  const falhou = await servico.assistente(ATOR, A, "galpão");
+  assert.equal(json(resultados(modelo, 2)[0]).erro, "i deve ser menor que 100 (%)");
+  assert.equal(falhou.resposta, AVISO_PRECO);
+
+  const ok = montar();
+  ok.modelo.respostas.push(montarBusca(), usar(["b", "aplicar_bdi", parcelas]), texto("BDI 23,54%: venda por R$ 1.235,35"));
+  const r = await ok.servico.assistente(ATOR, A, "galpão");
+  const saida = json(resultados(ok.modelo, 2)[0]);
+  assert.deepEqual([saida.bdi_pct, saida.preco_venda], ["23.54", "1235.35"]);
+  assert.equal(r.resposta, "BDI 23,54%: venda por R$ 1.235,35");
+  assert.ok(ok.modelo.chamadas[0].sistema.endsWith(SECAO_PRECOS));
+});
+
+test("ferramentas: as de cálculo entram no mesmo limite de 5 chamadas", async () => {
+  const { servico, modelo } = montar();
+  const conta = (id: string): [string, string, unknown] => [id, "calcular_quantitativo", { tipo: "area", comprimento: "1", largura: "1" }];
+  modelo.respostas.push(montarBusca(), usar(conta("1"), conta("2"), conta("3"), conta("4"), conta("5"), conta("6")), texto("ok"));
+  await servico.assistente(ATOR, A, "galpão");
+  const retornos = resultados(modelo, 2);
+  assert.equal(retornos.filter((r) => r.status === undefined).length, 5);
+  assert.deepEqual(json(retornos[5]), { erro: MENSAGEM_LIMITE_CHAMADAS });
 });

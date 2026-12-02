@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ErroAcesso } from "../../empresa/domain/acesso";
 import { AVISO_PRECO, BUSCAR_ITENS, MONTAR_BUSCA, PyFloat, type ContextoTecnico } from "../domain/assistente";
-import { OBRAS_PARECIDAS } from "../domain/ferramentas";
+import { FERRAMENTAS_DE_CALCULO, OBRAS_PARECIDAS } from "../domain/ferramentas";
 import { HABILIDADES } from "../domain/habilidades";
 import {
   BuscaIndisponivel, IaErro, RankingIndisponivel, RankingNaoFinito, type Chaves, type ObraReferencia,
@@ -197,7 +197,7 @@ test("assistente: entendimento, chaves, ferramenta de itens, trava de preço e l
   assert.deepEqual(primeira.opcoes, { forcar: "montar_busca", maxTokens: 500 });
   assert.deepEqual(primeira.mensagens, [{ role: "user", content: [{ text: "Quero um galpão de 1000 m² em SP" }] }]);
 
-  assert.deepEqual(segunda.ferramentas, [OBRAS_PARECIDAS, BUSCAR_ITENS]);
+  assert.deepEqual(segunda.ferramentas, [OBRAS_PARECIDAS, BUSCAR_ITENS, ...FERRAMENTAS_DE_CALCULO]);
   assert.deepEqual(segunda.opcoes, { maxTokens: 1500 });
   const prompt = (segunda.mensagens[0].content[0] as { text: string }).text;
   assert.ok(prompt.startsWith("Resultado da busca na base da empresa (JSON abaixo)."));
@@ -225,7 +225,7 @@ test("assistente: sem projeto:ver não oferece itens e fornecedor exige insumo:v
   const { servico, modelo, itens } = montar([]);
   modelo.respostas.push(usoMontar({ tipologia: "Silo" }), { mensagem: { role: "assistant", content: [{ text: "ok" }] }, parada: "end_turn" });
   const r = await servico.assistente(ATOR, B, "silo metálico");
-  assert.deepEqual(modelo.chamadas[1].ferramentas, [OBRAS_PARECIDAS]);
+  assert.deepEqual(modelo.chamadas[1].ferramentas, [OBRAS_PARECIDAS, ...FERRAMENTAS_DE_CALCULO]);
   assert.equal(r.entendimento, "silo metálico");
   assert.equal(r.resposta, "ok");
 
