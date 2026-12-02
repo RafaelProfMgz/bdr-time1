@@ -4,12 +4,12 @@ import { FileSpreadsheet, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { CadastroFornecedor } from "@/components/historico/CadastroFornecedor";
-import { Cabecalho, Carregando } from "@/components/historico/comum";
+import { Carregando } from "@/components/historico/comum";
 import { DialogoImportar } from "@/components/historico/DialogoImportar";
 import { FichaFornecedor } from "@/components/historico/FichaFornecedor";
 import { ImportarFornecedores } from "@/components/historico/ImportarFornecedores";
+import { FraseGuia } from "@/components/guia/FraseGuia";
 import { PainelLateral } from "@/components/PainelLateral";
-import { TabelaRolavel } from "@/components/TabelaRolavel";
 import { Alerta, botao, campo, card, NaoIdentificado, Texto } from "@/components/ui";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { useConsultaAcervo } from "@/lib/acervo";
@@ -64,18 +64,32 @@ function ListaDeFornecedores() {
     );
   }, [todos, busca, situacao]);
 
+  const semPrecoTodos = useMemo(() => todos.filter((f) => f.ativo && f.n_insumos === 0), [todos]);
+  const semPrecoFiltrados = useMemo(() => filtrados.filter((f) => f.n_insumos === 0), [filtrados]);
+  const comPreco = useMemo(() => filtrados.filter((f) => f.n_insumos > 0), [filtrados]);
+  const grupos = [
+    { id: "sem-preco", titulo: "Sem preço cadastrado", itens: semPrecoFiltrados },
+    { id: "com-preco", titulo: "Com preço cadastrado", itens: comPreco },
+  ].filter((g) => g.itens.length > 0);
+
   return (
     <>
       <title>Fornecedores | TRAÇO</title>
-      <Cabecalho
-        titulo="Fornecedores"
-        descricao="Quem fornece os insumos dos seus orçamentos, com os preços cadastrados e os arquivos vinculados."
+      <FraseGuia
+        titulo={
+          !empresa || !consulta || "erro" in consulta || todos.length === 0
+            ? "Fornecedores"
+            : semPrecoTodos.length > 0
+              ? `${semPrecoTodos.length} ${semPrecoTodos.length === 1 ? "fornecedor está" : "fornecedores estão"} sem preço cadastrado.`
+              : "Todos os fornecedores têm preço cadastrado."
+        }
+        texto="Quem fornece os insumos dos seus orçamentos, com os preços cadastrados e os arquivos vinculados. Sem preço cadastrado, o fornecedor não entra na comparação: peça uma cotação ou importe a tabela dele."
         acoes={
           empresa ? (
-            <div className="flex flex-wrap gap-2">
-              <ImportarPlanilha />
+            <>
+              <ImportarPlanilha primario={semPrecoTodos.length > 0} />
               <CadastroFornecedor empresa={empresa.id} />
-            </div>
+            </>
           ) : null
         }
       />
@@ -115,7 +129,7 @@ function ListaDeFornecedores() {
                   type="button"
                   aria-pressed={situacao === valor}
                   onClick={() => setSituacao(valor)}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 max-[759px]:min-h-11 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                     situacao === valor
                       ? "border-primary bg-primary-soft text-primary-text"
                       : "border-border-input bg-surface hover:bg-surface-muted"
@@ -133,49 +147,58 @@ function ListaDeFornecedores() {
           {filtrados.length === 0 ? (
             <p className={`${card} p-6 text-muted`}>Nenhum fornecedor com esses filtros.</p>
           ) : (
-            <TabelaRolavel rotulo="Fornecedores">
-              <table className="w-full min-w-[40rem] text-left text-sm">
-                <caption className="sr-only">Fornecedores</caption>
-                <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
-                  <tr>
-                    <th scope="col" className="h-10 px-3 font-medium">Fornecedor</th>
-                    <th scope="col" className="h-10 px-3 font-medium">CNPJ</th>
-                    <th scope="col" className="h-10 px-3 font-medium">Local</th>
-                    <th scope="col" className="h-10 px-3 text-right font-medium">Insumos</th>
-                    <th scope="col" className="h-10 px-3 text-right font-medium">Arquivos</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtrados.map((f) => (
-                    <tr
-                      key={f.id}
-                      className={`relative border-t border-border transition-colors duration-150 ease-out hover:bg-surface-muted focus-within:bg-surface-muted ${
-                        selecionado === String(f.id) ? "bg-primary-soft" : ""
-                      }`}
-                    >
-                      <td className="px-3 py-2">
-                        <Link
-                          href={rotas.fornecedores({ id: f.id })}
-                          scroll={false}
-                          aria-current={selecionado === String(f.id) ? "true" : undefined}
-                          className="font-medium text-primary-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
-                        >
-                          {f.razao_social}
-                        </Link>
-                        {f.nome_fantasia ? <span className="block text-xs text-muted">{f.nome_fantasia}</span> : null}
-                        {!f.ativo ? <span className="block text-xs text-warning">inativo</span> : null}
-                      </td>
-                      <td className="px-3 py-2 font-mono text-xs"><Texto valor={formatarCnpj(f.cnpj)} /></td>
-                      <td className="px-3 py-2">
-                        {f.cidade || f.uf ? [f.cidade, f.uf].filter(Boolean).join("/") : <NaoIdentificado />}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{f.n_insumos}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{f.n_arquivos}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TabelaRolavel>
+            <div className="flex flex-col gap-8">
+              {grupos.map((g) => (
+                <section key={g.id} aria-labelledby={`grupo-${g.id}`}>
+                  <h2 id={`grupo-${g.id}`} className="mb-2 text-lg font-semibold">
+                    {g.titulo} <span className="text-sm font-normal text-muted tabular-nums">({g.itens.length})</span>
+                  </h2>
+                  <div className={`${card} overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
+                    <table className="tabela-cartoes w-full text-left text-sm">
+                      <caption className="sr-only">{g.titulo}</caption>
+                      <thead className="bg-surface-muted text-sm text-muted">
+                        <tr>
+                          <th scope="col" className="h-10 px-3 font-medium">Fornecedor</th>
+                          <th scope="col" className="h-10 px-3 font-medium">CNPJ</th>
+                          <th scope="col" className="h-10 px-3 font-medium">Local</th>
+                          <th scope="col" className="h-10 px-3 text-right font-medium">Insumos com preço</th>
+                          <th scope="col" className="h-10 px-3 text-right font-medium">Arquivos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {g.itens.map((f) => (
+                          <tr
+                            key={f.id}
+                            className={`relative border-t border-border transition-colors duration-150 ease-out hover:bg-surface-muted focus-within:bg-surface-muted ${
+                              selecionado === String(f.id) ? "bg-primary-soft" : ""
+                            }`}
+                          >
+                            <td data-label="Fornecedor" className="px-3 py-2">
+                              <Link
+                                href={rotas.fornecedores({ id: f.id })}
+                                scroll={false}
+                                aria-current={selecionado === String(f.id) ? "true" : undefined}
+                                className="inline-flex min-h-6 items-center font-medium text-primary-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+                              >
+                                {f.razao_social}
+                              </Link>
+                              {f.nome_fantasia ? <span className="block text-xs text-muted">{f.nome_fantasia}</span> : null}
+                              {!f.ativo ? <span className="block text-xs text-warning">inativo</span> : null}
+                            </td>
+                            <td data-label="CNPJ" className="px-3 py-2 font-mono text-xs"><Texto valor={formatarCnpj(f.cnpj)} /></td>
+                            <td data-label="Local" className="px-3 py-2">
+                              {f.cidade || f.uf ? [f.cidade, f.uf].filter(Boolean).join("/") : <NaoIdentificado />}
+                            </td>
+                            <td data-label="Insumos com preço" className="px-3 py-2 text-right tabular-nums">{f.n_insumos}</td>
+                            <td data-label="Arquivos" className="px-3 py-2 text-right tabular-nums">{f.n_arquivos}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ))}
+            </div>
           )}
         </>
       )}
