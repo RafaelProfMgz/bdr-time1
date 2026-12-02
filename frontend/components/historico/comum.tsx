@@ -100,7 +100,7 @@ export function Carregando({ rotulo }: { rotulo: string }) {
 export function AvisoPendentes({ quantidade }: { quantidade: number }) {
   if (!quantidade) return null;
   return (
-    <p role="note" className="rounded-md border-l-4 border-warning bg-warning-bg px-3 py-2 text-foreground">
+    <p role="note" className="rounded-lg border-l-4 border-warning bg-warning-bg px-4 py-3 text-sm text-foreground">
       <strong className="font-semibold">{quantidade} {quantidade === 1 ? "registro pendente" : "registros pendentes"} de revisão.</strong>{" "}
       Vieram das planilhas da empresa com a origem de cada valor e só entram no Planejar depois de revisados.
     </p>

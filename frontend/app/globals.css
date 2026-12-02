@@ -55,7 +55,7 @@
     --noite-border: #ffffff1a;
     --success: #34d399;
     --warning: #fde68a;
-    --warning-bg: #451a03;
+    --warning-bg: #2b2410;
     --danger: #f97066;
     --ring: #4db6bb;
     --grade: rgb(77 182 187 / 0.06);
@@ -85,7 +85,7 @@
   --noite-border: #ffffff1a;
   --success: #34d399;
   --warning: #fde68a;
-  --warning-bg: #451a03;
+  --warning-bg: #2b2410;
   --danger: #f97066;
   --ring: #4db6bb;
   --grade: rgb(77 182 187 / 0.06);
@@ -565,6 +565,12 @@ dialog::backdrop {
     content: attr(data-label);
     color: var(--muted);
     font-size: 0.8125rem;
+  }
+  .tabela-cartoes td:empty {
+    display: none;
+  }
+  .tabela-cartoes td:not([data-label]) + td {
+    border-top: 0;
   }
 }
 

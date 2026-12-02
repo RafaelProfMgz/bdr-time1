@@ -31,7 +31,7 @@ export function NaoIdentificado() {
   return (
     <span
       title="O dado não consta no documento de origem. Nenhum valor foi presumido."
-      className="inline-block rounded border border-dashed border-border-input px-1.5 text-xs text-muted italic"
+      className="inline-block rounded border border-dashed border-border-input px-1.5 text-xs whitespace-nowrap text-muted italic"
     >
       não identificado
     </span>
