@@ -29,6 +29,12 @@ elif [[ "$EM_CI" == "true" ]]; then
   exit 1
 fi
 
+if ! grep -Eq '^[[:space:]]*ecs_ativo[[:space:]]*=[[:space:]]*true' "$TF_DIR/terraform.tfvars" 2>/dev/null; then
+  echo "O ECS está desligado (ecs_ativo = true ausente em infra/envs/hml/terraform.tfvars)." >&2
+  echo "O backend roda na EC2: ./scripts/deploy-ec2.sh. Ligar o ECS exige permissão de criar roles IAM." >&2
+  exit 1
+fi
+
 TAG="$("$ROOT/scripts/publicar-imagens-nest.sh" | tail -n 1)"
 VARS=(-var "api_image_tag=$TAG" -var "indexador_image_tag=$TAG"
   -var "similaridade_image_tag=$TAG" -var "processamento_image_tag=$TAG"

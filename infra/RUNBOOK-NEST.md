@@ -1,5 +1,18 @@
 # Runbook do corte: NestJS substitui o backend Python na AWS (homologação)
 
+> **Estado atual (02/12/2026): o caminho ECS está desligado** (`ecs_ativo = false`, padrão em
+> `infra/envs/hml/variables.tf`). O usuário de deploy não pode criar roles IAM, então o `apply` de
+> 28/11 parou no meio e deixou RDS e ALB ligados sem uso. Eles foram apagados; o RDS deixou o
+> snapshot `traco-hml-final`. Os segredos do ECS (`module.secrets`, também sob `ecs_ativo`) foram
+> apagados. Rede, S3, SQS e ECR continuam. O backend roda na EC2 `traco-hml-app` (t3.medium,
+> `scripts/deploy-ec2.sh`), com os segredos próprios `traco-hml/ec2-env` e `traco-hml/ec2-ssh-key`.
+>
+> Para religar: alguém com permissão de IAM põe `ecs_ativo = true` no `terraform.tfvars` e roda o
+> `plan` completo antes de tudo. O código mudou desde o último `apply`: o plan cria security
+> groups, repositórios e segredos (senhas novas), e propõe recriar o bucket S3 (barrado pelo `prevent_destroy`;
+> revise antes). Para recuperar dados do banco antigo, use `snapshot_identifier = "traco-hml-final"`
+> no módulo `rds`.
+
 Não há convivência. O backend Python deixa de existir e o NestJS sobe no lugar dele, no mesmo
 serviço ECS, atrás do mesmo target group e do mesmo endereço público (porta 8000). Este runbook
 só vale junto com o PR do corte do código: aplicar o Terraform sem as imagens novas no ECR não
