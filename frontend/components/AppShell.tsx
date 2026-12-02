@@ -1,9 +1,10 @@
 "use client";
 
-import { Ellipsis, Plus, Settings } from "lucide-react";
+import { Ellipsis, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { PaletaComandos, abrirPaleta } from "@/components/app/PaletaComandos";
 import { ConfiguracoesDialog } from "@/components/ConfiguracoesDialog";
 import { BarrasDoLogo } from "@/components/guia/BarrasDoLogo";
 import { TelaCarregando } from "@/components/guia/TelaCarregando";
@@ -26,7 +27,37 @@ function paginaAtiva(caminho: string, href: string) {
 }
 
 const NOVO: ItemNavegacao = { ...PLANEJAR, rotulo: "Novo orçamento", curto: "Novo", icone: Plus };
-const TRILHO: ItemNavegacao[] = [INICIO, NOVO, ORCAMENTOS, OBRAS, FORNECEDORES, PRECOS, REVISAO];
+const TRABALHO: ItemNavegacao[] = [INICIO, ORCAMENTOS];
+const ACERVO: ItemNavegacao[] = [OBRAS, FORNECEDORES, PRECOS, REVISAO];
+
+/** Trilho recolhido (preferência salva no navegador). */
+const CHAVE_TRILHO = "traco:trilho-recolhido";
+const ouvintesTrilho = new Set<() => void>();
+function lerTrilho() {
+  try {
+    return localStorage.getItem(CHAVE_TRILHO) === "1";
+  } catch {
+    return false;
+  }
+}
+function gravarTrilho(recolhido: boolean) {
+  try {
+    localStorage.setItem(CHAVE_TRILHO, recolhido ? "1" : "0");
+  } catch {
+    /* sem armazenamento: vale só nesta visita */
+  }
+  ouvintesTrilho.forEach((f) => f());
+}
+function useTrilhoRecolhido() {
+  return useSyncExternalStore(
+    (f) => {
+      ouvintesTrilho.add(f);
+      return () => ouvintesTrilho.delete(f);
+    },
+    lerTrilho,
+    () => false,
+  );
+}
 const ABAS: ItemNavegacao[] = [INICIO, NOVO, ORCAMENTOS, REVISAO];
 const MAIS: ItemNavegacao[] = [OBRAS, FORNECEDORES, PRECOS];
 
@@ -70,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell flex flex-1 flex-col">
-      <div className="shell-raiz">
+      <RaizDoShell>
         <a
           href="#conteudo"
           className="sr-only rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
@@ -88,11 +119,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           key={`${sessao.email}:${empresa?.id ?? ""}`}
           className="min-w-0 flex-1 bg-background outline-none xl:pr-[var(--painel-reservado,0px)]"
         >
+          <TopoCelular />
           <div className="area-conteudo">{children}</div>
         </main>
 
         <ConfiguracoesDialog />
-      </div>
+        <PaletaComandos />
+      </RaizDoShell>
+    </div>
+  );
+}
+
+function RaizDoShell({ children }: { children: ReactNode }) {
+  const recolhido = useTrilhoRecolhido();
+  return (
+    <div className="shell-raiz" data-recolhido={recolhido ? "" : undefined}>
+      {children}
     </div>
   );
 }
@@ -113,18 +155,24 @@ function Contador({ n }: { n: number }) {
   );
 }
 
-function ItemLink({ item, caminho, pendentes = 0, aoClicar }: { item: ItemNavegacao; caminho: string; pendentes?: number; aoClicar?: () => void }) {
+function ItemLink({ item, caminho, pendentes = 0, aoClicar, curto = false, className = "" }: { item: ItemNavegacao; caminho: string; pendentes?: number; aoClicar?: () => void; curto?: boolean; className?: string }) {
   const ativo = paginaAtiva(caminho, item.href);
   return (
     <Link
       href={item.href}
       onClick={aoClicar}
       aria-current={ativo ? "page" : undefined}
-      className="item-menu"
+      className={`item-menu ${className}`}
     >
       <item.icone aria-hidden="true" strokeWidth={ativo ? 2.25 : 1.75} />
-      <span>{item.curto}</span>
-      {item.rotulo.startsWith(item.curto) ? <span className="sr-only">{item.rotulo.slice(item.curto.length)}</span> : null}
+      {curto ? (
+        <span>
+          {item.curto}
+          {item.rotulo.startsWith(item.curto) ? <span className="sr-only">{item.rotulo.slice(item.curto.length)}</span> : null}
+        </span>
+      ) : (
+        <span className="rotulo">{item.rotulo}</span>
+      )}
       <Contador n={pendentes} />
     </Link>
   );
@@ -172,18 +220,7 @@ function Menus({ caminho }: { caminho: string }) {
 
   return (
     <>
-      <nav aria-label="Menu principal" className="trilho no-print">
-        <Link href={INICIO.href} aria-label="TRAÇO, ir para o início" className="trilho-logo">
-          <BarrasDoLogo />
-        </Link>
-        {TRILHO.map((item) => (
-          <ItemLink key={item.href} item={item} caminho={caminho} pendentes={item === REVISAO ? pendentes : 0} />
-        ))}
-        <Link href="?config=conta" scroll={false} aria-haspopup="dialog" className="item-menu trilho-fim">
-          <Settings aria-hidden="true" strokeWidth={1.75} />
-          <span>Ajustes</span>
-        </Link>
-      </nav>
+      <Trilho caminho={caminho} pendentes={pendentes} />
 
       <nav aria-label="Menu principal (celular)" className="menu-baixo no-print">
         {ABAS.map((item) => (
@@ -191,6 +228,8 @@ function Menus({ caminho }: { caminho: string }) {
             key={item.href}
             item={item}
             caminho={caminho}
+            curto
+            className={item === NOVO ? "menu-novo" : ""}
             pendentes={item === REVISAO ? pendentes : 0}
             aoClicar={() => setMaisAberto(false)}
           />
@@ -221,9 +260,94 @@ function Menus({ caminho }: { caminho: string }) {
           onClick={() => setMaisAberto(false)}
         >
           <Settings aria-hidden="true" strokeWidth={1.75} />
-          <span>Ajustes</span>
+          <span>Configurações</span>
         </Link>
       </div>
     </>
+  );
+}
+
+function Trilho({ caminho, pendentes }: { caminho: string; pendentes: number }) {
+  const sessao = useSessao();
+  const empresa = empresaAtiva(sessao);
+  const recolhido = useTrilhoRecolhido();
+  const novoAtivo = paginaAtiva(caminho, NOVO.href);
+  const inicial = (sessao?.nome || sessao?.email || "?").trim().charAt(0).toUpperCase();
+
+  return (
+    <nav aria-label="Menu principal" className="trilho no-print">
+      <div className="trilho-topo">
+        <Link href={INICIO.href} aria-label="TRAÇO, ir para o início" className="trilho-logo">
+          <BarrasDoLogo />
+          <span className="rotulo" aria-hidden="true">
+            TRAÇO
+          </span>
+        </Link>
+        <button
+          type="button"
+          className="trilho-recolher"
+          onClick={() => gravarTrilho(!recolhido)}
+          aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
+          title={recolhido ? "Expandir menu" : "Recolher menu"}
+        >
+          {recolhido ? <PanelLeftOpen aria-hidden="true" strokeWidth={1.75} /> : <PanelLeftClose aria-hidden="true" strokeWidth={1.75} />}
+        </button>
+      </div>
+
+      <button type="button" className="trilho-busca" onClick={abrirPaleta} aria-keyshortcuts="Control+K Meta+K">
+        <Search aria-hidden="true" strokeWidth={1.75} />
+        <span className="rotulo">Buscar ou ir para</span>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
+
+      <Link href={NOVO.href} className="trilho-novo" aria-current={novoAtivo ? "page" : undefined}>
+        <Plus aria-hidden="true" strokeWidth={2.25} />
+        <span className="rotulo">Novo orçamento</span>
+      </Link>
+
+      <p className="trilho-grupo" aria-hidden="true">
+        Trabalho
+      </p>
+      {TRABALHO.map((item) => (
+        <ItemLink key={item.href} item={item} caminho={caminho} />
+      ))}
+      <p className="trilho-grupo" aria-hidden="true">
+        Acervo
+      </p>
+      {ACERVO.map((item) => (
+        <ItemLink key={item.href} item={item} caminho={caminho} pendentes={item === REVISAO ? pendentes : 0} />
+      ))}
+
+      <div className="trilho-fim">
+        <Link href="?config=empresa" scroll={false} aria-haspopup="dialog" className="item-menu">
+          <Settings aria-hidden="true" strokeWidth={1.75} />
+          <span className="rotulo">Configurações</span>
+        </Link>
+        <Link href="?config=conta" scroll={false} aria-haspopup="dialog" className="trilho-usuario" aria-label={`Minha conta: ${sessao?.nome || sessao?.email || ""}`}>
+          <span className="trilho-avatar" aria-hidden="true">
+            {inicial}
+          </span>
+          <span className="trilho-usuario-texto" aria-hidden="true">
+            <span>{sessao?.nome || sessao?.email}</span>
+            <span>{empresa?.nome ?? "Sem empresa"}</span>
+          </span>
+        </Link>
+      </div>
+    </nav>
+  );
+}
+
+/** Barra superior do celular: marca e busca. */
+function TopoCelular() {
+  return (
+    <div className="topo-celular no-print">
+      <Link href={INICIO.href} aria-label="TRAÇO, ir para o início" className="trilho-logo">
+        <BarrasDoLogo />
+        <span aria-hidden="true">TRAÇO</span>
+      </Link>
+      <button type="button" onClick={abrirPaleta} aria-label="Buscar ou ir para">
+        <Search aria-hidden="true" className="size-5" strokeWidth={1.75} />
+      </button>
+    </div>
   );
 }

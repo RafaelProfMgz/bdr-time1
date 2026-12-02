@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { ArrowUpRight, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatarNumero } from "@/lib/formato";
 
@@ -10,15 +10,21 @@ const transicao = "transition-colors duration-150 ease-out";
 const pressionar = "active:scale-[0.97] motion-reduce:active:scale-100";
 
 export const botao = {
-  primario: `inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 font-medium text-primary-foreground hover:bg-primary-hover disabled:hover:bg-primary ${transicao} ${pressionar} ${foco} ${desabilitado}`,
-  secundario: `inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted ${transicao} ${pressionar} ${foco} ${desabilitado}`,
-  fantasma: `inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-surface-muted ${transicao} ${foco} ${desabilitado}`,
-  pequeno: `inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border-input bg-surface px-3 font-medium hover:bg-surface-muted ${transicao} ${foco} ${desabilitado}`,
+  primario: `inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary-hover disabled:hover:bg-primary ${transicao} ${pressionar} ${foco} ${desabilitado}`,
+  /** Amarelo-sinal: só "Novo orçamento" e o próximo passo em destaque (no máximo um por tela). */
+  sinal: `inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 font-semibold text-accent-foreground hover:brightness-105 ${transicao} ${pressionar} ${foco} ${desabilitado}`,
+  secundario: `inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface px-4 font-medium hover:bg-surface-muted ${transicao} ${pressionar} ${foco} ${desabilitado}`,
+  fantasma: `inline-flex h-8 items-center justify-center gap-1 rounded-lg px-2 font-medium text-primary hover:bg-surface-muted ${transicao} ${foco} ${desabilitado}`,
+  pequeno: `inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface px-3 font-medium hover:bg-surface-muted ${transicao} ${foco} ${desabilitado}`,
+  perigo: `inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-danger px-4 font-semibold text-surface hover:brightness-110 ${transicao} ${pressionar} ${foco} ${desabilitado}`,
 };
 
-export const campo = `rounded-md border border-border-input bg-surface px-3 ${transicao} ${foco}`;
+export const campo = `rounded-lg border border-border-input bg-surface px-3 ${transicao} ${foco}`;
 
-export const card = "rounded-lg border border-border bg-surface shadow-xs";
+export const card = "rounded-xl border border-border bg-surface";
+
+/** Card do próximo passo: filete sinal à esquerda (DESIGN.md seção 5). */
+export const cardDestaque = "rounded-xl border border-border border-l-[3px] border-l-accent bg-surface";
 
 /** Ausência explícita (DESIGN.md 2.4): nenhum valor é presumido. */
 export function NaoIdentificado() {
@@ -78,7 +84,7 @@ export function AvisoHistorico({ className = "", compacto = false }: { className
   return (
     <p
       role="note"
-      className={`rounded-md border-l-4 border-primary bg-primary-soft px-3 py-2 text-foreground ${className}`}
+      className={`rounded-lg border-l-4 border-primary bg-primary-soft px-4 py-3 text-foreground ${className}`}
     >
       <strong className="font-semibold">Referência histórica.</strong> Não confirma aplicabilidade à
       nova obra; a validação é do profissional habilitado.
@@ -98,7 +104,7 @@ export function Alerta({
   const cores =
     tom === "warning" ? "border-warning bg-warning-bg text-warning" : "border-danger bg-surface text-danger";
   return (
-    <div role="alert" className={`rounded-md border-l-4 px-3 py-2 ${cores}`}>
+    <div role="alert" className={`rounded-lg border-l-4 px-4 py-3 ${cores}`}>
       <p className="font-semibold">{titulo}</p>
       {children ? <div className="mt-1 text-foreground">{children}</div> : null}
     </div>
@@ -114,7 +120,7 @@ export function Similaridade({ valor }: { valor: number }) {
       <div className="h-2 w-20 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
         <div className={`h-full ${cor} transition-[width] duration-300 ease-out`} style={{ width: `${valor}%` }} />
       </div>
-      <span className="font-mono text-xs tabular-nums">{valor}%</span>
+      <span className="text-xs font-semibold tabular-nums">{valor}%</span>
       <span className="sr-only">similaridade {faixa}</span>
     </div>
   );
@@ -131,9 +137,49 @@ export function Fonte({
   aba: string;
   linha: number;
 }) {
+  return <Carimbo obra={obra} arquivo={arquivo} local={`aba ${aba}, linha ${linha}`} />;
+}
+
+/**
+ * Carimbo de origem (DESIGN.md 5.3): como o carimbo do desenho técnico. Arquivo em mono, revisão e
+ * local (página ou aba e linha); com `href`, o link "Abrir fonte".
+ */
+export function Carimbo({
+  obra,
+  arquivo,
+  revisao,
+  local,
+  href,
+  aoAbrir,
+  className = "",
+}: {
+  obra?: string | null;
+  arquivo: string;
+  revisao?: string | null;
+  local?: string | null;
+  href?: string;
+  aoAbrir?: () => void;
+  className?: string;
+}) {
+  const abrir = "inline-flex items-center gap-0.5 font-medium text-primary underline-offset-2 hover:underline " + foco;
   return (
-    <span className="text-xs text-muted">
-      {obra} · <span className="font-mono">{arquivo}</span> · aba {aba} · linha {linha}
+    <span
+      className={`inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded border border-border bg-surface-muted/60 px-1.5 py-0.5 text-xs text-muted ${className}`}
+    >
+      <span className="sr-only">Origem: </span>
+      {obra ? <span className="text-foreground">{obra}</span> : null}
+      <span className="truncate font-mono text-[0.75rem] text-foreground">{arquivo}</span>
+      {revisao ? <span>rev. {revisao}</span> : null}
+      {local ? <span>{local}</span> : null}
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className={abrir}>
+          Abrir fonte <ArrowUpRight aria-hidden="true" className="size-3.5" />
+        </a>
+      ) : aoAbrir ? (
+        <button type="button" onClick={aoAbrir} className={abrir}>
+          Abrir fonte <ArrowUpRight aria-hidden="true" className="size-3.5" />
+        </button>
+      ) : null}
     </span>
   );
 }

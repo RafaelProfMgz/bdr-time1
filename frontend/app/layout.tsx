@@ -14,7 +14,7 @@ const inter = Inter({
 
 // Archivo com eixo de largura: títulos da área logada (font-stretch no CSS).
 const archivo = Archivo({
-  variable: "--font-titulo",
+  variable: "--font-archivo",
   subsets: ["latin"],
   axes: ["wdth"],
   display: "swap",
@@ -43,8 +43,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#25272A" },
+    { media: "(prefers-color-scheme: light)", color: "#062B2E" },
+    { media: "(prefers-color-scheme: dark)", color: "#061012" },
   ],
 };
 
