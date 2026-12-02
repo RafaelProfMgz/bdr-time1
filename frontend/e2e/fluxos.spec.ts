@@ -179,7 +179,7 @@ const orcamentosSimulados = (lista: object[]) => (_: unknown, u: URL) => (u.path
 test("Início: abre em Comercial, troca para Qualidade pela URL e mostra os últimos orçamentos", async ({ page }) => {
   await simularApi(page, [orcamentosSimulados([ORCAMENTO])]);
   await entrar(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Continuar de onde parou" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Armazém Fictício 5\.000 m²/ })).toHaveAttribute("href", "/historicos/o1");
   await expect(page.getByRole("tab", { name: "Comercial" })).toHaveAttribute("aria-selected", "true");

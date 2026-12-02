@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cabecalho, Carregando } from "@/components/historico/comum";
-import { Alerta, card } from "@/components/ui";
+import { Alerta, botao, card } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarNumero } from "@/lib/formato";
 import { ROTULO_CAMPO, type Painel } from "@/lib/painel";
+import { rotas } from "@/lib/rotas";
 
 function SemBase({ texto }: { texto: string }) {
   return (
@@ -31,14 +33,28 @@ function Medida({ valor, unidade }: { valor: string | null; unidade: string }) {
   );
 }
 
-function Kpi({ titulo, valor, detalhe }: { titulo: string; valor: string | null; detalhe: string }) {
+function Progresso({ titulo, valor, detalhe }: { titulo: string; valor: string | null; detalhe: string }) {
+  const n = valor === null ? null : Math.min(100, Math.max(0, Number(valor)));
   return (
-    <div className={`${card} p-4`}>
-      <p className="text-sm font-medium text-muted">{titulo}</p>
-      <p className="mt-1 text-3xl font-semibold">
-        <Percentual valor={valor} />
-      </p>
-      <p className="mt-1 text-sm text-muted">{detalhe}</p>
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <strong className="font-semibold">{titulo}</strong>
+        <span className="text-lg font-semibold">
+          <Percentual valor={valor} />
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={titulo}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={n ?? undefined}
+        aria-valuetext={n === null ? "sem dados" : `${formatarNumero(n, 1)}%`}
+        className="h-2.5 overflow-hidden rounded-full bg-surface-muted"
+      >
+        <i className="painel-barra block h-full rounded-full bg-primary" style={{ width: `${n ?? 0}%` }} />
+      </div>
+      <p className="text-sm text-muted">{detalhe}</p>
     </div>
   );
 }
@@ -131,22 +147,35 @@ export function PainelMetricas({ incorporado = false }: { incorporado?: boolean 
             </table>
           </section>
 
-          <section aria-label="Qualidade do acervo" className="grid gap-3 sm:grid-cols-3">
-            <Kpi
-              titulo="Consistência de unidades"
-              valor={dados.unidades.percentual}
-              detalhe={`${inteiro(dados.unidades.conhecidas)} de ${inteiro(dados.unidades.total)} itens com unidade conhecida`}
-            />
-            <Kpi
-              titulo="Acesso à fonte"
-              valor={dados.fonte.percentual}
-              detalhe={`${inteiro(dados.fonte.com_fonte)} de ${inteiro(dados.fonte.total)} registros com documento e aba/linha ou página`}
-            />
-            <Kpi
-              titulo="Revisados"
-              valor={dados.revisao.percentual}
-              detalhe={`${inteiro(dados.revisao.revisados)} revisados, ${inteiro(dados.revisao.pendentes)} pendentes e ${inteiro(dados.revisao.rejeitados)} rejeitados`}
-            />
+          <section aria-labelledby="titulo-conferido" className="flex flex-col gap-5">
+            <h2 id="titulo-conferido" className="max-w-[30ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-tight font-bold">
+              {dados.revisao.percentual === null
+                ? "Ainda não há linhas para conferir."
+                : `${formatarNumero(Number(dados.revisao.percentual), 0)}% do acervo já foi conferido. ${dados.revisao.pendentes === 1 ? "Falta 1 linha" : `Faltam ${inteiro(dados.revisao.pendentes)} linhas`}.`}
+            </h2>
+            <p className="max-w-[60ch] text-sm text-muted">Linha conferida é a que alguém aprovou. Só ela entra nos orçamentos como referência.</p>
+            <div className={`${card} grid max-w-3xl gap-6 p-5 sm:p-6`}>
+              <Progresso
+                titulo="Linhas conferidas"
+                valor={dados.revisao.percentual}
+                detalhe={`${inteiro(dados.revisao.revisados)} revisadas, ${inteiro(dados.revisao.pendentes)} pendentes e ${inteiro(dados.revisao.rejeitados)} rejeitadas`}
+              />
+              <Progresso
+                titulo="Unidades conhecidas"
+                valor={dados.unidades.percentual}
+                detalhe={`${inteiro(dados.unidades.conhecidas)} de ${inteiro(dados.unidades.total)} itens`}
+              />
+              <Progresso
+                titulo="Registros com link para a fonte"
+                valor={dados.fonte.percentual}
+                detalhe={`${inteiro(dados.fonte.com_fonte)} de ${inteiro(dados.fonte.total)} com documento e aba, linha ou página`}
+              />
+            </div>
+            {dados.revisao.pendentes > 0 ? (
+              <Link href={rotas.revisao()} className={`${botao.primario} self-start`}>
+                Conferir as próximas linhas
+              </Link>
+            ) : null}
           </section>
 
           <section aria-labelledby="titulo-cobertura" className={`${card} overflow-x-auto p-4`}>
