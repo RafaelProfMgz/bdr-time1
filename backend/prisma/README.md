@@ -11,6 +11,7 @@ O Prisma é o executor de migrações (substituiu o Alembic, que saiu do reposit
 | `migrations/2_papel_indexador/migration.sql` | Papel `traco_indexador` do indexador do Meilisearch: leitura de todas as empresas por política própria de RLS e escrita só nos marcadores de indexação. |
 | `migrations/3_importacao_planilha/migration.sql` | Lotes de importação de planilha (`importacao_lote`, `importacao_linha`) com RLS por empresa e grants para o `traco_app`. |
 | `migrations/4_importacao_precos/migration.sql` | Parâmetros do lote e decisões por linha na importação; arquivo idêntico guardado uma vez; preço histórico com origem no documento ou no lote de importação (`custo_insumo_referencia.importacao_lote_id`). |
+| `migrations/5_sinapi/migration.sql` | Base SINAPI pública (`sinapi_referencia`, `sinapi_insumo`, `sinapi_composicao`, `sinapi_composicao_item`) sem `empresa_id` nem RLS; o `traco_app` só tem `SELECT`; a gravação é do comando `importar-sinapi` com o papel dono. |
 | `migrar.mjs` e `Dockerfile` | Serviço `migrate` do Compose: `prisma migrate deploy` e senhas dos papéis do app e do indexador. |
 
 Os papéis `traco_app` e `traco_indexador` são criados sem senha, porque o Git não guarda segredo. Quem define as

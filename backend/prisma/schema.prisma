@@ -1366,6 +1366,77 @@ model importacao_lote {
   @@index([empresa_id, sha256], map: "ix_importacao_lote_empresa_sha256")
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sinapi_composicao {
+  referencia_id                                                                                          BigInt
+  codigo                                                                                                 String                   @db.VarChar(20)
+  descricao                                                                                              String
+  descricao_busca                                                                                        String?                  @default(dbgenerated("sinapi_normalizar(descricao)"))
+  unidade                                                                                                String?                  @db.VarChar(20)
+  grupo                                                                                                  String?                  @db.VarChar(255)
+  situacao                                                                                               String?                  @db.VarChar(40)
+  custo                                                                                                  Decimal?                 @db.Decimal(18, 4)
+  percentual_as                                                                                          Decimal?                 @db.Decimal(12, 6)
+  linha                                                                                                  Int
+  sinapi_referencia                                                                                      sinapi_referencia        @relation(fields: [referencia_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_sinapi_composicao_referencia")
+  sinapi_composicao_item_sinapi_composicao_item_referencia_id_composicao_codigoTosinapi_composicao       sinapi_composicao_item[] @relation("sinapi_composicao_item_referencia_id_composicao_codigoTosinapi_composicao")
+  sinapi_composicao_item_sinapi_composicao_item_referencia_id_composicao_filha_codigoTosinapi_composicao sinapi_composicao_item[] @relation("sinapi_composicao_item_referencia_id_composicao_filha_codigoTosinapi_composicao")
+
+  @@id([referencia_id, codigo], map: "pk_sinapi_composicao")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sinapi_composicao_item {
+  referencia_id                                                                                     BigInt
+  composicao_codigo                                                                                 String             @db.VarChar(20)
+  ordem                                                                                             Int
+  insumo_codigo                                                                                     String?            @db.VarChar(20)
+  composicao_filha_codigo                                                                           String?            @db.VarChar(20)
+  descricao                                                                                         String?
+  unidade                                                                                           String?            @db.VarChar(20)
+  coeficiente                                                                                       Decimal?           @db.Decimal(20, 10)
+  linha                                                                                             Int
+  sinapi_composicao_sinapi_composicao_item_referencia_id_composicao_codigoTosinapi_composicao       sinapi_composicao  @relation("sinapi_composicao_item_referencia_id_composicao_codigoTosinapi_composicao", fields: [referencia_id, composicao_codigo], references: [referencia_id, codigo], onDelete: Cascade, onUpdate: NoAction, map: "fk_sinapi_composicao_item_composicao")
+  sinapi_composicao_sinapi_composicao_item_referencia_id_composicao_filha_codigoTosinapi_composicao sinapi_composicao? @relation("sinapi_composicao_item_referencia_id_composicao_filha_codigoTosinapi_composicao", fields: [referencia_id, composicao_filha_codigo], references: [referencia_id, codigo], onDelete: Cascade, onUpdate: NoAction, map: "fk_sinapi_composicao_item_composicao_filha")
+  sinapi_insumo                                                                                     sinapi_insumo?     @relation(fields: [referencia_id, insumo_codigo], references: [referencia_id, codigo], onDelete: Cascade, onUpdate: NoAction, map: "fk_sinapi_composicao_item_insumo")
+
+  @@id([referencia_id, composicao_codigo, ordem], map: "pk_sinapi_composicao_item")
+  @@index([referencia_id, composicao_filha_codigo], map: "ix_sinapi_composicao_item_composicao_filha", where: raw("(composicao_filha_codigo IS NOT NULL)"))
+  @@index([referencia_id, insumo_codigo], map: "ix_sinapi_composicao_item_insumo", where: raw("(insumo_codigo IS NOT NULL)"))
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sinapi_insumo {
+  referencia_id          BigInt
+  codigo                 String                   @db.VarChar(20)
+  descricao              String
+  descricao_busca        String?                  @default(dbgenerated("sinapi_normalizar(descricao)"))
+  unidade                String?                  @db.VarChar(20)
+  classificacao          String?                  @db.VarChar(120)
+  origem_preco           String?                  @db.VarChar(10)
+  preco                  Decimal?                 @db.Decimal(18, 4)
+  linha                  Int
+  sinapi_composicao_item sinapi_composicao_item[]
+  sinapi_referencia      sinapi_referencia        @relation(fields: [referencia_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_sinapi_insumo_referencia")
+
+  @@id([referencia_id, codigo], map: "pk_sinapi_insumo")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sinapi_referencia {
+  id                BigInt              @id(map: "pk_sinapi_referencia") @default(autoincrement())
+  uf                String              @db.Char(2)
+  mes               DateTime            @db.Date
+  regime            String              @db.VarChar(20)
+  arquivo           String              @db.VarChar(255)
+  sha256            String              @db.VarChar(64)
+  importado_em      DateTime            @default(now()) @db.Timestamptz(6)
+  sinapi_composicao sinapi_composicao[]
+  sinapi_insumo     sinapi_insumo[]
+
+  @@unique([uf, mes, regime], map: "uq_sinapi_referencia_uf_mes_regime")
+}
+
 enum status_documento {
   na_fila
   processando
