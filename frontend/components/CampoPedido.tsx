@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { BarrasDoLogo } from "@/components/guia/BarrasDoLogo";
 import { botao, card } from "@/components/ui";
 import { FORMATOS_ACEITOS, MAXIMO_ANEXOS } from "@/lib/servico";
 import { iniciarCapturaDeVoz, type CapturaDeVoz } from "@/lib/voz";
@@ -252,8 +253,13 @@ export function CampoPedido({
               </span>
             ) : null}
           </div>
-          <button type="submit" disabled={!podeEnviar} className={`${botao.primario} h-11`}>
-            {ocupado ? "Buscando…" : (
+          <button type="submit" disabled={!podeEnviar} aria-busy={ocupado || undefined} className={`${botao.primario} h-11`}>
+            {ocupado ? (
+              <>
+                <BarrasDoLogo montando className="scale-75" />
+                Buscando…
+              </>
+            ) : (
               <>
                 <span className="sm:hidden">Buscar obras</span>
                 <span className="hidden sm:inline">Buscar obras semelhantes</span>

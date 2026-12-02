@@ -1,11 +1,15 @@
 "use client";
 
-import { LoaderCircle, MessageSquarePlus, PanelRightOpen, Paperclip } from "lucide-react";
+import { MessageSquarePlus, PanelRightOpen, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 import { CampoPedido } from "@/components/CampoPedido";
 import { TextoDaIa } from "@/components/TextoDaIa";
+import { BarrasDoLogo } from "@/components/guia/BarrasDoLogo";
+import { Esqueleto } from "@/components/guia/Esqueleto";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { LinhaDeCota } from "@/components/guia/LinhaDeCota";
 import { Alerta, botao } from "@/components/ui";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
@@ -22,7 +26,29 @@ import {
   TAMANHO_MAXIMO,
 } from "@/lib/servico";
 import type { ItemOrcamento, ResultadoPlanejamento } from "@/lib/tipos";
+import { ObrasParecidas } from "./ObrasParecidas";
+import { PerguntasDoPedido } from "./PerguntasDoPedido";
 import { PainelDoProjeto, REFERENCIAS_PADRAO, type DadosDoProjeto } from "./PainelDoProjeto";
+
+const ETAPAS = ["Pedido", "O que falta", "Referências", "Proposta", "Enviada"];
+
+function plural(n: number, singular: string, plural: string) {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+function fraseDoTurno(turno: Turno | undefined) {
+  if (!turno) return { titulo: "Conte qual obra o cliente quer.", texto: "Descreva o pedido por texto, arquivo ou áudio. O TRAÇO acha o que falta e as obras parecidas; você revisa e ajusta antes de salvar." };
+  if (turno.tipo === "processando") return { titulo: "Procurando obras parecidas…", texto: "Lendo o pedido e comparando com o acervo." };
+  if (turno.tipo === "erro") return { titulo: "Não consegui ler esse pedido.", texto: "Corrija ou complete o pedido abaixo e tente de novo." };
+  const { semelhantes, lacunas } = turno.resultado;
+  const achou = semelhantes.length
+    ? `Achamos ${plural(semelhantes.length, "obra parecida", "obras parecidas")}.`
+    : "Não achamos obras parecidas.";
+  return {
+    titulo: lacunas.length ? `${achou} ${lacunas.length === 1 ? "Falta 1 dado" : `Faltam ${lacunas.length} dados`} do cliente.` : achou,
+    texto: "Marque as referências no painel do projeto e monte o orçamento.",
+  };
+}
 
 const EXEMPLOS = [
   "Unidade de beneficiamento de grãos em Lucas do Rio Verde/MT, com 5.000 m² e capacidade de 60 mil toneladas.",
@@ -115,6 +141,8 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
     -1,
   );
   const projeto = painel ? turnos[painel.indice] : null;
+  const frase = fraseDoTurno(ultimoTurno);
+  const etapaAtual = ultimoTurno?.tipo === "pronto" ? 2 : 0;
 
   useEffect(() => {
     const salva = lerSessao();
@@ -171,6 +199,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
         rascunho: rascunhoInicial(resultado),
         erroSalvar: null,
       }));
+      document.getElementById("titulo")?.focus({ preventScroll: true });
       escrever({ projeto: String(indice) }, { modo: "push" });
     } catch (err) {
       atualizarTurno(indice, () => ({
@@ -265,12 +294,13 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
   return (
     <>
       <title>Planejar orçamento | TRAÇO</title>
-      <div className={`flex w-full min-w-0 gap-6 ${ultimoTurno ? "h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[26rem] md:h-[calc(100dvh-4rem)]" : ""}`}>
-      <div className={`mx-auto flex w-full min-w-0 max-w-3xl flex-col ${ultimoTurno ? "" : "gap-6 pt-2 sm:pt-[8vh]"}`}>
-        <header className={ultimoTurno ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-3" : "sm:text-center"}>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Planejar orçamento</h1>
-          {ultimoTurno ? (
-            <div className="flex flex-wrap gap-2">
+      <div className={`flex w-full min-w-0 gap-6 max-lg:flex-col ${ultimoTurno ? "h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[26rem] md:h-[calc(100dvh-4rem)]" : ""}`}>
+      <div className={`flex w-full min-w-0 max-w-3xl flex-col lg:flex-1 ${ultimoTurno ? "mx-auto" : "gap-6 pt-2 lg:mx-0"}`}>
+        <FraseGuia
+          titulo={frase.titulo}
+          texto={ultimoTurno ? undefined : frase.texto}
+          acoes={ultimoTurno ? (
+            <>
               <button type="button" className={botao.secundario} disabled={salvando} onClick={novoChat}>
                 <MessageSquarePlus aria-hidden="true" className="size-4" />
                 Novo chat
@@ -285,13 +315,10 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                 <PanelRightOpen aria-hidden="true" className="size-4" />
                 Dados do projeto
               </button>
-            </div>
-          ) : (
-            <p className="mx-auto mt-2 max-w-prose text-muted">
-              Descreva o pedido do cliente por texto, arquivo ou áudio. O TRAÇO busca obras semelhantes no acervo e monta a base do orçamento; você revisa e ajusta antes de salvar.
-            </p>
-          )}
-        </header>
+            </>
+          ) : undefined}
+        />
+        <LinhaDeCota key={etapaAtual} etapas={ETAPAS} atual={etapaAtual} rotulo="Etapas do novo orçamento" />
 
         {ultimoTurno ? (
           <div ref={conversa} role="log" aria-label="Conversa com o TRAÇO" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-5">
@@ -312,14 +339,14 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                     <p className="text-xs font-semibold text-muted">TRAÇO</p>
                     {turno.tipo === "processando" ? (
                       <div role="status" className="flex flex-col gap-3">
-                        <p className="flex items-center gap-2 text-muted">
-                          <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                        <p className="flex items-center gap-3 text-muted">
+                          <BarrasDoLogo montando />
                           Lendo o pedido e buscando obras semelhantes no acervo…
                         </p>
-                        <div aria-hidden="true" className="flex flex-col gap-2 motion-safe:animate-pulse">
-                          <div className="h-3 w-4/5 rounded bg-surface-muted" />
-                          <div className="h-3 w-3/5 rounded bg-surface-muted" />
-                          <div className="h-10 w-48 rounded-md bg-surface-muted" />
+                        <div aria-hidden="true" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+                          <Esqueleto style={{ width: "35%" }} />
+                          <Esqueleto />
+                          <Esqueleto style={{ width: "70%" }} />
                         </div>
                       </div>
                     ) : turno.tipo === "erro" ? (
@@ -341,8 +368,18 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
                           </p>
                         )}
                         {turno.resultado.lacunas.length ? (
-                          <p className="text-sm text-muted">Para refinar a busca, inclua {turno.resultado.lacunas.join(", ")} com a descrição da obra.</p>
+                          indice === turnos.length - 1 ? (
+                            <PerguntasDoPedido
+                              lacunas={turno.resultado.lacunas}
+                              pedido={turno.pedido}
+                              desabilitado={ocupado}
+                              aoResponder={(completo) => void enviar(completo)}
+                            />
+                          ) : (
+                            <p className="text-sm text-muted">Para refinar a busca, inclua {turno.resultado.lacunas.join(", ")} com a descrição da obra.</p>
+                          )
                         ) : null}
+                        <ObrasParecidas semelhantes={turno.resultado.semelhantes} />
                         {turno.resultado.semelhantes.length ? (
                           <p className="text-sm text-muted">
                             Pré-selecionamos as {turno.selecionadas.size} mais parecidas.
@@ -385,6 +422,17 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           />
         </div>
       </div>
+
+      {!painel ? (
+        <aside
+          aria-labelledby="como-compara"
+          className={`h-fit w-full max-w-3xl shrink-0 gap-2.5 border-l-[3px] border-accent py-0.5 pl-4 text-sm text-muted lg:sticky lg:top-6 lg:w-72 xl:w-80 ${ultimoTurno ? "hidden lg:grid" : "grid"}`}
+        >
+          <h2 id="como-compara" className="text-[0.9375rem] font-bold text-foreground">Como o TRAÇO compara</h2>
+          <p>Olha tipo de obra, área, estrutura e cidade. Quanto mais parecida, mais alto o número.</p>
+          <p>Toda referência é de obra antiga. A engenharia valida antes de ir para o cliente.</p>
+        </aside>
+      ) : null}
 
       {painel && projeto?.tipo === "pronto" ? (
         <PainelDoProjeto
