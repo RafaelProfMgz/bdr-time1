@@ -8,11 +8,12 @@ import { MontadorOrcamento, type RascunhoOrcamento } from "@/components/Montador
 import { QuadroMateriais } from "@/components/QuadroMateriais";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
-import { Alerta, AvisoHistorico, card, Similaridade, Texto, Valor } from "@/components/ui";
+import { Alerta, AvisoHistorico, card, Texto, Valor } from "@/components/ui";
 import { idsDosItens } from "@/lib/exportacao";
 import { ROTULOS, UNIDADES } from "@/lib/extracao";
 import { formatarPct } from "@/lib/formato";
 import { agregarMateriais } from "@/lib/materiais";
+import { BarraSemelhanca } from "./BarraSemelhanca";
 import type { ChavesPedido, ItemOrcamento, ObraSemelhante, ResultadoPlanejamento } from "@/lib/tipos";
 
 export const REFERENCIAS_PADRAO = 5;
@@ -147,7 +148,7 @@ export function PainelDoProjeto({
                             {s.obra.tipologia} · {s.obra.ano ?? "ano não identificado"}
                             {s.obra.arquivo ? <> · <span className="font-mono">{s.obra.arquivo}</span></> : null}
                           </p>
-                          <div className="mt-2"><Similaridade valor={s.similaridade} /></div>
+                          <div className="mt-2 max-w-xs"><BarraSemelhanca nome={s.obra.nome} valor={s.similaridade} /></div>
                         </div>
                       </div>
                       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">

@@ -126,7 +126,7 @@ test.describe("busca relacional no Planejar", () => {
     await expect(conversa.getByText("Não consegui processar o pedido")).toBeVisible();
     await expect(conversa).toContainText("Busca indisponível");
     await expect(page.locator("#pedido")).toHaveValue(PEDIDO);
-    await expect(page.getByRole("heading", { name: "Planejar orçamento", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Não consegui ler esse pedido.", level: 1 })).toBeVisible();
 
     await page.getByRole("button", { name: /Buscar obras/ }).click();
     await expect(conversa).toContainText("Encontrei 1 obras semelhantes no acervo.");
