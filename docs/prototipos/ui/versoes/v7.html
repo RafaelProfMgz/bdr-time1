@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traço, protótipo guiado</title>
+<meta name="description" content="Protótipo navegável das telas do Traço na direção guiada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --chao:#eceeea;--folha:#fbfbf9;--tinta:#1c2321;--tinta2:#4b5552;--cota:#9aa5a1;--linha:#d6dad6;
+  --pet:#0e5a5f;--pet-esc:#0a4448;--pet-claro:#dcebea;--pet-txt:#fff;
+  --sinal:#f2b705;--sinal-txt:#1c1a0e;--sinal-claro:#fff4c7;
+  --ok:#0b6b4b;--ok-claro:#ddf2e8;--alerta:#8a4b00;--alerta-claro:#fcefd6;--perigo:#b42318;--perigo-claro:#fbe6e3;
+  --raio-g:14px;--raio-m:8px;--dur:1;--ease:cubic-bezier(.22,.9,.24,1);color-scheme:light
+}
+[data-tema=escuro]{
+  --chao:#141918;--folha:#1c2321;--tinta:#eef1ef;--tinta2:#aab4b0;--cota:#66716d;--linha:#2e3633;
+  --pet:#5bbfc4;--pet-esc:#86d3d7;--pet-claro:#123b3d;--pet-txt:#062b2e;
+  --sinal-claro:#3a3000;--ok:#4ade9b;--ok-claro:#0e2e22;--alerta:#f5c26b;--alerta-claro:#3a2608;--perigo:#f97066;--perigo-claro:#3a1512;color-scheme:dark
+}
+[data-mov=reduzido]{--dur:0}
+@media (prefers-reduced-motion:reduce){:root{--dur:0}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--chao);color:var(--tinta);font:15px/1.55 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pet);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pular{position:fixed;left:12px;top:-60px;z-index:99;background:var(--pet);color:var(--pet-txt);padding:10px 14px;border-radius:var(--raio-m)}
+.pular:focus{top:12px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* moldura do protótipo */
+.proto{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.proto-lado{border-right:1px solid var(--linha);padding:22px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+.proto-lado strong{font-stretch:112%;font-size:15px}
+.proto-lado h2{font-size:13px;font-weight:600;color:var(--tinta2);margin:0 8px 4px}
+.proto-lado a{display:block;padding:7px 8px;border-radius:var(--raio-m);color:var(--tinta);text-decoration:none;font-size:14px}
+.proto-lado a:hover{background:var(--folha)}
+.proto-lado a[aria-current=page]{background:var(--folha);box-shadow:inset 3px 0 0 var(--sinal);font-weight:650}
+.ajustes{display:grid;gap:8px;margin-top:auto;font-size:13px}
+.ajustes label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.ajustes input{accent-color:var(--pet);width:16px;height:16px}
+
+/* app */
+.app{display:grid;grid-template-columns:92px minmax(0,1fr);min-height:100vh}
+.nav{background:var(--folha);border-right:1px solid var(--linha);display:flex;flex-direction:column;gap:2px;padding:16px 8px;position:sticky;top:0;height:100vh}
+.logo{display:grid;place-items:center;height:44px;margin-bottom:12px}
+.logo svg{width:34px;height:34px}
+.nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:var(--raio-m);font-size:12px;color:var(--tinta2);position:relative;text-align:center;transition:background calc(var(--dur)*120ms)}
+.nav button:hover{background:var(--chao);color:var(--tinta)}
+.nav button:focus-visible{outline:3px solid var(--pet)}
+.nav button[aria-current=page]{background:var(--pet-claro);color:var(--tinta);font-weight:650}
+.nav button[aria-current=page]::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--sinal)}
+.nav .qtd{position:absolute;top:4px;right:12px;min-width:20px;height:20px;border-radius:10px;background:var(--pet);color:var(--pet-txt);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.nav .fim{margin-top:auto}
+.area{padding:32px 48px 64px;display:grid;gap:32px;align-content:start;max-width:1200px;width:100%}
+
+/* a frase-guia */
+.guia h1{font-stretch:114%;font-weight:680;font-size:clamp(25px,2.7vw,34px);line-height:1.14;letter-spacing:-.014em;max-width:24ch;text-wrap:balance}
+.guia p{color:var(--tinta2);max-width:60ch;margin-top:8px;font-size:16px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.voltar{color:var(--tinta2);font-size:14px;text-decoration:none;display:inline-flex;gap:6px;align-items:center;margin-bottom:10px}
+.voltar:hover{color:var(--tinta)}
+
+/* linha de cota: o trilho do orçamento */
+.cota{--n:4;--at:0;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-top:46px;max-width:760px}
+.cota::before{content:"";position:absolute;left:0;right:0;top:33px;height:1px;background:var(--cota)}
+.cota .ponta{position:absolute;top:25px;width:1px;height:17px;background:var(--cota)}
+.cota .ponta.e{left:0}.cota .ponta.d{right:0}
+.cota .feito{position:absolute;left:0;top:32px;height:3px;border-radius:2px;background:var(--pet);width:calc((var(--at) + .5) / var(--n) * 100%);transition:width calc(var(--dur)*900ms) var(--ease)}
+.cota li{position:relative;text-align:center;font-size:13px;color:var(--tinta2);padding:0 4px}
+.cota li::before{content:"";position:absolute;left:50%;top:-18px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--folha);border:1.5px solid var(--cota)}
+.cota li.ok{color:var(--tinta)}
+.cota li.ok::before{background:var(--pet);border-color:var(--pet)}
+.cota li[aria-current=step]{color:var(--tinta);font-weight:680}
+.cota li[aria-current=step]::before{width:13px;height:13px;margin-left:-6.5px;top:-20px;background:var(--sinal);border-color:var(--sinal-txt)}
+.marco{position:absolute;top:0;left:calc((var(--at) + .5) / var(--n) * 100%);transform:translateX(-50%);background:var(--sinal);color:var(--sinal-txt);font-size:12px;font-weight:700;padding:2px 9px;border-radius:5px;white-space:nowrap;transition:left calc(var(--dur)*900ms) var(--ease)}
+.marco::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--sinal)}
+
+/* superfícies */
+.folha{background:var(--folha);border:1px solid var(--linha);border-radius:var(--raio-g)}
+.pad{padding:24px}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;align-items:start}
+.porque{border-left:3px solid var(--sinal);padding:2px 0 2px 18px;font-size:14px;color:var(--tinta2);display:grid;gap:10px;position:sticky;top:24px}
+.porque h2{font-size:15px;color:var(--tinta);font-weight:680}
+.secao-t{font-stretch:108%;font-size:18px;font-weight:680;margin-bottom:12px;display:flex;gap:10px;align-items:baseline}
+.secao-t span{font-size:14px;font-weight:500;color:var(--tinta2);font-stretch:100%}
+
+/* controles */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--raio-m);font-weight:620;border:1px solid var(--cota);background:var(--folha);color:var(--tinta);cursor:pointer;text-decoration:none;transition:transform calc(var(--dur)*120ms),background calc(var(--dur)*120ms),border-color calc(var(--dur)*120ms)}
+.btn:hover{transform:translateY(-1px);border-color:var(--tinta2)}
+.btn:active{transform:translateY(1px)}
+.btn.p{background:var(--pet);border-color:var(--pet);color:var(--pet-txt)}
+.btn.p:hover{background:var(--pet-esc);border-color:var(--pet-esc)}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn[aria-busy=true]{opacity:.75;pointer-events:none}
+.link{all:unset;cursor:pointer;color:var(--pet);font-weight:620;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.link:hover{text-decoration-thickness:2px}
+.link:focus-visible{outline:3px solid var(--pet);border-radius:4px}
+.campo{display:grid;gap:6px}
+.campo label{font-weight:620;font-size:14px}
+.campo small{color:var(--tinta2);font-size:13px}
+.in{border:1px solid var(--cota);background:var(--folha);border-radius:var(--raio-m);padding:10px 12px;min-height:44px;width:100%}
+.in:hover{border-color:var(--tinta2)}
+.in[aria-invalid=true]{border-color:var(--perigo);box-shadow:0 0 0 1px var(--perigo)}
+textarea.in{resize:vertical;line-height:1.5}
+.erro{color:var(--perigo);font-size:13px;font-weight:600}
+.estado{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:620;white-space:nowrap}
+.estado::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor}
+.e-ok{color:var(--ok)}.e-al{color:var(--alerta)}.e-pe{color:var(--perigo)}.e-pr{color:var(--pet)}.e-mu{color:var(--tinta2)}
+.ni{font-style:italic;color:var(--tinta2)}
+.fonte{font-size:13px;color:var(--tinta2)}
+.fonte button{all:unset;cursor:pointer;color:var(--pet);text-decoration:underline;text-underline-offset:2px}
+
+/* tabela */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--tinta2);padding:0 14px 10px;border-bottom:1px solid var(--cota)}
+td{padding:0 14px;height:52px;border-bottom:1px solid var(--linha)}
+td.n,th.n{text-align:right}
+tbody tr{transition:background calc(var(--dur)*120ms)}
+tbody tr:hover{background:var(--chao)}
+tr[aria-selected=true]{background:var(--pet-claro)!important}
+
+/* lista de tarefas do dia */
+.tarefas li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--linha)}
+.tarefas li:first-child{padding-top:4px}
+.tarefas .bola{width:22px;height:22px;border-radius:50%;border:2px solid var(--cota)}
+.tarefas li.urg .bola{border-color:var(--sinal);background:var(--sinal-claro)}
+.tarefas strong{font-weight:650}
+.tarefas p{color:var(--tinta2);font-size:14px}
+
+/* números */
+.numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.numeros div{padding:4px 20px;border-left:1px solid var(--linha)}
+.numeros div:first-child{border-left:0;padding-left:0}
+.numeros dd{font-stretch:96%;font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1.1}
+.numeros dt{font-size:14px;color:var(--tinta2);margin-top:4px}
+
+/* barras */
+.barra{height:10px;border-radius:5px;background:var(--linha);overflow:hidden}
+.barra i{display:block;height:100%;width:var(--v);background:var(--pet);border-radius:5px}
+.area-barra{display:flex;align-items:center;gap:10px}
+.area-barra .b{height:8px;border-radius:4px;background:var(--pet);opacity:.85;width:calc(var(--m) / 2100 * 140px)}
+
+/* orçamento: mini cota */
+.grupo table{table-layout:fixed}.grupo :is(th,td):nth-child(1){width:44%}.grupo :is(th,td):nth-child(2){width:18%}.grupo :is(th,td):nth-child(3){width:16%}
+.mini{display:flex;align-items:center;gap:0;width:110px}
+.mini i{flex:1;height:3px;background:var(--linha);position:relative}
+.mini i::after{content:"";position:absolute;right:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--folha);border:1.5px solid var(--cota);box-sizing:border-box}
+.mini i.ok{background:var(--pet)}.mini i.ok::after{background:var(--pet);border-color:var(--pet)}
+.mini i.ag::after{background:var(--sinal);border-color:var(--sinal-txt)}
+
+/* painel lateral */
+.painel{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);background:var(--folha);border-left:1px solid var(--linha);box-shadow:-24px 0 48px rgb(0 0 0/.14);transform:translateX(104%);transition:transform calc(var(--dur)*300ms) var(--ease);padding:28px;overflow:auto;z-index:30;display:grid;gap:20px;align-content:start}
+.painel.aberto{transform:none}
+.painel header{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.painel h2{font-stretch:110%;font-size:22px;line-height:1.2}
+.bandeja{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);transition:transform calc(var(--dur)*300ms) var(--ease);background:var(--tinta);color:var(--folha);border-radius:12px;padding:8px 8px 8px 20px;display:flex;gap:16px;align-items:center;z-index:20}
+.bandeja.vis{transform:translate(-50%,0)}
+.bandeja .btn{background:var(--sinal);color:var(--sinal-txt);border-color:var(--sinal)}
+.aviso-r{position:fixed;right:24px;bottom:24px;z-index:40;background:var(--tinta);color:var(--folha);padding:12px 16px;border-radius:10px;display:flex;gap:16px;align-items:center;animation:entra calc(var(--dur)*260ms) var(--ease) both}
+.aviso-r button{all:unset;cursor:pointer;color:var(--sinal);font-weight:700}
+dialog{border:0;border-radius:var(--raio-g);background:var(--folha);color:var(--tinta);padding:28px;width:min(480px,92vw);box-shadow:0 30px 60px rgb(0 0 0/.25)}
+dialog::backdrop{background:rgb(20 25 24/.55)}
+dialog[open]{animation:entra calc(var(--dur)*240ms) var(--ease)}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@keyframes troca{from{opacity:0;transform:translateX(16px)}}
+.esq{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--linha) 30%,var(--chao) 50%,var(--linha) 70%);background-size:300% 100%;animation:brilho calc(var(--dur)*1.4s + 1ms) linear infinite}
+@keyframes brilho{to{background-position:-300% 0}}
+[data-mov=reduzido] .esq{animation:none}
+
+/* revisão em foco */
+.foco{display:grid;gap:18px}
+.foco .lido{font-stretch:110%;font-size:26px;font-weight:650;line-height:1.2}
+.foco dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.foco dt{font-size:13px;color:var(--tinta2)}
+.foco dd{font-size:17px;font-weight:600}
+.foco.trocando{animation:troca calc(var(--dur)*280ms) var(--ease)}
+kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--cota);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--chao);color:var(--tinta)}
+
+/* públicas */
+.pub{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:18px 48px;border-bottom:1px solid var(--linha)}
+.marca{display:flex;gap:10px;align-items:center;font-stretch:120%;font-weight:760;font-size:18px;letter-spacing:.02em}
+.marca svg{width:30px;height:30px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center;padding:64px 48px;max-width:1280px;width:100%;margin:0 auto}
+.hero h1{font-stretch:118%;font-weight:720;font-size:clamp(34px,4.4vw,60px);line-height:1.04;letter-spacing:-.025em;max-width:15ch;text-wrap:balance}
+.hero p{font-size:18px;color:var(--tinta2);max-width:46ch;margin-top:20px}
+.demo{background:var(--folha);border:1px solid var(--linha);border-radius:var(--raio-g);padding:24px;display:grid;gap:16px;box-shadow:0 24px 48px -24px rgb(0 0 0/.18)}
+.demo .pedido{font-size:17px;border-left:3px solid var(--sinal);padding-left:14px;min-height:52px}
+.demo .ref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-top:1px solid var(--linha);opacity:0;transform:translateY(6px);transition:opacity calc(var(--dur)*320ms) var(--ease),transform calc(var(--dur)*320ms) var(--ease)}
+.demo .ref.vis{opacity:1;transform:none}
+[data-mov=reduzido] .demo .ref{opacity:1;transform:none}
+.demo .ref .barra{grid-column:1/-1;height:6px}
+.cursor{display:inline-block;width:2px;height:1.1em;background:var(--tinta);vertical-align:-3px;animation:pisca 1s steps(1) infinite}
+@keyframes pisca{50%{opacity:0}}
+[data-mov=reduzido] .cursor{display:none}
+.passos-pub{padding:24px 48px 72px;max-width:1280px;margin:0 auto;width:100%}
+.passos-pub .cota{max-width:none}
+.passos-pub .cota li{text-align:left;padding-right:24px}
+.passos-pub .cota li::before{left:0;margin-left:0}
+.passos-pub .cota li strong{display:block;color:var(--tinta);font-size:16px}
+.passos-pub .cota .feito{display:none}
+.centro{display:grid;place-items:center;padding:40px 24px}
+.caixa{width:min(420px,100%);display:grid;gap:18px}
+.caixa h1{font-stretch:114%;font-size:28px;font-weight:700;line-height:1.15}
+.leitura{max-width:66ch;display:grid;gap:14px;line-height:1.7;font-size:16px}
+.leitura h2{font-stretch:108%;font-size:19px;margin-top:12px}
+.forca{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.forca i{height:6px;border-radius:3px;background:var(--linha);transition:background calc(var(--dur)*200ms)}
+
+/* notas de design */
+.notas{position:fixed;right:20px;top:20px;width:320px;background:var(--folha);border:1px solid var(--linha);border-radius:var(--raio-g);padding:20px;z-index:25;box-shadow:0 20px 40px -20px rgb(0 0 0/.25);display:grid;gap:12px}
+.notas[hidden]{display:none}
+.notas h2{font-size:15px}
+.notas li{font-size:14px;color:var(--tinta2);padding-left:14px;border-left:2px solid var(--linha)}
+.notas li b{color:var(--tinta)}
+
+@media (max-width:1080px){.duas{grid-template-columns:1fr}.porque{position:static}.hero{grid-template-columns:1fr}.numeros{grid-template-columns:repeat(2,1fr);row-gap:16px}.numeros div:nth-child(3){border-left:0;padding-left:0}}
+@media (max-width:760px){
+  .proto{grid-template-columns:1fr}.proto-lado{position:static;height:auto;border-right:0;border-bottom:1px solid var(--linha)}
+  .proto-lado{padding:12px;gap:10px}.proto-lado #indice{display:flex;overflow:auto;gap:4px}.proto-lado #indice>div{display:flex;gap:4px;margin:0!important}.proto-lado #indice h2{display:none}.proto-lado a{white-space:nowrap}.ajustes{display:flex;flex-wrap:wrap;gap:12px}
+  .app{grid-template-columns:1fr}
+  .nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--linha);padding:4px;z-index:15;overflow:auto}
+  .nav .logo,.nav .fim{display:none}.nav button{flex:1;min-width:64px}.nav button[aria-current=page]::before{left:12px;right:12px;top:-4px;bottom:auto;width:auto;height:4px;border-radius:0 0 4px 4px}
+  .area{padding:24px 20px 110px}.topo,.hero,.passos-pub{padding-left:20px;padding-right:20px}
+  .foco dl{grid-template-columns:1fr 1fr}.cota li{font-size:12px}
+}
+
+/* logo real: barras 1:2:3 */
+.barras{display:inline-flex;flex-direction:column;gap:3px}
+.barras i{display:block;height:4px;border-radius:2px;width:8px;background:var(--sinal)}
+.barras i:nth-child(2){width:16px;background:var(--pet)}
+.barras i:nth-child(3){width:24px;background:var(--tinta)}
+.marca-real{display:inline-flex;align-items:center;gap:9px;font-weight:650;font-size:20px;letter-spacing:-.01em;color:var(--tinta)}
+.montando i{transform-origin:left;animation:montar calc(var(--dur)*520ms) var(--ease) both}
+.montando i:nth-child(2){animation-delay:calc(var(--dur)*110ms)}.montando i:nth-child(3){animation-delay:calc(var(--dur)*220ms)}
+@keyframes montar{from{transform:scaleX(0)}}
+.barras.grande{gap:7px}.barras.grande i{height:9px;border-radius:5px;width:26px}.barras.grande i:nth-child(2){width:52px}.barras.grande i:nth-child(3){width:78px}
+.nav .logo .barras{transform:scale(1.15)}
+.topo .marca-real{font-size:20px}
+
+/* layout de acesso: igual ao de hoje, com cor nova */
+.acesso{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+.acesso.amplo{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.lado-marca{position:relative;overflow:hidden;background:#062b2e;color:#eef6f6;--tinta:#eef6f6}
+.grade-proj{position:absolute;inset:0;background-image:linear-gradient(to right,rgb(77 182 187/.16) 1px,transparent 1px),linear-gradient(to bottom,rgb(77 182 187/.16) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at 30% 20%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse at 30% 20%,#000 25%,transparent 78%);animation:aparece calc(var(--dur)*900ms) ease-out both}
+.grade-proj::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,transparent,rgb(242 183 5/.55),transparent);transform-origin:left;animation:montar calc(var(--dur)*1400ms) var(--ease) calc(var(--dur)*300ms) both}
+@keyframes aparece{from{opacity:0}}
+.lado-in{position:relative;display:flex;flex-direction:column;min-height:100%;padding:48px 64px;max-width:620px;margin:0 auto}
+.lm-meio{margin:auto 0;padding:56px 0}
+.lm-rot{color:var(--sinal);font-weight:650;font-size:14px;margin-bottom:18px}
+.lado-marca h2{font-size:clamp(34px,3.3vw,48px);font-weight:650;line-height:1.1;letter-spacing:-.025em;text-wrap:balance;animation:entra calc(var(--dur)*600ms) var(--ease) calc(var(--dur)*150ms) both}
+.lm-d{margin-top:20px;font-size:17px;color:#a9d2d4;max-width:46ch}
+.lm-pontos{margin-top:32px;display:grid;gap:14px;color:#cfe5e6}
+.lm-pontos li{display:flex;gap:12px;align-items:flex-start;animation:entra calc(var(--dur)*500ms) var(--ease) both}
+.lm-pontos li:nth-child(1){animation-delay:calc(var(--dur)*350ms)}.lm-pontos li:nth-child(2){animation-delay:calc(var(--dur)*430ms)}.lm-pontos li:nth-child(3){animation-delay:calc(var(--dur)*510ms)}
+.lm-pontos li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sinal);margin-top:8px;flex:none;box-shadow:0 0 0 4px rgb(242 183 5/.16)}
+.lado-form{display:grid;place-items:center;align-content:center;padding:40px 32px;background:var(--chao)}
+.so-mobile{display:none}
+.cartao-acesso{width:min(400px,100%);background:var(--folha);border:1px solid var(--linha);border-radius:16px;padding:32px;display:grid;gap:16px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 24px 48px -28px rgb(6 43 46/.35);animation:entra calc(var(--dur)*500ms) var(--ease) calc(var(--dur)*100ms) both}
+.cartao-acesso h1,.form-cad h1{font-size:24px;font-weight:680;letter-spacing:-.01em}
+.cartao-acesso header p,.form-cad header p{color:var(--tinta2);margin-top:4px}
+.linha-senha{display:flex;gap:8px}.linha-senha .btn{white-space:nowrap}
+.largo{width:100%}
+.ou{display:flex;align-items:center;gap:12px;color:var(--tinta2);font-size:13px}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--linha)}
+.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}.btn[aria-disabled=true]:hover{transform:none}
+.rodape-form{text-align:center;color:var(--tinta2)}
+.carregando-btn .barras{transform:scale(.8)}
+.carregando-btn .barras i{animation:pulsar calc(var(--dur)*900ms + 1ms) ease-in-out infinite}
+.carregando-btn .barras i:nth-child(2){animation-delay:120ms}.carregando-btn .barras i:nth-child(3){animation-delay:240ms}
+.btn.p .barras i:nth-child(3){background:var(--pet-txt)}.btn.p .barras i:nth-child(2){background:#7acdd1}
+@keyframes pulsar{50%{transform:scaleX(.35);opacity:.6}}
+.btn.p:disabled{opacity:.85}
+
+/* cadastro */
+.form-cad{width:min(560px,100%);display:grid;gap:22px}
+.etapas-cad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}
+.etapas-cad li{display:grid;gap:8px;font-size:13px;color:var(--tinta2)}
+.etapas-cad i{display:block;height:6px;border-radius:3px;background:var(--linha);position:relative;overflow:hidden}
+.etapas-cad i::after{content:"";position:absolute;inset:0;background:var(--pet);border-radius:3px;transform:scaleX(0);transform-origin:left;transition:transform calc(var(--dur)*450ms) var(--ease)}
+.etapas-cad li.ok i::after,.etapas-cad li.at i::after{transform:none}
+.etapas-cad li.at i{box-shadow:0 0 0 3px var(--pet-claro)}
+.etapas-cad li.at{color:var(--tinta);font-weight:650}
+.etapas-cad li.ok{color:var(--tinta)}
+.cad-corpo{display:grid;gap:16px;margin-top:10px}
+.cad-corpo h2{font-size:18px;font-weight:680}
+.cad-corpo.vai{animation:deDireita calc(var(--dur)*340ms) var(--ease)}
+.cad-corpo.volta{animation:deEsquerda calc(var(--dur)*340ms) var(--ease)}
+@keyframes deDireita{from{opacity:0;transform:translateX(28px)}}
+@keyframes deEsquerda{from{opacity:0;transform:translateX(-28px)}}
+.cad-acoes{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--linha);padding-top:20px;margin-top:4px}
+.opc{font-weight:400;color:var(--tinta2)}
+.end{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.end .c2{grid-column:span 2}.end .c4{grid-column:span 4}.end .c6{grid-column:span 6}
+.planos{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.plano{position:relative;display:grid;gap:6px;align-content:start;padding:18px;border:1px solid var(--cota);border-radius:12px;background:var(--folha);cursor:pointer;transition:border-color calc(var(--dur)*150ms),box-shadow calc(var(--dur)*150ms),transform calc(var(--dur)*150ms)}
+.plano:hover{transform:translateY(-2px);border-color:var(--tinta2)}
+.plano input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.plano:has(input:checked){border-color:var(--pet);box-shadow:0 0 0 2px var(--pet);background:var(--pet-claro)}
+.plano:has(input:focus-visible){outline:3px solid var(--pet);outline-offset:3px}
+.pl-v{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--pet);color:var(--pet-txt);display:grid;place-items:center;transform:scale(0);transition:transform calc(var(--dur)*260ms) cubic-bezier(.34,1.56,.64,1)}
+.pl-v svg{width:14px;height:14px;stroke-width:3;stroke:var(--pet-txt)}
+.plano:has(input:checked) .pl-v{transform:scale(1)}
+.pl-p{font-size:24px;font-weight:680;letter-spacing:-.02em;display:grid}
+.pl-p small{font-size:13px;font-weight:500;color:var(--tinta2);letter-spacing:0}
+.pl-u{font-size:13px;font-weight:650;color:var(--pet)}
+.revisao-cad{border:1px solid var(--linha);border-radius:12px;background:var(--folha)}
+.revisao-cad section{padding:14px 18px;border-top:1px solid var(--linha)}
+.revisao-cad section:first-child{border-top:0}
+.revisao-cad header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.revisao-cad h3{font-size:14px;font-weight:680}
+.revisao-cad dl{display:grid;gap:4px}
+.revisao-cad dl div{display:grid;grid-template-columns:90px 1fr;gap:12px;font-size:14px}
+.revisao-cad dt{color:var(--tinta2)}
+.aceite{display:flex;gap:10px;align-items:flex-start}
+.aceite input{width:18px;height:18px;margin-top:3px;accent-color:var(--pet)}
+.cad-ok{display:grid;gap:14px;justify-items:start;padding:24px 0}
+.cad-ok h2{font-size:26px;font-weight:680}
+
+/* termos */
+.termos-p .topo{position:sticky;top:0;background:var(--chao);z-index:5}
+.leitura-barra{position:fixed;left:0;right:0;top:0;height:3px;z-index:10}
+.leitura-barra i{display:block;height:100%;background:var(--pet);transform:scaleX(0);transform-origin:left}
+.termos-grade{display:grid;grid-template-columns:260px minmax(0,1fr);gap:56px;padding:40px 48px 80px;max-width:1120px;margin:0 auto;width:100%}
+.termos-indice{position:sticky;top:96px;align-self:start;display:grid;gap:8px}
+.termos-indice ol{display:grid;gap:2px;border-left:1px solid var(--linha)}
+.termos-indice a{display:block;padding:6px 12px;margin-left:-1px;border-left:2px solid transparent;color:var(--tinta2);text-decoration:none;font-size:14px;transition:color calc(var(--dur)*150ms),border-color calc(var(--dur)*150ms)}
+.termos-indice a:hover{color:var(--tinta)}
+.termos-indice a[aria-current]{color:var(--pet);border-left-color:var(--pet);font-weight:650}
+.leitura h1{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.leitura section{scroll-margin-top:96px;display:grid;gap:12px;padding-top:12px}
+.leitura h2{font-size:20px;font-weight:680;margin-top:16px}
+.nota-jur{background:var(--alerta-claro);color:var(--alerta);border-radius:10px;padding:10px 14px;font-size:14px}
+.termos-fim{display:flex;gap:24px;border-top:1px solid var(--linha);padding-top:24px;margin-top:24px}
+
+/* 404 e 401 */
+.erro-p{display:grid;place-items:center;padding:48px 24px 72px}
+.erro-p>div{width:min(620px,100%);display:grid;gap:14px}
+.erro-p h1{font-size:clamp(28px,3vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.12;text-wrap:balance}
+.erro-p>div>p{color:var(--tinta2);font-size:17px}
+.rot-erro{color:var(--alerta);font-weight:650}
+.cota-404{width:100%;max-width:520px;height:auto;margin-bottom:8px;overflow:visible}
+.cota-404 text{font:700 64px Archivo,sans-serif;font-stretch:120%;fill:var(--tinta);letter-spacing:-.02em}
+.cota-404 path{fill:none;stroke:var(--cota);stroke-width:2;stroke-linecap:round}
+.cota-404 .l1,.cota-404 .l2{stroke:var(--pet);stroke-width:3;stroke-dasharray:205;animation:desenha calc(var(--dur)*900ms) var(--ease) calc(var(--dur)*150ms) both}
+.cota-404 .corte{stroke:var(--sinal);stroke-width:3;animation:aparece calc(var(--dur)*300ms) ease-out calc(var(--dur)*1000ms) both}
+@keyframes desenha{from{stroke-dashoffset:205}}
+.destinos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.destinos button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:flex-start;width:100%;padding:14px 16px;border:1px solid var(--linha);border-radius:12px;background:var(--folha);transition:transform calc(var(--dur)*120ms),border-color calc(var(--dur)*120ms)}
+.destinos button:hover{transform:translateY(-2px);border-color:var(--pet)}
+.destinos button:focus-visible{outline:3px solid var(--pet);outline-offset:2px}
+.destinos svg{color:var(--pet);margin-top:2px}
+.destinos strong{display:block}.destinos span span{font-size:14px;color:var(--tinta2)}
+
+/* carregando */
+.carregando{min-height:100vh;display:grid;place-items:center;align-content:center;gap:14px;text-align:center}
+.carregando .barras i{animation:montar calc(var(--dur)*520ms) var(--ease) both,pulsar calc(var(--dur)*1100ms + 1ms) ease-in-out calc(var(--dur)*700ms) infinite}
+.carregando .barras i:nth-child(2){animation-delay:calc(var(--dur)*110ms),calc(var(--dur)*820ms)}
+.carregando .barras i:nth-child(3){animation-delay:calc(var(--dur)*220ms),calc(var(--dur)*940ms)}
+.carregando #titulo{font-size:18px;font-weight:650;margin-top:10px}
+.carregando .barras{align-items:flex-start}
+[data-mov=reduzido] .carregando .barras i,[data-mov=reduzido] .carregando-btn .barras i{animation:none}
+
+@media (max-width:980px){.acesso,.acesso.amplo{grid-template-columns:1fr}.lado-marca{display:none}.so-mobile{display:block;justify-self:start;margin-bottom:24px}.lado-form{place-items:start center}.termos-grade{grid-template-columns:1fr;padding:24px 20px 64px}.termos-indice{position:static}.planos{grid-template-columns:1fr}.destinos{grid-template-columns:1fr}}
+
+.simula{border:1px dashed var(--cota);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.simula legend{font-size:12px;color:var(--tinta2);padding:0 4px}
+.simula label{cursor:pointer;font-size:13px}.simula input{position:absolute;opacity:0}
+.simula span{display:block;padding:3px 10px;border-radius:999px;border:1px solid var(--linha)}
+.simula input:checked+span{background:var(--tinta);color:var(--folha);border-color:var(--tinta)}
+.simula input:focus-visible+span{outline:3px solid var(--pet)}
+#inst-c{display:grid;gap:14px;justify-items:start}
+.nota-inst{background:var(--chao);border:1px solid var(--linha);border-radius:10px;padding:12px 14px;font-size:14px;display:grid;gap:10px;justify-items:start;animation:entra calc(var(--dur)*260ms) var(--ease)}
+.passos-inst{list-style:none;counter-reset:p;display:grid;gap:10px}
+.passos-inst li{counter-increment:p;position:relative;padding-left:34px;min-height:24px;line-height:1.5}
+.passos-inst li::before{position:absolute;left:0;top:0;content:counter(p);width:24px;height:24px;border-radius:50%;background:var(--pet);color:var(--pet-txt);display:grid;place-items:center;font-size:12px;font-weight:700}
+.inst-ok{display:grid;gap:8px}
+.v-pop{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;animation:pop calc(var(--dur)*420ms) cubic-bezier(.34,1.56,.64,1) both}
+.v-pop svg{width:14px;height:14px;stroke-width:3}
+@keyframes pop{from{transform:scale(0)}}
+.qr-bloco{border-top:1px solid var(--linha);padding-top:20px;display:grid;justify-items:center;gap:10px}
+.qr-bloco figure{display:grid;justify-items:center;gap:8px}
+.qr{position:relative;width:200px;height:200px;background:#fff;border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+.qr svg{width:100%;height:100%;display:block}
+.qr-linha{position:absolute;left:8px;right:8px;top:8px;height:3px;border-radius:2px;background:var(--sinal);box-shadow:0 0 12px 2px rgb(242 183 5/.6);opacity:0;animation:varre calc(var(--dur)*1500ms) ease-in-out calc(var(--dur)*500ms) 1 both}
+@keyframes varre{0%{opacity:0;top:8px}10%{opacity:1}90%{opacity:1}100%{opacity:0;top:189px}}
+.qr-bloco figcaption{font-size:12px;color:var(--tinta2)}
+.rodape-inst{border-top:1px solid var(--linha);padding-top:18px;font-size:14px;color:var(--tinta2)}
+.pedido-sis{display:grid;gap:18px}
+.ps-app{display:flex;gap:14px;align-items:center}
+.ps-icone{width:52px;height:52px;border-radius:12px;background:var(--folha);border:1px solid var(--linha);display:grid;place-items:center}
+.c401 .tr{stroke:var(--pet);stroke-width:3;stroke-dasharray:10 8;animation:anda calc(var(--dur)*1200ms) linear 1 both}
+@keyframes anda{from{stroke-dashoffset:90}}
+
+/* ===== login e cadastro fiéis ao app de hoje ===== */
+.acesso{font-family:Inter,system-ui,sans-serif;font-stretch:100%;--chao:#f7f7f5;--folha:#fff;--linha:#dad8d1;--cota:#7d796e;--tinta:#161512;--t-base:#161512;--tinta2:#635f56;--pet:#0e5a5f;--pet-esc:#0a4448;--pet-claro:#e6f1f1;--pet-txt:#fff;--raio-m:6px}
+[data-tema=escuro] .acesso{--chao:#161512;--folha:#24231f;--linha:#4e4b44;--cota:#7d796e;--tinta:#f7f7f5;--t-base:#f7f7f5;--tinta2:#9c988c;--pet:#4db6bb;--pet-esc:#7acdd1;--pet-claro:#0f3a3d;--pet-txt:#062b2e}
+.acesso *{font-stretch:100%}
+.acesso .lado-marca{--tinta:var(--t-base);background:var(--folha);color:var(--tinta);border-right:1px solid var(--linha)}
+.acesso .lado-marca::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 18% 8%,var(--pet-claro),transparent 70%),radial-gradient(40% 30% at 90% 100%,rgb(242 183 5/.10),transparent 70%);animation:aparece calc(var(--dur)*900ms) ease-out both}
+.acesso .grade-proj{background-image:linear-gradient(to right,rgb(14 90 95/.11) 1px,transparent 1px),linear-gradient(to bottom,rgb(14 90 95/.11) 1px,transparent 1px);-webkit-mask-image:radial-gradient(ellipse at top,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at top,#000 30%,transparent 75%)}
+[data-tema=escuro] .acesso .grade-proj{background-image:linear-gradient(to right,rgb(77 182 187/.13) 1px,transparent 1px),linear-gradient(to bottom,rgb(77 182 187/.13) 1px,transparent 1px)}
+.acesso .grade-proj::after{display:none}
+.acesso .lm-rot{color:var(--pet);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.acesso .lado-marca h2{font-weight:600;font-size:clamp(36px,3.4vw,48px);line-height:1.15;letter-spacing:-.025em}
+.acesso .lm-d{color:var(--tinta2);font-size:16px;line-height:1.65}
+.acesso .lm-pontos{color:var(--tinta2);gap:12px;font-size:15px}
+.acesso .lm-pontos li::before{margin-top:7px;box-shadow:0 0 0 4px rgb(242 183 5/.18)}
+.acesso .marca-real{font-weight:600}
+.acesso .cartao-acesso{background:var(--folha);border-radius:10px;box-shadow:0 1px 2px rgb(0 0 0/.05),0 18px 40px -24px rgb(14 90 95/.35)}
+.acesso .btn{min-height:40px;border-radius:6px;font-weight:500;border-color:var(--cota)}
+.acesso .btn.p{font-weight:500}
+.acesso .in{min-height:40px;border-radius:6px;border-color:var(--cota)}
+.acesso .in:focus{border-color:var(--pet);box-shadow:0 0 0 3px var(--pet-claro);outline:none}
+.acesso .link{font-weight:500;text-decoration:none}.acesso .link:hover{text-decoration:underline}
+.acesso .etapas-cad i{height:6px}
+.acesso .cad-acoes .link{padding:0 8px}
+
+/* ===== landing ===== */
+.lp{--ld:#062b2e;--ld2:#0b4044;background:var(--chao);color:var(--tinta);overflow-x:clip}
+.lp h1,.lp h2,.lp h3{font-stretch:116%}
+.lp-topo{position:sticky;top:0;z-index:20;height:72px;margin-bottom:-72px;display:flex;align-items:center;gap:24px;padding:0 40px;--tinta:#eef6f6;color:#eef6f6;background:rgb(6 43 46/.28);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border-bottom:1px solid rgb(255 255 255/.08);transition:background calc(var(--dur)*300ms),color calc(var(--dur)*300ms),border-color calc(var(--dur)*300ms)}
+.lp-topo.solido{--tinta:#1c2321;color:#1c2321;background:rgb(251 251 249/.72);border-color:rgb(0 0 0/.08)}
+[data-tema=escuro] .lp-topo.solido{--tinta:#eef1ef;color:#eef1ef;background:rgb(28 35 33/.72);border-color:rgb(255 255 255/.08)}
+.lp-logo{text-decoration:none;margin-right:auto}
+.lp-topo nav{display:flex;gap:4px}
+.lp-topo nav button,.lp-link{all:unset;cursor:pointer;padding:8px 12px;border-radius:8px;font-weight:550;opacity:.85;transition:background calc(var(--dur)*150ms),opacity calc(var(--dur)*150ms)}
+.lp-topo nav button:hover,.lp-link:hover{opacity:1;background:rgb(127 127 127/.14)}
+.lp-topo nav button:focus-visible,.lp-link:focus-visible{outline:3px solid var(--sinal)}
+.lp-topo-acoes{display:flex;gap:8px;align-items:center}
+.lp-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:10px;background:var(--sinal);color:#1c1a0e;font-weight:700;transition:transform calc(var(--dur)*140ms),box-shadow calc(var(--dur)*140ms)}
+.lp-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px -8px rgb(242 183 5/.6)}
+.lp-btn:active{transform:translateY(1px)}
+.lp-btn:focus-visible,.lp-vidro-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.lp-btn.grande{min-height:52px;padding:0 24px;font-size:16px}
+.lp-vidro-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:52px;padding:0 22px;border-radius:10px;font-weight:650;color:#fff;background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background calc(var(--dur)*140ms),transform calc(var(--dur)*140ms)}
+.lp-vidro-btn:hover{background:rgb(255 255 255/.16);transform:translateY(-1px)}
+
+.lp-hero{position:relative;min-height:100vh;background:radial-gradient(80% 60% at 70% 30%,#0f4d52 0%,transparent 60%),radial-gradient(50% 40% at 10% 90%,rgb(242 183 5/.10),transparent 70%),var(--ld);color:#eef6f6;overflow:hidden;display:grid;align-items:center;--mx:60%;--my:40%}
+.lp-grade{position:absolute;inset:0;background-image:linear-gradient(to right,rgb(77 182 187/.10) 1px,transparent 1px),linear-gradient(to bottom,rgb(77 182 187/.10) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 80%)}
+.lp-grade.luz{background-image:linear-gradient(to right,rgb(122 205 209/.55) 1px,transparent 1px),linear-gradient(to bottom,rgb(122 205 209/.55) 1px,transparent 1px);-webkit-mask-image:radial-gradient(240px circle at var(--mx) var(--my),#000,transparent 70%);mask-image:radial-gradient(240px circle at var(--mx) var(--my),#000,transparent 70%)}
+.lp-planta{position:absolute;left:50%;bottom:-40px;width:min(1200px,110%);transform:translateX(-50%) translateY(calc(var(--sy,0) * 0.25px));opacity:.5;pointer-events:none}
+.lp-planta path{fill:none;stroke:#2f9298;stroke-width:1.4;stroke-dasharray:1400;stroke-dashoffset:1400;animation:traca calc(var(--dur)*2600ms + 1ms) var(--ease) calc(var(--dur)*300ms) forwards}
+.lp-planta text{fill:#7acdd1;font:600 15px Archivo,sans-serif;opacity:0;animation:aparece calc(var(--dur)*600ms) ease-out calc(var(--dur)*2200ms) forwards}
+@keyframes traca{to{stroke-dashoffset:0}}
+[data-mov=reduzido] .lp-planta path{stroke-dashoffset:0;animation:none}[data-mov=reduzido] .lp-planta text{opacity:1;animation:none}
+.lp-hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr);gap:56px;align-items:center;max-width:1280px;width:100%;margin:0 auto;padding:120px 48px 96px}
+.lp-rot{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sinal)}
+.lp-hero h1{margin-top:18px;font-size:clamp(40px,4.3vw,64px);line-height:1.04;letter-spacing:-.03em;font-weight:720;text-wrap:balance}
+.lp-l{display:inline-block;animation:sobe calc(var(--dur)*900ms) var(--ease) both}
+.lp-l2{color:#7acdd1;animation-delay:calc(var(--dur)*140ms)}
+@keyframes sobe{from{opacity:0;transform:translateY(28px);filter:blur(10px)}}
+.lp-sub{margin-top:22px;font-size:18px;line-height:1.6;color:#b9d8d9;max-width:50ch;animation:sobe calc(var(--dur)*900ms) var(--ease) calc(var(--dur)*260ms) both}
+.lp-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:32px;animation:sobe calc(var(--dur)*900ms) var(--ease) calc(var(--dur)*380ms) both}
+.lp-acoes .lp-link{color:inherit}
+.lp-app{margin:0;position:relative;border-radius:18px;background:linear-gradient(160deg,rgb(255 255 255/.14),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.18);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);box-shadow:0 40px 80px -30px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.18);overflow:hidden;transform:translateY(calc(var(--sy,0) * -0.08px));animation:sobe calc(var(--dur)*1100ms) var(--ease) calc(var(--dur)*450ms) both}
+.lp-app::before{content:"";position:absolute;inset:-40%;background:radial-gradient(closest-side,rgb(242 183 5/.18),transparent);transform:translate(calc((var(--mxn,0.5) - .5) * 120px),calc((var(--myn,0.5) - .5) * 120px));pointer-events:none}
+.lp-app-barra{position:relative;display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid rgb(255 255 255/.12);font-size:12px;color:#9cc7c9}
+.lp-app-barra i{width:10px;height:10px;border-radius:50%;background:rgb(255 255 255/.22)}
+.lp-app-barra span{margin-left:10px}
+.lp-app-corpo{position:relative;padding:22px;display:grid;gap:16px;min-height:330px;align-content:start}
+.lp-pedido{justify-self:end;max-width:88%;background:#4db6bb;color:#062b2e;font-weight:600;border-radius:14px 14px 4px 14px;padding:10px 14px;min-height:44px;min-width:40px}
+.lp-pedido:empty::after{content:"";display:inline-block;width:2px;height:1.1em;background:#062b2e;vertical-align:-3px;animation:pisca 1s steps(1) infinite}
+.lp-obra{border-radius:12px;background:rgb(6 43 46/.45);border:1px solid rgb(255 255 255/.12);opacity:0;transform:translateY(12px) scale(.98);filter:blur(6px);transition:all calc(var(--dur)*600ms) var(--ease)}
+.lp-obra.vis{opacity:1;transform:none;filter:none}
+.lp-obra-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid rgb(255 255 255/.1)}
+.lp-obra-cab span{display:block;font-size:12px;color:#9cc7c9}
+.lp-pct{white-space:nowrap;flex:none;display:inline-flex;background:rgb(242 183 5/.16);color:var(--sinal);border-radius:999px;padding:2px 10px;font-size:13px}
+.lp-mat{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 14px;border-top:1px solid rgb(255 255 255/.07);opacity:0;transform:translateX(-8px);transition:all calc(var(--dur)*400ms) var(--ease) calc(var(--dur)*(300ms + var(--k)*120ms))}
+.lp-obra.vis .lp-mat{opacity:1;transform:none}
+.lp-mat small{display:block;font-size:11px;color:#8fb9bb}
+.lp-mat b{white-space:nowrap;font-weight:650}.lp-mat em{font-style:normal;color:#8fb9bb;font-weight:400}
+.lp-desce{all:unset;cursor:pointer;position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:26px;height:42px;border:2px solid rgb(255 255 255/.4);border-radius:14px}
+.lp-desce span{position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:var(--sinal);animation:rola calc(var(--dur)*1600ms + 1ms) ease-in-out 4}
+.lp-desce:focus-visible{outline:3px solid var(--sinal);outline-offset:4px}
+@keyframes rola{50%{transform:translateY(12px);opacity:.3}}
+
+.lp-pin{position:relative;height:var(--altura);--p:0}
+.lp-cola{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center;max-width:1280px;margin:0 auto;padding:72px 48px 0}
+.lp-pin h2,.lp-princ h2{font-size:clamp(30px,3.4vw,48px);line-height:1.08;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+.lp-prob-txt{display:grid;gap:18px}
+.lp-fase{font-size:18px;line-height:1.6;color:var(--tinta2);max-width:48ch;transition:opacity calc(var(--dur)*300ms),filter calc(var(--dur)*300ms)}
+.lp-fase.f2{opacity:calc(.2 + var(--p2,0) * .8);filter:blur(calc((1 - var(--p2,0)) * 3px))}
+.lp-arquivos{position:relative;height:500px}
+.lp-arq{position:absolute;left:0;top:0;width:100%;max-width:440px;display:grid;grid-template-columns:52px 1fr auto 26px;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--folha) 80%,transparent);border:1px solid var(--linha);box-shadow:0 12px 30px -18px rgb(0 0 0/.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);will-change:transform,filter}
+.lp-tipo{font:700 11px Archivo,sans-serif;text-transform:uppercase;border-radius:6px;padding:4px 0;text-align:center;color:#fff}
+.t-xlsx{background:#1d7a46}.t-pdf{background:#c2410c}.t-dwg{background:#1f5f99}.t-m4a{background:#6b5b2a}
+.lp-arq-n{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp-arq-o{font-size:12px;color:var(--tinta2)}
+.lp-ok{width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;transform:scale(var(--okv,0));transition:transform calc(var(--dur)*300ms) cubic-bezier(.34,1.56,.64,1)}
+.lp-ok svg{width:14px;height:14px;stroke-width:3}
+.lp-acervo-t{position:absolute;left:0;top:-36px;font-weight:700;color:var(--pet);opacity:var(--p3,0)}
+
+.lp-como-cola{align-items:center}
+.lp-sub2{margin-top:10px;color:var(--tinta2);font-size:17px}
+.lp-passos{position:relative;margin-top:36px;display:grid;gap:8px;padding-left:28px}
+.lp-trilho{position:absolute;left:6px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--linha)}
+.lp-trilho i{position:absolute;left:0;top:0;width:100%;height:calc(var(--p) * 100%);background:var(--pet);border-radius:2px}
+.lp-passos li{position:relative;padding:14px 16px;border-radius:12px;cursor:pointer;opacity:.45;transition:opacity calc(var(--dur)*250ms),background calc(var(--dur)*250ms)}
+.lp-passos li::before{content:"";position:absolute;left:-28px;top:20px;width:15px;height:15px;border-radius:50%;background:var(--chao);border:2px solid var(--cota);transition:all calc(var(--dur)*250ms)}
+.lp-passos li.at{opacity:1;background:var(--folha);box-shadow:0 10px 30px -20px rgb(0 0 0/.35)}
+.lp-passos li.at::before{background:var(--sinal);border-color:var(--sinal-txt);transform:scale(1.15)}
+.lp-passos li.ok{opacity:.8}.lp-passos li.ok::before{background:var(--pet);border-color:var(--pet)}
+.lp-passos strong{font-size:18px;font-stretch:110%}
+.lp-passos p{color:var(--tinta2);margin-top:4px;font-size:15px;max-height:0;overflow:hidden;transition:max-height calc(var(--dur)*350ms) var(--ease)}
+.lp-passos li.at p{max-height:120px}
+.lp-tela{position:relative;height:440px;border-radius:20px;background:color-mix(in srgb,var(--folha) 62%,transparent);border:1px solid color-mix(in srgb,var(--linha) 80%,transparent);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);box-shadow:0 40px 80px -40px rgb(6 43 46/.45)}
+.lp-tela::before,.lp-tela::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(60px)}
+.lp-tela::before{width:260px;height:260px;left:-60px;top:-50px;background:rgb(77 182 187/.55);transform:translateY(calc(var(--p) * 80px))}
+.lp-tela::after{width:220px;height:220px;right:-40px;bottom:-60px;background:rgb(242 183 5/.45);transform:translateY(calc(var(--p) * -80px))}
+.lp-cena{position:absolute;inset:0;padding:28px;display:grid;gap:14px;align-content:start;opacity:0;filter:blur(10px);transform:translateY(14px) scale(.98);transition:opacity calc(var(--dur)*450ms) var(--ease),filter calc(var(--dur)*450ms) var(--ease),transform calc(var(--dur)*450ms) var(--ease);pointer-events:none}
+.lp-cena.at{opacity:1;filter:none;transform:none}
+.lp-cena-r{font-size:13px;font-weight:650;color:var(--pet)}
+.lp-campo-f{border:1px solid var(--cota);border-radius:10px;padding:14px;background:var(--folha);font-size:16px}
+.lp-anexos{display:flex;gap:8px;flex-wrap:wrap}.lp-anexos span{display:inline-flex;gap:6px;align-items:center;font-size:13px;padding:5px 10px;border-radius:999px;background:var(--pet-claro);color:var(--tinta)}
+.lp-anexos svg{width:16px;height:16px}
+.lp-lidos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lp-lidos div{background:var(--folha);border:1px solid var(--linha);border-radius:10px;padding:8px 10px}
+.lp-lidos small{display:block;font-size:12px;color:var(--tinta2)}.lp-lidos b{font-size:14px}
+.lp-sem{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px;border-radius:12px;background:var(--folha);border:1px solid var(--linha)}
+.lp-sem span{display:block;font-size:13px;color:var(--tinta2)}
+.lp-sem b{font-size:20px;color:var(--pet)}
+.lp-sem i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pet) var(--v),var(--linha) var(--v))}
+.lp-tela table{background:var(--folha);border-radius:12px;overflow:hidden;font-size:14px}
+.lp-tela td{height:44px}
+.lp-origem{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--pet);font-weight:600}
+.lp-origem svg{width:16px;height:16px}
+
+.lp-in{max-width:1280px;margin:0 auto;padding:120px 48px}
+.lp-princ{background:var(--folha);border-block:1px solid var(--linha)}
+.lp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px}
+.lp-card{position:relative;padding:26px;border-radius:16px;background:var(--chao);border:1px solid var(--linha);overflow:hidden;transition:transform calc(var(--dur)*180ms),border-color calc(var(--dur)*180ms);--x:50%;--y:50%}
+.lp-card::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--x) var(--y),rgb(77 182 187/.22),transparent 60%);opacity:0;transition:opacity calc(var(--dur)*200ms)}
+.lp-card:hover{transform:translateY(-2px);border-color:var(--pet)}
+.lp-card:hover::before{opacity:1}
+.lp-card>*{position:relative}
+.lp-card-i{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--pet-claro);color:var(--pet);margin-bottom:18px}
+.lp-card h3{font-size:18px;line-height:1.25}
+.lp-card p{color:var(--tinta2);margin-top:8px;font-size:15px}
+.lp-limites .lp-in{padding:160px 48px}
+.lp-frase{font-size:clamp(30px,4vw,56px);line-height:1.12;letter-spacing:-.025em;font-weight:700;max-width:22ch}
+.lp-frase span{display:inline-block;opacity:calc(.16 + var(--on,0) * .84);transition:opacity calc(var(--dur)*200ms)}
+.lp-limites ul{margin-top:40px;display:flex;flex-wrap:wrap;gap:12px}
+.lp-limites li{padding:10px 16px;border-radius:999px;border:1px solid var(--linha);background:var(--folha);color:var(--tinta2);font-size:15px}
+.lp-fim{position:relative;background:radial-gradient(60% 70% at 50% 0%,#0f4d52,transparent 70%),var(--ld);color:#eef6f6;overflow:hidden;text-align:center}
+.lp-fim .lp-in{position:relative;display:grid;justify-items:center;gap:22px;padding:140px 48px 100px}
+.lp-fim h2{font-size:clamp(32px,4vw,56px);letter-spacing:-.025em;line-height:1.08;max-width:18ch}
+.lp-fim .barras i:nth-child(3){background:#eef6f6}
+#lp-barras-fim:not(.montando) i{transform:scaleX(0)}
+.lp-rodape{position:relative;display:flex;justify-content:space-between;align-items:center;padding:24px 48px;border-top:1px solid rgb(255 255 255/.1);--tinta:#eef6f6}
+.lp-rodape .lp-link{color:#b9d8d9}
+[data-mov=reduzido] .lp-pin{height:auto}
+[data-mov=reduzido] .lp-cola{position:static;height:auto;padding:120px 48px}
+[data-mov=reduzido] .lp-cena{position:static;opacity:1;filter:none;transform:none}
+[data-mov=reduzido] .lp-tela{height:auto;display:grid;gap:8px;padding:8px}
+[data-mov=reduzido] .lp-arq{position:relative;margin-bottom:10px;transform:none!important;filter:none!important}
+[data-mov=reduzido] .lp-arquivos{height:auto}
+[data-mov=reduzido] .lp-passos li{opacity:1}[data-mov=reduzido] .lp-passos p{max-height:none}
+[data-mov=reduzido] .lp-frase span{opacity:1}
+@media (max-width:980px){.lp-hero-in,.lp-cola{grid-template-columns:1fr;gap:32px}.lp-cola{position:static;height:auto;padding:96px 20px}.lp-pin{height:auto}.lp-cards{grid-template-columns:1fr 1fr}.lp-topo nav{display:none}.lp-topo{padding:0 16px}.lp-hero-in{padding:110px 20px 80px}.lp-arq{position:relative;margin-bottom:10px;transform:none!important;filter:none!important}.lp-arquivos{height:auto}.lp-cena{position:static;opacity:1;filter:none;transform:none}.lp-tela{height:auto;display:grid}}
+
+.lp-hero-txt,.lp-hero-in>figure,.lp-chips{will-change:transform}
+.lp-hero-in{transform:translateY(calc(var(--hp,0) * 60px)) scale(calc(1 - var(--hp,0) * .05));opacity:calc(1 - var(--hp,0) * .9)}
+.lp-grao{position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.lp-l2{background:radial-gradient(280px circle at var(--tx,30%) var(--ty,50%),#ffffff 0%,#b6e6e8 30%,#7acdd1 60%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-hero-in>figure,.lp-chips{grid-column:2;grid-row:1}
+.lp-chips{position:relative;pointer-events:none;align-self:stretch;z-index:2}
+.lp-chip{position:absolute;display:inline-flex;gap:8px;align-items:center;white-space:nowrap;font-size:13px;font-weight:600;color:#eef6f6;padding:8px 12px;border-radius:999px;background:rgb(255 255 255/.10);border:1px solid rgb(255 255 255/.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 40px -18px rgb(0 0 0/.6);transform:translate(calc((var(--mxn,.5) - .5) * var(--d) * 28px),calc((var(--myn,.5) - .5) * var(--d) * 28px));animation:chipIn calc(var(--dur)*800ms) var(--ease) both;transition:transform calc(var(--dur)*500ms) var(--ease)}
+.lp-chip svg{width:16px;height:16px;color:var(--sinal)}
+.lp-chip.c1{top:calc(50% - 250px);left:-4%;animation-delay:calc(var(--dur)*2900ms)}
+.lp-chip.c2{top:44%;right:-6%;animation-delay:calc(var(--dur)*3200ms)}
+.lp-chip.c3{bottom:calc(50% - 250px);left:8%;animation-delay:calc(var(--dur)*3500ms)}
+@keyframes chipIn{from{opacity:0;filter:blur(8px);scale:.8}}
+.lp-ima{transition:transform calc(var(--dur)*200ms) var(--ease),box-shadow calc(var(--dur)*140ms),background calc(var(--dur)*140ms)}
+.lp-tela td b{font-weight:650}
+::selection{background:#f2b705;color:#1c1a0e}
+@media (max-width:980px){.lp-chips{display:none}.lp-hero-in>figure{grid-column:auto;grid-row:auto}}
+</style>
+</head>
+<body>
+<a class="pular" href="#tela">Pular para a tela</a>
+<div class="proto">
+  <aside class="proto-lado" aria-label="Protótipo">
+    <strong>Traço, protótipo guiado</strong>
+    <nav aria-label="Telas" id="indice"></nav>
+    <div class="ajustes">
+      <label><input type="checkbox" id="t-escuro"> Tema escuro</label>
+      <label><input type="checkbox" id="t-mov"> Reduzir movimento</label>
+      <button class="btn s" id="t-notas" aria-expanded="false" aria-controls="notas">Notas de design</button>
+    </div>
+  </aside>
+  <main id="tela" tabindex="-1"></main>
+</div>
+<aside class="notas" id="notas" hidden aria-labelledby="notas-t"><h2 id="notas-t">Notas de design desta tela</h2><ul id="notas-l" style="display:grid;gap:10px"></ul></aside>
+<aside class="painel" id="painel" aria-labelledby="painel-t" hidden></aside>
+<div class="bandeja" id="bandeja" aria-hidden="true"><span id="bandeja-t"></span><button class="btn s" data-a="comparar" tabindex="-1">Comparar obras</button></div>
+<div class="sr" aria-live="polite" id="anuncio"></div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<script>
+const I={casa:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',novo:'M12 5v14M5 12h14',arquivo:'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6',predio:'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M2 21h20M8 8h3M8 12h3M8 16h3',caminhao:'M2 6h12v10H2zM14 10h4l3 3v3h-7M5 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0',etiqueta:'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01',lista:'M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',eng:'M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4',busca:'M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14zM21 21l-5-5',x:'M6 6l12 12M18 6 6 18',up:'M12 16V4M7 9l5-5 5 5M4 20h16',olho:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',volta:'M15 6l-6 6 6 6',check:'M4 12l5 5L20 6',down:'M12 4v12M7 11l5 5 5-5M4 20h16',alerta:'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',escudo:'M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6zM9 12l2 2 4-4'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const logo=`<span class="barras" aria-hidden="true"><i></i><i></i><i></i></span>`;
+const $=s=>document.querySelector(s);
+const brl=v=>v==null?'<span class="ni">não identificado</span>':v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const est=(k,t)=>`<span class="estado e-${k}">${t}</span>`;
+function cota(passos,at,rotulo){return `<div class="cota" style="--n:${passos.length};--at:0" data-at="${at}" role="group" aria-label="${rotulo}"><span class="ponta e"></span><span class="ponta d"></span><span class="feito"></span><span class="marco" aria-hidden="true">Você está aqui</span><ol style="display:contents">${passos.map((p,i)=>`<li class="${i<at?'ok':''}" ${i===at?'aria-current="step"':''}>${p}${i<at?'<span class="sr"> (feito)</span>':''}</li>`).join('')}</ol></div>`}
+const ETAPAS=['Pedido','O que falta','Referências','Proposta','Enviada'];
+const NAV=[['inicio','Início','casa'],['projetar','Novo','novo'],['orcamentos','Orçamentos','arquivo'],['obras','Obras','predio'],['fornecedores','Fornecedores','caminhao'],['precos','Preços','etiqueta'],['revisao','Revisão','lista',12]];
+const DONO={inicio:'inicio',qualidade:'inicio',config:'config',projetar:'projetar',orcamentos:'orcamentos',orcamento:'orcamentos',obras:'obras',fornecedores:'fornecedores',precos:'precos',revisao:'revisao'};
+function app(id,corpo){const a=DONO[id];return `<div class="app"><nav class="nav" aria-label="Menu principal"><div class="logo">${logo}<span class="sr">Traço</span></div>${NAV.map(([k,t,i,q])=>`<button data-ir="${k}" ${a===k?'aria-current="page"':''}>${ic(i)}<span>${t}</span>${q?`<span class="qtd" aria-label="${q} pendentes">${q}</span>`:''}</button>`).join('')}<button class="fim" data-ir="config" ${a==='config'?'aria-current="page"':''}>${ic('eng')}<span>Ajustes</span></button></nav><div class="area">${corpo}</div></div>`}
+const guia=(h,p,acoes='')=>`<header class="guia"><h1 id="titulo" tabindex="-1">${h}</h1>${p?`<p>${p}</p>`:''}${acoes?`<div class="acoes">${acoes}</div>`:''}</header>`;
+const topo=()=>`<header class="topo"><a class="marca" href="#landing" data-ir="landing" style="color:inherit;text-decoration:none">${marca()}</a><nav class="acoes" style="margin:0" aria-label="Conta"><button class="link" data-ir="login">Entrar</button><button class="btn p s" data-ir="cadastro">Criar conta</button></nav></header>`;
+const ORC=[
+ ['118','Galpão logístico em Contagem','Construtora Vale Norte',4182300,3,'Falta 1 preço','orcamento'],
+ ['121','Pavilhão CD 2 em Betim','Construtora Vale Norte',null,1,'Faltam 2 dados do cliente','projetar'],
+ ['112','Escola modelo com 12 salas','Prefeitura de Betim',6740880,4,'Enviada há 9 dias, sem resposta','orcamento'],
+ ['117','Reservatório de 2.000 m³','Ind. Alvorada',2905120,5,'Ganha em 30/11',''],
+ ['109','Fundação da torre B','Grupo Ferraz',1210400,5,'Perdida em 21/11','']];
+const mini=s=>`<span class="mini" role="img" aria-label="Etapa ${Math.min(s+1,5)} de 5: ${ETAPAS[Math.min(s,4)]}">${ETAPAS.map((_,i)=>`<i class="${i<s?'ok':i===s?'ag':''}"></i>`).join('')}</span>`;
+const OBRAS=[['2023-014','Galpão em Betim','Galpão',1450,'Betim',3.1],['2024-031','Centro de distribuição em Sarzedo','Galpão',2100,'Sarzedo',4.6],['2023-021','Pavilhão em Contagem','Galpão',980,'Contagem',2.2],['2022-007','Escola em Ibirité','Escola',1800,'Ibirité',5.9],['2025-002','Silo em Pará de Minas','Silo',640,'Pará de Minas',1.4],['2024-040','Reservatório em Sabará','Reservatório',null,'Sabará',2.7]];
+let fila=[[12,'Pilar W310 x 44,5','kg',48200,null],[13,'Viga W250 x 32,7','kg',22100,null],[14,'Chapa de base 25 mm','un',null,'al'],[15,'Parafuso ASTM A325','un',1840,null],[16,'Chumbador 3/4"','un',320,null]],posFila=0;
+
+const TERMOS={"v":"2026-11-28","d":"28 de novembro de 2026","s":[{"titulo":"1. Aceite","paragrafos":["Estes Termos de Uso regulam o acesso e o uso do TRAÇO, plataforma de consulta a referências técnicas de obras anteriores para apoiar a elaboração de orçamentos.","Ao criar uma conta, a pessoa que cadastra a empresa declara que tem poderes para representá-la e que leu e concorda com estes termos, em nome próprio e da empresa."]},{"titulo":"2. O que o TRAÇO faz e o que não faz","paragrafos":["O TRAÇO organiza o acervo de obras da empresa e apresenta referências históricas: obras semelhantes, quantitativos, taxas e a origem de cada valor.","O TRAÇO não dimensiona estruturas, não recomenda soluções de engenharia e não substitui a análise de profissionais habilitados. Toda decisão técnica e comercial é de responsabilidade da empresa usuária e de seus profissionais.","Referências históricas não garantem aplicabilidade a uma obra nova. Valores ausentes nos documentos aparecem como “não identificado” e não são estimados pela plataforma."]},{"titulo":"3. Conta e acesso","paragrafos":["Cada usuário deve manter suas credenciais em sigilo e é responsável pelas ações realizadas com elas. O administrador da empresa define quem tem acesso e com quais permissões.","A empresa deve manter os dados cadastrais corretos e avisar de imediato qualquer uso não autorizado da conta."]},{"titulo":"4. Dados e documentos da empresa","paragrafos":["Os documentos, planilhas e informações enviados pertencem à empresa usuária. O TRAÇO os usa apenas para prestar o serviço contratado: extrair, organizar, revisar e consultar referências.","Os dados de cada empresa ficam isolados dos dados de outras empresas. Arquivos e áudios enviados para leitura do pedido são processados no próprio servidor da plataforma e não são compartilhados com serviços externos não aprovados.","A empresa declara que tem o direito de enviar os documentos e dados que carregar na plataforma."]},{"titulo":"5. Revisão humana","paragrafos":["Valores extraídos automaticamente de documentos só passam a fazer parte da base consultável depois de revisados e aprovados por uma pessoa da empresa. A responsabilidade pela revisão é da empresa usuária."]},{"titulo":"6. Privacidade e LGPD","paragrafos":["Dados pessoais de usuários (nome, e-mail e registros de acesso) são tratados para autenticação, segurança e auditoria, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).","O titular pode solicitar acesso, correção ou exclusão dos seus dados pessoais pelo canal de contato informado pela empresa responsável pela plataforma."]},{"titulo":"7. Uso adequado","paragrafos":["É proibido usar a plataforma para fins ilícitos, tentar acessar dados de outras empresas, contornar mecanismos de segurança ou sobrecarregar o serviço de forma intencional.","O descumprimento destes termos pode levar à suspensão ou ao cancelamento do acesso."]},{"titulo":"8. Disponibilidade e limitação de responsabilidade","paragrafos":["A plataforma é oferecida com esforço razoável de disponibilidade e segurança, sem garantia de funcionamento ininterrupto.","Na extensão permitida pela lei, a plataforma não responde por decisões técnicas, comerciais ou financeiras tomadas com base nas referências apresentadas."]},{"titulo":"9. Alterações e encerramento","paragrafos":["Estes termos podem ser atualizados. Quando houver mudança relevante, a nova versão será apresentada e poderá exigir novo aceite.","A empresa pode encerrar a conta a qualquer momento. Após o encerramento, os dados serão excluídos ou devolvidos conforme combinado e a legislação aplicável."]},{"titulo":"10. Foro","paragrafos":["Estes termos seguem a legislação brasileira. Fica eleito o foro da comarca da sede da empresa responsável pela plataforma para resolver eventuais conflitos."]}]};
+const G=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
+const MS=`<svg viewBox="0 0 21 21" width="18" height="18" aria-hidden="true"><path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>`;
+const marca=(cls='')=>`<span class="marca-real ${cls}"><span class="barras" aria-hidden="true"><i></i><i></i><i></i></span><span>TRAÇO</span></span>`;
+function acesso(l,form){return `<div class="acesso ${l.amplo?'amplo':''}"><section class="lado-marca" aria-labelledby="t-intro"><div class="grade-proj" aria-hidden="true"></div><div class="lado-in"><a href="#landing" data-ir="landing" aria-label="TRAÇO, ir para a página inicial" class="lm-logo">${marca('montando')}</a><div class="lm-meio">${l.rot?`<p class="lm-rot">${l.rot}</p>`:''}<h2 id="t-intro">${l.h}</h2>${l.d?`<p class="lm-d">${l.d}</p>`:''}<ul class="lm-pontos">${l.pontos.map(p=>`<li>${p}</li>`).join('')}</ul></div></div></section><section class="lado-form" aria-labelledby="titulo"><a href="#landing" data-ir="landing" class="so-mobile" aria-label="TRAÇO, ir para a página inicial">${marca()}</a>${form}</section></div>`}
+const CAD_ETAPAS=[['Empresa','Dados da empresa'],['Plano','Escolha o plano da empresa'],['Usuário','Usuário administrador'],['Endereço','Endereço da sede'],['Termos','Revisão e termos de uso']];
+const PLANOS=[['teste','Teste','Grátis','por 14 dias','Até 3 usuários','Para conhecer o Traço com uma obra real.'],['equipe','Equipe','R$ 390','por mês','Até 10 usuários','Para o time de orçamento do dia a dia.'],['empresa','Empresa','Sob consulta','','Usuários ilimitados','Para várias filiais e acervos grandes.']];
+let cad={p:0,d:{plano:'equipe'},dir:1};
+const cIn=(id,rot,o={})=>`<div class="campo ${o.cls||''}"><label for="c-${id}">${rot}${o.opc?' <span class="opc">(opcional)</span>':''}</label><input class="in" id="c-${id}" name="${id}" value="${(cad.d[id]||'').replace(/"/g,'&quot;')}" ${o.attr||''} ${o.dica?`aria-describedby="c-${id}-d"`:''}>${o.dica?`<small id="c-${id}-d">${o.dica}</small>`:''}<span class="erro" id="c-${id}-e" hidden></span></div>`;
+function cadCorpo(){const d=cad.d;switch(cad.p){
+ case 0:return cIn('empresa','Nome da empresa',{attr:'autocomplete="organization" data-req'})+cIn('cnpj','CNPJ',{opc:1,attr:'inputmode="numeric" placeholder="00.000.000/0000-00"'});
+ case 1:return `<fieldset class="planos"><legend class="sr">Plano</legend>${PLANOS.map(([k,n,p,per,u,m])=>`<label class="plano"><input type="radio" name="plano" value="${k}" ${d.plano===k?'checked':''}><span class="pl-v" aria-hidden="true">${ic('check')}</span><strong>${n}</strong><span class="pl-p">${p}<small>${per}</small></span><span class="pl-u">${u}</span><span class="fonte">${m}</span></label>`).join('')}</fieldset>`;
+ case 2:return cIn('nome','Seu nome',{attr:'autocomplete="name" data-req'})+cIn('email','E-mail',{attr:'type="email" autocomplete="email" data-req'})+cIn('senha','Senha',{attr:'type="password" autocomplete="new-password" data-req data-a="forca"',dica:'Pelo menos 8 caracteres, com letras e números.'})+`<div class="forca" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`+cIn('confirmacao','Confirme a senha',{attr:'type="password" autocomplete="new-password" data-req'})+`<p class="ou" aria-hidden="true"><span>ou</span></p><button type="button" class="btn largo">${G}Cadastrar com Google</button>`;
+ case 3:return `<div class="end">${cIn('cep','CEP',{cls:'c2',attr:'inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" data-req data-a="cep"'})}${cIn('logradouro','Rua ou avenida',{cls:'c4',attr:'autocomplete="address-line1" data-req'})}${cIn('numero','Número',{cls:'c2',attr:'placeholder="S/N" data-req'})}${cIn('complemento','Complemento',{cls:'c4',opc:1})}${cIn('bairro','Bairro',{cls:'c6',attr:'data-req'})}${cIn('cidade','Cidade',{cls:'c4',attr:'autocomplete="address-level2" data-req'})}<div class="campo c2"><label for="c-uf">UF</label><select class="in" id="c-uf" name="uf">${'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ').map(u=>`<option ${u===(d.uf||'MG')?'selected':''}>${u}</option>`).join('')}</select></div></div>`;
+ case 4:{const pl=PLANOS.find(p=>p[0]===d.plano);const bl=[['Empresa',0,[['Nome',d.empresa],['CNPJ',d.cnpj||'não informado']]],['Plano',1,[['Plano',pl[1]+', '+pl[4].toLowerCase()]]],['Usuário',2,[['Nome',d.nome],['E-mail',d.email]]],['Endereço',3,[['Endereço',[d.logradouro,d.numero].filter(Boolean).join(', ')+(d.bairro?' – '+d.bairro:'')],['Cidade',(d.cidade||'')+'/'+(d.uf||'MG')]]]];
+  return `<div class="revisao-cad">${bl.map(([t,p,ls])=>`<section><header><h3>${t}</h3><button type="button" class="link" data-a="cad-ir" data-p="${p}">Alterar<span class="sr"> ${t.toLowerCase()}</span></button></header><dl>${ls.map(([k,v])=>`<div><dt>${k}</dt><dd>${v||'<span class="ni">não informado</span>'}</dd></div>`).join('')}</dl></section>`).join('')}</div><label class="aceite"><input type="checkbox" id="c-aceite" aria-describedby="c-aceite-e"><span>Li e aceito os <button type="button" class="link" data-ir="termos">termos de uso</button>, versão ${TERMOS.v}.</span></label><span class="erro" id="c-aceite-e" hidden>Marque o aceite para criar a conta.</span>`}}}
+function cadRender(anima=true){const box=$('#cad');if(!box)return;const p=cad.p,[rot,tit]=CAD_ETAPAS[p],ult=p===4;
+ box.innerHTML=`<p class="fonte" aria-hidden="true">Etapa ${p+1} de 5</p><ol class="etapas-cad" aria-label="Etapas do cadastro">${CAD_ETAPAS.map(([r],i)=>`<li class="${i<p?'ok':''} ${i===p?'at':''}" ${i===p?'aria-current="step"':''}><i></i><span>${r}</span>${i<p?'<span class="sr"> (feito)</span>':''}</li>`).join('')}</ol>
+ <form id="cad-f" novalidate class="cad-corpo ${anima&&mov()?(cad.dir>0?'vai':'volta'):''}"><h2 id="cad-t" tabindex="-1">${tit}</h2>${cadCorpo()}<div class="cad-acoes">${p?`<button type="button" class="btn" data-a="cad-volta">Voltar</button>`:`<button type="button" class="link" data-ir="login">Já tenho conta</button>`}<button class="btn p" id="cad-ok">${ult?'Criar conta':'Continuar: '+CAD_ETAPAS[p+1][0]}</button></div></form>`;
+ if(anima){$('#cad-t').focus();$('#anuncio').textContent=`Etapa ${p+1} de 5: ${tit}`}}
+function cadGuardar(){const f=$('#cad-f');if(!f)return;f.querySelectorAll('input[name],select[name]').forEach(i=>{if(i.type==='radio'){if(i.checked)cad.d[i.name]=i.value}else cad.d[i.name]=i.value})}
+function cadValidar(){let ok=true,pri;const f=$('#cad-f');f.querySelectorAll('[data-req]').forEach(i=>{const e=$('#'+i.id+'-e');let m='';if(!i.value.trim())m='Preencha este campo.';else if(i.type==='email'&&!/.+@.+\..+/.test(i.value))m='Digite o e-mail completo, por exemplo ana@construtora.com.br.';else if(i.name==='senha'&&!(i.value.length>=8&&/\d/.test(i.value)&&/[a-z]/i.test(i.value)))m='Use 8 ou mais caracteres, com letras e números.';else if(i.name==='confirmacao'&&i.value!==$('#c-senha').value)m='As senhas não são iguais.';else if(i.name==='cep'&&i.value.replace(/\D/g,'').length!==8)m='O CEP tem 8 números.';i.setAttribute('aria-invalid',!!m);if(e){e.textContent=m;e.hidden=!m}if(m&&!pri){pri=i;ok=false}if(m){const ds=i.getAttribute('aria-describedby')||'';if(!ds.includes(i.id+'-e'))i.setAttribute('aria-describedby',(ds+' '+i.id+'-e').trim())}});
+ if(cad.p===4&&!$('#c-aceite').checked){ok=false;$('#c-aceite-e').hidden=false;pri=$('#c-aceite')}
+ if(pri){pri.focus();tremer(pri)}return ok}
+function tremer(el){if(mov())el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280,easing:'ease-out'})}
+function cadSucesso(){const box=$('#cad');box.innerHTML=`<div class="cad-ok" role="status"><span class="barras grande montando" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="cad-t" tabindex="-1">Conta criada</h2><p>${cad.d.empresa||'Sua empresa'} já está no Traço. Agora envie a primeira planilha ou convide a equipe.</p><div class="acoes"><button class="btn p" data-ir="carregando">Entrar no Traço</button><button class="link" data-ir="config">Convidar a equipe</button></div></div>`;$('#cad-t').focus()}
+let termosObs;
+function termosLigar(){const lb=$('#lb');const f=()=>{if(atual!=='termos'){removeEventListener('scroll',f);return}const h=document.documentElement;lb.style.transform=`scaleX(${Math.min(1,h.scrollTop/((h.scrollHeight-h.clientHeight)||1))})`};addEventListener('scroll',f,{passive:true});f();
+ termosObs?.disconnect();termosObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll('.termos-indice a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.sec===e.target.id.split('-')[1]))}}),{rootMargin:'-20% 0px -70% 0px'});document.querySelectorAll('.leitura section').forEach(s=>termosObs.observe(s))}
+function carregar(){const t=$('#carr-t');let k=0;const ms=['Carregando sua empresa','Buscando orçamentos','Pronto'];const it=setInterval(()=>{if(atual!=='carregando')return clearInterval(it);k++;if(k<ms.length)t.textContent=ms[k];else{clearInterval(it);ir('inicio')}},mov()?900:1200)}
+
+const QR="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 29 29\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h29v29H0z\"/><path stroke=\"#161512\" d=\"M2 2.5h7m2 0h2m2 0h1m4 0h7M2 3.5h1m5 0h1m2 0h2m2 0h3m2 0h1m5 0h1M2 4.5h1m1 0h3m1 0h1m1 0h5m1 0h2m2 0h1m1 0h3m1 0h1M2 5.5h1m1 0h3m1 0h1m1 0h1m1 0h7m1 0h1m1 0h3m1 0h1M2 6.5h1m1 0h3m1 0h1m1 0h1m1 0h4m2 0h1m1 0h1m1 0h3m1 0h1M2 7.5h1m5 0h1m1 0h1m2 0h2m2 0h1m2 0h1m5 0h1M2 8.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 9.5h3m3 0h2M2 10.5h1m1 0h5m2 0h8m1 0h5M3 11.5h1m1 0h1m3 0h2m4 0h1m2 0h2m1 0h1m3 0h1M2 12.5h2m1 0h2m1 0h2m2 0h7m1 0h1m2 0h1m1 0h2M4 13.5h1m2 0h1m1 0h1m1 0h1m5 0h1m3 0h1m4 0h1M4 14.5h3m1 0h3m3 0h4m1 0h4m1 0h3M2 15.5h1m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1M2 16.5h1m2 0h2m1 0h4m2 0h2m1 0h1m2 0h4m1 0h2M2 17.5h1m1 0h1m2 0h1m1 0h1m3 0h2m1 0h1m1 0h5m3 0h1M2 18.5h1m1 0h3m1 0h1m6 0h2m1 0h5m1 0h1M10 19.5h1m1 0h2m2 0h3m3 0h2M2 20.5h7m3 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h3M2 21.5h1m5 0h1m1 0h1m1 0h1m1 0h1m2 0h2m3 0h2M2 22.5h1m1 0h3m1 0h1m1 0h3m1 0h9m1 0h1M2 23.5h1m1 0h3m1 0h1m1 0h2m1 0h1m4 0h3m1 0h5M2 24.5h1m1 0h3m1 0h1m1 0h1m3 0h1m3 0h1m4 0h2m1 0h1M2 25.5h1m5 0h1m3 0h1m3 0h3m1 0h4m2 0h1M2 26.5h7m1 0h7m2 0h1m1 0h6\"/></svg>\n";
+let inst={amb:'android',aceito:false};
+function instCorpo(){const a=inst.aceito?'instalado':inst.amb;
+ if(a==='instalado')return `<div class="inst-ok"><button type="button" class="btn" disabled><span class="v-pop">${ic('check')}</span>App já instalado</button><p class="fonte">Abra o TRAÇO pelo ícone na tela inicial ou no menu de apps do aparelho.</p></div>`;
+ if(a==='embutido')return `<div class="nota-inst" role="note"><p>Este navegador, aberto de dentro de outro app, não instala o TRAÇO. Toque no menu <strong>⋯</strong> e escolha <strong>Abrir no navegador</strong> (Safari no iPhone, Chrome no Android). Ou copie o endereço e cole lá.</p><button type="button" class="btn s" data-a="copiar">Copiar endereço</button></div>`;
+ const passos=a==='ios'?`<ol class="passos-inst"><li>Abra esta página no <strong>Safari</strong>.</li><li>Toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li><li>Escolha <strong>Adicionar à Tela de Início</strong> e confirme.</li></ol>`:a==='android'?`<p>No Chrome, toque no menu <strong>⋮</strong> e em <strong>Instalar app</strong> (ou <strong>Adicionar à tela inicial</strong>).</p>`:`<p>Este navegador não ofereceu a instalação automática. No Chrome ou no Edge, use o ícone de instalar na barra de endereço ou o menu <strong>⋮ → Instalar TRAÇO</strong>.</p>`;
+ return `<p class="fonte" style="font-size:14px">Instale o TRAÇO como app: abre em tela cheia, com ícone na tela inicial e atalhos para Planejar e Históricos.</p>${a==='ios'?'':`<button type="button" class="btn p inst-b" data-a="instalar" aria-expanded="false" aria-controls="inst-ajuda">${ic('down')}Instalar o app</button>`}<div id="inst-ajuda" class="nota-inst" role="note" ${a==='ios'?'':'hidden'}>${passos}</div>`}
+function instRender(){const c=$('#inst-c');if(c)c.innerHTML=instCorpo()}
+function instPedido(){const d=$('#dlg');d.innerHTML=`<form method="dialog" class="pedido-sis"><div class="ps-app"><span class="ps-icone">${logo}</span><div><strong>Instalar app?</strong><p class="fonte">TRAÇO · traco.app</p></div></div><div class="acoes" style="justify-content:flex-end;margin:0"><button class="btn" value="n">Cancelar</button><button class="btn p" value="s">Instalar</button></div><p class="fonte">Este quadro é do sistema do celular, não do TRAÇO.</p></form>`;d.onclose=()=>{if(d.returnValue==='s'){inst.aceito=true;instRender();aviso('TRAÇO instalado')}else{const aj=$('#inst-ajuda');if(aj){aj.hidden=false;$('.inst-b').setAttribute('aria-expanded','true')}}};d.showModal()}
+
+const ESPALHO=[[-30,10,-9],[150,-20,7],[40,120,-4],[230,90,11],[-10,250,6],[180,230,-8],[60,360,5],[220,380,-6]];
+const mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+let lpPasso=-1;
+function lpQuadro(){if(atual!=='landing')return;const vh=innerHeight,m=mov();
+ const topo=$('#lp-topo');if(topo)topo.classList.toggle('solido',($('#lp-hero').getBoundingClientRect().bottom)<80);
+ const hero=$('#lp-hero');if(hero){hero.style.setProperty('--sy',m?scrollY:0);const hp=m?clamp(scrollY/(hero.offsetHeight*.9)):0;const hi=$('#lp-hero-in');hi.style.setProperty('--hp',hp.toFixed(3));hi.style.filter=hp>0.01?`blur(${(hp*8).toFixed(1)}px)`:'none'}
+ document.querySelectorAll('.lp-pin').forEach(s=>{const r=s.getBoundingClientRect();const p=m?clamp(-r.top/((r.height-vh)||1)):1;s.style.setProperty('--p',p.toFixed(3));
+  if(s.id==='lp-problema'){s.style.setProperty('--p2',clamp((p-.35)/.25).toFixed(3));s.style.setProperty('--p3',clamp((p-.8)/.15).toFixed(3));
+   const pequeno=innerWidth<980;s.querySelectorAll('.lp-arq').forEach(a=>{const k=+a.dataset.k,[x,y,rot]=ESPALHO[k];const t=pequeno?1:clamp((p-.05)/.6-k*.03);const e=1-Math.pow(1-t,3);a.style.transform=`translate(${mix(x,0,e)}px,${mix(y,k*56,e)}px) rotate(${mix(rot,0,e)}deg)`;a.style.filter=`blur(${mix(3.5,0,e)}px)`;a.style.opacity=mix(.55,1,e);a.style.zIndex=10+k;a.style.setProperty('--okv',clamp((p-.72-k*.02)/.06))})}
+  if(s.id==='lp-como'){const k=m?Math.min(2,Math.floor(p*3)):2;if(k!==lpPasso){lpPasso=k;s.querySelectorAll('.lp-passos li').forEach((li,i)=>{li.classList.toggle('at',m?i===k:true);li.classList.toggle('ok',i<k)});s.querySelectorAll('.lp-cena').forEach((c,i)=>c.classList.toggle('at',i===k));if(k===2&&m)s.querySelectorAll('.lp-cena[data-c="2"] td').forEach(td=>{const alvo=td.dataset.v||(td.dataset.v=td.textContent);const n=parseFloat(alvo.replace(/\./g,''));if(isNaN(n))return;const t0=performance.now();const f=t=>{const q=Math.min(1,(t-t0)/700);td.textContent=Math.round(n*(1-Math.pow(1-q,3))).toLocaleString('pt-BR');if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}}});
+ const fr=document.querySelector('.lp-frase');if(fr){const r=fr.getBoundingClientRect();const p=m?clamp((vh*.85-r.top)/(vh*.6)):1;const ws=fr.querySelectorAll('span');ws.forEach((w,i)=>w.style.setProperty('--on',clamp(p*ws.length-i)))}
+ const bf=$('#lp-barras-fim');if(bf&&bf.getBoundingClientRect().top<vh*.85)bf.classList.add('montando')}
+function lpLigar(){lpPasso=-1;const hero=$('#lp-hero');
+ hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();hero.style.setProperty('--mx',(e.clientX-r.left)+'px');hero.style.setProperty('--my',(e.clientY-r.top)+'px');const h1=hero.querySelector('.lp-l2');if(h1){const q=h1.getBoundingClientRect();h1.style.setProperty('--tx',(e.clientX-q.left)+'px');h1.style.setProperty('--ty',(e.clientY-q.top)+'px')}document.querySelectorAll('.lp-chip').forEach(c=>{c.style.setProperty('--mxn',((e.clientX-r.left)/r.width).toFixed(3));c.style.setProperty('--myn',((e.clientY-r.top)/r.height).toFixed(3))});const a=$('#lp-app');a&&(a.style.setProperty('--mxn',((e.clientX-r.left)/r.width).toFixed(3)),a.style.setProperty('--myn',((e.clientY-r.top)/r.height).toFixed(3)))});
+ if(mov())document.querySelectorAll('.lp-ima').forEach(bt=>{bt.addEventListener('pointermove',e=>{const q=bt.getBoundingClientRect();bt.style.transform=`translate(${((e.clientX-q.left)/q.width-.5)*10}px,${((e.clientY-q.top)/q.height-.5)*8}px)`});bt.addEventListener('pointerleave',()=>bt.style.transform='')});
+ document.querySelectorAll('.lp-card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px')}));
+ document.querySelectorAll('.lp-passos li').forEach(li=>{li.tabIndex=0;li.setAttribute('role','button');const vai=()=>{const s=$('#lp-como'),k=+li.dataset.p;if(!mov())return;scrollTo({top:s.offsetTop+(k+.5)/3*(s.offsetHeight-innerHeight),behavior:'smooth'})};li.onclick=vai;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();vai()}}});
+ const ped=$('#lp-pedido'),txt=ped.dataset.txt,obra=$('#lp-obra'),pct=obra.querySelector('[data-conta]');
+ const fim=()=>{obra.classList.add('vis');if(!mov()){pct.textContent=92;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);pct.textContent=Math.round(92*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};setTimeout(()=>requestAnimationFrame(f),250)};
+ if(!mov()){ped.textContent=txt;fim()}else{let i=0;setTimeout(()=>{const it=setInterval(()=>{if(atual!=='landing')return clearInterval(it);ped.textContent=txt.slice(0,++i);if(i>=txt.length){clearInterval(it);setTimeout(fim,250)}},26)},1300)}
+ lpQuadro()}
+addEventListener('scroll',()=>requestAnimationFrame(lpQuadro),{passive:true});addEventListener('resize',lpQuadro);
+
+const P=[
+{id:'landing',g:'Páginas públicas',n:'Página inicial',cheia:1,html:()=>`<div class="lp">
+<header class="lp-topo" id="lp-topo"><a href="#landing" class="lp-logo" aria-label="TRAÇO, página inicial">${marca()}</a><nav aria-label="Seções">${[['lp-como','Como funciona'],['lp-principios','Princípios'],['lp-limites','O que não faz']].map(([k,t])=>`<button data-rola="${k}">${t}</button>`).join('')}</nav><div class="lp-topo-acoes"><button class="lp-link" data-ir="login">Entrar</button><button class="lp-btn" data-ir="cadastro">Criar conta</button></div></header>
+
+<section class="lp-hero" id="lp-hero" aria-labelledby="titulo">
+ <div class="lp-grade" aria-hidden="true"></div><div class="lp-grade luz" aria-hidden="true"></div><div class="lp-grao" aria-hidden="true"></div>
+ <svg class="lp-planta" viewBox="0 0 1200 520" aria-hidden="true"><g class="pl-linhas"><path d="M120 420H1080"/><path d="M180 420V250L600 120l420 130v170"/><path d="M180 250h840"/><path d="M600 120v300"/><path d="M300 420V290h120v130M780 420V290h120v130"/><path d="M120 470H1080M120 458v24M1080 458v24"/><path d="M60 420V120M48 120h24M48 420h24"/></g><text x="600" y="500" text-anchor="middle">4.800 m²</text><text x="40" y="275" text-anchor="middle" transform="rotate(-90 40 275)">12 m</text></svg>
+ <div class="lp-hero-in" id="lp-hero-in">
+  <div class="lp-hero-txt"><p class="lp-rot">Orçamentos inteligentes</p><h1 id="titulo" tabindex="-1"><span class="lp-l">Do pedido do cliente</span> <span class="lp-l lp-l2">ao orçamento em minutos.</span></h1><p class="lp-sub">O acervo de obras executadas vira uma base pesquisável. Você descreve o pedido e encontra obras semelhantes, quantitativos e taxas, com a origem de cada valor.</p><div class="lp-acoes"><button class="lp-btn grande lp-ima" data-ir="cadastro">Criar conta da empresa</button><button class="lp-vidro-btn lp-ima" data-ir="login">Entrar</button><button class="lp-link" data-rola="lp-como">Ver como funciona</button></div></div>
+  <div class="lp-chips" aria-hidden="true"><span class="lp-chip c1" style="--d:1.4">${ic('arquivo')}Origem: ORC_R02.xlsx, linha 18</span><span class="lp-chip c2" style="--d:-1">${ic('alerta')}Altura: não identificada</span><span class="lp-chip c3" style="--d:2">${ic('check')}Revisado por Ana P.</span></div>
+  <figure class="lp-app" id="lp-app" aria-label="Exemplo com valores fictícios: um pedido e a obra mais parecida do acervo">
+   <div class="lp-app-barra" aria-hidden="true"><i></i><i></i><i></i><span>traco.app/projetar</span></div>
+   <div class="lp-app-corpo"><p class="lp-pedido" id="lp-pedido" data-txt="Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua"></p>
+    <div class="lp-obra" id="lp-obra"><div class="lp-obra-cab"><div><strong>Armazém graneleiro, Obra A</strong><span>5.000 m², 62.000 t, estaca hélice contínua</span></div><b class="lp-pct"><span data-conta="92">0</span>%</b></div>
+    ${[['Concreto fck 30 MPa','1.180,00','m³','linha 18'],['Aço CA-50','96.400,00','kg','linha 22'],['Estaca hélice Ø 50 cm','3.240,00','m','linha 9']].map(([i,q,u,l],k)=>`<div class="lp-mat" style="--k:${k}"><span><span>${i}</span><small>ORC_R02.xlsx, aba Orçamento, ${l}</small></span><b>${q} <em>${u}</em></b></div>`).join('')}</div>
+   </div>
+  </figure>
+ </div>
+ <button class="lp-desce" data-rola="lp-problema" aria-label="Rolar para a próxima seção"><span></span></button>
+</section>
+
+<section class="lp-pin" id="lp-problema" aria-labelledby="t-prob" style="--altura:260vh"><div class="lp-cola">
+ <div class="lp-prob-txt"><h2 id="t-prob">O histórico existe. O difícil é achar.</h2><p class="lp-fase f1">Para estimar um armazém, um silo ou uma unidade industrial, o orçamentista recorre a obras anteriores: a fundação de uma, a taxa de aço de outra, o piso de uma terceira.</p><p class="lp-fase f2">Hoje isso significa abrir desenhos, memoriais e planilhas, comparar medidas à mão e recalcular taxas. O TRAÇO junta tudo num acervo só, revisado e pesquisável.</p></div>
+ <div class="lp-arquivos" id="lp-arquivos" aria-hidden="true">${[['xlsx','ORC_R02.xlsx','Armazém A'],['pdf','Memorial_Silo_B.pdf','Silo B'],['dwg','Fundacao_rev3.dwg','Galpão C'],['xlsx','Quantitativos_2023.xlsx','Galpão C'],['m4a','Pedido_cliente.m4a','Armazém D'],['pdf','Proposta_final_v7.pdf','Silo B'],['xlsx','Taxa_aco.xlsx','Armazém A'],['pdf','Sondagem_SPT.pdf','Armazém D']].map(([t,n,o],k)=>`<div class="lp-arq" data-k="${k}"><span class="lp-tipo t-${t}">${t}</span><span class="lp-arq-n">${n}</span><span class="lp-arq-o">${o}</span><span class="lp-ok">${ic('check')}</span></div>`).join('')}<p class="lp-acervo-t">Acervo revisado</p></div>
+</div></section>
+
+<section class="lp-pin" id="lp-como" aria-labelledby="t-como" style="--altura:320vh"><div class="lp-cola lp-como-cola">
+ <div><h2 id="t-como">Como funciona</h2><p class="lp-sub2">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
+ <ol class="lp-passos" id="lp-passos"><span class="lp-trilho" aria-hidden="true"><i id="lp-trilho-i"></i></span>${[['Descreva o pedido','Escreva, anexe o arquivo do cliente (PDF, planilha, texto) ou grave um áudio. O TRAÇO lê tipologia, área, capacidade, dimensões, local e fundação.'],['Veja as obras semelhantes','Ele compara o pedido com o acervo revisado e mostra as obras mais parecidas, campo a campo, com a diferença em cada medida.'],['Monte o orçamento com origem','Os materiais das referências aparecem com média, mediana e moda. Você escolhe, ajusta e salva. Cada número leva junto a obra, o arquivo e a linha.']].map(([t,d],k)=>`<li data-p="${k}"><strong>${t}</strong><p>${d}</p></li>`).join('')}</ol></div>
+ <div class="lp-tela" aria-hidden="true">
+  <div class="lp-cena" data-c="0"><p class="lp-cena-r">Pedido do cliente</p><div class="lp-campo-f">Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua, em Rio Verde.</div><div class="lp-anexos"><span>${ic('arquivo')}pedido_cliente.pdf</span><span>${ic('mic')}áudio, 0:42</span></div><div class="lp-lidos">${[['Tipologia','Armazém graneleiro'],['Área','4.800 m²'],['Capacidade','60.000 t'],['Fundação','Estaca hélice'],['Local','Rio Verde, GO'],['Altura','não identificada']].map(([k,v])=>`<div><small>${k}</small><b class="${v.startsWith('não')?'ni':''}">${v}</b></div>`).join('')}</div></div>
+  <div class="lp-cena" data-c="1"><p class="lp-cena-r">Obras semelhantes</p>${[['Obra A, Armazém graneleiro',92,'+200 m²','+2.000 t'],['Obra D, Armazém de soja',84,'−600 m²','−8.000 t'],['Obra F, Silo horizontal',71,'+1.900 m²','+15.000 t']].map(([n,v,a,c])=>`<div class="lp-sem"><div><strong>${n}</strong><span>área ${a}, capacidade ${c}</span></div><b>${v}%</b><i style="--v:${v}%"></i></div>`).join('')}</div>
+  <div class="lp-cena" data-c="2"><p class="lp-cena-r">Materiais das referências</p><table><thead><tr><th>Item</th><th>Média</th><th>Mediana</th><th>Moda</th></tr></thead><tbody>${[['Concreto 30 MPa (m³)','1.212','1.180','1.180'],['Aço CA-50 (kg)','98.100','96.400','96.400'],['Estaca Ø 50 (m)','3.305','3.240','3.240']].map(r=>`<tr>${r.map((c,i)=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="lp-origem">${ic('arquivo')}Obra A, ORC_R02.xlsx, aba Orçamento, linha 18</p></div>
+ </div>
+</div></section>
+
+<section class="lp-princ" id="lp-principios" aria-labelledby="t-princ"><div class="lp-in"><h2 id="t-princ">Princípios que não mudam</h2><div class="lp-cards">${[['arquivo','Todo número tem origem','Obra, arquivo, revisão, aba e linha. Clicou no valor, sabe de onde ele saiu.'],['alerta','Nada é presumido','Dado que não existe aparece como “não identificado”. Nunca vira média, zero ou estimativa.'],['check','Revisão humana primeiro','O que é extraído dos projetos só entra na base consultável depois que uma pessoa aprova.'],['escudo','O acervo fica com a empresa','Arquivos, áudios e planilhas são lidos no próprio servidor. Nada vai para serviços externos não aprovados.']].map(([i,t,d])=>`<article class="lp-card"><span class="lp-card-i">${ic(i)}</span><h3>${t}</h3><p>${d}</p></article>`).join('')}</div></div></section>
+
+<section class="lp-limites" id="lp-limites" aria-labelledby="t-lim"><div class="lp-in"><h2 id="t-lim" class="lp-frase">${'O TRAÇO não orça a obra sozinho. Ele entrega o histórico para o orçamentista orçar mais rápido.'.split(' ').map((w,i)=>`<span style="--w:${i}">${w}</span>`).join(' ')}</h2><ul>${['Não dimensiona estruturas.','Não recomenda solução de engenharia.','Não substitui o julgamento do orçamentista.'].map(t=>`<li>${t}</li>`).join('')}</ul></div></section>
+
+<section class="lp-fim" aria-labelledby="t-fim"><div class="lp-grade" aria-hidden="true"></div><div class="lp-in"><span class="barras grande" id="lp-barras-fim" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="t-fim">Leve o acervo para o próximo orçamento.</h2><div class="lp-acoes" style="justify-content:center"><button class="lp-btn grande" data-ir="cadastro">Criar conta da empresa</button><button class="lp-vidro-btn" data-ir="instalar">Instalar no celular</button></div></div><footer class="lp-rodape"><span>${marca()}</span><span><button class="lp-link" data-ir="termos">Termos de uso</button></span></footer></section>
+</div>`,
+ notas:[['Texto','É o texto da página de hoje: título, problema, 3 passos, 4 princípios e o que não faz.'],['Herói','Fundo petróleo com a grade de projeto. Uma luz segue o mouse e acende a grade. Ao fundo, o desenho de um galpão se traça uma vez. O app aparece em vidro fosco e mostra um pedido virando a obra mais parecida.'],['Rolagem 1','No “O difícil é achar”, os arquivos soltos e borrados se organizam numa lista revisada conforme você rola.'],['Rolagem 2','No “Como funciona”, o trilho enche e a tela da direita troca para cada passo.'],['Rolagem 3','A frase do que o TRAÇO não faz acende palavra por palavra.'],['Vidro','Topo transparente com desfoque, que fica sólido ao rolar.'],['Acessível','Com movimento reduzido nada fica preso na rolagem: tudo aparece no estado final.']]},
+{id:'login',g:'Páginas públicas',n:'Entrar',html:()=>acesso({rot:'Orçamentos inteligentes',h:'O histórico da obra a serviço do próximo orçamento.',pontos:['Todo número tem origem.','Ausências identificadas na fonte.','A decisão técnica continua humana.']},`<form class="cartao-acesso" data-f="login" novalidate><header><h1 id="titulo" tabindex="-1">Entrar</h1><p>O histórico da obra a serviço do próximo orçamento.</p></header>
+<div class="campo"><label for="em">E-mail</label><input class="in" id="em" type="email" autocomplete="email" aria-describedby="em-e"><span class="erro" id="em-e" hidden>Digite o e-mail completo, por exemplo ana@construtora.com.br.</span></div>
+<div class="campo"><label for="se">Senha</label><div class="linha-senha"><input class="in" id="se" type="password" autocomplete="current-password" aria-describedby="se-e"><button type="button" class="btn" data-a="olho" aria-pressed="false" aria-controls="se">Mostrar senha</button></div><span class="erro" id="se-e" hidden>Digite sua senha.</span></div>
+<button class="btn p largo" id="b-entrar">Entrar</button>
+<button type="button" class="link" style="justify-self:center">Definir ou recuperar senha</button>
+<p class="ou" aria-hidden="true"><span>ou</span></p>
+<button type="button" class="btn largo">${G}Entrar com Google</button>
+<button type="button" class="btn largo" aria-disabled="true" title="Em breve">${MS}Entrar com Microsoft</button>
+<p class="rodape-form">Ainda não tem conta? <button type="button" class="link" data-ir="cadastro">Criar conta</button></p></form>`),
+ notas:[['Mantido','Mesma divisão, os mesmos campos e a mesma ordem da tela de hoje.'],['Cor','O lado da marca virou petróleo escuro com a grade de projeto em petróleo. O amarelo marca os três pontos.'],['Movimento','As barras do logo se montam ao abrir (1, 2, 3). Erro treme o campo uma vez. Entrar vira um carregando com as barras.']]},
+{id:'cadastro',g:'Páginas públicas',n:'Criar conta',html:()=>acesso({h:'Organize o planejamento da sua empresa.',d:'Escolha o plano e prepare o espaço onde sua equipe vai consultar obras e montar orçamentos.',pontos:['O plano define quantas pessoas podem acessar a empresa.','Cada pessoa entra com a própria conta.','O administrador gerencia os perfis de acesso.'],amplo:1},`<div class="form-cad"><header><h1 id="titulo" tabindex="-1">Criar conta</h1><p>Cadastre a empresa e o usuário administrador. Depois você convida o restante da equipe.</p></header><div id="cad"></div></div>`),
+ notas:[['Mantido','As 5 etapas de hoje: Empresa, Plano, Usuário, Endereço e Termos, com os mesmos campos.'],['Movimento','A barra da etapa enche. O conteúdo entra do lado para onde você foi: da direita ao avançar, da esquerda ao voltar.'],['Plano','O cartão escolhido ganha borda petróleo e um visto que aparece com um pulo curto.'],['Fim','Na revisão cada bloco tem “Alterar”. Criar a conta mostra o logo se montando e o visto.']]},
+{id:'termos',g:'Páginas públicas',n:'Termos de uso',html:()=>`<div class="pub termos-p"><div class="leitura-barra" aria-hidden="true"><i id="lb"></i></div>${topo()}<div class="termos-grade"><nav class="termos-indice" aria-label="Seções dos termos"><p class="fonte">Nesta página</p><ol>${TERMOS.s.map((s,i)=>`<li><a href="#secao-${i+1}" data-sec="${i+1}">${s.titulo}</a></li>`).join('')}</ol></nav><article class="leitura"><h1 id="titulo" tabindex="-1">Termos de Uso</h1><p class="fonte">Versão ${TERMOS.v}, vigente desde ${TERMOS.d}. Leitura de ${Math.max(1,Math.round(TERMOS.s.flatMap(s=>s.paragrafos).join(' ').split(/\s+/).length/200))} minutos.</p><p role="note" class="nota-jur">Modelo genérico para o MVP. Antes do uso comercial, o texto deve ser revisado pelo jurídico.</p>${TERMOS.s.map((s,i)=>`<section id="secao-${i+1}" aria-labelledby="ts-${i+1}"><h2 id="ts-${i+1}">${s.titulo}</h2>${s.paragrafos.map(p=>`<p>${p}</p>`).join('')}</section>`).join('')}<p class="termos-fim"><button class="link" data-ir="cadastro">Voltar ao cadastro</button><button class="link" data-ir="landing">Página inicial</button></p></article></div></div>`,
+ notas:[['Mantido','O texto, a versão, o aviso do jurídico e o índice são os de hoje.'],['Leitura','Índice fixo ao lado marca a seção que você está lendo. Linha de até 66 caracteres.'],['Movimento','Uma barra fina no topo mostra quanto falta ler. É útil, por isso acompanha a rolagem.']]},
+{id:'instalar',g:'Páginas públicas',n:'Instalar o app',html:()=>acesso({rot:'App no celular',h:'Leve o histórico das obras para o canteiro.',d:'Aponte a câmera do celular para o QR code e instale o TRAÇO. Não precisa de loja de apps.',pontos:['Abre em tela cheia, com ícone na tela inicial.','Mesma conta e mesmos dados do computador.','Atualiza sozinho: não há versão para baixar de novo.']},`<div class="cartao-acesso inst"><header><h1 id="titulo" tabindex="-1">Instalar o TRAÇO</h1></header>
+<fieldset class="simula"><legend>Simular o aparelho de quem abriu</legend>${[['android','Android'],['ios','iPhone'],['pc','Computador'],['embutido','Dentro do Instagram'],['instalado','Já instalado']].map(([k,t])=>`<label><input type="radio" name="amb" value="${k}" ${inst.amb===k?'checked':''}><span>${t}</span></label>`).join('')}</fieldset>
+<div id="inst-c" aria-live="polite">${instCorpo()}</div>
+${inst.amb==='pc'?`<div class="qr-bloco"><p class="fonte">Está no computador? Leia com o celular:</p><figure><div class="qr" role="img" aria-label="QR code para traco.app/instalar">${QR}<span class="qr-linha" aria-hidden="true"></span></div><figcaption>traco.app/instalar</figcaption></figure><a class="btn s" download="traco-instalar-qr.svg" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(QR)}">${ic('up')}Baixar QR (SVG)</a></div>`:''}
+<p class="rodape-inst">Depois de instalar, abra o app pelo ícone e entre com a sua conta. <button class="link" data-ir="login">Entrar</button></p></div>`),
+ notas:[['Como funciona, igual a hoje','O QR leva a /instalar. No Android o botão abre o pedido do sistema. No iPhone mostra os 3 passos do Safari. Dentro do Instagram pede para abrir no navegador e copia o endereço. Instalado mostra “App já instalado”.'],['QR','Só aparece no computador, como hoje. Preto no branco também no tema escuro, para a câmera ler.'],['Movimento','Uma linha amarela passa uma vez sobre o QR ao abrir. Instalar mostra o pedido do sistema e o visto quando aceita.'],['Protótipo','Os botões de “Simular” existem só aqui, para ver cada caso.']]},
+{id:'nao-encontrada',g:'Páginas públicas',n:'Página não encontrada',html:()=>`<div class="pub">${topo()}<div class="erro-p"><div><svg class="cota-404" viewBox="0 0 520 120" role="img" aria-label="Linha de cota interrompida, com o número 404"><text x="260" y="58" text-anchor="middle">404</text><path class="l1" d="M10 92H215"/><path class="l2" d="M510 92H305"/><path d="M10 78v28M510 78v28" class="pt"/><path d="M215 84l16 16M289 84l16 16" class="corte"/></svg>
+<h1 id="titulo" tabindex="-1">Esta página não existe ou mudou de lugar.</h1><p>O link pode ser de uma versão antiga do Traço. Escolha para onde ir.</p>
+<ul class="destinos">${[['inicio','casa','Início','O que precisa de você hoje'],['orcamentos','arquivo','Orçamentos','Todos, pelo que falta fazer'],['obras','predio','Obras','O acervo de obras entregues'],['revisao','lista','Revisão','Linhas esperando conferência']].map(([k,i,t,d])=>`<li><button data-ir="${k}">${ic(i)}<span><strong>${t}</strong><span>${d}</span></span></button></li>`).join('')}</ul>
+<div class="acoes"><button class="btn" onclick="history.back()">Voltar à página anterior</button></div></div></div></div>`,
+ notas:[['Desenho','Uma linha de cota cortada no meio, com 404 no lugar da medida. É o momento da tela: as duas metades se desenham uma vez.'],['Guiado','Em vez de só “ir para o início”, mostra os 4 lugares mais usados e o que tem em cada um.']]},
+{id:'carregando',g:'Estados',n:'Carregando o app',html:()=>`<div class="carregando" role="status" aria-live="polite"><span class="barras grande montando" aria-hidden="true"><i></i><i></i><i></i></span><p id="titulo" tabindex="-1">Abrindo o Traço…</p><p class="fonte" id="carr-t">Carregando sua empresa</p></div>`,
+ notas:[['Marca','As três barras do logo se montam em sequência, como um traço sendo desenhado.'],['Acessível','role=status avisa o leitor de tela. Com movimento reduzido as barras ficam paradas e o texto muda.'],['Tempo','Se passar de 8 s, aparece “Está demorando. Tentar de novo”.']]},
+{id:'carregando-app',g:'Estados',n:'Carregando uma tela',html:()=>app('inicio',`<header class="guia" aria-busy="true"><h1 id="titulo" tabindex="-1" class="sr">Carregando o início</h1><div class="esq" style="height:34px;width:62%"></div><div class="esq" style="height:34px;width:40%;margin-top:10px"></div><div class="esq" style="width:46%;margin-top:16px"></div><div style="display:flex;gap:12px;margin-top:22px"><div class="esq" style="height:44px;width:220px;border-radius:8px"></div><div class="esq" style="height:44px;width:160px;border-radius:8px"></div></div></header><div class="esq" style="height:3px;max-width:760px"></div><div class="duas"><div style="display:grid;gap:18px">${[0,1,2].map(()=>`<div style="display:grid;grid-template-columns:28px 1fr 120px;gap:14px;align-items:center"><div class="esq" style="width:22px;height:22px;border-radius:50%"></div><div><div class="esq" style="width:70%"></div><div class="esq" style="width:45%;margin-top:8px;height:10px"></div></div><div class="esq" style="height:36px;border-radius:8px"></div></div>`).join('')}</div><div class="esq" style="height:140px;border-radius:14px"></div></div><p class="sr" role="status">Carregando</p>`),
+ notas:[['Forma real','O esqueleto tem o formato da tela que vai chegar: frase-guia, trilho, tarefas. Nada pula quando o dado chega.'],['Movimento','Um brilho lento passa da esquerda para a direita. Some com movimento reduzido.']]},
+{id:'nao-autorizado',g:'Estados',n:'Entre para continuar (401)',html:()=>`<div class="pub">${topo()}<div class="erro-p"><div><svg class="cota-404 c401" viewBox="0 0 520 120" role="img" aria-label="Linha de cota tracejada, com o número 401"><text x="260" y="58" text-anchor="middle">401</text><path class="tr" d="M10 92H510"/><path d="M10 78v28M510 78v28" class="pt"/></svg>
+<p class="rot-erro">Erro 401</p><h1 id="titulo" tabindex="-1">Entre para continuar.</h1><p>Sua sessão expirou ou esta página precisa de uma conta do TRAÇO. Depois de entrar você volta para cá.</p>
+<div class="acoes"><button class="btn p" data-ir="login">Entrar</button><button class="link" data-ir="landing">Ir para o início</button></div></div></div></div>`,
+ notas:[['Texto de hoje','Mantive o título e a explicação da PaginaDeErro (código 401).'],['Desenho','A mesma linha de cota do 404, agora inteira mas tracejada: o caminho existe, falta entrar.'],['Movimento','O tracejado anda uma vez da esquerda para a direita.']]},
+{id:'erro',g:'Estados',n:'Algo deu errado (500)',html:()=>`<div class="pub">${topo()}<div class="erro-p"><div><svg class="cota-404" viewBox="0 0 520 120" role="img" aria-label="Linha de cota torta, com o número 500"><text x="260" y="58" text-anchor="middle">500</text><path class="l1" d="M10 92H215"/><path class="l2" d="M510 92H305"/><path d="M10 78v28M510 78v28" class="pt"/><path class="corte" d="M215 92l22-12 22 24 22-24 24 12"/></svg>
+<p class="rot-erro">Erro 500</p><h1 id="titulo" tabindex="-1">Algo deu errado.</h1><p>O TRAÇO não conseguiu carregar esta página. Tente novamente em instantes. O que você já salvou continua salvo.</p>
+<div class="acoes"><button class="btn p" data-a="tentar">Tentar de novo</button><button class="link" data-ir="inicio">Voltar ao início</button></div></div></div></div>`,
+ notas:[['Texto de hoje','Mantive o título e a descrição da PaginaDeErro (código 500) e o botão de tentar de novo.'],['Tentar de novo','O botão mostra as barras do logo carregando enquanto tenta.']]},
+{id:'inicio',g:'App',n:'Início',html:()=>app('inicio',`${guia('Boa tarde, Rafael. Falta 1 preço para enviar o galpão de Contagem.','Orçamento 118 para a Construtora Vale Norte. O resto já está conferido.',`<button class="btn p" data-ir="orcamento">Preencher o preço que falta</button><button class="link" data-ir="orcamentos">Ver todos os orçamentos</button>`)}
+${cota(ETAPAS,3,'Etapas do orçamento 118')}
+<div class="duas"><section aria-labelledby="hoje"><h2 id="hoje" class="secao-t">Para hoje <span>3 coisas</span></h2><ul class="tarefas">
+<li class="urg"><span class="bola" aria-hidden="true"></span><div><strong>Escola de Betim está sem resposta há 9 dias</strong><p>Prefeitura de Betim. Proposta de R$ 6,7 milhões.</p></div><button class="btn s" data-ir="orcamento">Ver proposta</button></li>
+<li><span class="bola" aria-hidden="true"></span><div><strong>12 linhas esperam conferência</strong><p>Obra 2024-031, aba Quantitativos.</p></div><button class="btn s" data-ir="revisao">Conferir linhas</button></li>
+<li><span class="bola" aria-hidden="true"></span><div><strong>Pavilhão CD 2 precisa de 2 dados do cliente</strong><p>Capacidade da ponte rolante e tipo de solo.</p></div><button class="btn s" data-ir="projetar">Completar pedido</button></li></ul></section>
+<aside class="porque" aria-labelledby="ano"><h2 id="ano">Seu ano até agora</h2><p><strong style="color:var(--tinta);font-size:22px">34%</strong> das propostas viraram obra. Eram 29% em 2025.</p><p class="fonte">Conta: 43 ganhas de 128 enviadas, nas planilhas de propostas.</p><button class="link" data-ir="qualidade">Ver se os dados estão completos</button></aside></div>
+<section aria-labelledby="num"><h2 id="num" class="secao-t">Em 2026</h2><dl class="numeros"><div><dd>128</dd><dt>propostas enviadas</dt></div><div><dd>43</dd><dt>viraram obra</dt></div><div><dd>R$ 18,4 mi</dd><dt>em obras ganhas</dt></div><div><dd>12 dias</dd><dt>até o cliente responder</dt></div></dl></section>`),
+ notas:[['Frase-guia','Toda tela abre com o próximo passo escrito como frase. A ação principal fica logo abaixo.'],['Trilho','A linha de cota mostra a etapa do orçamento. O marcador amarelo anda até ela uma vez ao abrir. É o único movimento sem clique.'],['Cor','Amarelo-sinal só marca “você está aqui” e o que é urgente. Petróleo é ação.'],['Números','Em linha, sem cartões iguais. A conta de cada número fica escrita.']]},
+{id:'qualidade',g:'App',n:'Qualidade dos dados',html:()=>app('qualidade',`<a class="voltar" href="#inicio" data-ir="inicio">${ic('volta')}Início</a>${guia('75% do acervo já foi conferido. Faltam 212 linhas.','Linha conferida é a que alguém aprovou. Só ela entra nos orçamentos como referência.',`<button class="btn p" data-ir="revisao">Conferir as próximas 12</button>`)}
+<div class="folha pad" style="display:grid;gap:22px;max-width:760px">${[['Linhas conferidas',75,'640 de 852'],['Campos preenchidos',82,'quantidade, unidade e preço'],['Unidades válidas',91,'m², m³, kg, un e afins'],['Linhas com link para a planilha',100,'todas']].map(([t,v,f])=>`<div style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:12px"><strong>${t}</strong><span><strong>${v}%</strong> <span class="fonte">${f}</span></span></div><div class="barra" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="${t}"><i style="--v:${v}%"></i></div></div>`).join('')}</div>
+<div class="porque" style="position:static;max-width:640px"><h2>Antes e depois do Traço</h2><p>Ainda não medido. A medição entra quando o sistema estiver no ar.</p></div>`),
+ notas:[['Explica a regra','A frase diz o que é “conferida” antes de mostrar números.'],['Ausência','“Ainda não medido” em texto, nunca um zero falso.']]},
+{id:'config',g:'App',n:'Ajustes',html:()=>app('config',`${guia('Ajustes da empresa','Dados que aparecem nas propostas e quem pode usar o Traço.')}
+<div class="duas"><form class="folha pad" style="display:grid;gap:16px" data-f="salvar"><h2 class="secao-t" style="margin:0">Dados da empresa</h2><div class="campo"><label for="rz">Razão social</label><input class="in" id="rz" value="Traço Engenharia Ltda"></div><div class="campo"><label for="cn">CNPJ</label><input class="in" id="cn" value="12.345.678/0001-90" inputmode="numeric"></div><div class="campo"><label for="lg">Logo nas propostas</label><input class="in" id="lg" type="file" accept="image/*"></div><button class="btn p" style="justify-self:start">Salvar dados da empresa</button></form>
+<section class="folha pad"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 class="secao-t" style="margin:0">Pessoas</h2><button class="btn s">Convidar pessoa</button></div><table><thead><tr><th>Nome</th><th>Pode</th></tr></thead><tbody>${[['Rafael Mendes','Tudo'],['Ana Pires','Orçar'],['Caio Rocha','Conferir']].map(([n,p],k)=>`<tr><td>${n}</td><td><label class="sr" for="pp${k}">O que ${n} pode fazer</label><select class="in" id="pp${k}" style="min-height:38px;padding:4px 8px"><option>${p}</option><option>Orçar</option><option>Conferir</option><option>Tudo</option></select></td></tr>`).join('')}</tbody></table></section></div>`),
+ notas:[['Linguagem','“Pode orçar” em vez de nome de papel do sistema.']]},
+{id:'projetar',g:'App',n:'Novo orçamento',html:()=>app('projetar',`${guia('Conte qual obra o cliente quer.','Pode colar o e-mail do cliente. O Traço acha o que falta e as obras parecidas.')}
+<div id="trilho-p">${cota(ETAPAS,0,'Etapas do novo orçamento')}</div>
+<div class="duas"><div style="display:grid;gap:24px"><form class="folha pad" style="display:grid;gap:14px" data-f="analisar"><div class="campo"><label for="pd">Pedido do cliente</label><textarea class="in" id="pd" rows="4">Galpão de 1.200 m² em Contagem, com estrutura metálica e piso industrial. Entrega em março.</textarea></div><div class="acoes" style="margin:0"><button class="btn p" id="b-an">Procurar obras parecidas</button><button type="button" class="btn">${ic('mic')}Gravar áudio</button></div></form><div id="res" aria-live="polite"></div></div>
+<aside class="porque"><h2>Como o Traço compara</h2><p>Olha tipo de obra, área, estrutura e cidade. Quanto mais parecida, mais alto o número.</p><p>Toda referência é de obra antiga. A engenharia valida antes de ir para o cliente.</p></aside></div>`),
+ notas:[['Trilho','Ao procurar, o marcador anda de Pedido até Referências. O movimento mostra o avanço que o clique causou.'],['O que falta','Lacunas viram perguntas com campo para responder ali mesmo.'],['Espera','Esqueleto no lugar do resultado e aria-busy no botão.']]},
+{id:'orcamentos',g:'App',n:'Orçamentos',html:()=>app('orcamentos',`${guia('3 orçamentos esperam por você.','Organizados pelo que falta fazer em cada um.',`<button class="btn p" data-ir="projetar">Começar orçamento novo</button>`)}
+<div style="display:flex;gap:12px;max-width:520px" role="search"><label class="sr" for="bo">Buscar orçamento</label><div style="position:relative;flex:1"><span style="position:absolute;left:12px;top:12px;color:var(--tinta2)">${ic('busca')}</span><input class="in" id="bo" data-a="filtrar" placeholder="Cliente, obra ou número" style="padding-left:40px"></div></div>
+${[['Precisam de você',ORC.slice(0,2)],['Esperando o cliente',ORC.slice(2,3)],['Fechados',ORC.slice(3)]].map(([t,l])=>`<section aria-labelledby="g-${t}" class="grupo"><h2 id="g-${t}" class="secao-t">${t} <span>${l.length}</span></h2><div class="folha"><table><thead class="sr"><tr><th>Obra</th><th>Etapa</th><th>Valor</th><th>Situação</th></tr></thead><tbody>${l.map(([n,o,c,v,s,sit,ir])=>`<tr><td><button class="link" data-ir="${ir||'orcamento'}" style="text-decoration:none;color:var(--tinta)">${o}</button><div class="fonte">${c}, nº ${n}</div></td><td>${mini(s)}</td><td class="n">${brl(v)}</td><td>${s===5?est(sit.startsWith('Ganha')?'ok':'pe',sit):est(s===4?'pr':'al',sit)}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}`),
+ notas:[['Guiado','A lista é separada pelo que você precisa fazer, não por data.'],['Mini trilho','Cada linha tem a mesma linha de cota em miniatura, com texto para leitor de tela.']]},
+{id:'orcamento',g:'App',n:'Orçamento aberto',html:()=>app('orcamento',`<a class="voltar" href="#orcamentos" data-ir="orcamentos">${ic('volta')}Orçamentos</a>${guia('Falta o preço do bloco de coroamento.','Galpão logístico em Contagem, Construtora Vale Norte. Depois disso a proposta pode ir para o cliente.',`<button class="btn p" data-a="fpreco">Preencher o preço</button><button class="btn" disabled style="opacity:.5">Enviar proposta</button>`)}
+${cota(ETAPAS,3,'Etapas do orçamento 118')}
+<div class="duas"><div style="display:grid;gap:24px">${[['Fundação',612400,[['Estaca hélice contínua Ø40','m',820,182.5,'Galpão em Betim, linha 88'],['Bloco de coroamento','m³',96,null,null]]],['Estrutura metálica',2210900,[['Pilar W310 x 44,5','kg',48200,24.9,'Centro de distribuição em Sarzedo, linha 12'],['Viga W250 x 32,7','kg',22100,24.1,'Centro de distribuição em Sarzedo, linha 13']]],['Piso industrial',1359000,[['Concreto 30 MPa polido','m²',1200,1132.5,'Tabela de preços de novembro']]]].map(([e,t,its])=>`<section><h2 class="secao-t">${e} <span>${brl(t)}</span></h2><div class="folha"><table><thead><tr><th>Item</th><th class="n">Quantidade</th><th class="n">Preço</th></tr></thead><tbody>${its.map(([n,u,q,p,f])=>`<tr tabindex="0" data-a="origem" data-f="${f||''}" data-n="${n}"><td>${n}${p==null?'<div class="estado e-al" style="font-size:12px">sem preço</div>':''}</td><td class="n">${q.toLocaleString('pt-BR')} ${u}</td><td class="n">${p==null?(e==='Fundação'?'<input class="in" id="fp" aria-label="Preço do bloco de coroamento por m³" placeholder="R$ por m³" style="width:140px;min-height:38px;text-align:right">':'<span class="ni">não identificado</span>'):p.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}</div>
+<aside class="porque" id="origem" aria-live="polite"><h2>De onde vem cada preço</h2><p>Clique numa linha para ver de qual obra e de qual linha da planilha veio o valor.</p><p class="fonte">Total: <strong style="color:var(--tinta)">R$ 4.182.300</strong>, ou R$ 3.485 por m².</p></aside></div>`),
+ notas:[['Bloqueio explicado','Enviar fica desligado e a frase diz o porquê. O campo que falta está na própria tabela.'],['Fonte','A coluna da direita mostra a origem da linha escolhida, sem abrir outra tela.']]},
+{id:'obras',g:'App',n:'Obras',html:()=>app('obras',`${guia('Escolha duas obras para comparar lado a lado.','Seu acervo tem 48 obras entregues. A barra mostra o tamanho de cada uma.',`<button class="btn">${ic('up')}Enviar planilha de obra</button>`)}
+<div class="folha"><table><thead><tr><th><span class="sr">Escolher</span></th><th>Obra</th><th>Tipo</th><th>Área</th><th class="n">Custo</th></tr></thead><tbody>${OBRAS.map(([c,n,t,a,l,v],k)=>`<tr><td style="width:44px"><input type="checkbox" data-a="sel" id="o${k}" aria-label="Escolher ${n}" style="width:18px;height:18px;accent-color:var(--pet)"></td><td><button class="link" data-a="painel" data-n="${n}" data-c="${c}" data-m="${a||0}" data-v="${v}" style="text-decoration:none;color:var(--tinta);font-weight:620">${n}</button><div class="fonte">${c}</div></td><td>${t}</td><td>${a?`<span class="area-barra"><span class="b" style="--m:${a}"></span>${a.toLocaleString('pt-BR')} m²</span>`:'<span class="ni">não identificada</span>'}</td><td class="n">R$ ${v.toLocaleString('pt-BR')} mi</td></tr>`).join('')}</tbody></table></div>`),
+ notas:[['Dado como desenho','A barra de área deixa ver o tamanho sem ler número.'],['Painel','O nome abre os detalhes ao lado. Esc fecha e o foco volta ao nome.'],['Comparar','A bandeja sobe quando há duas escolhidas e o leitor de tela é avisado.']]},
+{id:'fornecedores',g:'App',n:'Fornecedores',html:()=>app('fornecedores',`${guia('4 fornecedores estão sem preço recente.','Preço com mais de 90 dias pode estar velho. Peça uma cotação nova ou importe a tabela deles.',`<button class="btn p" data-a="importar" aria-expanded="false" aria-controls="imp">${ic('up')}Importar tabela de fornecedor</button>`)}
+<div id="imp" hidden class="folha pad" style="border-style:dashed;display:grid;justify-items:start;gap:8px"><strong>Escolha a planilha do fornecedor</strong><span class="fonte">Excel ou CSV, até 10 MB. A primeira linha deve ter os nomes das colunas.</span><input type="file" class="in" accept=".xlsx,.csv" style="max-width:420px" aria-label="Planilha do fornecedor"></div>
+${[['Sem preço recente',[['Fundações BH','Estacas','Belo Horizonte','há 4 meses'],['Madeireira Serra','Formas','Contagem','há 5 meses']]],['Em dia',[['Aço Forte Distribuidora','Perfis e chapas','Contagem','há 3 dias'],['Concreminas','Concreto usinado','Betim','há 2 semanas']]]].map(([t,l])=>`<section><h2 class="secao-t">${t} <span>${l.length}</span></h2><div class="folha"><table><thead><tr><th>Fornecedor</th><th>Vende</th><th>Cidade</th><th class="n">Último preço</th></tr></thead><tbody>${l.map(([n,m,c,u])=>`<tr><td><button class="link" data-a="painel" data-n="${n}" style="text-decoration:none;color:var(--tinta);font-weight:620">${n}</button></td><td>${m}</td><td>${c}</td><td class="n">${t==='Em dia'?u:est('al',u)}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}`),
+ notas:[['Guiado','O problema vem primeiro e a lista separa quem precisa de atenção.'],['Importar','As regras do arquivo aparecem antes de qualquer erro.']]},
+{id:'precos',g:'App',n:'Preços',html:()=>app('precos',`${guia('3 insumos subiram mais de 5% no mês.','Orçamentos abertos que usam esses insumos podem precisar de ajuste.',`<button class="btn p" data-ir="orcamentos">Ver orçamentos afetados</button><button class="btn">${ic('up')}Importar tabela nova</button>`)}
+<div class="folha"><table><thead><tr><th>Insumo</th><th class="n">Preço</th><th>12 meses</th><th>Variação no mês</th></tr></thead><tbody>${[['Concreto 30 MPa','m³',612.4,[5,6,6,7,8,9],7.2],['Perfil W310','kg',24.9,[6,6,7,7,7,8],5.8],['Aço CA-50','kg',8.9,[6,6,6,7,7,8],5.1],['Estaca hélice Ø40','m',182.5,[7,7,7,7,7,7],0.4],['Brita 1','m³',98.2,[8,8,7,7,6,6],-2.3]].map(([n,u,p,s,d])=>`<tr><td><strong style="font-weight:620">${n}</strong><div class="fonte">por ${u}, tabela de novembro</div></td><td class="n">${p.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td><td><svg width="96" height="28" role="img" aria-label="${d>1?'subiu':d<-1?'caiu':'estável'} em 12 meses"><polyline fill="none" stroke="${d>5?'var(--alerta)':'var(--pet)'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.map((v,i)=>`${4+i*17.6},${26-v*2.4}`).join(' ')}"/></svg></td><td>${d>5?est('al','+'+d.toLocaleString('pt-BR')+'%'):`<span class="fonte">${(d>0?'+':'')+d.toLocaleString('pt-BR')}%</span>`}</td></tr>`).join('')}</tbody></table></div>`),
+ notas:[['Guiado','Abre pelo que mudou e pelo que isso afeta.'],['Cor com motivo','Laranja só nas altas acima de 5%, e sempre com o número escrito.']]},
+{id:'revisao',g:'App',n:'Revisão',html:()=>app('revisao',`${guia('Confira 12 linhas da obra 2024-031.','Uma linha por vez. Aprovada, ela passa a valer como referência nos orçamentos.',`<button class="btn" data-a="lote">Aprovar as que não têm alerta</button>`)}
+<div class="duas"><div style="display:grid;gap:14px"><div style="display:flex;gap:12px;align-items:center"><div class="barra" style="flex:1" role="progressbar" aria-valuenow="36" aria-valuemin="0" aria-valuemax="48" aria-label="Linhas conferidas nesta aba"><i id="prog" style="--v:75%"></i></div><span class="fonte" id="prog-t">36 de 48</span></div>
+<section class="folha pad foco" id="foco" aria-labelledby="lido" tabindex="-1"></section><section aria-labelledby="prox" style="margin-top:16px"><h2 id="prox" class="secao-t">Depois desta <span id="prox-q"></span></h2><ul class="tarefas" id="prox-l"></ul></section></div>
+<aside class="porque"><h2>Atalhos</h2><p><kbd>A</kbd> aprovar, <kbd>C</kbd> corrigir, <kbd>R</kbd> rejeitar.</p><p>A linha vem de <button class="link">Obra 2024-031.xlsx</button>, aba Quantitativos.</p></aside></div>`),
+ notas:[['Modo foco','Uma linha grande por vez em vez de uma tabela cheia. Menos erro e menos cansaço.'],['Movimento','A próxima linha entra da direita depois de cada decisão. Mostra que a fila andou.'],['Teclado','A, C e R funcionam com o foco na linha. Cada decisão tem aviso com Desfazer.']]}
+];
+
+const tela=$('#tela'),painel=$('#painel'),bandeja=$('#bandeja');
+const mov=()=>!document.documentElement.dataset.mov&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let atual,origem;
+function indice(){let g='',h='';P.forEach(p=>{if(p.g!==g){if(g)h+='</div>';g=p.g;h+=`<div style="margin-bottom:14px"><h2>${g}</h2>`}h+=`<a href="#${p.id}" data-ir="${p.id}" ${p.id===atual?'aria-current="page"':''}>${p.n}</a>`});$('#indice').innerHTML=h+'</div>'}
+function andar(raiz=tela){raiz.querySelectorAll('.cota[data-at]').forEach(c=>{const at=c.dataset.at;if(!mov()){c.style.transition='none';c.querySelectorAll('.feito,.marco').forEach(e=>e.style.transition='none')}requestAnimationFrame(()=>requestAnimationFrame(()=>c.style.setProperty('--at',at)))})}
+function ir(id,focar=true){const p=P.find(x=>x.id===id)||P.find(x=>x.id==='nao-encontrada');atual=p.id;fechar(false);bandeja.classList.remove('vis');tela.innerHTML=p.html();$('#notas-l').innerHTML=p.notas.map(([t,x])=>`<li><b>${t}.</b> ${x}</li>`).join('');indice();andar();if(p.id==='revisao')mostrarFila(false);if(p.id==='landing')lpLigar();if(p.id==='cadastro'){cad={p:0,d:{plano:'equipe'},dir:1};cadRender(false)}if(p.id==='termos')termosLigar();if(p.id==='carregando')carregar();$('#anuncio').textContent=p.n;if(focar){const h=$('#titulo');h&&h.focus({preventScroll:false})}window.scrollTo(0,0);try{history.replaceState(null,'','#'+p.id)}catch(e){}}
+function digitar(){const el=$('#digita'),txt=el.getAttribute('aria-label'),refs=[...document.querySelectorAll('.demo .ref')];if(!mov()){el.textContent=txt;refs.forEach(r=>r.classList.add('vis'));return}let i=0;el.innerHTML='<span class="cursor"></span>';const t=setInterval(()=>{if(atual!=='landing')return clearInterval(t);i++;el.innerHTML=txt.slice(0,i)+'<span class="cursor"></span>';if(i>=txt.length){clearInterval(t);setTimeout(()=>{el.textContent=txt;refs.forEach((r,k)=>setTimeout(()=>r.classList.add('vis'),k*160))},350)}},28)}
+function aviso(msg,desfazer){document.querySelector('.aviso-r')?.remove();const t=document.createElement('div');t.className='aviso-r';t.setAttribute('role','status');t.innerHTML=`<span>${msg}</span>${desfazer?'<button data-a="desfazer">Desfazer</button>':''}`;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)}
+function abrir(b){origem=b;const d=b.dataset;painel.hidden=false;painel.innerHTML=`<header><div><p class="fonte">${d.c?'Obra '+d.c:'Fornecedor'}</p><h2 id="painel-t" tabindex="-1">${d.n}</h2></div><button class="btn s" data-a="fechar" aria-label="Fechar detalhes">${ic('x')}</button></header>${d.v?`<dl class="numeros" style="grid-template-columns:1fr 1fr"><div><dd>R$ ${(+d.v).toLocaleString('pt-BR')} mi</dd><dt>custo final</dt></div><div><dd>${+d.m?Math.round(d.v*1e6/d.m).toLocaleString('pt-BR'):'–'}</dd><dt>reais por m²</dt></div></dl><section style="display:grid;gap:12px"><h3 style="font-size:15px">Para onde foi o dinheiro</h3>${[['Fundação',22],['Estrutura',51],['Acabamento',27]].map(([e,v])=>`<div style="display:grid;gap:6px"><div style="display:flex;justify-content:space-between"><span>${e}</span><strong>${v}%</strong></div><div class="barra"><i style="--v:${v}%"></i></div></div>`).join('')}</section><button class="btn p">Usar como referência</button>`:`<p>Último preço enviado há 4 meses.</p><button class="btn p">Pedir cotação nova</button>`}`;requestAnimationFrame(()=>{painel.classList.add('aberto');setTimeout(()=>$('#painel-t').focus(),mov()?300:0)})}
+function fechar(voltar=true){if(painel.hidden)return;painel.classList.remove('aberto');setTimeout(()=>painel.hidden=true,mov()?300:0);if(voltar&&origem)origem.focus()}
+function mostrarFila(anima=true){const f=$('#foco');if(!f)return;const resto=fila.slice(posFila+1);$('#prox-q').textContent=resto.length?resto.length+' linhas':'';$('#prox-l').innerHTML=resto.map(([l,n,u,q,al])=>`<li style="padding:12px 0"><span class="bola" aria-hidden="true" ${al?'style="border-color:var(--alerta)"':''}></span><div><strong>${n}</strong><p>Linha ${l}, ${q==null?'quantidade não identificada':q.toLocaleString('pt-BR')+' '+u}</p></div>${al?est('al','Com alerta'):'<span></span>'}</li>`).join('');if(posFila>=fila.length){f.innerHTML=`<h2 id="lido" class="lido">Aba conferida.</h2><p>As 48 linhas da aba Quantitativos foram vistas.</p><div><button class="btn p" data-ir="inicio">Voltar ao início</button></div>`;return}const [l,n,u,q,al]=fila[posFila];f.innerHTML=`<p class="fonte">Linha ${l} da planilha</p><h2 id="lido" class="lido">${n}</h2><dl><div><dt>Unidade</dt><dd>${u}</dd></div><div><dt>Quantidade</dt><dd>${q==null?'<span class="ni">não identificada</span>':q.toLocaleString('pt-BR')}</dd></div><div><dt>Situação</dt><dd>${al?est('al','Com alerta'):est('mu','Esperando você')}</dd></div></dl>${al?`<p class="estado e-al" style="white-space:normal">A quantidade não foi lida. Corrija antes de aprovar.</p>`:''}<div class="acoes" style="margin:0"><button class="btn p" data-a="dec" data-d="aprovada" ${al?'disabled style="opacity:.5"':''}>Aprovar <kbd>A</kbd></button><button class="btn" data-a="dec" data-d="corrigida">Corrigir <kbd>C</kbd></button><button class="btn" data-a="dec" data-d="rejeitada">Rejeitar <kbd>R</kbd></button></div>`;if(anima&&mov()){f.classList.remove('trocando');void f.offsetWidth;f.classList.add('trocando')}}
+function decidir(d){const l=fila[posFila];if(!l)return;posFila++;const feitas=36+posFila;$('#prog').style.setProperty('--v',feitas/48*100+'%');$('#prog-t').textContent=feitas+' de 48';mostrarFila();$('#foco').focus();aviso(`Linha ${l[0]} ${d}`,1)}
+function analisar(){const b=$('#b-an');b.setAttribute('aria-busy','true');b.textContent='Procurando…';$('#res').innerHTML=`<div class="folha pad" style="display:grid;gap:12px" aria-label="Carregando"><div class="esq" style="width:35%"></div><div class="esq"></div><div class="esq" style="width:70%"></div></div>`;setTimeout(()=>{b.removeAttribute('aria-busy');b.textContent='Procurar de novo';const tp=$('#trilho-p');tp.querySelector('.cota').dataset.at=2;const c=tp.querySelector('.cota');[...c.querySelectorAll('li')].forEach((li,i)=>{li.className=i<2?'ok':'';i===2?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current')});c.style.setProperty('--at',2);$('#titulo').textContent='Achamos 3 obras parecidas. Faltam 2 dados do cliente.';$('#res').innerHTML=`<section class="folha pad" style="display:grid;gap:14px"><h2 class="secao-t" style="margin:0">O que perguntar ao cliente</h2><div class="campo"><label for="lc1">Qual a capacidade da ponte rolante?</label><input class="in" id="lc1" placeholder="Por exemplo, 10 toneladas"></div><div class="campo"><label for="lc2">Qual o tipo de solo?</label><select class="in" id="lc2"><option>Ainda não sei</option><option>Argiloso</option><option>Arenoso</option><option>Rochoso</option></select><small>Muda a fundação. Sem isso, usamos a do galpão de Betim.</small></div></section><section style="margin-top:24px"><h2 class="secao-t">Obras parecidas <span>3</span></h2><div class="folha pad">${[['Galpão em Betim, 2023',92,'1.450 m², estrutura metálica, R$ 3,1 mi'],['Centro de distribuição em Sarzedo, 2024',85,'2.100 m², piso industrial, R$ 4,6 mi'],['Pavilhão em Contagem, 2023',71,'980 m², mesma cidade, R$ 2,2 mi']].map(([n,v,d],k)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;${k?'border-top:1px solid var(--linha)':''}"><strong>${n}</strong><span><strong>${v}%</strong> parecida</span><div class="barra" style="grid-column:1/-1;height:6px" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="Quanto ${n} é parecida"><i style="--v:${v}%"></i></div><span class="fonte">${d}</span></div>`).join('')}</div><div class="acoes"><button class="btn p" data-ir="orcamento">Montar orçamento com essas 3</button><button class="link">Escolher outras obras</button></div></section>`;$('#titulo').focus()},mov()?1100:20)}
+function lote(){const d=$('#dlg');d.innerHTML=`<form method="dialog" style="display:grid;gap:16px"><h2 id="dlg-t" style="font-stretch:110%;font-size:21px">Aprovar 11 linhas de uma vez?</h2><p>A linha 14 tem alerta e fica de fora. Você pode incluí-la se escrever o motivo.</p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="inc" style="width:18px;height:18px;accent-color:var(--pet)"> Incluir a linha 14</label><div class="campo" id="jw" hidden><label for="js">Por que aprovar a linha 14?</label><textarea class="in" id="js" rows="2"></textarea></div><div class="acoes" style="justify-content:flex-end;margin:0"><button class="btn" value="n">Cancelar</button><button class="btn p" value="s" id="ok-l">Aprovar 11 linhas</button></div></form>`;d.querySelector('#inc').onchange=e=>{d.querySelector('#jw').hidden=!e.target.checked;d.querySelector('#ok-l').textContent='Aprovar '+(e.target.checked?12:11)+' linhas'};d.onclose=()=>{if(d.returnValue==='s'){posFila=fila.length;$('#prog').style.setProperty('--v','100%');$('#prog-t').textContent='48 de 48';mostrarFila();aviso('11 linhas aprovadas',1)}};d.showModal()}
+document.addEventListener('click',e=>{const rl=e.target.closest('[data-rola]');if(rl){const al=document.getElementById(rl.dataset.rola);al&&al.scrollIntoView({behavior:mov()?'smooth':'auto'});return}const a=e.target.closest('[data-ir]');if(a){e.preventDefault();ir(a.dataset.ir);return}const b=e.target.closest('[data-a]');if(!b)return;const t=b.dataset.a;
+ if(t==='instalar'){if(inst.amb==='android')instPedido();else{const aj=$('#inst-ajuda');aj.hidden=!aj.hidden;b.setAttribute('aria-expanded',!aj.hidden)}}else if(t==='copiar'){b.textContent='Endereço copiado';aviso('Endereço copiado')}else if(t==='tentar'){b.disabled=true;b.classList.add('carregando-btn');b.innerHTML=logo+'Tentando…';setTimeout(()=>ir('inicio'),mov()?1100:50)}else if(t==='cad-volta'){cadGuardar();cad.p--;cad.dir=-1;cadRender()}else if(t==='cad-ir'){cadGuardar();cad.dir=-1;cad.p=+b.dataset.p;cadRender()}else if(t==='painel')abrir(b);else if(t==='fechar')fechar();else if(t==='lote')lote();else if(t==='dec')decidir(b.dataset.d);
+ else if(t==='origem'){document.querySelectorAll('tr[aria-selected]').forEach(r=>r.removeAttribute('aria-selected'));b.setAttribute('aria-selected','true');$('#origem').innerHTML=`<h2>${b.dataset.n}</h2>${b.dataset.f?`<p>Preço tirado de <button class="link">${b.dataset.f}</button>.</p><p class="fonte">Referência histórica. A engenharia valida antes do envio.</p>`:`<p>Ainda sem preço. Nenhuma obra parecida tem esse item com valor lido.</p>`}`}
+ else if(t==='fpreco'){$('#fp').focus()}
+ else if(t==='importar'){const i=$('#imp');i.hidden=!i.hidden;b.setAttribute('aria-expanded',!i.hidden);if(!i.hidden)i.querySelector('input').focus()}
+ else if(t==='comparar')aviso('Abrindo as duas obras lado a lado');else if(t==='desfazer'){e.target.closest('.aviso-r').remove()}
+ else if(t==='olho'){const s=$('#se'),on=s.type==='password';s.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.textContent=on?'Esconder senha':'Mostrar senha'}});
+document.addEventListener('submit',e=>{if(e.target.id==='cad-f'){e.preventDefault();if(!cadValidar())return;cadGuardar();if(cad.p===4){const bt=$('#cad-ok');bt.disabled=true;bt.classList.add('carregando-btn');bt.innerHTML=logo+'Criando conta…';setTimeout(cadSucesso,mov()?1000:50);return}cad.p++;cad.dir=1;cadRender();return}const f=e.target.dataset.f;if(!f||e.target.method==='dialog')return;e.preventDefault();if(f==='analisar')analisar();if(f==='salvar')aviso('Dados da empresa salvos');if(f==='login'){const em=$('#em'),se=$('#se'),okE=/.+@.+\..+/.test(em.value),okS=!!se.value;em.setAttribute('aria-invalid',!okE);$('#em-e').hidden=okE;se.setAttribute('aria-invalid',!okS);$('#se-e').hidden=okS;const r=!okE?em:!okS?se:null;if(r){r.focus();tremer(r)}else{const bt=$('#b-entrar');bt.disabled=true;bt.classList.add('carregando-btn');bt.innerHTML=logo+'Entrando…';setTimeout(()=>ir('carregando'),mov()?900:100)}}});
+document.addEventListener('change',e=>{if(e.target.name==='amb'){inst.amb=e.target.value;inst.aceito=false;ir('instalar',false);document.querySelector('[name=amb][value='+inst.amb+']').focus();return}if(e.target.dataset.a==='sel'){const n=document.querySelectorAll('[data-a=sel]:checked').length;$('#bandeja-t').textContent=n===1?'1 obra escolhida. Escolha mais uma.':n+' obras escolhidas';const vis=n>=2;bandeja.classList.toggle('vis',vis);bandeja.setAttribute('aria-hidden',!vis);bandeja.querySelector('button').tabIndex=vis?0:-1;if(n)$('#anuncio').textContent=$('#bandeja-t').textContent}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.a==='forca'){const v=t.value,s=(v.length>=8)+/[A-Z]/.test(v)+/\d/.test(v)+/[^A-Za-z0-9]/.test(v);const cor=['var(--perigo)','var(--alerta)','var(--sinal)','var(--ok)'][Math.max(0,s-1)];document.querySelectorAll('.forca i').forEach((i,k)=>i.style.background=k<s?cor:'');($('#'+t.id+'-d')||{}).textContent=['Use 8 ou mais caracteres.','Fraca. Junte letras maiúsculas e números.','Média. Falta um número ou um símbolo.','Boa. Um símbolo deixa melhor.','Forte.'][s]}if(t.dataset.a==='cep'&&t.value.replace(/\D/g,'').length===8&&!$('#c-logradouro').value){[['logradouro','Avenida João César de Oliveira'],['bairro','Eldorado'],['cidade','Contagem']].forEach(([k,v])=>{const i=$('#c-'+k);i.value=v;if(mov())i.animate([{background:'var(--sinal-claro)'},{background:'var(--folha)'}],{duration:900})});$('#anuncio').textContent='Endereço preenchido pelo CEP'}if(t.dataset.a==='filtrar'){const q=t.value.toLowerCase();document.querySelectorAll('.grupo tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q))}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){fechar();return}if(atual==='revisao'&&e.target.closest&&e.target.closest('#foco')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){const k=e.key.toLowerCase();if(k==='a'&&!(fila[posFila]||[])[4])decidir('aprovada');if(k==='c')decidir('corrigida');if(k==='r')decidir('rejeitada')}if(e.target.dataset&&e.target.dataset.a==='origem'&&e.key==='Enter')e.target.click()});
+$('#t-escuro').onchange=e=>{e.target.checked?document.documentElement.dataset.tema='escuro':delete document.documentElement.dataset.tema};
+$('#t-mov').onchange=e=>{e.target.checked?document.documentElement.dataset.mov='reduzido':delete document.documentElement.dataset.mov};
+$('#t-notas').onclick=e=>{const n=$('#notas');n.hidden=!n.hidden;e.target.setAttribute('aria-expanded',!n.hidden)};
+if(matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.dataset.tema='escuro';$('#t-escuro').checked=true}
+ir(location.hash.slice(1)||'inicio',false);
+</script>
+</body>
+</html>
+
