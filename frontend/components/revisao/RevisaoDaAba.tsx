@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cabecalho, Carregando } from "@/components/historico/comum";
-import { TabelaDeLinhas } from "@/components/revisao/comum";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { Carregando } from "@/components/historico/comum";
+import { ModoFoco } from "@/components/revisao/ModoFoco";
+import { ProgressoDaAba, TabelaDeLinhas } from "@/components/revisao/comum";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { Alerta, botao, campo, card } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
@@ -72,6 +74,7 @@ export function RevisaoDaAba() {
 }
 
 function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: string; documento: number; aba: string; detalhe: DetalheDaAba }) {
+  const [modo, setModo] = useState<"tabela" | "foco">("tabela");
   const [conferido, setConferido] = useState(false);
   const [incluirAlertas, setIncluirAlertas] = useState(false);
   const [justificativa, setJustificativa] = useState("");
@@ -139,15 +142,20 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
   return (
     <>
       <title>{`Revisar ${resumo.aba} | TRAÇO`}</title>
-      <Cabecalho
+      <FraseGuia
         titulo={`Aba ${resumo.aba}`}
-        descricao={
+        texto={
           <>
-            <span className="font-mono text-sm">{resumo.nome_arquivo}</span> · {resumo.pendentes}{" "}
+            <span className="font-mono text-sm">{resumo.nome_arquivo}</span>, {resumo.pendentes}{" "}
             {resumo.pendentes === 1 ? "linha pendente" : "linhas pendentes"} de {resumo.total}
           </>
         }
         acoes={VOLTAR}
+      />
+      <ProgressoDaAba
+        revisadas={resumo.aprovados + resumo.corrigidos + resumo.rejeitados}
+        total={resumo.total}
+        rotulo="Linhas revisadas nesta aba"
       />
 
       {resumo.pendentes === 0 ? (
@@ -181,6 +189,19 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
             ) : null}
           </section>
 
+          <div role="group" aria-label="Modo de conferência" className="flex gap-2">
+            <button type="button" aria-pressed={modo === "tabela"} className={modo === "tabela" ? botao.primario : botao.secundario} onClick={() => setModo("tabela")}>
+              Tabela
+            </button>
+            <button type="button" aria-pressed={modo === "foco"} className={modo === "foco" ? botao.primario : botao.secundario} onClick={() => setModo("foco")}>
+              Uma linha por vez
+            </button>
+          </div>
+
+          {modo === "foco" ? (
+            <ModoFoco linhas={[...comAlerta, ...amostra]} />
+          ) : (
+            <>
           <section aria-labelledby="titulo-alertas" className={`${card} flex flex-col`}>
             <h2 id="titulo-alertas" className="px-4 pt-4 text-lg font-semibold">
               Linhas com alerta ({resumo.com_alerta})
@@ -216,6 +237,8 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
               <TabelaDeLinhas titulo="Amostra das linhas pendentes sem alerta" linhas={amostra} />
             )}
           </section>
+            </>
+          )}
 
           <section aria-labelledby="titulo-aprovacao" className={`${card} flex max-w-3xl flex-col gap-3 p-4`}>
             <h2 id="titulo-aprovacao" className="text-lg font-semibold">
