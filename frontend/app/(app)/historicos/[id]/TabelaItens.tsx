@@ -13,7 +13,7 @@ import { casasDaUnidade, formatarMoeda, formatarNumero, lerNumero } from "@/lib/
 export type Item = FichaDoOrcamento["itens"][number];
 type Origem = Item["origens"][number];
 
-const rotuloTabela = "px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted";
+const rotuloTabela = "px-3 py-2.5 text-xs font-medium text-muted";
 const campoTabela = `${campo} h-9 w-full min-w-0 text-sm`;
 
 function nomeEstatistica(chave: string | null) {
@@ -41,16 +41,35 @@ type Acoes = {
   aoAdicionar: (dados: ItemManualDoOrcamento) => Promise<boolean>;
 };
 
+type Edicao = { id: string; custo: boolean };
+
 export function TabelaItens({
   itens,
   precos,
   total,
   idTitulo,
+  selecionado,
+  aoSelecionar,
+  pedirEdicao,
   ...acoes
-}: { itens: Item[]; precos: boolean; total: string | null; idTitulo: string } & Acoes) {
-  const [editando, setEditando] = useState<string | null>(null);
+}: {
+  itens: Item[];
+  precos: boolean;
+  total: string | null;
+  idTitulo: string;
+  selecionado: string | null;
+  aoSelecionar: (id: string) => void;
+  /** Abre a edição do item pedindo o custo; um objeto novo a cada pedido. */
+  pedirEdicao: { id: string } | null;
+} & Acoes) {
+  const [editando, setEditando] = useState<Edicao | null>(null);
   const [adicionando, setAdicionando] = useState(false);
-  const colunas = precos ? 8 : 6;
+  const [pedidoVisto, setPedidoVisto] = useState(pedirEdicao);
+  if (pedirEdicao !== pedidoVisto) {
+    setPedidoVisto(pedirEdicao);
+    if (pedirEdicao) setEditando({ id: pedirEdicao.id, custo: true });
+  }
+  const colunas = precos ? 7 : 5;
   const semCusto = itens.filter((item) => item.custo_unitario === null).length;
   const avisoSemCusto = semCusto
     ? `${semCusto} ${semCusto === 1 ? "item sem custo, fora do total" : "itens sem custo, fora do total"}`
@@ -60,13 +79,14 @@ export function TabelaItens({
     <div className="flex flex-col gap-3">
       <ul aria-labelledby={idTitulo} className="flex flex-col gap-2 md:hidden print:hidden">
         {itens.map((item, i) =>
-          editando === item.id ? (
+          editando?.id === item.id ? (
             <CartaoEmEdicao
               key={item.id}
               item={item}
               numero={i + 1}
               precos={precos}
               ocupado={acoes.ocupado}
+              focarCusto={editando.custo}
               aoCancelar={() => setEditando(null)}
               aoSalvar={async (dados) => {
                 if (await acoes.aoEditar(item.id, dados)) setEditando(null);
@@ -79,7 +99,8 @@ export function TabelaItens({
               numero={i + 1}
               precos={precos}
               ocupado={acoes.ocupado || editando !== null}
-              aoEditar={() => setEditando(item.id)}
+              aoEditar={() => setEditando({ id: item.id, custo: false })}
+              aoInformarPreco={() => setEditando({ id: item.id, custo: true })}
               aoRemover={() => acoes.aoRemover(item)}
             />
           ),
@@ -102,11 +123,11 @@ export function TabelaItens({
       </ul>
 
       <TabelaRolavel idRotulo={idTitulo} className="hidden md:block print:block">
-        <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <caption className="sr-only">
             Planilha orçamentária: item, descrição, unidade, quantidade{precos ? ", custo unitário e custo total em reais" : ""}, fonte de cada valor e ações
           </caption>
-          <thead className="bg-surface-muted">
+          <thead className="border-b border-border bg-surface-muted">
             <tr>
               <th scope="col" className={`${rotuloTabela} w-12 text-right`}>Item</th>
               <th scope="col" className={rotuloTabela}>Descrição</th>
@@ -126,7 +147,7 @@ export function TabelaItens({
                   </th>
                 </>
               ) : null}
-              <th scope="col" className={rotuloTabela}>Fonte</th>
+              <th scope="col" className={`${rotuloTabela} hidden print:table-cell`}>Fonte</th>
               <th scope="col" className={`${rotuloTabela} no-print sticky right-0 w-28 bg-surface-muted text-right`}>
                 <span className="sr-only">Ações</span>
               </th>
@@ -134,13 +155,14 @@ export function TabelaItens({
           </thead>
           <tbody>
             {itens.map((item, i) =>
-              editando === item.id ? (
+              editando?.id === item.id ? (
                 <LinhaEmEdicao
                   key={item.id}
                   item={item}
                   numero={i + 1}
                   precos={precos}
                   ocupado={acoes.ocupado}
+                  focarCusto={editando.custo}
                   aoCancelar={() => setEditando(null)}
                   aoSalvar={async (dados) => {
                     if (await acoes.aoEditar(item.id, dados)) setEditando(null);
@@ -153,7 +175,10 @@ export function TabelaItens({
                   numero={i + 1}
                   precos={precos}
                   ocupado={acoes.ocupado || editando !== null}
-                  aoEditar={() => setEditando(item.id)}
+                  selecionado={selecionado === item.id}
+                  aoSelecionar={() => aoSelecionar(item.id)}
+                  aoEditar={() => setEditando({ id: item.id, custo: false })}
+                  aoInformarPreco={() => setEditando({ id: item.id, custo: true })}
                   aoRemover={() => acoes.aoRemover(item)}
                 />
               ),
@@ -169,16 +194,16 @@ export function TabelaItens({
           {precos ? (
             <tfoot className="border-t-2 border-primary/50 bg-primary-soft">
               <tr>
-                <th scope="row" colSpan={5} className="px-3 py-3.5 text-right text-base font-semibold">
-                  Custo total
+                <th scope="row" colSpan={5} className="px-3 py-3 text-right font-semibold">
+                  <span className="text-base">Custo total</span>
+                  <span className="mt-0.5 block text-xs font-normal text-muted">Soma dos itens com custo informado</span>
+                  {avisoSemCusto ? <span className="mt-0.5 block text-xs font-normal text-warning">{avisoSemCusto}</span> : null}
                 </th>
-                <td className="px-3 py-3.5 text-right text-xl font-semibold whitespace-nowrap tabular-nums">
+                <td className="px-3 py-3 text-right text-xl font-semibold whitespace-nowrap tabular-nums">
                   {total === null ? <NaoIdentificado /> : formatarMoeda(Number(total))}
                 </td>
-                <td colSpan={2} className="px-3 py-2.5 text-xs text-muted">
-                  Soma dos itens com custo informado
-                  {avisoSemCusto ? <span className="mt-0.5 block text-warning">{avisoSemCusto}</span> : null}
-                </td>
+                <td className="hidden print:table-cell" />
+                <td className="no-print" />
               </tr>
             </tfoot>
           ) : null}
@@ -215,22 +240,39 @@ function Linha({
   numero,
   precos,
   ocupado,
+  selecionado,
+  aoSelecionar,
   aoEditar,
+  aoInformarPreco,
   aoRemover,
 }: {
   item: Item;
   numero: number;
   precos: boolean;
   ocupado: boolean;
+  selecionado: boolean;
+  aoSelecionar: () => void;
   aoEditar: () => void;
+  aoInformarPreco: () => void;
   aoRemover: () => void;
 }) {
   const valorSubtotal = subtotal(item);
+  const semPreco = precos && item.custo_unitario === null;
   return (
-    <tr className="border-t border-border align-top hover:bg-surface-muted/60">
+    <tr
+      className={`border-t border-border align-top hover:bg-surface-muted/60 ${selecionado ? "bg-primary-soft/60" : ""} ${semPreco ? "shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+    >
       <td className="px-3 py-2.5 text-right text-xs text-muted tabular-nums">{numero}</td>
       <th scope="row" className="px-3 py-2.5 text-left font-normal">
-        <span className="block font-medium">{item.descricao}</span>
+        <button
+          type="button"
+          onClick={aoSelecionar}
+          aria-pressed={selecionado}
+          aria-controls="origem-do-preco"
+          className="-mx-1 block min-h-6 rounded-sm px-1 text-left font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {item.descricao}
+        </button>
         <Calculo item={item} precos={precos} />
       </th>
       <td className="px-3 py-2.5 text-muted">{item.unidade || <NaoIdentificado />}</td>
@@ -240,14 +282,31 @@ function Linha({
       {precos ? (
         <>
           <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-            {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
+            {item.custo_unitario === null ? (
+              <>
+                <span className="print:hidden">
+                  <button
+                    type="button"
+                    onClick={aoInformarPreco}
+                    disabled={ocupado}
+                    className={`${botao.pequeno} min-h-8 border-accent text-sm`}
+                    aria-label={`Informar o preço de ${item.descricao}`}
+                  >
+                    Informar preço
+                  </button>
+                </span>
+                <span className="hidden print:inline"><NaoIdentificado /></span>
+              </>
+            ) : (
+              formatarMoeda(Number(item.custo_unitario))
+            )}
           </td>
           <td className="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">
             {valorSubtotal === null ? <NaoIdentificado /> : formatarMoeda(valorSubtotal)}
           </td>
         </>
       ) : null}
-      <td className="px-3 py-2.5">
+      <td className="hidden px-3 py-2.5 print:table-cell">
         <Origens item={item} />
       </td>
       <td className="no-print sticky right-0 border-l border-border bg-surface px-2 py-1.5 whitespace-nowrap">
@@ -284,6 +343,7 @@ function Cartao({
   precos,
   ocupado,
   aoEditar,
+  aoInformarPreco,
   aoRemover,
 }: {
   item: Item;
@@ -291,11 +351,13 @@ function Cartao({
   precos: boolean;
   ocupado: boolean;
   aoEditar: () => void;
+  aoInformarPreco: () => void;
   aoRemover: () => void;
 }) {
   const valorSubtotal = subtotal(item);
+  const semPreco = precos && item.custo_unitario === null;
   return (
-    <li className={`${card} flex flex-col gap-2 p-3`}>
+    <li className={`${card} flex flex-col gap-2 p-3 ${semPreco ? "border-l-4 border-l-accent" : ""}`}>
       <div className="flex items-start gap-2">
         <span className="mt-0.5 w-6 shrink-0 text-right text-xs text-muted tabular-nums">{numero}</span>
         <div className="min-w-0">
@@ -317,7 +379,19 @@ function Cartao({
             <div>
               <dt className="text-xs text-muted">Custo unit.</dt>
               <dd className="tabular-nums">
-                {item.custo_unitario === null ? <NaoIdentificado /> : formatarMoeda(Number(item.custo_unitario))}
+                {item.custo_unitario === null ? (
+                  <button
+                    type="button"
+                    onClick={aoInformarPreco}
+                    disabled={ocupado}
+                    className={`${botao.pequeno} border-accent`}
+                    aria-label={`Informar o preço de ${item.descricao}`}
+                  >
+                    Informar preço
+                  </button>
+                ) : (
+                  formatarMoeda(Number(item.custo_unitario))
+                )}
               </dd>
             </div>
             <div>
@@ -428,17 +502,18 @@ type PropsEdicao = {
   numero: number;
   precos: boolean;
   ocupado: boolean;
+  focarCusto: boolean;
   aoCancelar: () => void;
   aoSalvar: (dados: EdicaoDoItem) => Promise<void>;
 };
 
-function CartaoEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: PropsEdicao) {
+function CartaoEmEdicao({ item, numero, precos, ocupado, focarCusto, aoCancelar, aoSalvar }: PropsEdicao) {
   const id = useId();
   const { valores, erros, mudar, salvar, teclas } = useEdicaoDoItem({ item, precos, aoCancelar, aoSalvar });
   const entrada = (
     nome: keyof typeof valores,
     rotulo: string,
-    extra: { erro?: keyof Erros; decimal?: boolean; largura?: string; maxLength?: number; placeholder?: string },
+    extra: { erro?: keyof Erros; decimal?: boolean; largura?: string; maxLength?: number; placeholder?: string; foco?: boolean },
   ) => {
     const erro = extra.erro ? erros[extra.erro] : undefined;
     return (
@@ -447,6 +522,7 @@ function CartaoEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }:
         <input
           id={`${id}-${nome}`}
           value={valores[nome]}
+          autoFocus={extra.foco}
           onChange={mudar(nome)}
           maxLength={extra.maxLength}
           placeholder={extra.placeholder}
@@ -467,7 +543,7 @@ function CartaoEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }:
       <div className="grid grid-cols-2 gap-3">
         {entrada("unidade", "Unidade", { erro: "unidade", maxLength: 20 })}
         {entrada("quantidade", "Quantidade", { erro: "quantidade", decimal: true })}
-        {precos ? entrada("custo", "Custo unit. em R$", { erro: "custo", decimal: true, placeholder: "não identificado" }) : null}
+        {precos ? entrada("custo", "Custo unit. em R$", { erro: "custo", decimal: true, placeholder: "não identificado", foco: focarCusto }) : null}
       </div>
       <Origens item={item} />
       <div className="flex gap-2">
@@ -482,7 +558,7 @@ function CartaoEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }:
   );
 }
 
-function LinhaEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: PropsEdicao) {
+function LinhaEmEdicao({ item, numero, precos, ocupado, focarCusto, aoCancelar, aoSalvar }: PropsEdicao) {
   const id = useId();
   const { valores, erros, mudar, salvar, teclas } = useEdicaoDoItem({ item, precos, aoCancelar, aoSalvar });
 
@@ -493,7 +569,7 @@ function LinhaEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: 
         <label htmlFor={`${id}-descricao`} className="sr-only">Descrição do item {numero}</label>
         <input
           id={`${id}-descricao`}
-          autoFocus
+          autoFocus={!focarCusto}
           value={valores.descricao}
           onChange={mudar("descricao")}
           maxLength={255}
@@ -535,6 +611,7 @@ function LinhaEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: 
             <label htmlFor={`${id}-custo`} className="sr-only">Custo unitário em reais (vazio = não identificado)</label>
             <input
               id={`${id}-custo`}
+              autoFocus={focarCusto}
               inputMode="decimal"
               placeholder="não identificado"
               value={valores.custo}
@@ -548,7 +625,7 @@ function LinhaEmEdicao({ item, numero, precos, ocupado, aoCancelar, aoSalvar }: 
           <td className="px-3 py-2.5 text-right text-xs text-muted">Calculado ao salvar</td>
         </>
       ) : null}
-      <td className="px-3 py-2.5">
+      <td className="hidden px-3 py-2.5 print:table-cell">
         <Origens item={item} />
       </td>
       <td className="no-print sticky right-0 border-l border-border bg-surface px-2 py-2 whitespace-nowrap">
@@ -648,7 +725,7 @@ function FormItemManual({
 }
 
 /** Como o valor foi obtido: estatística, número de obras e se o orçamentista ajustou. */
-function Calculo({ item, precos }: { item: Item; precos: boolean }) {
+export function Calculo({ item, precos }: { item: Item; precos: boolean }) {
   const partes: string[] = [];
   const qtd = nomeEstatistica(item.estatistica);
   if (item.estatistica === "manual") partes.push("Inserido manualmente");
@@ -659,7 +736,7 @@ function Calculo({ item, precos }: { item: Item; precos: boolean }) {
   if (!partes.length && !item.ajustado) return null;
   return (
     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-      {partes.length ? <span>{partes.join(" · ")}</span> : null}
+      {partes.length ? <span>{partes.join(", ")}</span> : null}
       {item.ajustado ? (
         <span className="rounded-full bg-primary-soft px-2 py-0.5 font-medium text-foreground">Ajustado</span>
       ) : null}
@@ -667,7 +744,7 @@ function Calculo({ item, precos }: { item: Item; precos: boolean }) {
   );
 }
 
-function LinhaOrigem({ origem }: { origem: Origem }) {
+export function LinhaOrigem({ origem }: { origem: Origem }) {
   return (
     <>
       <Link href={rotas.obras({ id: origem.obra_id })} className="block break-words font-medium text-primary hover:underline" title={origem.obra_nome}>
@@ -675,7 +752,7 @@ function LinhaOrigem({ origem }: { origem: Origem }) {
       </Link>
       <span className="block break-words text-muted" title={origem.nome_arquivo}>
         <span className="font-mono break-all">{origem.nome_arquivo}</span>
-        {origem.revisao ? ` · rev. ${origem.revisao}` : ""} · {origem.aba}, linha {origem.linha}
+        {origem.revisao ? `, rev. ${origem.revisao}` : ""}, {origem.aba}, linha {origem.linha}
       </span>
     </>
   );
@@ -685,7 +762,7 @@ function LinhaOrigem({ origem }: { origem: Origem }) {
 function OrigensCompactas({ item }: { item: Item }) {
   if (!item.origens.length) return <Origens item={item} />;
   const [primeira, ...demais] = item.origens;
-  const completo = `${primeira.obra_nome} · ${primeira.nome_arquivo}`;
+  const completo = `${primeira.obra_nome}, ${primeira.nome_arquivo}`;
   return (
     <details className="group/origens text-xs">
       <summary

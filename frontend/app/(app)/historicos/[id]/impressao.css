@@ -34,7 +34,7 @@
     print-color-adjust: exact;
   }
 
-  .documento-orcamento h1 {
+  .documento-orcamento .titulo-doc {
     font-size: 20px;
     line-height: 1.2;
   }
