@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import {
-  AvisoPendentes, Cabecalho, Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, casasPara,
+  AvisoPendentes, Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, casasPara,
 } from "@/components/historico/comum";
+import { FraseGuia } from "@/components/guia/FraseGuia";
 import { DialogoImportar } from "@/components/historico/DialogoImportar";
 import { ImportarPrecos } from "@/components/historico/ImportarPrecos";
 import { PainelPreco } from "@/components/historico/PainelPreco";
@@ -15,7 +16,6 @@ import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData } from "@/lib/formato";
 import type { PaginaPrecos, PrecoDetalhe } from "@/lib/historico";
-import { TabelaRolavel } from "@/components/TabelaRolavel";
 import { rotas } from "@/lib/rotas";
 
 const POR_PAGINA = 50;
@@ -90,15 +90,22 @@ function TabelaDePrecos() {
     return () => abortar.abort();
   }, [empresa, termo, categoria, pagina]);
 
+  const pendentes = dados ? dados.itens.filter((p) => p.status === "pendente").length : 0;
   const paginas = dados ? Math.ceil(dados.total / POR_PAGINA) : 0;
 
   return (
     <>
       <title>Tabela de preços | TRAÇO</title>
-      <Cabecalho
-        titulo="Tabela de preços"
-        descricao="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
-        acoes={empresa ? <ImportarTabela /> : null}
+      <FraseGuia
+        titulo={
+          !dados || dados.total === 0 || termo || categoria
+            ? "Tabela de preços"
+            : pendentes > 0
+              ? `${pendentes} ${pendentes === 1 ? "preço aguarda" : "preços aguardam"} revisão.`
+              : `${dados.total} ${dados.total === 1 ? "preço" : "preços"} na tabela.`
+        }
+        texto="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
+        acoes={empresa ? <ImportarTabela primario={!dados || dados.total === 0} /> : null}
       />
 
       <div className="flex flex-col gap-3">
@@ -138,7 +145,7 @@ function TabelaDePrecos() {
                 setPagina(0);
                 setCategoria(valor);
               }}
-              className={`inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              className={`inline-flex min-h-10 items-center rounded-md border px-3 max-[759px]:min-h-11 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 categoria === valor ? "border-primary bg-primary-soft text-primary-text" : "border-border-input bg-surface hover:bg-surface-muted"
               }`}
             >
@@ -165,14 +172,14 @@ function TabelaDePrecos() {
         )
       ) : (
         <>
-          <AvisoPendentes quantidade={dados.itens.filter((p) => p.status === "pendente").length} />
+          <AvisoPendentes quantidade={pendentes} />
           <p aria-live="polite" className="text-sm text-muted">
             {dados.total} preços
           </p>
-          <TabelaRolavel rotulo="Tabela de preços">
-            <table className="w-full min-w-[56rem] text-left text-sm">
+          <div className={`${card} overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
+            <table className="tabela-cartoes w-full text-left text-sm">
               <caption className="sr-only">Tabela de preços</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-sm text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Item</th>
                   <th scope="col" className="h-10 px-3 font-medium">Categoria</th>
@@ -186,12 +193,12 @@ function TabelaDePrecos() {
               <tbody>
                 {dados.itens.map((p, i) => (
                   <tr key={`${p.fonte}-${p.origem?.linha ?? i}-${p.descricao}-${p.vigente_desde ?? ""}`} className="border-t border-border align-top">
-                    <td className="px-3 py-1.5">
+                    <td data-label="Item" className="px-3 py-1.5">
                       {p.id !== null ? (
                         <button
                           type="button"
                           onClick={() => setAberto(p.id)}
-                          className="text-left font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="inline-flex min-h-6 items-center text-left font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           {p.descricao}
                         </button>
@@ -200,13 +207,13 @@ function TabelaDePrecos() {
                       )}
                       {p.unidade ? <span className="text-muted"> ({p.unidade})</span> : null}
                     </td>
-                    <td className="px-3 py-1.5"><Texto valor={p.categoria ? (CATEGORIAS[p.categoria] ?? p.categoria) : null} /></td>
-                    <td className="px-3 py-1.5 font-mono text-xs">{p.centro_custo_codigo ?? ""}</td>
-                    <td className="px-3 py-1.5 text-right"><Moeda valor={p.preco_unitario} /></td>
-                    <td className="px-3 py-1.5 text-right">
+                    <td data-label="Categoria" className="px-3 py-1.5"><Texto valor={p.categoria ? (CATEGORIAS[p.categoria] ?? p.categoria) : null} /></td>
+                    <td data-label="CC" className="px-3 py-1.5 font-mono text-xs">{p.centro_custo_codigo ?? ""}</td>
+                    <td data-label="Preço unitário" className="px-3 py-1.5 text-right"><Moeda valor={p.preco_unitario} /></td>
+                    <td data-label="Qtd no orçamento" className="px-3 py-1.5 text-right">
                       {p.fonte === "planilha" ? <Numero valor={p.quantidade} casas={casasPara(p.quantidade)} /> : null}
                     </td>
-                    <td className="px-3 py-1.5">
+                    <td data-label="Fonte" className="px-3 py-1.5">
                       {p.origem ? (
                         <OrigemValor origem={p.origem} />
                       ) : p.importacao ? (
@@ -217,14 +224,14 @@ function TabelaDePrecos() {
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-1.5">
+                    <td data-label="Revisão" className="px-3 py-1.5">
                       {p.status ? <SeloRevisao status={p.status} /> : <span className="text-xs text-muted">cadastro</span>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </TabelaRolavel>
+          </div>
           <p className="text-xs text-muted">
             Clique no item da planilha para ver a linha de origem e revisar (aprovar, corrigir ou rejeitar). Preços de
             fornecedor são cadastro e não passam por revisão.

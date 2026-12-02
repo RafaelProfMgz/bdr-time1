@@ -652,10 +652,15 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
             </label>
           ))}
         </fieldset>
-        <p className="max-w-prose text-sm text-muted">
-          CSV em UTF-8 (vírgula ou ponto e vírgula), XLSX ou XLSM, até 10 MiB e 5.000 linhas de dados. Macros, fórmulas e vínculos
-          não são executados: valem os valores gravados nas células. Cada linha é um preço unitário.
-        </p>
+        <div className="max-w-prose text-sm text-muted">
+          <p className="font-medium text-foreground">Regras do arquivo</p>
+          <ul className="mt-1 list-disc pl-5">
+            <li>CSV em UTF-8 (vírgula ou ponto e vírgula), XLSX ou XLSM.</li>
+            <li>Até 10 MiB e 5.000 linhas de dados.</li>
+            <li>Cada linha é um preço unitário.</li>
+            <li>Macros, fórmulas e vínculos não são executados: valem os valores gravados nas células.</li>
+          </ul>
+        </div>
         <ZonaDeArquivo
           rotulo="Tabela de preços"
           aceitos={FORMATOS_ACEITOS}
