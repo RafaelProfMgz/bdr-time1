@@ -2,6 +2,7 @@
 
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { BarrasCarregando } from "@/components/app/BarrasCarregando";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
@@ -12,8 +13,8 @@ import { enviarRedefinicaoDeSenha } from "@/lib/api";
 const LINK =
   "font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-export function FormularioRecuperarSenha({ emailInicial }: { emailInicial: string }) {
-  const [email, setEmail] = useState(emailInicial);
+export function FormularioRecuperarSenha() {
+  const [email, setEmail] = useState(useSearchParams().get("email") ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviadoPara, setEnviadoPara] = useState<string | null>(null);

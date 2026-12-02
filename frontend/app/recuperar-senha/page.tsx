@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { FormularioRecuperarSenha } from "./FormularioRecuperarSenha";
 
 export const metadata: Metadata = {
@@ -6,7 +7,10 @@ export const metadata: Metadata = {
   description: "Receba por e-mail um link para definir uma nova senha do TRAÇO.",
 };
 
-export default async function RecuperarSenha({ searchParams }: { searchParams: Promise<{ email?: string | string[] }> }) {
-  const { email } = await searchParams;
-  return <FormularioRecuperarSenha emailInicial={typeof email === "string" ? email : ""} />;
+export default function RecuperarSenha() {
+  return (
+    <Suspense fallback={null}>
+      <FormularioRecuperarSenha />
+    </Suspense>
+  );
 }
