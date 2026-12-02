@@ -162,18 +162,21 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
         <p className={`${card} p-6 text-muted`}>Esta aba não tem linhas pendentes.</p>
       ) : (
         <>
-          <section aria-label="Resumo da aba" className={`${card} flex flex-col gap-3 p-4`}>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-              <p>
-                <strong className="text-xl tabular-nums">{resumo.pendentes}</strong> pendentes de {resumo.total}
-              </p>
-              <p className={resumo.com_alerta ? "text-warning" : "text-muted"}>
-                <strong className="text-xl tabular-nums">{resumo.com_alerta}</strong> com alerta
-              </p>
-              <p className="text-muted">
-                <strong className="text-xl tabular-nums text-foreground">{resumo.pendentes - resumo.com_alerta}</strong> sem alerta
-              </p>
-            </div>
+          <section aria-label="Resumo da aba" className={`${card} quadriculado flex flex-col gap-4 p-4 sm:p-6`}>
+            <dl className="grid grid-cols-3">
+              <div className="flex min-w-0 flex-col gap-1 pr-4">
+                <dt className="order-2 text-sm text-muted">pendentes de {resumo.total}</dt>
+                <dd className="numero-kpi order-1 text-[1.75rem] sm:text-[2.25rem]">{resumo.pendentes}</dd>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 border-l border-border px-4">
+                <dt className="order-2 text-sm text-muted">com alerta</dt>
+                <dd className={`numero-kpi order-1 text-[1.75rem] sm:text-[2.25rem] ${resumo.com_alerta ? "text-warning" : ""}`}>{resumo.com_alerta}</dd>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1 border-l border-border pl-4">
+                <dt className="order-2 text-sm text-muted">sem alerta</dt>
+                <dd className="numero-kpi order-1 text-[1.75rem] sm:text-[2.25rem]">{resumo.pendentes - resumo.com_alerta}</dd>
+              </div>
+            </dl>
             {porTipo.length ? (
               <ul aria-label="Alertas por tipo" className="flex flex-wrap gap-2">
                 {porTipo.map(([tipo, n]) => (
@@ -189,13 +192,25 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
             ) : null}
           </section>
 
-          <div role="group" aria-label="Modo de conferência" className="flex gap-2">
-            <button type="button" aria-pressed={modo === "tabela"} className={modo === "tabela" ? botao.primario : botao.secundario} onClick={() => setModo("tabela")}>
-              Tabela
-            </button>
-            <button type="button" aria-pressed={modo === "foco"} className={modo === "foco" ? botao.primario : botao.secundario} onClick={() => setModo("foco")}>
-              Uma linha por vez
-            </button>
+          <div role="group" aria-label="Modo de conferência" className="inline-flex self-start rounded-lg border border-border-input bg-surface p-1">
+            {(
+              [
+                ["tabela", "Tabela"],
+                ["foco", "Uma linha por vez"],
+              ] as const
+            ).map(([valor, rotulo]) => (
+              <button
+                key={valor}
+                type="button"
+                aria-pressed={modo === valor}
+                onClick={() => setModo(valor)}
+                className={`inline-flex min-h-9 items-center rounded px-3 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-[759px]:min-h-10 ${
+                  modo === valor ? "bg-primary-soft text-primary-text" : "text-muted hover:bg-surface-muted hover:text-foreground"
+                }`}
+              >
+                {rotulo}
+              </button>
+            ))}
           </div>
 
           {modo === "foco" ? (
@@ -209,7 +224,7 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
           ) : (
             <>
           <section aria-labelledby="titulo-alertas" className={`${card} flex flex-col`}>
-            <h2 id="titulo-alertas" className="px-4 pt-4 text-lg font-semibold">
+            <h2 id="titulo-alertas" className="px-4 pt-4 text-lg">
               Linhas com alerta ({resumo.com_alerta})
             </h2>
             <p className="px-4 pb-3 text-sm text-muted">
@@ -231,7 +246,7 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
           </section>
 
           <section aria-labelledby="titulo-amostra" className={`${card} flex flex-col`}>
-            <h2 id="titulo-amostra" className="px-4 pt-4 text-lg font-semibold">
+            <h2 id="titulo-amostra" className="px-4 pt-4 text-lg">
               Amostra das demais linhas ({amostra.length})
             </h2>
             <p className="px-4 pb-3 text-sm text-muted">
@@ -247,7 +262,7 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
           )}
 
           <section aria-labelledby="titulo-aprovacao" className={`${card} flex max-w-3xl flex-col gap-3 p-4`}>
-            <h2 id="titulo-aprovacao" className="text-lg font-semibold">
+            <h2 id="titulo-aprovacao" className="text-lg">
               Aprovar a aba
             </h2>
             <label className="flex items-start gap-2 text-sm">

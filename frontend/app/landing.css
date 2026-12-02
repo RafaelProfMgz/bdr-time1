@@ -167,12 +167,12 @@ html:has(.lp) {
   bottom: -40px;
   width: min(1200px, 110%);
   transform: translateX(-50%) translateY(calc(var(--sy, 0) * 0.25px));
-  opacity: 0.5;
+  opacity: 0.9;
   pointer-events: none;
 }
 .lp-planta path {
   fill: none;
-  stroke: #2f9298;
+  stroke: rgb(122 205 209 / 0.42);
   stroke-width: 1.4;
   stroke-dasharray: 1400;
   stroke-dashoffset: 1400;
@@ -197,19 +197,13 @@ html:has(.lp) {
   transform: translateY(calc(var(--hp, 0) * 60px)) scale(calc(1 - var(--hp, 0) * 0.05));
   opacity: calc(1 - var(--hp, 0) * 0.25);
 }
-.lp-rot {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
 .lp-hero h1 {
-  margin-top: 18px;
-  font-size: clamp(40px, 4.3vw, 64px);
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-  font-weight: 700;
+  font-family: var(--font-titulo);
+  font-size: clamp(40px, 4.4vw, 70px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  font-stretch: 125%;
   text-wrap: balance;
 }
 .lp-l {
@@ -218,11 +212,6 @@ html:has(.lp) {
 }
 .lp-l2 {
   animation-delay: 140ms;
-  color: var(--lp-ciano);
-  background: radial-gradient(280px circle at var(--tx, 30%) var(--ty, 50%), #fff 0%, #b6e6e8 30%, var(--lp-ciano) 60%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 .lp-sub {
   margin-top: 22px;
@@ -580,7 +569,7 @@ html:has(.lp) {
 }
 .lp-arq-o {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--foreground);
 }
 .lp-tipo {
   padding: 4px 0;
@@ -920,58 +909,52 @@ html:has(.lp) {
 .lp-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 44px;
+  margin-top: 56px;
+  border-top: 1px solid var(--foreground);
 }
 .lp-card {
-  --x: 50%;
-  --y: 50%;
   position: relative;
-  overflow: hidden;
-  padding: 26px;
-  border-radius: 16px;
-  background: var(--background);
-  border: 1px solid var(--border);
-  transition:
-    transform 180ms,
-    border-color 180ms;
+  padding: 28px 28px 8px 0;
 }
+.lp-card + .lp-card {
+  padding-left: 28px;
+  border-left: 1px solid var(--border);
+}
+/* traço de chamada no topo de cada coluna, como numa cota */
 .lp-card::before {
   content: "";
   position: absolute;
-  inset: 0;
-  opacity: 0;
-  background: radial-gradient(260px circle at var(--x) var(--y), color-mix(in srgb, var(--primary) 24%, transparent), transparent 60%);
-  transition: opacity 200ms;
+  top: -1px;
+  left: 0;
+  width: 1px;
+  height: 14px;
+  background: var(--foreground);
 }
-.lp-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--primary);
-}
-.lp-card:hover::before {
-  opacity: 1;
-}
-.lp-card > * {
-  position: relative;
+.lp-card + .lp-card::before {
+  left: -1px;
 }
 .lp-card-i {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 18px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 20px;
+  border-radius: 8px;
   background: var(--primary-soft);
   color: var(--primary);
 }
 .lp-card h3 {
-  font-size: 18px;
-  line-height: 1.25;
-  font-weight: 650;
+  font-family: var(--font-titulo);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
 }
 .lp-card p {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 15px;
+  line-height: 1.55;
   color: var(--muted);
 }
 
@@ -1170,6 +1153,13 @@ html:has(.lp) {
   .lp-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .lp-card:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .lp-card:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
   .lp-topo {
     padding: 0 16px;
     gap: 12px;
@@ -1199,6 +1189,14 @@ html:has(.lp) {
   .lp-cards,
   .lp-rod-grade {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-card,
+  .lp-card + .lp-card {
+    padding: 24px 0 20px;
+    border-left: 0;
+  }
+  .lp-card + .lp-card {
+    border-top: 1px solid var(--border);
   }
   .lp-lidos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1306,4 +1304,14 @@ html:has(.lp) {
 
 .lp-hero[data-fora] .lp-chips {
   visibility: hidden;
+}
+
+/* Logotipo sobre o fundo noite do topo e do rodapé: barra do meio em petróleo-300 (DESIGN.md 8). */
+.lp-topo:not(.solido) .logo-barra:nth-child(2),
+.lp-rod .logo-barra:nth-child(2) {
+  background: var(--lp-ciano);
+}
+.lp-topo:not(.solido) .logo-barra:nth-child(3),
+.lp-rod .logo-barra:nth-child(3) {
+  background: var(--lp-claro);
 }

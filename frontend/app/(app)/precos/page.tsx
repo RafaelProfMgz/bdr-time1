@@ -3,9 +3,9 @@
 import { FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import {
-  AvisoPendentes, Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, casasPara,
+  AvisoPendentes, Carregando, Moeda, Numero, SeloRevisao, casasPara,
 } from "@/components/historico/comum";
 import { FraseGuia } from "@/components/guia/FraseGuia";
 import { DialogoImportar } from "@/components/historico/DialogoImportar";
@@ -108,10 +108,10 @@ function TabelaDePrecos() {
         acoes={empresa ? <ImportarTabela primario={!dados || dados.total === 0} /> : null}
       />
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <form
           role="search"
-          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          className="flex flex-col gap-2 sm:flex-row sm:items-end xl:flex-1"
           onSubmit={(e) => {
             e.preventDefault();
             setPagina(0);
@@ -135,7 +135,7 @@ function TabelaDePrecos() {
             Buscar
           </button>
         </form>
-        <div role="group" aria-label="Categoria" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Categoria" className="inline-flex flex-wrap self-start rounded-lg border border-border-input bg-surface p-1 xl:self-auto">
           {[["", "Todas"], ...Object.entries(CATEGORIAS)].map(([valor, rotulo]) => (
             <button
               key={valor}
@@ -145,8 +145,8 @@ function TabelaDePrecos() {
                 setPagina(0);
                 setCategoria(valor);
               }}
-              className={`inline-flex min-h-10 items-center rounded-md border px-3 max-[759px]:min-h-11 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                categoria === valor ? "border-primary bg-primary-soft text-primary-text" : "border-border-input bg-surface hover:bg-surface-muted"
+              className={`inline-flex min-h-9 items-center rounded px-3 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-[759px]:min-h-10 ${
+                categoria === valor ? "bg-primary-soft text-primary-text" : "text-muted hover:bg-surface-muted hover:text-foreground"
               }`}
             >
               {rotulo}
@@ -179,7 +179,7 @@ function TabelaDePrecos() {
           <div className={`${card} overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
             <table className="tabela-cartoes w-full text-left text-sm">
               <caption className="sr-only">Tabela de preços</caption>
-              <thead className="bg-surface-muted text-sm text-muted">
+              <thead className="bg-surface-muted text-xs whitespace-nowrap text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Item</th>
                   <th scope="col" className="h-10 px-3 font-medium">Categoria</th>
@@ -209,19 +209,17 @@ function TabelaDePrecos() {
                     </td>
                     <td data-label="Categoria" className="px-3 py-1.5"><Texto valor={p.categoria ? (CATEGORIAS[p.categoria] ?? p.categoria) : null} /></td>
                     <td data-label="CC" className="px-3 py-1.5 font-mono text-xs">{p.centro_custo_codigo ?? ""}</td>
-                    <td data-label="Preço unitário" className="px-3 py-1.5 text-right"><Moeda valor={p.preco_unitario} /></td>
+                    <td data-label="Preço unitário" className="px-3 py-1.5 text-right font-medium whitespace-nowrap"><Moeda valor={p.preco_unitario} /></td>
                     <td data-label="Qtd no orçamento" className="px-3 py-1.5 text-right">
                       {p.fonte === "planilha" ? <Numero valor={p.quantidade} casas={casasPara(p.quantidade)} /> : null}
                     </td>
                     <td data-label="Fonte" className="px-3 py-1.5">
                       {p.origem ? (
-                        <OrigemValor origem={p.origem} />
+                        <CelulaFonte principal={<span className="font-mono">{p.origem.nome_arquivo}</span>} detalhe={`aba ${p.origem.aba} · linha ${p.origem.linha}`} titulo={p.origem.coluna ? `coluna ${p.origem.coluna}` : undefined} />
                       ) : p.importacao ? (
-                        <OrigemImportada origem={p.importacao} />
+                        <CelulaFonte principal={<span className="font-mono">{p.importacao.nome_arquivo}</span>} detalhe={`${p.importacao.aba ? `aba ${p.importacao.aba} · ` : ""}linha ${p.importacao.linha} · importado`} />
                       ) : (
-                        <span className="text-xs text-muted">
-                          {p.fornecedor}, desde {p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}
-                        </span>
+                        <CelulaFonte principal={p.fornecedor} detalhe={`desde ${p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}`} />
                       )}
                     </td>
                     <td data-label="Revisão" className="px-3 py-1.5">
@@ -263,5 +261,15 @@ function TabelaDePrecos() {
         <PainelPreco empresa={empresa.id} precoId={aberto} aoFechar={() => setAberto(null)} aoRevisar={aoRevisar} />
       ) : null}
     </>
+  );
+}
+
+/** Fonte em duas linhas fixas: o arquivo (ou fornecedor) e onde está o valor. */
+function CelulaFonte({ principal, detalhe, titulo }: { principal: ReactNode; detalhe: string; titulo?: string }) {
+  return (
+    <span className="flex flex-col text-xs text-muted" title={titulo}>
+      <span className="text-foreground">{principal}</span>
+      <span className="whitespace-nowrap">{detalhe}</span>
+    </span>
   );
 }

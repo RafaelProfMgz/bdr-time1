@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Carregando } from "@/components/historico/comum";
 import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao, Texto } from "@/components/ui";
 import { BarraDeArea } from "./BarraDeArea";
+import { ResumoAcervo } from "./ResumoAcervo";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { useConsultaAcervo, type ObraDoAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
@@ -85,8 +86,10 @@ export function ListaObras() {
 
   return (
     <>
-      <section aria-label="Filtros" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
-        <label className="relative flex flex-col gap-1 text-sm font-medium sm:col-span-2 lg:col-span-1">
+      <ResumoAcervo obras={filtradas} />
+
+      <section aria-label="Filtros" className="grid gap-3 @sm:grid-cols-2 @3xl:grid-cols-[2fr_1fr_1fr]">
+        <label className="relative flex flex-col gap-1 text-sm font-medium @sm:col-span-2 @3xl:col-span-1">
           Buscar
           <Search aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 size-4 text-muted" />
           <input
@@ -144,7 +147,7 @@ export function ListaObras() {
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border border-border bg-surface max-[759px]:border-0 max-[759px]:bg-transparent">
+          <div className="lista-compactavel overflow-hidden rounded-xl border border-border bg-surface max-[759px]:border-0 max-[759px]:bg-transparent">
             <table className="tabela-cartoes w-full text-left text-sm">
               <caption className="sr-only">Obras da empresa</caption>
               <thead className="bg-surface-muted text-xs text-muted">
@@ -153,10 +156,10 @@ export function ListaObras() {
                     <span className="sr-only">Comparar</span>
                   </th>
                   <th scope="col" className="h-10 px-3 font-medium">Obra</th>
-                  <th scope="col" className="h-10 px-3 font-medium">Tipologia</th>
-                  <th scope="col" className="h-10 px-3 font-medium">Local</th>
+                  <th scope="col" data-col-opcional className="h-10 px-3 font-medium">Tipologia</th>
+                  <th scope="col" data-col-opcional className="h-10 px-3 font-medium">Local</th>
                   <th scope="col" className="h-10 px-3 text-right font-medium">Ano</th>
-                  <th scope="col" className="h-10 px-3 font-medium">Área</th>
+                  <th scope="col" data-col-opcional className="h-10 px-3 font-medium">Área</th>
                   <th scope="col" className="h-10 px-3 font-medium">Situação</th>
                 </tr>
               </thead>
@@ -172,15 +175,15 @@ export function ListaObras() {
                       <Link
                         href={rotas.obras({ id: o.id })}
                         scroll={false}
-                        className="font-semibold text-foreground wrap-anywhere after:absolute after:inset-0 after:content-[''] hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                        className="font-semibold text-foreground break-words after:absolute after:inset-0 after:content-[''] hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                       >
                         {o.nome}
                       </Link>
                     </td>
-                    <td data-label="Tipologia" className="px-3 py-2"><Texto valor={tipologia(o)} /></td>
-                    <td data-label="Local" className="px-3 py-2">{local(o) ?? <NaoIdentificado />}</td>
+                    <td data-label="Tipologia" data-col-opcional className="px-3 py-2"><Texto valor={tipologia(o)} /></td>
+                    <td data-label="Local" data-col-opcional className="px-3 py-2">{local(o) ?? <NaoIdentificado />}</td>
                     <td data-label="Ano" className="px-3 py-2 md:text-right tabular-nums">{o.ano ?? <NaoIdentificado />}</td>
-                    <td data-label="Área" className="px-3 py-2"><BarraDeArea area={area(o)} maxima={maiorArea} /></td>
+                    <td data-label="Área" data-col-opcional className="px-3 py-2"><BarraDeArea area={area(o)} maxima={maiorArea} /></td>
                     <td data-label="Situação" className="px-3 py-2">
                       <SeloSituacao status={o.status} rotulo={STATUS[o.status] ?? o.status} />
                     </td>
@@ -198,7 +201,7 @@ export function ListaObras() {
         <div
           role="region"
           aria-label="Comparar obras marcadas"
-          className="no-print fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-xl bg-foreground p-2 pl-5 text-background shadow-lg md:inset-x-auto md:bottom-6 md:left-1/2 md:min-w-[26rem] md:-translate-x-1/2"
+          className="no-print fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-xl border border-noite-border bg-noite p-2 pl-5 text-noite-foreground shadow-lg md:inset-x-auto md:bottom-6 md:left-1/2 md:min-w-[26rem] md:-translate-x-1/2"
         >
           <p aria-live="polite" className="text-sm">
             <strong className="font-semibold tabular-nums">{marcadas.length}</strong>{" "}
@@ -206,10 +209,10 @@ export function ListaObras() {
             {!podeComparar ? <span className="block text-xs opacity-80">Marque mais {MINIMO_COMPARACAO - marcadas.length} para comparar</span> : null}
           </p>
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => setMarcadas([])} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <button type="button" onClick={() => setMarcadas([])} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               Limpar
             </button>
-            <button type="button" onClick={comparar} disabled={!podeComparar} className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={comparar} disabled={!podeComparar} className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
               Comparar
             </button>
           </div>

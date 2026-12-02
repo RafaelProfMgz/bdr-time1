@@ -1,5 +1,6 @@
 "use client";
 
+import { CornerDownRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { BarrasDoLogo } from "@/components/guia/BarrasDoLogo";
 import { botao, card } from "@/components/ui";
@@ -150,11 +151,11 @@ export function CampoPedido({
   const transcrevendo = gravacao.tipo === "transcrevendo";
   const preparando = gravacao.tipo === "preparando";
   const podeEnviar = !ocupado && gravacao.tipo === "parado" && Boolean(texto.trim() || arquivos.length);
-  const iconeBotao = "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-sm font-medium border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  const iconeBotao = "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium border-border-input bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
   const formulario = (
     <form onSubmit={enviar} className="no-print flex w-full flex-col gap-2">
-      <div className={`${card} flex flex-col gap-2 p-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 transition-shadow duration-150 ease-out`}>
+      <div className={`${card} flex flex-col gap-2 transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-ring focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--ring)_22%,transparent)] ${centralizado ? "campo-prancheta p-4 sm:p-5" : "p-3"}`}>
         <label htmlFor="pedido" className="sr-only">
           {centralizado ? "Pedido do cliente" : "Novo pedido ou pedido refinado"}
         </label>
@@ -171,7 +172,7 @@ export function CampoPedido({
               ? "Descreva o pedido do cliente. Ex.: armazém graneleiro de 4.800 m², 60 mil t, Sorriso/MT, estaca hélice contínua"
               : "Refine o pedido ou descreva um novo"
           }
-          className={`w-full resize-none bg-transparent px-1 py-1 outline-none placeholder:text-muted/75 ${centralizado ? "min-h-32 text-base" : "min-h-12"}`}
+          className={`w-full resize-none bg-transparent px-1 py-1 outline-none placeholder:text-muted/75 ${centralizado ? "min-h-36 text-lg leading-relaxed" : "min-h-12"}`}
           aria-describedby="dica-pedido"
         />
 
@@ -224,7 +225,7 @@ export function CampoPedido({
               <button
                 type="button"
                 onClick={pararGravacao}
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-danger px-3 text-sm font-medium text-danger hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-danger px-3 text-sm font-medium text-danger hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label="Parar gravação e enviar pedido"
               >
                 <span className="size-2.5 rounded-full motion-safe:animate-pulse bg-danger" aria-hidden="true" />
@@ -280,8 +281,8 @@ export function CampoPedido({
       ) : null}
       {centralizado ? (
         <div className="mt-2 flex flex-col gap-2">
-          <p id="titulo-exemplos" className="text-xs font-medium text-muted sm:text-center">Ou comece por um exemplo:</p>
-          <ul aria-labelledby="titulo-exemplos" className="flex flex-col gap-2">
+          <p id="titulo-exemplos" className="text-sm text-muted">Ou comece por um exemplo:</p>
+          <ul aria-labelledby="titulo-exemplos" className="grid gap-2 md:grid-cols-3">
             {exemplos.map((ex) => (
               <li key={ex}>
                 <button
@@ -290,9 +291,10 @@ export function CampoPedido({
                     aoMudarTexto(ex);
                     areaTexto.current?.focus();
                   }}
-                  className="block min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-sm leading-snug transition-colors duration-150 ease-out hover:border-border-input hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="group flex h-full min-h-11 w-full items-start gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-left text-sm leading-snug transition-colors duration-150 ease-out hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  {ex}
+                  <CornerDownRight aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-4 shrink-0 text-muted group-hover:text-primary-text" />
+                  <span>{ex}</span>
                 </button>
               </li>
             ))}

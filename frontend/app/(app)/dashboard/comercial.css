@@ -16,67 +16,151 @@
   background: rgb(0 0 0 / 65%);
 }
 
-[data-inicio] .inicio-painel {
+/* Herói do Início (o momento memorável da tela): faixa noite com quadriculado, o próximo passo
+   como título grande e a linha de cota do orçamento redesenhada para o fundo escuro. */
+[data-inicio] .inicio-heroi {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  padding: 28px 24px 28px;
+}
+@media (min-width: 760px) {
+  [data-inicio] .inicio-heroi {
+    padding: 40px 44px 40px;
+  }
+}
+/* Cota vertical na borda direita: traço de desenho técnico, puramente decorativo. */
+[data-inicio] .inicio-heroi::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 24px;
+  right: 24px;
+  bottom: 24px;
+  width: 17px;
+  border-block: 1px solid var(--noite-border);
+  background: linear-gradient(var(--noite-border), var(--noite-border)) center / 1px 100% no-repeat;
+}
+@media (max-width: 759px) {
+  [data-inicio] .inicio-heroi::after {
+    display: none;
+  }
+}
+[data-inicio] .inicio-heroi h1 {
+  max-width: 21ch;
+  font-size: clamp(1.75rem, 1.1rem + 2.2vw, 2.875rem);
+  line-height: 1.06;
+  font-weight: 760;
+  font-stretch: 120%;
+  letter-spacing: -0.025em;
+  color: var(--noite-foreground);
+}
+[data-inicio] .inicio-heroi :is(a, button):focus-visible {
+  outline: 2px solid var(--noite-foreground);
+  outline-offset: 3px;
+}
+
+/* Linha de cota sobre noite: traço claro para o feito, pontos vazios para o que falta. */
+[data-inicio] .inicio-heroi .linha-cota {
+  max-width: 46rem;
+}
+[data-inicio] .inicio-heroi .linha-cota::before,
+[data-inicio] .inicio-heroi .linha-cota > .ponta {
+  background: var(--noite-muted);
+  opacity: 0.55;
+}
+[data-inicio] .inicio-heroi .linha-cota > .feito {
+  background: var(--noite-foreground);
+}
+[data-inicio] .inicio-heroi .linha-cota li {
+  color: var(--noite-muted);
+}
+[data-inicio] .inicio-heroi .linha-cota li::before {
+  background: var(--noite);
+  border-color: var(--noite-muted);
+}
+[data-inicio] .inicio-heroi .linha-cota li:is([data-feito], [aria-current="step"]) {
+  color: var(--noite-foreground);
+}
+[data-inicio] .inicio-heroi .linha-cota li[data-feito]::before {
+  background: var(--noite-foreground);
+  border-color: var(--noite-foreground);
+}
+[data-inicio] .inicio-heroi .linha-cota li[aria-current="step"]::before {
+  background: var(--accent);
+  border-color: var(--noite);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+/* Seu ano: números grandes separados por divisórias finas, sem card para cada um. */
+[data-inicio] .inicio-numeros {
   display: grid;
-  gap: 2rem;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
 }
-
-@media (min-width: 1280px) {
-  [data-inicio] .inicio-painel {
-    grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr);
-    column-gap: 3rem;
-    align-items: start;
-  }
+[data-inicio] .inicio-numeros > div {
+  border-bottom: 1px solid var(--border);
 }
-
-@media (min-width: 1900px) {
-  [data-inicio] .inicio-painel {
-    grid-template-columns: minmax(0, 1.4fr) minmax(22rem, 1fr);
-    column-gap: 4rem;
-  }
+[data-inicio] .inicio-numeros > div:nth-child(odd) {
+  padding-right: 16px;
+  border-right: 1px solid var(--border);
 }
-
-[data-inicio] .linha-cota {
-  max-width: none;
+[data-inicio] .inicio-numeros > div:nth-child(even) {
+  padding-left: 20px;
 }
 
 [data-inicio] .inicio-barras {
   display: flex;
   align-items: flex-end;
-  gap: 0.75rem;
-  height: 8.5rem;
-  margin: 0.75rem 0 0.25rem;
+  gap: 10px;
+  height: 7.5rem;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--border-input);
 }
-
 [data-inicio] .inicio-barras > div {
   flex: 1;
   height: 100%;
   min-width: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   justify-items: center;
-  gap: 0.25rem;
-  font-size: 0.75rem;
+  gap: 4px;
+  position: relative;
+  font-size: 0.8125rem;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-
+[data-inicio] .inicio-barras small {
+  position: absolute;
+  bottom: -24px;
+  font-size: 0.8125rem;
+}
+[data-inicio] .inicio-barras > div[data-atual] {
+  color: var(--foreground);
+  font-weight: 600;
+}
 [data-inicio] .inicio-barras i {
   align-self: end;
   width: 100%;
   height: var(--h);
   min-height: 3px;
-  border-radius: 6px 6px 2px 2px;
-  background: var(--primary);
-  opacity: 0.7;
+  border-radius: 4px 4px 0 0;
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border);
   transform-origin: bottom;
-  animation: inicio-crescer 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--k) * 80ms);
+  animation: inicio-crescer 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--k) * 70ms);
 }
-
-[data-inicio] .inicio-barras i[data-atual] {
-  background: var(--accent);
-  opacity: 1;
+[data-inicio] .inicio-barras > div[data-atual] i {
+  background: var(--chart-1);
+  box-shadow: none;
+}
+[data-inicio] .inicio-barras + * {
+  margin-top: 0;
+}
+[data-inicio] .inicio-barras {
+  margin-bottom: 28px;
 }
 
 @keyframes inicio-crescer {
@@ -89,6 +173,12 @@
   [data-inicio] .inicio-barras i {
     animation: none;
   }
+}
+
+/* Abas na linha do título: o traço da aba ativa assenta sobre a divisória. */
+[data-inicio] .inicio-abas {
+  margin-bottom: -1px;
+  padding-bottom: 4px;
 }
 
 @keyframes painel-barra-cresce {
@@ -105,5 +195,11 @@
 @media (prefers-reduced-motion: reduce) {
   .painel-barra {
     animation: none;
+  }
+}
+
+@media (max-width: 479px) {
+  [data-inicio] .inicio-heroi .linha-cota li:not([aria-current="step"]) {
+    color: transparent;
   }
 }

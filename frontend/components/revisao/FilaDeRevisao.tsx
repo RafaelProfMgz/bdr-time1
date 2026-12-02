@@ -64,7 +64,11 @@ function Fila() {
     <>
       <title>Revisão em lote | TRAÇO</title>
       <FraseGuia
-        titulo="Revisão em lote"
+        titulo={
+          dados && dados.total > 0 && !termo
+            ? `${dados.total} ${dados.total === 1 ? "aba espera" : "abas esperam"} sua conferência.`
+            : "Revisão em lote"
+        }
         texto="Abas de planilhas com linhas pendentes. Confira as linhas com alerta e uma amostra das demais e aprove a aba inteira: só então os valores entram no Planejar."
       />
 
@@ -77,7 +81,7 @@ function Fila() {
           Buscar arquivo ou aba
           <span className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} className={`${campo} h-10 w-full pl-9 font-normal`} />
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome do arquivo ou da aba" className={`${campo} h-10 w-full pl-9 font-normal`} />
           </span>
         </label>
         <button type="submit" className={botao.secundario}>
@@ -97,18 +101,18 @@ function Fila() {
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm sm:max-w-xl">
-            <div className="bg-surface p-3">
-              <dt className="text-xs text-muted">Abas pendentes</dt>
-              <dd aria-live="polite" className="text-xl font-semibold tabular-nums">{dados.total}</dd>
+          <dl className="quadriculado grid grid-cols-3 overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex min-w-0 flex-col gap-1 px-4 py-4 sm:px-6 sm:py-5">
+              <dt className="order-2 text-sm text-muted">{dados.total === 1 ? "aba pendente" : "abas pendentes"}</dt>
+              <dd aria-live="polite" className="numero-kpi order-1 text-[1.75rem] sm:text-[2.25rem]">{dados.total}</dd>
             </div>
-            <div className="bg-surface p-3">
-              <dt className="text-xs text-muted">Linhas pendentes{paginas > 1 ? " (nesta página)" : ""}</dt>
-              <dd className="text-xl font-semibold tabular-nums">{somas.pendentes}</dd>
+            <div className="flex min-w-0 flex-col gap-1 border-l border-border px-4 py-4 sm:px-6 sm:py-5">
+              <dt className="order-2 text-sm text-muted">linhas pendentes{paginas > 1 ? " nesta página" : ""}</dt>
+              <dd className="numero-kpi order-1 text-[1.75rem] sm:text-[2.25rem]">{somas.pendentes}</dd>
             </div>
-            <div className="bg-surface p-3">
-              <dt className="text-xs text-muted">Com alerta{paginas > 1 ? " (nesta página)" : ""}</dt>
-              <dd className={`text-xl font-semibold tabular-nums ${somas.alertas ? "text-warning" : ""}`}>{somas.alertas}</dd>
+            <div className="flex min-w-0 flex-col gap-1 border-l border-border px-4 py-4 sm:px-6 sm:py-5">
+              <dt className="order-2 text-sm text-muted">com alerta{paginas > 1 ? " nesta página" : ""}</dt>
+              <dd className={`numero-kpi order-1 text-[1.75rem] sm:text-[2.25rem] ${somas.alertas ? "text-warning" : ""}`}>{somas.alertas}</dd>
             </div>
           </dl>
           <TabelaRolavel rotulo="Abas com linhas pendentes de revisão">
@@ -135,7 +139,7 @@ function Fila() {
                       <ProgressoDaAba revisadas={a.aprovados + a.corrigidos + a.rejeitados} total={a.total} rotulo={`Linhas revisadas na aba ${a.aba}`} />
                     </td>
                     <td className="px-3 py-1.5 text-right max-[759px]:text-left">
-                      <Link href={enderecoDaAba(a.documento_id, a.aba)} scroll={false} aria-label={`Revisar a aba ${a.aba} de ${a.nome_arquivo}`} className={botao.pequeno}>
+                      <Link href={enderecoDaAba(a.documento_id, a.aba)} scroll={false} aria-label={`Revisar a aba ${a.aba} de ${a.nome_arquivo}`} className={botao.primario}>
                         Revisar
                       </Link>
                     </td>

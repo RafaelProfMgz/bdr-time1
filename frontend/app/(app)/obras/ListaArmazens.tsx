@@ -65,8 +65,8 @@ export function ListaArmazens() {
       ) : (
         <>
           <AvisoPendentes quantidade={todos.filter((a) => a.status === "pendente").length} />
-          <section aria-label="Filtros" className={`${card} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5`}>
-            <label className="flex flex-col gap-1 text-sm font-medium lg:col-span-2">
+          <section aria-label="Filtros" className="grid gap-3 @sm:grid-cols-2 @4xl:grid-cols-5">
+            <label className="flex flex-col gap-1 text-sm font-medium @sm:col-span-2">
               Buscar obra ou projeto
               <input
                 type="search"
@@ -89,7 +89,7 @@ export function ListaArmazens() {
                 ))}
               </select>
             </label>
-            <p aria-live="polite" className="self-end text-sm text-muted lg:col-span-4">
+            <p aria-live="polite" className="self-end pb-3 text-sm text-muted @4xl:col-span-4">
               {filtrados.length} de {todos.length} armazéns
             </p>
           </section>
@@ -121,7 +121,7 @@ export function ListaArmazens() {
                   className={`${card} flex min-h-12 flex-col gap-1 p-3 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${String(a.id) === selecionado ? "border-primary bg-primary-soft" : ""}`}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="font-semibold text-primary wrap-anywhere">{a.obra_referencia}</span>
+                    <span className="font-semibold text-primary-text wrap-anywhere">{a.obra_referencia}</span>
                     <SeloRevisao status={a.status} />
                   </span>
                   <span className="text-sm text-muted">
@@ -175,7 +175,7 @@ export function ListaArmazens() {
                       <Link
                         href={rotas.obras({ aba: "armazens", id: a.id })}
                         scroll={false}
-                        className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                        className="whitespace-nowrap font-semibold text-primary-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                       >
                         {a.obra_referencia}
                       </Link>

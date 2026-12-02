@@ -41,7 +41,6 @@ export function FormularioRecuperarSenha() {
 
   return (
     <LayoutDeAcesso
-      sobretitulo="Acesso"
       titulo="Volte a entrar em poucos minutos."
       pontos={[
         "O link chega no e-mail da sua conta.",

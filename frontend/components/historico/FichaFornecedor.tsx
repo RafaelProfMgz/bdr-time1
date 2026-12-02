@@ -72,7 +72,7 @@ export function FichaFornecedor({ id }: { id: string }) {
           <TabelaRolavel rotulo="Insumos e preços do fornecedor">
             <table className="w-full min-w-[30rem] text-left text-sm">
               <caption className="sr-only">Insumos e preços do fornecedor</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Insumo</th>
                   <th scope="col" className="h-10 px-3 font-medium">Código no fornecedor</th>

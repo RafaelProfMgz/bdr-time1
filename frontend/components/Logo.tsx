@@ -7,7 +7,7 @@ export function Logo({ className = "", animar = false }: { className?: string; a
         <span className="logo-barra block h-[4px] w-4 rounded-sm bg-primary" />
         <span className="logo-barra block h-[4px] w-6 rounded-sm bg-foreground" />
       </span>
-      <span className="text-xl font-semibold tracking-tight">TRAÇO</span>
+      <span className="font-titulo text-lg font-extrabold tracking-[0.02em] [font-stretch:125%]">TRAÇO</span>
     </span>
   );
 }

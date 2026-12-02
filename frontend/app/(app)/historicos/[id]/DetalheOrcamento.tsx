@@ -194,7 +194,7 @@ export function FichaOrcamento({
 
       <section aria-labelledby="titulo-resumo">
         <h2 id="titulo-resumo" className="sr-only">Resumo</h2>
-        <dl className={`${card} grid grid-cols-2 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1 sm:grid-cols-3 ${precos ? "lg:grid-cols-5 print:grid-cols-4" : "lg:grid-cols-4 print:grid-cols-3"}`}>
+        <dl className={`${card} grid grid-cols-2 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1 sm:grid-cols-3 ${precos ? "lg:grid-cols-[auto_repeat(4,minmax(0,1fr))] print:grid-cols-4" : "lg:grid-cols-4 print:grid-cols-3"}`}>
           {precos ? (
             <Dado rotulo="Custo total" destaque>
               {orcamento.total === null ? <NaoIdentificado /> : formatarMoeda(Number(orcamento.total))}
@@ -216,7 +216,7 @@ export function FichaOrcamento({
         </dl>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_clamp(300px,24vw,420px)] xl:items-start print:order-2 print:block">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 2xl:grid-cols-[minmax(0,1fr)_clamp(300px,22vw,400px)] 2xl:items-start print:order-2 print:block">
         <section aria-labelledby="titulo-itens" className="secao-itens flex flex-col gap-3">
           <h2 id="titulo-itens" className="flex flex-wrap items-baseline gap-x-3 text-xl font-bold">
             Itens <span className="text-sm font-normal text-muted">{orcamento.itens.length}</span>
@@ -326,6 +326,7 @@ function Cabecalho({
 
       <div className="no-print">
         <FraseGuia
+          cota={false}
           id="titulo-orcamento"
           titulo={guia.titulo}
           texto={guia.texto}
@@ -607,7 +608,7 @@ function Dado({
   return (
     <div className={`flex flex-col gap-1 border-b border-border p-4 last:border-b-0 sm:border-b-0 ${className}`}>
       <dt className="text-xs text-muted">{rotulo}</dt>
-      <dd className={destaque ? "text-3xl font-semibold tabular-nums" : "font-medium"}>{children}</dd>
+      <dd className={destaque ? "numero-kpi text-[2rem]" : "font-medium"}>{children}</dd>
     </div>
   );
 }
