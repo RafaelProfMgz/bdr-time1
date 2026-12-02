@@ -31,7 +31,10 @@ import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda } from "@/lib/formato";
 import { rotas } from "@/lib/rotas";
 import { Logo } from "@/components/Logo";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { LinhaDeCota } from "@/components/guia/LinhaDeCota";
 import { Skeleton } from "@/components/shadcn/skeleton";
+import { OrigemDoPreco } from "./OrigemDoPreco";
 import { TabelaItens, type Item } from "./TabelaItens";
 import "./impressao.css";
 
@@ -42,6 +45,36 @@ const AJUDA_SITUACAO: Record<SituacaoDoOrcamento, string> = {
   aprovado: "O cliente aprovou a proposta.",
   recusado: "O cliente recusou a proposta.",
 };
+
+const ETAPAS = ["Pedido", "Referências", "Preços", "Revisão", "Envio"];
+
+/** Etapa em que o orçamento está, deduzida só do que a ficha já traz. */
+function etapaAtual(orcamento: FichaDoOrcamento, semCusto: number) {
+  if (["validado", "enviado", "aprovado", "recusado"].includes(orcamento.status)) return 4;
+  if (!orcamento.pedido_texto) return 0;
+  if (!orcamento.referencias.length) return 1;
+  if (orcamento.pode_ver_precos && semCusto) return 2;
+  return 3;
+}
+
+/** A frase de abertura diz o que falta para o orçamento avançar. */
+function fraseGuia(orcamento: FichaDoOrcamento, semCusto: number, primeiro: Item | undefined) {
+  const quem = orcamento.cliente ? `${orcamento.cliente}, orçamento ${orcamento.codigo}.` : `Orçamento ${orcamento.codigo}.`;
+  if (orcamento.pode_ver_precos && semCusto && primeiro) {
+    return {
+      titulo: semCusto === 1 ? `Falta o preço de ${primeiro.descricao}.` : `Faltam os preços de ${semCusto} itens.`,
+      texto: `${quem} Sem eles o custo total fica incompleto.`,
+    };
+  }
+  const titulos: Record<string, string> = {
+    rascunho: "Falta revisar este orçamento.",
+    validado: "Revisado. A proposta pode ir para o cliente.",
+    enviado: "Proposta enviada. Falta a resposta do cliente.",
+    aprovado: "O cliente aprovou a proposta.",
+    recusado: "O cliente recusou a proposta.",
+  };
+  return { titulo: titulos[orcamento.status] ?? "Orçamento aberto.", texto: quem };
+}
 
 function mensagemDeErro(causa: unknown) {
   return causa instanceof Error ? causa.message : "Não foi possível salvar. Tente de novo.";
@@ -85,8 +118,12 @@ export function FichaOrcamento({
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
+  const [pedidoDePreco, setPedidoDePreco] = useState<{ id: string } | null>(null);
   const precos = orcamento.pode_ver_precos;
   const semCusto = orcamento.itens.filter((item) => item.custo_unitario === null).length;
+  const primeiroSemCusto = precos ? orcamento.itens.find((item) => item.custo_unitario === null) : undefined;
+  const selecionado = orcamento.itens.find((item) => item.id === selecionadoId) ?? null;
   const empresaId = empresa.id;
 
   /** Executa uma alteração, atualiza a ficha e anuncia o resultado. Devolve se deu certo. */
@@ -133,7 +170,14 @@ export function FichaOrcamento({
         </div>
       </div>
 
-      <Cabecalho orcamento={orcamento} ocupado={ocupado} aoAlterar={alterar} />
+      <Cabecalho
+        orcamento={orcamento}
+        ocupado={ocupado}
+        aoAlterar={alterar}
+        guia={fraseGuia(orcamento, semCusto, primeiroSemCusto)}
+        etapa={etapaAtual(orcamento, semCusto)}
+        aoPreencherPreco={primeiroSemCusto ? () => setPedidoDePreco({ id: primeiroSemCusto.id }) : null}
+      />
 
       <div aria-live="polite" className="no-print empty:hidden">
         {aviso ? (
@@ -172,7 +216,45 @@ export function FichaOrcamento({
         </dl>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 xl:grid-cols-[minmax(0,1fr)_clamp(300px,24vw,420px)] xl:items-start print:order-2 print:block">
+        <section aria-labelledby="titulo-itens" className="secao-itens flex flex-col gap-3">
+          <h2 id="titulo-itens" className="flex flex-wrap items-baseline gap-x-3 text-xl font-bold">
+            Itens <span className="text-sm font-normal text-muted">{orcamento.itens.length}</span>
+            {precos && orcamento.total !== null ? (
+              <span className="ml-auto text-base font-semibold tabular-nums text-foreground">{formatarMoeda(Number(orcamento.total))}</span>
+            ) : null}
+          </h2>
+          {orcamento.itens.length ? <AvisoHistorico compacto /> : null}
+          {precos && semCusto ? (
+            <div className="no-print">
+            <Alerta tom="warning" titulo={`${semCusto} ${semCusto === 1 ? "item está" : "itens estão"} sem custo unitário`}>
+              <p>O custo total desses itens aparece como não identificado e eles não entram no custo total do orçamento.</p>
+            </Alerta>
+            </div>
+          ) : null}
+          <TabelaItens
+            idTitulo="titulo-itens"
+            itens={orcamento.itens}
+            precos={precos}
+            total={orcamento.total}
+            ocupado={ocupado}
+            aoEditar={(itemId, dados) =>
+              salvar(() => editarItemDoOrcamento(empresaId, orcamento.id, itemId, dados), "Item atualizado.")
+            }
+            aoRemover={removerItem}
+            selecionado={selecionado?.id ?? null}
+            aoSelecionar={(id) => setSelecionadoId(id)}
+            pedirEdicao={pedidoDePreco}
+            aoAdicionar={(dados) =>
+              salvar(() => adicionarItemAoOrcamento(empresaId, orcamento.id, dados), `Item “${dados.descricao}” adicionado.`)
+            }
+          />
+        </section>
+
+        <OrigemDoPreco item={selecionado} precos={precos} total={orcamento.total} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:order-1">
         <Pedido orcamento={orcamento} ocupado={ocupado} aoAlterar={alterar} />
 
         <section aria-labelledby="titulo-referencias" className={`${card} p-4`}>
@@ -200,35 +282,7 @@ export function FichaOrcamento({
         </section>
       </div>
 
-      <section aria-labelledby="titulo-itens" className="secao-itens flex flex-col gap-3">
-        <h2 id="titulo-itens" className="text-xl font-semibold">
-          Itens <span className="font-normal text-muted">({orcamento.itens.length})</span>
-        </h2>
-        {orcamento.itens.length ? <AvisoHistorico compacto /> : null}
-        {precos && semCusto ? (
-          <div className="no-print">
-          <Alerta tom="warning" titulo={`${semCusto} ${semCusto === 1 ? "item está" : "itens estão"} sem custo unitário`}>
-            <p>O custo total desses itens aparece como não identificado e eles não entram no custo total do orçamento.</p>
-          </Alerta>
-          </div>
-        ) : null}
-        <TabelaItens
-          idTitulo="titulo-itens"
-          itens={orcamento.itens}
-          precos={precos}
-          total={orcamento.total}
-          ocupado={ocupado}
-          aoEditar={(itemId, dados) =>
-            salvar(() => editarItemDoOrcamento(empresaId, orcamento.id, itemId, dados), "Item atualizado.")
-          }
-          aoRemover={removerItem}
-          aoAdicionar={(dados) =>
-            salvar(() => adicionarItemAoOrcamento(empresaId, orcamento.id, dados), `Item “${dados.descricao}” adicionado.`)
-          }
-        />
-      </section>
-
-      <footer className="hidden border-t border-border pt-2 text-[9px] leading-snug text-muted print:block">
+      <footer className="hidden border-t border-border pt-2 text-[9px] leading-snug text-muted print:order-3 print:block">
         Documento gerado pelo TRAÇO a partir de obras anteriores da {empresa.nome}. Quantidades e custos são
         referências históricas, com a origem de cada valor indicada; não confirmam aplicabilidade à nova obra.
         A validação é do profissional habilitado.
@@ -241,21 +295,27 @@ function Cabecalho({
   orcamento,
   ocupado,
   aoAlterar,
+  guia,
+  etapa,
+  aoPreencherPreco,
 }: {
   orcamento: FichaDoOrcamento;
   ocupado: boolean;
   aoAlterar: (dados: EdicaoDoOrcamento, sucesso: string) => Promise<boolean>;
+  guia: { titulo: string; texto: string };
+  etapa: number;
+  aoPreencherPreco: (() => void) | null;
 }) {
   const idSituacao = useId();
   const [editandoTitulo, setEditandoTitulo] = useState(false);
   const situacao = orcamento.status as SituacaoDoOrcamento;
 
   return (
-    <header className="flex flex-col gap-3">
+    <header className="flex flex-col gap-6">
       <nav aria-label="Trilha" className="no-print text-xs">
         <ol className="flex flex-wrap items-center gap-1 text-muted">
           <li>
-            <Link href={rotas.historicos()} className="rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <Link href={rotas.historicos()} className="inline-flex min-h-6 items-center rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               Orçamentos
             </Link>
           </li>
@@ -264,7 +324,32 @@ function Cabecalho({
         </ol>
       </nav>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="no-print">
+        <FraseGuia
+          id="titulo-orcamento"
+          titulo={guia.titulo}
+          texto={guia.texto}
+          acoes={
+            <>
+              {aoPreencherPreco ? (
+                <button type="button" onClick={aoPreencherPreco} disabled={ocupado} className={botao.primario}>
+                  Preencher o preço
+                </button>
+              ) : null}
+              <button type="button" onClick={() => window.print()} className={aoPreencherPreco ? botao.secundario : botao.primario}>
+                Exportar PDF
+              </button>
+              <Compartilhar orcamento={orcamento} />
+            </>
+          }
+        />
+      </div>
+
+      <div className="no-print">
+        <LinhaDeCota etapas={ETAPAS} atual={etapa} rotulo={`Etapas do orçamento ${orcamento.codigo}`} />
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border pt-5 print:border-0 print:pt-0">
         <div className="flex min-w-0 basis-full flex-col gap-2 md:flex-1 md:basis-0">
           {editandoTitulo ? (
             <FormTitulo
@@ -277,9 +362,7 @@ function Cabecalho({
             />
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 id="titulo-orcamento" className="text-3xl font-semibold tracking-tight text-balance">
-                {orcamento.titulo}
-              </h1>
+              <p className="titulo-doc text-xl font-bold text-balance">{orcamento.titulo}</p>
               <button
                 type="button"
                 onClick={() => setEditandoTitulo(true)}
@@ -300,33 +383,26 @@ function Cabecalho({
           </p>
         </div>
 
-        <div className="no-print flex w-full items-end gap-2 md:w-auto">
-          <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
-            <label htmlFor={idSituacao} className="text-xs font-medium">Situação</label>
-            <select
-              id={idSituacao}
-              value={situacao}
-              disabled={ocupado}
-              aria-describedby={`${idSituacao}-ajuda`}
-              onChange={(e) => {
-                const nova = e.target.value as SituacaoDoOrcamento;
-                void aoAlterar({ status: nova }, `Situação alterada para ${rotuloStatus(nova)}.`);
-              }}
-              className={`${campo} h-10 w-full md:min-w-40`}
-            >
-              {SITUACOES_DO_ORCAMENTO.map((s) => (
-                <option key={s} value={s}>{rotuloStatus(s)}</option>
-              ))}
-            </select>
-            <span id={`${idSituacao}-ajuda`} className="sr-only">{AJUDA_SITUACAO[situacao]}</span>
-          </div>
-          <button type="button" onClick={() => window.print()} className={botao.primario}>
-            Exportar PDF
-          </button>
+        <div className="no-print flex w-full flex-col gap-1 md:w-auto">
+          <label htmlFor={idSituacao} className="text-xs font-medium">Situação</label>
+          <select
+            id={idSituacao}
+            value={situacao}
+            disabled={ocupado}
+            aria-describedby={`${idSituacao}-ajuda`}
+            onChange={(e) => {
+              const nova = e.target.value as SituacaoDoOrcamento;
+              void aoAlterar({ status: nova }, `Situação alterada para ${rotuloStatus(nova)}.`);
+            }}
+            className={`${campo} h-10 w-full md:min-w-40`}
+          >
+            {SITUACOES_DO_ORCAMENTO.map((s) => (
+              <option key={s} value={s}>{rotuloStatus(s)}</option>
+            ))}
+          </select>
+          <span id={`${idSituacao}-ajuda`} className="text-xs text-muted">{AJUDA_SITUACAO[situacao]}</span>
         </div>
-        <Compartilhar orcamento={orcamento} />
       </div>
-      <p className="no-print text-xs text-muted" aria-hidden="true">{AJUDA_SITUACAO[situacao]}</p>
     </header>
   );
 }
@@ -363,7 +439,7 @@ function Compartilhar({ orcamento }: { orcamento: FichaDoOrcamento }) {
   }
 
   return (
-    <div className="no-print flex w-full flex-wrap items-center gap-2">
+    <>
       <button type="button" onClick={copiar} className={botao.secundario}>
         {copiado ? "Resumo copiado" : "Copiar resumo"}
       </button>
@@ -371,7 +447,7 @@ function Compartilhar({ orcamento }: { orcamento: FichaDoOrcamento }) {
         Enviar por e-mail
       </button>
       <span role="status" className="sr-only">{copiado ? "Resumo copiado para a área de transferência." : ""}</span>
-    </div>
+    </>
   );
 }
 
@@ -399,7 +475,6 @@ function FormTitulo({
 
   return (
     <form onSubmit={enviar} onKeyDown={(e) => e.key === "Escape" && aoCancelar()} className="flex flex-col gap-1" noValidate>
-      <h1 id="titulo-orcamento" className="sr-only">{atual}</h1>
       <label htmlFor={id} className="text-xs font-medium">Título do orçamento</label>
       <div className="flex flex-wrap gap-2">
         <input
