@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { Esqueleto } from "@/components/guia/Esqueleto";
 import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao } from "@/components/ui";
 import { rotas } from "@/lib/rotas";
 import { rotuloStatus, useConsultaAcervo, type OrcamentoDoAcervo, type OrcamentosRecentes } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda, formatarNumero } from "@/lib/formato";
 
-const SITUACOES = ["rascunho", "validado", "enviado", "aprovado", "recusado"] as const;
-const ABERTAS = new Set(["rascunho", "validado", "enviado"]);
-const POR_PAGINA = 20;
+const POR_GRUPO = 10;
+
+const ETAPAS = ["Rascunho", "Validado", "Enviado", "Fechado"];
+const ETAPA_DA_SITUACAO: Record<string, number> = { rascunho: 0, validado: 1, enviado: 2, aprovado: 3, recusado: 3 };
+
+const GRUPOS: { chave: string; titulo: string; situacoes: readonly string[] }[] = [
+  { chave: "voce", titulo: "Precisam de você", situacoes: ["rascunho", "validado"] },
+  { chave: "cliente", titulo: "Esperando o cliente", situacoes: ["enviado"] },
+  { chave: "fechados", titulo: "Fechados", situacoes: ["aprovado", "recusado"] },
+];
 
 type Ordem = "recentes" | "antigos" | "maior-total" | "titulo";
 const ORDENS: { valor: Ordem; rotulo: string }[] = [
@@ -40,27 +49,36 @@ function ordenar(lista: OrcamentoDoAcervo[], ordem: Ordem) {
 export default function Historicos() {
   const empresa = empresaAtiva(useSessao());
   const orcamentos = useConsultaAcervo<OrcamentosRecentes>(empresa?.id, "/orcamentos?limite=500");
+  const lista = orcamentos && !("erro" in orcamentos) ? orcamentos.dados.orcamentos : null;
+  const esperam = lista ? lista.filter((o) => o.status === "rascunho" || o.status === "validado").length : 0;
+
+  const titulo = !lista
+    ? "Orçamentos"
+    : lista.length === 0
+      ? "Nenhum orçamento ainda."
+      : esperam === 0
+        ? "Nenhum orçamento espera por você."
+        : `${formatarNumero(esperam, 0)} ${esperam === 1 ? "orçamento espera" : "orçamentos esperam"} por você.`;
 
   return (
-    <>
+    <div className="flex flex-col gap-8">
       <title>Orçamentos | TRAÇO</title>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Orçamentos</h1>
-          <p className="mt-1 text-muted">
-            {empresa ? <>Orçamentos salvos de <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
-          </p>
-        </div>
-        <Link href={rotas.projetar()} className={botao.primario}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Novo orçamento
-        </Link>
-      </header>
+      <FraseGuia
+        titulo={titulo}
+        texto={empresa ? <>Organizados pelo que falta fazer em cada um, em <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
+        acoes={
+          <Link href={rotas.projetar()} className={botao.primario}>
+            Começar orçamento novo
+          </Link>
+        }
+      />
 
       {!empresa ? null : !orcamentos ? (
-        <p role="status" className="text-muted">Carregando orçamentos…</p>
+        <div role="status" className="flex flex-col gap-3">
+          <span className="sr-only">Carregando orçamentos…</span>
+          <Esqueleto className="h-24 w-full max-w-xl rounded-lg" />
+          <Esqueleto className="h-24 w-full max-w-xl rounded-lg" />
+        </div>
       ) : "erro" in orcamentos ? (
         <Alerta tom="danger" titulo="Orçamentos indisponíveis">{orcamentos.erro}</Alerta>
       ) : orcamentos.dados.orcamentos.length === 0 ? (
@@ -75,8 +93,7 @@ export default function Historicos() {
       ) : (
         <ListaDeOrcamentos lista={orcamentos.dados.orcamentos} podeVerPrecos={orcamentos.dados.pode_ver_precos} />
       )}
-
-    </>
+    </div>
   );
 }
 
@@ -84,181 +101,143 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
   const idBusca = useId();
   const idOrdem = useId();
   const [busca, setBusca] = useState("");
-  const [situacao, setSituacao] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<Ordem>("recentes");
-  const [quantos, setQuantos] = useState(POR_PAGINA);
-
-  const contagem = useMemo(() => {
-    const c = new Map<string, number>();
-    for (const o of lista) c.set(o.status, (c.get(o.status) ?? 0) + 1);
-    return c;
-  }, [lista]);
-
-  const aprovados = contagem.get("aprovado") ?? 0;
-  const recusados = contagem.get("recusado") ?? 0;
-  const abertos = lista.filter((o) => ABERTAS.has(o.status)).length;
-  const conversao = aprovados + recusados ? aprovados / (aprovados + recusados) : null;
+  const [quantos, setQuantos] = useState<Record<string, number>>({});
 
   const filtrados = useMemo(() => {
     const termo = normalizar(busca.trim());
-    const lista2 = lista.filter((o) =>
-      (!situacao || o.status === situacao)
-      && (!termo || normalizar([o.titulo, o.codigo, o.cliente ?? "", o.autor ?? ""].join(" ")).includes(termo)),
+    const encontrados = lista.filter((o) =>
+      !termo || normalizar([o.titulo, o.codigo, o.cliente ?? "", o.autor ?? ""].join(" ")).includes(termo),
     );
-    return ordenar(lista2, ordem);
-  }, [lista, busca, situacao, ordem]);
+    return ordenar(encontrados, ordem);
+  }, [lista, busca, ordem]);
 
-  const visiveis = filtrados.slice(0, quantos);
-  const filtrando = Boolean(busca.trim() || situacao);
+  const grupos = GRUPOS.map((g) => ({ ...g, itens: filtrados.filter((o) => g.situacoes.includes(o.status)) }));
+  const outros = filtrados.filter((o) => !GRUPOS.some((g) => g.situacoes.includes(o.status)));
+  if (outros.length) grupos.push({ chave: "outros", titulo: "Outros", situacoes: [], itens: outros });
+  const visiveis = grupos.filter((g) => g.itens.length > 0);
   const totalOrcamentos = `${formatarNumero(lista.length, 0)} ${lista.length === 1 ? "orçamento" : "orçamentos"}`;
-
-  function limpar() {
-    setBusca("");
-    setSituacao(null);
-    setQuantos(POR_PAGINA);
-  }
 
   return (
     <>
-      <section aria-label="Resumo dos orçamentos" tabIndex={0} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0">
-        <Resumo titulo="Orçamentos" valor={formatarNumero(lista.length, 0)} detalhe={lista.length >= 500 ? "500 mais recentes" : "no total"} />
-        <Resumo titulo="Em aberto" valor={formatarNumero(abertos, 0)} detalhe="rascunho, validado ou enviado" />
-        <Resumo titulo="Aprovados" valor={formatarNumero(aprovados, 0)} detalhe={`${formatarNumero(recusados, 0)} recusados`} />
-        <Resumo
-          titulo="Conversão"
-          valor={conversao === null ? "não identificado" : `${formatarNumero(conversao * 100, 1)}%`}
-          detalhe="aprovados ÷ (aprovados + recusados)"
-        />
-      </section>
-
-      <section aria-labelledby="titulo-lista" className="flex flex-col gap-4">
-        <h2 id="titulo-lista" className="sr-only">Lista de orçamentos</h2>
-
-        <div className={`${card} flex flex-col gap-4 p-4`}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex flex-1 flex-col gap-1">
-              <label htmlFor={idBusca} className="text-xs font-medium">Buscar</label>
-              <div className="relative">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted">
-                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-                </svg>
-                <input
-                  id={idBusca}
-                  type="search"
-                  value={busca}
-                  onChange={(e) => { setBusca(e.target.value); setQuantos(POR_PAGINA); }}
-                  placeholder="Título, código, cliente ou autor"
-                  className={`${campo} h-10 w-full pl-9`}
-                />
-              </div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor={idOrdem} className="text-xs font-medium">Ordenar por</label>
-              <select id={idOrdem} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={`${campo} h-10 sm:w-48`}>
-                {ORDENS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div role="group" aria-label="Filtrar por situação" className="flex flex-wrap gap-2">
-            <Filtro ativo={situacao === null} onClick={() => { setSituacao(null); setQuantos(POR_PAGINA); }} rotulo="Todas" total={lista.length} />
-            {SITUACOES.filter((s) => contagem.has(s)).map((s) => (
-              <Filtro key={s} ativo={situacao === s} onClick={() => { setSituacao(situacao === s ? null : s); setQuantos(POR_PAGINA); }} rotulo={rotuloStatus(s)} total={contagem.get(s) ?? 0} />
-            ))}
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div role="search" className="relative w-full max-w-lg">
+          <label htmlFor={idBusca} className="sr-only">Buscar orçamento</label>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            id={idBusca}
+            type="search"
+            value={busca}
+            onChange={(e) => { setBusca(e.target.value); setQuantos({}); }}
+            placeholder="Cliente, obra, código ou autor"
+            className={`${campo} h-11 w-full pl-9`}
+          />
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p role="status" aria-live="polite" className="text-sm text-muted">
-            {filtrados.length === lista.length
-              ? totalOrcamentos
-              : `${formatarNumero(filtrados.length, 0)} de ${totalOrcamentos}`}
-          </p>
-          {filtrando ? <button type="button" onClick={limpar} className={botao.fantasma}>Limpar filtros</button> : null}
+        <div className="flex items-center gap-2">
+          <label htmlFor={idOrdem} className="text-sm text-muted">Ordenar por</label>
+          <select id={idOrdem} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={`${campo} h-11 sm:w-44`}>
+            {ORDENS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+          </select>
         </div>
+      </div>
 
-        {filtrados.length === 0 ? (
-          <div className={`${card} flex flex-col items-start gap-2 p-6`}>
-            <p className="font-semibold">Nenhum orçamento com esses filtros</p>
-            <p className="text-muted">Mude a busca ou a situação selecionada.</p>
-            <button type="button" onClick={limpar} className={botao.secundario}>Limpar filtros</button>
-          </div>
-        ) : (
-          <>
-            <ul aria-label="Orçamentos da empresa" className="flex flex-col gap-3">
-              {visiveis.map((o) => (
-                <li
-                  key={o.id}
-                  className={`${card} group relative grid gap-x-6 gap-y-2 p-4 transition-colors duration-150 ease-out focus-within:ring-2 focus-within:ring-ring hover:border-border-input md:grid-cols-[minmax(0,1fr)_auto] md:items-center`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} />
-                      <span className="font-mono text-xs text-muted">{o.codigo}</span>
-                      <time dateTime={o.criado_em} className="text-xs text-muted">{formatarData(o.criado_em)}</time>
-                    </div>
-                    <p className="mt-2 truncate text-lg leading-snug font-semibold">
-                      {o.cliente ?? <span className="text-muted">Cliente não informado</span>}
-                    </p>
-                    <Link
-                      href={rotas.historico(o.id)}
-                      className="mt-0.5 block truncate rounded-sm text-primary after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none"
-                    >
-                      {o.titulo}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted">
-                      <span className="tabular-nums">{o.n_itens}</span> {o.n_itens === 1 ? "item" : "itens"}
-                      {o.itens_sem_custo ? <span className="text-warning"> · {o.itens_sem_custo} sem custo</span> : null}
-                      {o.autor ? <> · {o.autor}</> : null}
-                    </p>
-                  </div>
-                  {podeVerPrecos ? (
-                    <div className="md:text-right">
-                      <p className="text-xs text-muted">Custo total</p>
-                      <p className="text-xl font-semibold tabular-nums">
-                        {o.total === null ? <NaoIdentificado /> : formatarMoeda(Number(o.total))}
-                      </p>
-                      {o.total === null ? <p className="text-xs text-muted">custo incompleto</p> : null}
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+      <p role="status" aria-live="polite" className="-mt-4 text-sm text-muted">
+        {filtrados.length === lista.length
+          ? totalOrcamentos
+          : `${formatarNumero(filtrados.length, 0)} de ${totalOrcamentos}`}
+        {busca.trim() ? (
+          <button type="button" onClick={() => { setBusca(""); setQuantos({}); }} className={`${botao.fantasma} ml-2 min-h-11`}>Limpar filtros</button>
+        ) : null}
+      </p>
 
-            {filtrados.length > quantos ? (
-              <button type="button" onClick={() => setQuantos((q) => q + POR_PAGINA)} className={`${botao.secundario} self-center`}>
-                {filtrados.length - quantos > POR_PAGINA
-                  ? `Mostrar mais ${POR_PAGINA} (restam ${filtrados.length - quantos})`
-                  : `Mostrar os últimos ${filtrados.length - quantos}`}
-              </button>
-            ) : null}
-          </>
-        )}
-      </section>
+      {filtrados.length === 0 ? (
+        <div className={`${card} flex flex-col items-start gap-2 p-6`}>
+          <p className="font-semibold">Nenhum orçamento com esses filtros</p>
+          <p className="text-muted">Mude a busca.</p>
+          <button type="button" onClick={() => { setBusca(""); setQuantos({}); }} className={botao.secundario}>Limpar filtros</button>
+        </div>
+      ) : (
+        visiveis.map((g) => {
+          const limite = quantos[g.chave] ?? POR_GRUPO;
+          const restam = g.itens.length - limite;
+          const idTitulo = `grupo-${g.chave}`;
+          return (
+            <section key={g.chave} aria-labelledby={idTitulo} className="flex flex-col gap-3">
+              <h2 id={idTitulo} className="flex items-baseline gap-2.5 text-lg font-bold">
+                {g.titulo}
+                <span className="text-sm font-medium text-muted tabular-nums">{g.itens.length}</span>
+              </h2>
+              <ul aria-label={`Orçamentos da empresa: ${g.titulo.toLocaleLowerCase("pt-BR")}`} className={`${card} divide-y divide-border`}>
+                {g.itens.slice(0, limite).map((o) => (
+                  <Linha key={o.id} o={o} podeVerPrecos={podeVerPrecos} />
+                ))}
+              </ul>
+              {restam > 0 ? (
+                <button type="button" onClick={() => setQuantos((q) => ({ ...q, [g.chave]: limite + POR_GRUPO }))} className={`${botao.secundario} min-h-11 self-start`}>
+                  {restam > POR_GRUPO ? `Mostrar mais ${POR_GRUPO} (restam ${restam})` : `Mostrar os últimos ${restam}`}
+                </button>
+              ) : null}
+            </section>
+          );
+        })
+      )}
     </>
   );
 }
 
-function Resumo({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
+function Linha({ o, podeVerPrecos }: { o: OrcamentoDoAcervo; podeVerPrecos: boolean }) {
   return (
-    <div className={`${card} min-w-36 shrink-0 snap-start px-4 py-3 sm:min-w-0 sm:p-4`}>
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">{titulo}</p>
-      <p className="mt-0.5 text-xl font-semibold tabular-nums sm:mt-1 sm:text-2xl">{valor}</p>
-      <p className="mt-0.5 hidden text-xs text-muted sm:block">{detalhe}</p>
-    </div>
+    <li className="group relative grid gap-x-6 gap-y-2 p-4 transition-colors duration-150 ease-out first:rounded-t-lg last:rounded-b-lg focus-within:ring-2 focus-within:ring-ring hover:bg-surface-muted md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
+      <div className="min-w-0">
+        <p className="truncate text-lg leading-snug font-semibold">
+          {o.cliente ?? <span className="text-muted">Cliente não informado</span>}
+        </p>
+        <Link
+          href={rotas.historico(o.id)}
+          className="mt-0.5 block min-h-6 truncate rounded-sm text-primary after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none"
+        >
+          {o.titulo}
+        </Link>
+        <p className="mt-1 text-xs text-muted">
+          <span className="font-mono">{o.codigo}</span>, <time dateTime={o.criado_em}>{formatarData(o.criado_em)}</time>,{" "}
+          <span className="tabular-nums">{o.n_itens}</span> {o.n_itens === 1 ? "item" : "itens"}
+          {o.itens_sem_custo ? <span className="text-warning">, {o.itens_sem_custo} sem custo</span> : null}
+          {o.autor ? <>, {o.autor}</> : null}
+        </p>
+      </div>
+      <MiniTrilho status={o.status} />
+      <div className="flex items-center justify-between gap-4 md:flex-col md:items-end md:justify-center md:gap-1">
+        <SeloSituacao status={o.status} rotulo={rotuloStatus(o.status)} />
+        {podeVerPrecos ? (
+          <p className="text-lg font-semibold tabular-nums">
+            {o.total === null ? <NaoIdentificado /> : formatarMoeda(Number(o.total))}
+            <span className="sr-only">{o.total === null ? ", custo incompleto" : ", custo total"}</span>
+          </p>
+        ) : null}
+      </div>
+    </li>
   );
 }
 
-function Filtro({ ativo, onClick, rotulo, total }: { ativo: boolean; onClick: () => void; rotulo: string; total: number }) {
+function MiniTrilho({ status }: { status: string }) {
+  const atual = ETAPA_DA_SITUACAO[status];
+  if (atual === undefined) return null;
+  const fechado = atual === ETAPAS.length - 1;
   return (
-    <button
-      type="button"
-      aria-pressed={ativo}
-      onClick={onClick}
-      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border-input bg-surface hover:bg-surface-muted"}`}
-    >
-      {rotulo}
-      <span className={`font-mono text-xs tabular-nums ${ativo ? "" : "text-muted"}`}>{total}</span>
-    </button>
+    <span role="img" aria-label={`Etapa ${atual + 1} de ${ETAPAS.length}: ${ETAPAS[atual]}`} className="flex w-28 items-center">
+      {ETAPAS.map((etapa, i) => {
+        const feito = i < atual || (fechado && i === atual);
+        const aqui = i === atual && !fechado;
+        return (
+          <i
+            key={etapa}
+            aria-hidden="true"
+            className={`relative h-[3px] flex-1 ${i < atual ? "bg-primary" : "bg-border"} after:absolute after:-top-[3px] after:-right-1 after:size-[9px] after:rounded-full after:border-[1.5px] after:content-[''] ${feito ? "after:border-primary after:bg-primary" : aqui ? "after:border-foreground after:bg-accent" : "after:border-border-input after:bg-surface"}`}
+          />
+        );
+      })}
+    </span>
   );
 }
