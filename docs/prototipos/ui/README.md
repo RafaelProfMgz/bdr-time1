@@ -23,6 +23,7 @@ Abra `index.html` no navegador. O menu da esquerda troca de tela. Embaixo dele d
 - **Entrar, Criar conta, Termos e Instalar** mantêm a estrutura, os textos e o funcionamento de hoje. Só mudam a animação e o acabamento das cores.
 - **Página inicial.** Usa o texto de hoje. Tem topo em vidro, luz que segue o mouse, efeitos ligados à rolagem e rodapé novo.
 - **Movimento.** Respeita `prefers-reduced-motion` e a opção "Reduzir movimento". Nada fica preso na rolagem quando o movimento está reduzido.
+- **Celular.** Abaixo de 760 px as tabelas viram cartões e o menu de baixo mostra Início, Novo, Orçamentos, Revisão e Mais.
 - **Telas grandes.** O conteúdo fica centralizado até 1680 px e cresce em 1800, 2300 e 3000 px de largura. O Início vira um painel em colunas.
 
 ## Dados
@@ -31,7 +32,7 @@ Todos os números, nomes e planos são de exemplo. O QR aponta para `traco.app/i
 
 ## Versões
 
-`versoes/` guarda cada versão que foi revisada, da v1 à v8. O `index.html` é igual à última.
+`versoes/` guarda cada versão que foi revisada, da v1 à v9. O `index.html` é igual à última.
 
 | Versão | O que mudou |
 |---|---|
@@ -41,5 +42,6 @@ Todos os números, nomes e planos são de exemplo. O QR aponta para `traco.app/i
 | v4 | Instalar com QR. 401 e 500 iguais aos da `PaginaDeErro` |
 | v5 a v7 | Nova página inicial. Entrar e Criar conta fiéis ao app de hoje |
 | v8 | Início em painel e telas grandes. Novo rodapé da página inicial |
+| v9 | Celular e tablet: tabelas viram cartões, menu de baixo com "Mais", seletor de tela compacto. Sem erros do axe em 390, 768 e 1440 px |
 
 `capturas/` tem imagens de algumas telas.

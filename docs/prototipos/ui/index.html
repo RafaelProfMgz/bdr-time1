@@ -587,7 +587,7 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--cota);border-bottom-
 
 /* telas grandes */
 .area{max-width:1680px;margin-inline:auto;padding:clamp(24px,2.4vw,48px) clamp(20px,3.2vw,72px) 72px}
-.duas{grid-template-columns:minmax(0,1fr) clamp(300px,24vw,420px)}
+@media (min-width:1081px){.duas{grid-template-columns:minmax(0,1fr) clamp(300px,24vw,420px)}}
 .guia h1{max-width:30ch}
 @media (min-width:1800px){.app{zoom:1.08}}
 @media (min-width:2300px){.app{zoom:1.2}}
@@ -625,6 +625,91 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--cota);border-bottom-
 .lp-rod-topo svg{transform:rotate(90deg);width:16px;height:16px}
 .lp-marca-g{display:block;font:800 clamp(80px,17vw,260px)/0.8 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.04em;text-align:center;margin:24px -48px -0.12em;color:transparent;-webkit-text-stroke:1px rgb(122 205 209/.28);background:radial-gradient(300px circle at var(--fx,50%) var(--fy,50%),rgb(242 183 5/.95),rgb(122 205 209/.55) 35%,transparent 65%);-webkit-background-clip:text;background-clip:text;user-select:none}
 @media (max-width:980px){.lp-rod-grade{grid-template-columns:1fr 1fr}.lp-rod{padding:48px 20px 0}}
+
+/* responsivo */
+.proto{grid-template-columns:232px minmax(0,1fr)}
+.app{grid-template-columns:92px minmax(0,1fr)}
+.sel-tela,.so-movel,.mais-folha{display:none}
+.link{min-height:24px}
+.lp-passos-w{position:relative;margin-top:36px;padding-left:28px}
+.lp-passos-w .lp-passos{margin-top:0;padding-left:0}
+.lp-passos-w .lp-trilho{left:6px}
+@media (max-width:1100px){
+ .proto{grid-template-columns:minmax(0,1fr)}
+ .proto-lado{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-right:0;border-bottom:1px solid var(--linha);background:var(--chao)}
+ .proto-lado>strong{display:none}
+ #indice{display:none!important}
+ .sel-tela{display:flex;gap:8px;align-items:center;flex:1;min-width:200px;font-size:13px;font-weight:600}
+ .sel-tela select{flex:1;min-height:40px;border:1px solid var(--cota);border-radius:8px;background:var(--folha);padding:0 10px}
+ .ajustes{margin:0;display:flex!important;flex-wrap:wrap;gap:8px 14px;align-items:center}
+ .ajustes .btn{min-height:36px}
+ .nav,.lado-marca{top:61px}
+ .lp-topo{top:61px}
+ .painel{top:0}
+}
+@media (max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .nav .sec{display:none!important}
+ .nav .so-movel{display:flex}
+ .nav{justify-content:space-around}
+ .nav button{min-width:0;flex:1;padding:8px 2px;min-height:56px}
+ .nav .mais-at{background:var(--pet-claro);color:var(--tinta);font-weight:650}
+ .mais-folha:not([hidden]){display:grid;position:fixed;left:8px;right:8px;bottom:76px;z-index:16;background:var(--folha);border:1px solid var(--linha);border-radius:14px;padding:10px;gap:4px;box-shadow:0 -20px 40px -20px rgb(0 0 0/.35);animation:entra calc(var(--dur)*220ms) var(--ease)}
+ .mais-folha p{padding:4px 8px}
+ .mais-folha button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:12px;min-height:48px}
+ .guia h1{font-size:24px;max-width:none}
+ .guia p{font-size:15px}
+ .acoes{gap:10px}.acoes .btn{flex:1 1 auto}
+ .tarefas li{grid-template-columns:24px minmax(0,1fr);row-gap:10px}
+ .tarefas li>.btn,.tarefas li>:last-child{grid-column:2;justify-self:start}
+ .cota li{font-size:11px}.cota li:not([aria-current]) {color:var(--cota)}
+ .marco{font-size:11px}
+ /* tabelas em cartões */
+ .folha table,.folha tbody,.folha tr,.folha td{display:block;width:auto!important}
+ .folha thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .folha tbody tr{padding:14px 16px;border-bottom:1px solid var(--linha)}
+ .folha tbody tr:last-child{border-bottom:0}
+ .folha td{height:auto;padding:3px 0;border:0;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:right}
+ .folha td::before{content:attr(data-label);font-size:13px;color:var(--tinta2);text-align:left;flex:none}
+ .folha td:first-child,.folha td[data-label=""]{text-align:left;justify-content:flex-start}
+ .folha td:first-child::before,.folha td[data-label=""]::before{display:none}
+ .folha td:first-child{padding-bottom:6px}
+ .grupo :is(th,td){width:auto!important}
+ .area{padding:20px 16px 112px}
+ .foco dl{grid-template-columns:1fr 1fr}
+ .foco .lido{font-size:22px}
+ .porque{position:static!important}
+ .numeros{grid-template-columns:1fr 1fr}
+ .ini-num{grid-template-columns:1fr 1fr}
+ .end{grid-template-columns:1fr 1fr}.end .c2,.end .c4,.end .c6{grid-column:span 2}
+ .cartao-acesso{padding:22px}
+ .linha-senha{flex-wrap:wrap}.linha-senha .in{flex:1 1 180px}
+ .lp-topo{height:60px;margin-bottom:-60px;gap:10px}
+ .lp-topo-acoes .lp-link{display:none}
+ .lp-btn{padding:0 14px}
+ .lp-acoes>*{flex:1 1 auto;justify-content:center}
+ .lp-marca-g{margin:24px -16px -.12em}
+ .lp-in,.lp-limites .lp-in{padding:72px 20px}
+ .lp-cards{grid-template-columns:1fr}
+ .lp-lidos{grid-template-columns:1fr 1fr}
+ .lp-rod-grade{grid-template-columns:1fr}
+ .destinos{grid-template-columns:1fr}
+ .termos-indice ol{max-height:none}
+ .bandeja{left:16px;right:16px;transform:translateY(200%);bottom:84px}
+ .bandeja.vis{transform:none}
+}
+@media (max-width:760px) and (max-width:1100px){.nav{top:auto}}
+@media (hover:none){.lp-card:hover,.plano:hover,.btn:hover{transform:none}}
+.lp-passo-b{all:unset;cursor:pointer;display:block;border-radius:6px}.lp-passo-b:focus-visible{outline:3px solid var(--pet);outline-offset:4px}.grupo .estado{white-space:normal}
+.bandeja:not(.vis){visibility:hidden;transition:transform calc(var(--dur)*300ms) var(--ease),visibility 0s calc(var(--dur)*300ms)}
+@media (max-width:760px){
+ .folha td:first-child{display:block}
+ .folha tbody tr:has(td>input[type=checkbox]){display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:8px}
+ .folha tbody tr:has(td>input[type=checkbox])>td{grid-column:1/-1}
+ .folha tbody tr:has(td>input[type=checkbox])>td:first-child{grid-column:1;padding-top:2px}
+ .folha tbody tr:has(td>input[type=checkbox])>td:nth-child(2){grid-column:2;display:block;text-align:left;padding-bottom:6px}
+ .folha tbody tr:has(td>input[type=checkbox])>td:nth-child(2)::before{display:none}
+}
 </style>
 </head>
 <body>
@@ -632,7 +717,7 @@ kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--cota);border-bottom-
 <div class="proto">
   <aside class="proto-lado" aria-label="Protótipo">
     <strong>Traço, protótipo guiado</strong>
-    <nav aria-label="Telas" id="indice"></nav>
+    <nav aria-label="Telas" id="indice"></nav><label class="sel-tela"><span>Tela</span><select id="sel-tela"></select></label>
     <div class="ajustes">
       <label><input type="checkbox" id="t-escuro"> Tema escuro</label>
       <label><input type="checkbox" id="t-mov"> Reduzir movimento</label>
@@ -657,7 +742,7 @@ function cota(passos,at,rotulo){return `<div class="cota" style="--n:${passos.le
 const ETAPAS=['Pedido','O que falta','Referências','Proposta','Enviada'];
 const NAV=[['inicio','Início','casa'],['projetar','Novo','novo'],['orcamentos','Orçamentos','arquivo'],['obras','Obras','predio'],['fornecedores','Fornecedores','caminhao'],['precos','Preços','etiqueta'],['revisao','Revisão','lista',12]];
 const DONO={inicio:'inicio',qualidade:'inicio',config:'config',projetar:'projetar',orcamentos:'orcamentos',orcamento:'orcamentos',obras:'obras',fornecedores:'fornecedores',precos:'precos',revisao:'revisao'};
-function app(id,corpo){const a=DONO[id];return `<div class="app"><nav class="nav" aria-label="Menu principal"><div class="logo">${logo}<span class="sr">Traço</span></div>${NAV.map(([k,t,i,q])=>`<button data-ir="${k}" ${a===k?'aria-current="page"':''}>${ic(i)}<span>${t}</span>${q?`<span class="qtd" aria-label="${q} pendentes">${q}</span>`:''}</button>`).join('')}<button class="fim" data-ir="config" ${a==='config'?'aria-current="page"':''}>${ic('eng')}<span>Ajustes</span></button></nav><div class="area">${corpo}</div></div>`}
+function app(id,corpo){const a=DONO[id];return `<div class="app"><nav class="nav" aria-label="Menu principal"><div class="logo">${logo}<span class="sr">Traço</span></div>${NAV.map(([k,t,i,q])=>`<button data-ir="${k}" class="${['obras','fornecedores','precos'].includes(k)?'sec':''}" ${a===k?'aria-current="page"':''}>${ic(i)}<span>${t}</span>${q?`<span class="qtd" aria-label="${q} pendentes">${q}</span>`:''}</button>`).join('')}<button class="so-movel mais ${['obras','fornecedores','precos','config'].includes(a)?'mais-at':''}" data-a="mais" aria-expanded="false" aria-controls="mais-f"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span>Mais</span></button><div class="mais-folha" id="mais-f" hidden><p class="fonte">Mais telas</p>${[['obras','Obras','predio'],['fornecedores','Fornecedores','caminhao'],['precos','Preços','etiqueta'],['config','Ajustes','eng']].map(([k,t,i])=>`<button data-ir="${k}" ${a===k?'aria-current="page"':''}>${ic(i)}<span>${t}</span></button>`).join('')}</div><button class="fim sec" data-ir="config" ${a==='config'?'aria-current="page"':''}>${ic('eng')}<span>Ajustes</span></button></nav><div class="area">${corpo}</div></div>`}
 const guia=(h,p,acoes='')=>`<header class="guia"><h1 id="titulo" tabindex="-1">${h}</h1>${p?`<p>${p}</p>`:''}${acoes?`<div class="acoes">${acoes}</div>`:''}</header>`;
 const topo=()=>`<header class="topo"><a class="marca" href="#landing" data-ir="landing" style="color:inherit;text-decoration:none">${marca()}</a><nav class="acoes" style="margin:0" aria-label="Conta"><button class="link" data-ir="login">Entrar</button><button class="btn p s" data-ir="cadastro">Criar conta</button></nav></header>`;
 const ORC=[
@@ -728,13 +813,14 @@ function lpLigar(){lpPasso=-1;const hero=$('#lp-hero');
  if(mov())document.querySelectorAll('.lp-ima').forEach(bt=>{bt.addEventListener('pointermove',e=>{const q=bt.getBoundingClientRect();bt.style.transform=`translate(${((e.clientX-q.left)/q.width-.5)*10}px,${((e.clientY-q.top)/q.height-.5)*8}px)`});bt.addEventListener('pointerleave',()=>bt.style.transform='')});
  const rd=$('#lp-rod');rd&&rd.addEventListener('pointermove',e=>{const g=rd.querySelector('.lp-marca-g'),q=g.getBoundingClientRect();g.style.setProperty('--fx',(e.clientX-q.left)+'px');g.style.setProperty('--fy',(e.clientY-q.top)+'px')});
  document.querySelectorAll('.lp-card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px')}));
- document.querySelectorAll('.lp-passos li').forEach(li=>{li.tabIndex=0;li.setAttribute('role','button');const vai=()=>{const s=$('#lp-como'),k=+li.dataset.p;if(!mov())return;scrollTo({top:s.offsetTop+(k+.5)/3*(s.offsetHeight-innerHeight),behavior:'smooth'})};li.onclick=vai;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();vai()}}});
+ document.querySelectorAll('.lp-passos li').forEach(li=>{const st=li.querySelector('strong');const pb=document.createElement('button');pb.type='button';pb.className='lp-passo-b';pb.appendChild(st.cloneNode(true));st.replaceWith(pb);const vai=()=>{const s=$('#lp-como'),k=+li.dataset.p;if(!mov())return;scrollTo({top:s.offsetTop+(k+.5)/3*(s.offsetHeight-innerHeight),behavior:'smooth'})};pb.onclick=vai});
  const ped=$('#lp-pedido'),txt=ped.dataset.txt,obra=$('#lp-obra'),pct=obra.querySelector('[data-conta]');
  const fim=()=>{obra.classList.add('vis');if(!mov()){pct.textContent=92;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);pct.textContent=Math.round(92*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};setTimeout(()=>requestAnimationFrame(f),250)};
  if(!mov()){ped.textContent=txt;fim()}else{let i=0;setTimeout(()=>{const it=setInterval(()=>{if(atual!=='landing')return clearInterval(it);ped.textContent=txt.slice(0,++i);if(i>=txt.length){clearInterval(it);setTimeout(fim,250)}},26)},1300)}
  lpQuadro()}
 addEventListener('scroll',()=>requestAnimationFrame(lpQuadro),{passive:true});addEventListener('resize',lpQuadro);
 
+function rotularTabelas(){tela.querySelectorAll('table').forEach(t=>{t.setAttribute('role','table');const hs=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());t.querySelectorAll('thead,tbody').forEach(g=>g.setAttribute('role','rowgroup'));t.querySelectorAll('tr').forEach(r=>r.setAttribute('role','row'));t.querySelectorAll('th').forEach(th=>th.setAttribute('role','columnheader'));t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((td,i)=>{td.setAttribute('role','cell');td.dataset.label=hs[i]||''}))})}
 const P=[
 {id:'landing',g:'Páginas públicas',n:'Página inicial',cheia:1,html:()=>`<div class="lp">
 <header class="lp-topo" id="lp-topo"><a href="#landing" class="lp-logo" aria-label="TRAÇO, página inicial">${marca()}</a><nav aria-label="Seções">${[['lp-como','Como funciona'],['lp-principios','Princípios'],['lp-limites','O que não faz']].map(([k,t])=>`<button data-rola="${k}">${t}</button>`).join('')}</nav><div class="lp-topo-acoes"><button class="lp-link" data-ir="login">Entrar</button><button class="lp-btn" data-ir="cadastro">Criar conta</button></div></header>
@@ -763,7 +849,7 @@ const P=[
 
 <section class="lp-pin" id="lp-como" aria-labelledby="t-como" style="--altura:320vh"><div class="lp-cola lp-como-cola">
  <div><h2 id="t-como">Como funciona</h2><p class="lp-sub2">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
- <ol class="lp-passos" id="lp-passos"><span class="lp-trilho" aria-hidden="true"><i id="lp-trilho-i"></i></span>${[['Descreva o pedido','Escreva, anexe o arquivo do cliente (PDF, planilha, texto) ou grave um áudio. O TRAÇO lê tipologia, área, capacidade, dimensões, local e fundação.'],['Veja as obras semelhantes','Ele compara o pedido com o acervo revisado e mostra as obras mais parecidas, campo a campo, com a diferença em cada medida.'],['Monte o orçamento com origem','Os materiais das referências aparecem com média, mediana e moda. Você escolhe, ajusta e salva. Cada número leva junto a obra, o arquivo e a linha.']].map(([t,d],k)=>`<li data-p="${k}"><strong>${t}</strong><p>${d}</p></li>`).join('')}</ol></div>
+ <div class="lp-passos-w"><span class="lp-trilho" aria-hidden="true"><i id="lp-trilho-i"></i></span><ol class="lp-passos" id="lp-passos">${[['Descreva o pedido','Escreva, anexe o arquivo do cliente (PDF, planilha, texto) ou grave um áudio. O TRAÇO lê tipologia, área, capacidade, dimensões, local e fundação.'],['Veja as obras semelhantes','Ele compara o pedido com o acervo revisado e mostra as obras mais parecidas, campo a campo, com a diferença em cada medida.'],['Monte o orçamento com origem','Os materiais das referências aparecem com média, mediana e moda. Você escolhe, ajusta e salva. Cada número leva junto a obra, o arquivo e a linha.']].map(([t,d],k)=>`<li data-p="${k}"><strong>${t}</strong><p>${d}</p></li>`).join('')}</ol></div></div>
  <div class="lp-tela" aria-hidden="true">
   <div class="lp-cena" data-c="0"><p class="lp-cena-r">Pedido do cliente</p><div class="lp-campo-f">Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua, em Rio Verde.</div><div class="lp-anexos"><span>${ic('arquivo')}pedido_cliente.pdf</span><span>${ic('mic')}áudio, 0:42</span></div><div class="lp-lidos">${[['Tipologia','Armazém graneleiro'],['Área','4.800 m²'],['Capacidade','60.000 t'],['Fundação','Estaca hélice'],['Local','Rio Verde, GO'],['Altura','não identificada']].map(([k,v])=>`<div><small>${k}</small><b class="${v.startsWith('não')?'ni':''}">${v}</b></div>`).join('')}</div></div>
   <div class="lp-cena" data-c="1"><p class="lp-cena-r">Obras semelhantes</p>${[['Obra A, Armazém graneleiro',92,'+200 m²','+2.000 t'],['Obra D, Armazém de soja',84,'−600 m²','−8.000 t'],['Obra F, Silo horizontal',71,'+1.900 m²','+15.000 t']].map(([n,v,a,c])=>`<div class="lp-sem"><div><strong>${n}</strong><span>área ${a}, capacidade ${c}</span></div><b>${v}%</b><i style="--v:${v}%"></i></div>`).join('')}</div>
@@ -873,9 +959,9 @@ ${[['Sem preço recente',[['Fundações BH','Estacas','Belo Horizonte','há 4 me
 const tela=$('#tela'),painel=$('#painel'),bandeja=$('#bandeja');
 const mov=()=>!document.documentElement.dataset.mov&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let atual,origem;
-function indice(){let g='',h='';P.forEach(p=>{if(p.g!==g){if(g)h+='</div>';g=p.g;h+=`<div style="margin-bottom:14px"><h2>${g}</h2>`}h+=`<a href="#${p.id}" data-ir="${p.id}" ${p.id===atual?'aria-current="page"':''}>${p.n}</a>`});$('#indice').innerHTML=h+'</div>'}
+function indice(){let g='',h='';P.forEach(p=>{if(p.g!==g){if(g)h+='</div>';g=p.g;h+=`<div style="margin-bottom:14px"><h2>${g}</h2>`}h+=`<a href="#${p.id}" data-ir="${p.id}" ${p.id===atual?'aria-current="page"':''}>${p.n}</a>`});$('#indice').innerHTML=h+'</div>';let g2='',o='';P.forEach(p=>{if(p.g!==g2){if(g2)o+='</optgroup>';g2=p.g;o+=`<optgroup label="${g2}">`}o+=`<option value="${p.id}" ${p.id===atual?'selected':''}>${p.n}</option>`});$('#sel-tela').innerHTML=o+'</optgroup>'}
 function andar(raiz=tela){raiz.querySelectorAll('.cota[data-at]').forEach(c=>{const at=c.dataset.at;if(!mov()){c.style.transition='none';c.querySelectorAll('.feito,.marco').forEach(e=>e.style.transition='none')}requestAnimationFrame(()=>requestAnimationFrame(()=>c.style.setProperty('--at',at)))})}
-function ir(id,focar=true){const p=P.find(x=>x.id===id)||P.find(x=>x.id==='nao-encontrada');atual=p.id;fechar(false);bandeja.classList.remove('vis');tela.innerHTML=p.html();$('#notas-l').innerHTML=p.notas.map(([t,x])=>`<li><b>${t}.</b> ${x}</li>`).join('');indice();andar();if(p.id==='revisao')mostrarFila(false);if(p.id==='landing')lpLigar();if(p.id==='cadastro'){cad={p:0,d:{plano:'equipe'},dir:1};cadRender(false)}if(p.id==='termos')termosLigar();if(p.id==='carregando')carregar();$('#anuncio').textContent=p.n;if(focar){const h=$('#titulo');h&&h.focus({preventScroll:false})}window.scrollTo(0,0);try{history.replaceState(null,'','#'+p.id)}catch(e){}}
+function ir(id,focar=true){const p=P.find(x=>x.id===id)||P.find(x=>x.id==='nao-encontrada');atual=p.id;fechar(false);bandeja.classList.remove('vis');tela.innerHTML=p.html();$('#notas-l').innerHTML=p.notas.map(([t,x])=>`<li><b>${t}.</b> ${x}</li>`).join('');indice();andar();rotularTabelas();if(p.id==='revisao')mostrarFila(false);if(p.id==='landing')lpLigar();if(p.id==='cadastro'){cad={p:0,d:{plano:'equipe'},dir:1};cadRender(false)}if(p.id==='termos')termosLigar();if(p.id==='carregando')carregar();$('#anuncio').textContent=p.n;if(focar){const h=$('#titulo');h&&h.focus({preventScroll:false})}window.scrollTo(0,0);try{history.replaceState(null,'','#'+p.id)}catch(e){}}
 function digitar(){const el=$('#digita'),txt=el.getAttribute('aria-label'),refs=[...document.querySelectorAll('.demo .ref')];if(!mov()){el.textContent=txt;refs.forEach(r=>r.classList.add('vis'));return}let i=0;el.innerHTML='<span class="cursor"></span>';const t=setInterval(()=>{if(atual!=='landing')return clearInterval(t);i++;el.innerHTML=txt.slice(0,i)+'<span class="cursor"></span>';if(i>=txt.length){clearInterval(t);setTimeout(()=>{el.textContent=txt;refs.forEach((r,k)=>setTimeout(()=>r.classList.add('vis'),k*160))},350)}},28)}
 function aviso(msg,desfazer){document.querySelector('.aviso-r')?.remove();const t=document.createElement('div');t.className='aviso-r';t.setAttribute('role','status');t.innerHTML=`<span>${msg}</span>${desfazer?'<button data-a="desfazer">Desfazer</button>':''}`;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)}
 function abrir(b){origem=b;const d=b.dataset;painel.hidden=false;painel.innerHTML=`<header><div><p class="fonte">${d.c?'Obra '+d.c:'Fornecedor'}</p><h2 id="painel-t" tabindex="-1">${d.n}</h2></div><button class="btn s" data-a="fechar" aria-label="Fechar detalhes">${ic('x')}</button></header>${d.v?`<dl class="numeros" style="grid-template-columns:1fr 1fr"><div><dd>R$ ${(+d.v).toLocaleString('pt-BR')} mi</dd><dt>custo final</dt></div><div><dd>${+d.m?Math.round(d.v*1e6/d.m).toLocaleString('pt-BR'):'–'}</dd><dt>reais por m²</dt></div></dl><section style="display:grid;gap:12px"><h3 style="font-size:15px">Para onde foi o dinheiro</h3>${[['Fundação',22],['Estrutura',51],['Acabamento',27]].map(([e,v])=>`<div style="display:grid;gap:6px"><div style="display:flex;justify-content:space-between"><span>${e}</span><strong>${v}%</strong></div><div class="barra"><i style="--v:${v}%"></i></div></div>`).join('')}</section><button class="btn p">Usar como referência</button>`:`<p>Último preço enviado há 4 meses.</p><button class="btn p">Pedir cotação nova</button>`}`;requestAnimationFrame(()=>{painel.classList.add('aberto');setTimeout(()=>$('#painel-t').focus(),mov()?300:0)})}
@@ -885,7 +971,7 @@ function decidir(d){const l=fila[posFila];if(!l)return;posFila++;const feitas=36
 function analisar(){const b=$('#b-an');b.setAttribute('aria-busy','true');b.textContent='Procurando…';$('#res').innerHTML=`<div class="folha pad" style="display:grid;gap:12px" aria-label="Carregando"><div class="esq" style="width:35%"></div><div class="esq"></div><div class="esq" style="width:70%"></div></div>`;setTimeout(()=>{b.removeAttribute('aria-busy');b.textContent='Procurar de novo';const tp=$('#trilho-p');tp.querySelector('.cota').dataset.at=2;const c=tp.querySelector('.cota');[...c.querySelectorAll('li')].forEach((li,i)=>{li.className=i<2?'ok':'';i===2?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current')});c.style.setProperty('--at',2);$('#titulo').textContent='Achamos 3 obras parecidas. Faltam 2 dados do cliente.';$('#res').innerHTML=`<section class="folha pad" style="display:grid;gap:14px"><h2 class="secao-t" style="margin:0">O que perguntar ao cliente</h2><div class="campo"><label for="lc1">Qual a capacidade da ponte rolante?</label><input class="in" id="lc1" placeholder="Por exemplo, 10 toneladas"></div><div class="campo"><label for="lc2">Qual o tipo de solo?</label><select class="in" id="lc2"><option>Ainda não sei</option><option>Argiloso</option><option>Arenoso</option><option>Rochoso</option></select><small>Muda a fundação. Sem isso, usamos a do galpão de Betim.</small></div></section><section style="margin-top:24px"><h2 class="secao-t">Obras parecidas <span>3</span></h2><div class="folha pad">${[['Galpão em Betim, 2023',92,'1.450 m², estrutura metálica, R$ 3,1 mi'],['Centro de distribuição em Sarzedo, 2024',85,'2.100 m², piso industrial, R$ 4,6 mi'],['Pavilhão em Contagem, 2023',71,'980 m², mesma cidade, R$ 2,2 mi']].map(([n,v,d],k)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;${k?'border-top:1px solid var(--linha)':''}"><strong>${n}</strong><span><strong>${v}%</strong> parecida</span><div class="barra" style="grid-column:1/-1;height:6px" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="Quanto ${n} é parecida"><i style="--v:${v}%"></i></div><span class="fonte">${d}</span></div>`).join('')}</div><div class="acoes"><button class="btn p" data-ir="orcamento">Montar orçamento com essas 3</button><button class="link">Escolher outras obras</button></div></section>`;$('#titulo').focus()},mov()?1100:20)}
 function lote(){const d=$('#dlg');d.innerHTML=`<form method="dialog" style="display:grid;gap:16px"><h2 id="dlg-t" style="font-stretch:110%;font-size:21px">Aprovar 11 linhas de uma vez?</h2><p>A linha 14 tem alerta e fica de fora. Você pode incluí-la se escrever o motivo.</p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="inc" style="width:18px;height:18px;accent-color:var(--pet)"> Incluir a linha 14</label><div class="campo" id="jw" hidden><label for="js">Por que aprovar a linha 14?</label><textarea class="in" id="js" rows="2"></textarea></div><div class="acoes" style="justify-content:flex-end;margin:0"><button class="btn" value="n">Cancelar</button><button class="btn p" value="s" id="ok-l">Aprovar 11 linhas</button></div></form>`;d.querySelector('#inc').onchange=e=>{d.querySelector('#jw').hidden=!e.target.checked;d.querySelector('#ok-l').textContent='Aprovar '+(e.target.checked?12:11)+' linhas'};d.onclose=()=>{if(d.returnValue==='s'){posFila=fila.length;$('#prog').style.setProperty('--v','100%');$('#prog-t').textContent='48 de 48';mostrarFila();aviso('11 linhas aprovadas',1)}};d.showModal()}
 document.addEventListener('click',e=>{const rl=e.target.closest('[data-rola]');if(rl){const al=document.getElementById(rl.dataset.rola);al&&al.scrollIntoView({behavior:mov()?'smooth':'auto'});return}const a=e.target.closest('[data-ir]');if(a){e.preventDefault();ir(a.dataset.ir);return}const b=e.target.closest('[data-a]');if(!b)return;const t=b.dataset.a;
- if(t==='instalar'){if(inst.amb==='android')instPedido();else{const aj=$('#inst-ajuda');aj.hidden=!aj.hidden;b.setAttribute('aria-expanded',!aj.hidden)}}else if(t==='copiar'){b.textContent='Endereço copiado';aviso('Endereço copiado')}else if(t==='tentar'){b.disabled=true;b.classList.add('carregando-btn');b.innerHTML=logo+'Tentando…';setTimeout(()=>ir('inicio'),mov()?1100:50)}else if(t==='cad-volta'){cadGuardar();cad.p--;cad.dir=-1;cadRender()}else if(t==='cad-ir'){cadGuardar();cad.dir=-1;cad.p=+b.dataset.p;cadRender()}else if(t==='painel')abrir(b);else if(t==='fechar')fechar();else if(t==='lote')lote();else if(t==='dec')decidir(b.dataset.d);
+ if(t==='mais'){const f=$('#mais-f'),ab=f.hidden;f.hidden=!ab;b.setAttribute('aria-expanded',ab);if(ab)f.querySelector('button').focus();return}if(t==='instalar'){if(inst.amb==='android')instPedido();else{const aj=$('#inst-ajuda');aj.hidden=!aj.hidden;b.setAttribute('aria-expanded',!aj.hidden)}}else if(t==='copiar'){b.textContent='Endereço copiado';aviso('Endereço copiado')}else if(t==='tentar'){b.disabled=true;b.classList.add('carregando-btn');b.innerHTML=logo+'Tentando…';setTimeout(()=>ir('inicio'),mov()?1100:50)}else if(t==='cad-volta'){cadGuardar();cad.p--;cad.dir=-1;cadRender()}else if(t==='cad-ir'){cadGuardar();cad.dir=-1;cad.p=+b.dataset.p;cadRender()}else if(t==='painel')abrir(b);else if(t==='fechar')fechar();else if(t==='lote')lote();else if(t==='dec')decidir(b.dataset.d);
  else if(t==='origem'){document.querySelectorAll('tr[aria-selected]').forEach(r=>r.removeAttribute('aria-selected'));b.setAttribute('aria-selected','true');$('#origem').innerHTML=`<h2>${b.dataset.n}</h2>${b.dataset.f?`<p>Preço tirado de <button class="link">${b.dataset.f}</button>.</p><p class="fonte">Referência histórica. A engenharia valida antes do envio.</p>`:`<p>Ainda sem preço. Nenhuma obra parecida tem esse item com valor lido.</p>`}`}
  else if(t==='fpreco'){$('#fp').focus()}
  else if(t==='importar'){const i=$('#imp');i.hidden=!i.hidden;b.setAttribute('aria-expanded',!i.hidden);if(!i.hidden)i.querySelector('input').focus()}
@@ -894,7 +980,8 @@ document.addEventListener('click',e=>{const rl=e.target.closest('[data-rola]');i
 document.addEventListener('submit',e=>{if(e.target.id==='cad-f'){e.preventDefault();if(!cadValidar())return;cadGuardar();if(cad.p===4){const bt=$('#cad-ok');bt.disabled=true;bt.classList.add('carregando-btn');bt.innerHTML=logo+'Criando conta…';setTimeout(cadSucesso,mov()?1000:50);return}cad.p++;cad.dir=1;cadRender();return}const f=e.target.dataset.f;if(!f||e.target.method==='dialog')return;e.preventDefault();if(f==='analisar')analisar();if(f==='salvar')aviso('Dados da empresa salvos');if(f==='login'){const em=$('#em'),se=$('#se'),okE=/.+@.+\..+/.test(em.value),okS=!!se.value;em.setAttribute('aria-invalid',!okE);$('#em-e').hidden=okE;se.setAttribute('aria-invalid',!okS);$('#se-e').hidden=okS;const r=!okE?em:!okS?se:null;if(r){r.focus();tremer(r)}else{const bt=$('#b-entrar');bt.disabled=true;bt.classList.add('carregando-btn');bt.innerHTML=logo+'Entrando…';setTimeout(()=>ir('carregando'),mov()?900:100)}}});
 document.addEventListener('change',e=>{if(e.target.name==='amb'){inst.amb=e.target.value;inst.aceito=false;ir('instalar',false);document.querySelector('[name=amb][value='+inst.amb+']').focus();return}if(e.target.dataset.a==='sel'){const n=document.querySelectorAll('[data-a=sel]:checked').length;$('#bandeja-t').textContent=n===1?'1 obra escolhida. Escolha mais uma.':n+' obras escolhidas';const vis=n>=2;bandeja.classList.toggle('vis',vis);bandeja.setAttribute('aria-hidden',!vis);bandeja.querySelector('button').tabIndex=vis?0:-1;if(n)$('#anuncio').textContent=$('#bandeja-t').textContent}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.a==='forca'){const v=t.value,s=(v.length>=8)+/[A-Z]/.test(v)+/\d/.test(v)+/[^A-Za-z0-9]/.test(v);const cor=['var(--perigo)','var(--alerta)','var(--sinal)','var(--ok)'][Math.max(0,s-1)];document.querySelectorAll('.forca i').forEach((i,k)=>i.style.background=k<s?cor:'');($('#'+t.id+'-d')||{}).textContent=['Use 8 ou mais caracteres.','Fraca. Junte letras maiúsculas e números.','Média. Falta um número ou um símbolo.','Boa. Um símbolo deixa melhor.','Forte.'][s]}if(t.dataset.a==='cep'&&t.value.replace(/\D/g,'').length===8&&!$('#c-logradouro').value){[['logradouro','Avenida João César de Oliveira'],['bairro','Eldorado'],['cidade','Contagem']].forEach(([k,v])=>{const i=$('#c-'+k);i.value=v;if(mov())i.animate([{background:'var(--sinal-claro)'},{background:'var(--folha)'}],{duration:900})});$('#anuncio').textContent='Endereço preenchido pelo CEP'}if(t.dataset.a==='filtrar'){const q=t.value.toLowerCase();document.querySelectorAll('.grupo tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q))}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){fechar();return}if(atual==='revisao'&&e.target.closest&&e.target.closest('#foco')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){const k=e.key.toLowerCase();if(k==='a'&&!(fila[posFila]||[])[4])decidir('aprovada');if(k==='c')decidir('corrigida');if(k==='r')decidir('rejeitada')}if(e.target.dataset&&e.target.dataset.a==='origem'&&e.key==='Enter')e.target.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const mf=$('#mais-f');if(mf&&!mf.hidden){mf.hidden=true;const mb=$('[data-a=mais]');mb.setAttribute('aria-expanded','false');mb.focus();return}}if(e.key==='Escape'&&!painel.hidden){fechar();return}if(atual==='revisao'&&e.target.closest&&e.target.closest('#foco')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){const k=e.key.toLowerCase();if(k==='a'&&!(fila[posFila]||[])[4])decidir('aprovada');if(k==='c')decidir('corrigida');if(k==='r')decidir('rejeitada')}if(e.target.dataset&&e.target.dataset.a==='origem'&&e.key==='Enter')e.target.click()});
+$('#sel-tela').onchange=e=>ir(e.target.value);
 $('#t-escuro').onchange=e=>{e.target.checked?document.documentElement.dataset.tema='escuro':delete document.documentElement.dataset.tema};
 $('#t-mov').onchange=e=>{e.target.checked?document.documentElement.dataset.mov='reduzido':delete document.documentElement.dataset.mov};
 $('#t-notas').onclick=e=>{const n=$('#notas');n.hidden=!n.hidden;e.target.setAttribute('aria-expanded',!n.hidden)};
