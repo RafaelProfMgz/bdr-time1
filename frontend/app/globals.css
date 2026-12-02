@@ -716,3 +716,12 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Caixa do pedido no Projetar: prancheta com quadriculado bem leve (o momento da tela). */
+.campo-prancheta {
+  background-image:
+    linear-gradient(to right, var(--grade) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grade) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
