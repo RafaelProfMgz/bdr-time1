@@ -289,4 +289,4 @@ A tabela vive em `lib/rotas.ts` (`REDIRECTS_LEGADOS`) e `next.config.ts` a conso
 
 ### 12.4 Menu
 
-Menu lateral: botão primário **Novo orçamento** fixo no topo; grupo Trabalho (Início, Planejar, Orçamentos) e grupo Acervo (Obras, Fornecedores, Tabela de preços, Revisão em lote); Configurações no rodapé, junto do usuário. No celular, a barra inferior tem Início, Planejar, Orçamentos, Obras e **Mais** (Fornecedores, Tabela de preços, Revisão em lote, Configurações). A fonte dos itens é `lib/navegacao.ts`.
+Trilho lateral noite (248 px, recolhível a 76 px, preferência guardada no aparelho): logo, busca com Ctrl/⌘ K (paleta de comandos), botão sinal **Novo orçamento** (abre o Planejar), grupo Trabalho (Início, Orçamentos) e grupo Acervo (Obras, Fornecedores, Tabela de preços, Revisão em lote, com contador de pendências); Configurações e o usuário no rodapé. No celular, barra superior com logo e busca, e barra inferior com Início, **Novo**, Orçamentos, Revisão e **Mais** (Obras, Fornecedores, Tabela de preços, Configurações). Os itens vêm de `lib/navegacao.ts`; a montagem dos grupos fica em `components/AppShell.tsx`.
