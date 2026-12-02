@@ -3,7 +3,9 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Cabecalho, Carregando } from "@/components/historico/comum";
+import { Carregando } from "@/components/historico/comum";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { ProgressoDaAba } from "@/components/revisao/comum";
 import { Alerta, botao, campo, card } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
@@ -61,9 +63,9 @@ function Fila() {
   return (
     <>
       <title>Revisão em lote | TRAÇO</title>
-      <Cabecalho
+      <FraseGuia
         titulo="Revisão em lote"
-        descricao="Abas de planilhas com linhas pendentes. Confira as linhas com alerta e uma amostra das demais e aprove a aba inteira: só então os valores entram no Planejar."
+        texto="Abas de planilhas com linhas pendentes. Confira as linhas com alerta e uma amostra das demais e aprove a aba inteira: só então os valores entram no Planejar."
       />
 
       <form role="search" className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => {
@@ -110,9 +112,9 @@ function Fila() {
             </div>
           </dl>
           <TabelaRolavel rotulo="Abas com linhas pendentes de revisão">
-            <table className="w-full min-w-[46rem] text-left text-sm">
+            <table className="tabela-cartoes w-full min-w-[46rem] text-left text-sm max-[759px]:min-w-0">
               <caption className="sr-only">Abas com linhas pendentes de revisão</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Arquivo</th>
                   <th scope="col" className="h-10 px-3 font-medium">Aba</th>
@@ -125,14 +127,14 @@ function Fila() {
               <tbody>
                 {dados.itens.map((a) => (
                   <tr key={`${a.documento_id}-${a.aba}`} className="border-t border-border align-top">
-                    <td className="px-3 py-1.5 font-mono text-xs">{a.nome_arquivo}</td>
-                    <td className="px-3 py-1.5 font-medium">{a.aba}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{a.pendentes}</td>
-                    <td className={`px-3 py-1.5 text-right tabular-nums ${a.com_alerta ? "font-medium text-warning" : ""}`}>{a.com_alerta}</td>
-                    <td className="px-3 py-1.5">
-                      <ProgressoDaAba revisadas={a.aprovados + a.corrigidos + a.rejeitados} total={a.total} />
+                    <td data-label="Arquivo" className="px-3 py-1.5 font-mono text-xs break-all">{a.nome_arquivo}</td>
+                    <td data-label="Aba" className="px-3 py-1.5 font-medium">{a.aba}</td>
+                    <td data-label="Pendentes" className="px-3 py-1.5 text-right tabular-nums">{a.pendentes}</td>
+                    <td data-label="Com alerta" className={`px-3 py-1.5 text-right tabular-nums ${a.com_alerta ? "font-medium text-warning" : ""}`}>{a.com_alerta}</td>
+                    <td data-label="Revisão" className="px-3 py-1.5">
+                      <ProgressoDaAba revisadas={a.aprovados + a.corrigidos + a.rejeitados} total={a.total} rotulo={`Linhas revisadas na aba ${a.aba}`} />
                     </td>
-                    <td className="px-3 py-1.5 text-right">
+                    <td className="px-3 py-1.5 text-right max-[759px]:text-left">
                       <Link href={enderecoDaAba(a.documento_id, a.aba)} scroll={false} aria-label={`Revisar a aba ${a.aba} de ${a.nome_arquivo}`} className={botao.pequeno}>
                         Revisar
                       </Link>
@@ -161,16 +163,3 @@ function Fila() {
   );
 }
 
-function ProgressoDaAba({ revisadas, total }: { revisadas: number; total: number }) {
-  const percentual = total > 0 ? Math.round((revisadas / total) * 100) : 0;
-  return (
-    <div className="flex items-center gap-2">
-      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
-        <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${percentual}%` }} />
-      </div>
-      <span className="text-xs tabular-nums text-muted">
-        {revisadas} de {total}
-      </span>
-    </div>
-  );
-}
