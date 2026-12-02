@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { card } from "@/components/ui";
+import { BarraDeLeitura, IndiceDeTermos } from "./IndiceDeTermos";
 import { SECOES_TERMOS, TERMOS_DATA, TERMOS_VERSAO } from "@/lib/termos";
 
 export const metadata: Metadata = {
@@ -11,7 +12,11 @@ export const metadata: Metadata = {
 
 export default function Termos() {
   return (
-    <main className="flex flex-1 justify-center p-4 py-10">
+    <main className="flex flex-1 justify-center gap-10 p-4 py-10">
+      <BarraDeLeitura />
+      <aside className="sticky top-6 hidden w-64 shrink-0 self-start lg:block">
+        <IndiceDeTermos titulos={SECOES_TERMOS.map((s) => s.titulo)} />
+      </aside>
       <article className={`${card} w-full max-w-3xl p-6 sm:p-10`}>
         <Link href="/" aria-label="TRAÇO, ir para a página inicial">
           <Logo />
@@ -24,7 +29,7 @@ export default function Termos() {
           Modelo genérico para o MVP. Antes do uso comercial, o texto deve ser revisado pelo jurídico.
         </p>
 
-        <nav aria-label="Seções dos termos" className="mt-8">
+        <nav aria-label="Seções dos termos" className="mt-8 lg:hidden">
           <ol className="grid gap-1 text-sm sm:grid-cols-2">
             {SECOES_TERMOS.map((s, i) => (
               <li key={s.titulo}>

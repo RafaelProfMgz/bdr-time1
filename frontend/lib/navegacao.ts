@@ -1,13 +1,11 @@
-import { Building2, Library, Package, Tags, Warehouse, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardCheck, FileText, Home, MessageSquareText, Package, Tags, type LucideIcon } from "lucide-react";
 
 export type ItemNavegacao = { href: string; rotulo: string; curto: string; icone: LucideIcon };
 
-/** Telas do acervo: na barra lateral como grupo; no celular, atalho único para /acervo. */
-export const ACERVO: ItemNavegacao[] = [
-  { href: "/obras", rotulo: "Obras", curto: "Obras", icone: Building2 },
-  { href: "/armazens", rotulo: "Armazéns", curto: "Armazéns", icone: Warehouse },
-  { href: "/fornecedores", rotulo: "Fornecedores", curto: "Fornecedores", icone: Package },
-  { href: "/precos", rotulo: "Tabela de preços", curto: "Preços", icone: Tags },
-];
-
-export const ACERVO_CELULAR: ItemNavegacao = { href: "/acervo", rotulo: "Acervo", curto: "Acervo", icone: Library };
+export const INICIO: ItemNavegacao = { href: "/dashboard", rotulo: "Início", curto: "Início", icone: Home };
+export const PLANEJAR: ItemNavegacao = { href: "/projetar", rotulo: "Planejar", curto: "Planejar", icone: MessageSquareText };
+export const ORCAMENTOS: ItemNavegacao = { href: "/historicos", rotulo: "Orçamentos", curto: "Orçamentos", icone: FileText };
+export const OBRAS: ItemNavegacao = { href: "/obras", rotulo: "Obras", curto: "Obras", icone: Building2 };
+export const FORNECEDORES: ItemNavegacao = { href: "/fornecedores", rotulo: "Fornecedores", curto: "Fornecedores", icone: Package };
+export const PRECOS: ItemNavegacao = { href: "/precos", rotulo: "Tabela de preços", curto: "Preços", icone: Tags };
+export const REVISAO: ItemNavegacao = { href: "/revisao", rotulo: "Revisão em lote", curto: "Revisão", icone: ClipboardCheck };

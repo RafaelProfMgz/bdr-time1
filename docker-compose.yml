@@ -1,26 +1,26 @@
-# Ambiente local do backend: Postgres, Meilisearch, MinIO (S3), ElasticMQ (SQS), API, worker e indexador.
+# Ambiente local do backend: Postgres, Meilisearch, MinIO (S3), ElasticMQ (SQS), API NestJS, worker,
+# indexador do Meilisearch e os serviços Python privados (similaridade e processamento).
 # Uso: docker compose up --build  ->  API em http://localhost:8000/docs
 # O frontend roda fora do Docker (cd frontend && npm run dev) e vai para a Vercel.
-# Firebase: FIREBASE_PROJECT_ID e FIREBASE_CREDENTIALS_JSON vêm de backend/.env (ignorado pelo git).
-# Os demais valores abaixo têm precedência sobre o backend/.env.
+# O Compose carrega docker-compose.override.yml no ambiente local para usar o emulador do Firebase Auth.
+# Portas do host: os padrões abaixo; para trocar (porta ocupada por outro projeto), copie
+# .env.example para .env na raiz e ajuste. Dentro da rede do Compose as portas não mudam.
+
+# Nome fixo: os volumes ficam traco-time_* mesmo se o repositório for clonado em outra pasta.
+name: traco-time
 
 x-backend: &backend
   image: traco-backend-local
   build: ./backend
-  env_file:
-    - path: ./backend/.env
-      required: false
+  init: true
 
 x-backend-env: &backend-env
   APP_ENV: local
-  LOG_LEVEL: INFO
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
   DB_HOST: postgres
   DB_PORT: "5432"
   DB_NAME: traco
-  DB_USER: traco
-  DB_PASSWORD: traco_local
-  # Usuário do app em runtime (sujeito ao RLS). As migrações usam DB_USER, o dono.
+  # Papel do app em runtime (sujeito ao RLS). As migrações usam o dono, traco; o indexador, traco_indexador.
   DB_APP_USER: traco_app
   DB_APP_PASSWORD: traco_app_local
   AWS_REGION: us-east-1
@@ -28,14 +28,13 @@ x-backend-env: &backend-env
   AWS_SECRET_ACCESS_KEY: minio_local_secret
   S3_BUCKET: traco-documentos
   S3_ENDPOINT_URL: http://minio:9000
-  S3_ENDPOINT_PUBLICO: http://localhost:9000  # URLs assinadas abertas pelo navegador
+  S3_ENDPOINT_PUBLICO: http://localhost:${PORTA_MINIO:-9000}  # URLs assinadas abertas pelo navegador
   SQS_QUEUE_URL: http://elasticmq:9324/000000000000/traco-extracao
   SQS_ENDPOINT_URL: http://elasticmq:9324
-  JWT_SECRET: troque-isto-em-ambiente-local
   MEILI_URL: http://meilisearch:7700
   MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
-  WHISPER_MODEL: ${WHISPER_MODEL:-base}
-  WHISPER_DIR: /var/cache/whisper
+  SIMILARIDADE_URL: http://similaridade:8001
+  PROCESSAMENTO_URL: http://processamento:8002
 
 services:
   postgres:
@@ -44,7 +43,7 @@ services:
       POSTGRES_DB: traco
       POSTGRES_USER: traco
       POSTGRES_PASSWORD: traco_local
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${PORTA_POSTGRES:-5432}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U traco -d traco"]
@@ -58,7 +57,7 @@ services:
     environment:
       MINIO_ROOT_USER: minio_local
       MINIO_ROOT_PASSWORD: minio_local_secret
-    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    ports: ["127.0.0.1:${PORTA_MINIO:-9000}:9000", "127.0.0.1:${PORTA_MINIO_CONSOLE:-9001}:9001"]
     volumes: [miniodata:/data]
 
   minio-init:
@@ -81,7 +80,7 @@ services:
 
   elasticmq:
     image: softwaremill/elasticmq-native:latest
-    ports: ["127.0.0.1:9324:9324", "127.0.0.1:9325:9325"]
+    ports: ["127.0.0.1:${PORTA_ELASTICMQ:-9324}:9324", "127.0.0.1:${PORTA_ELASTICMQ_CONSOLE:-9325}:9325"]
     volumes:
       - ./backend/docker/elasticmq.conf:/opt/elasticmq.conf:ro
 
@@ -105,7 +104,7 @@ services:
         fi
         export MEILI_MASTER_KEY="$$(cat "$$arquivo")"
         exec /bin/meilisearch
-    ports: ["127.0.0.1:7700:7700"]
+    ports: ["127.0.0.1:${PORTA_MEILI:-7700}:7700"]
     volumes:
       - meilidata:/meili_data
       - meili-master:/run/meili-master
@@ -116,58 +115,99 @@ services:
       retries: 10
 
   meili-init:
-    <<: *backend
+    image: node:22-bookworm-slim
     user: "0:0"
-    command: ["python", "-m", "app.meili_local"]
-    environment: *backend-env
-    healthcheck: { disable: true }
+    command: ["node", "/meili-local.mjs"]
+    environment:
+      MEILI_URL: http://meilisearch:7700
+      MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
     volumes:
+      - ./scripts/meili-local.mjs:/meili-local.mjs:ro
       - meili-master:/run/meili-master:ro
       - meili-busca:/run/meili-busca
       - meili-indexacao:/run/meili-indexacao
     depends_on:
-      migrate: { condition: service_completed_successfully }
       meilisearch: { condition: service_healthy }
 
   migrate:
-    <<: *backend
-    command: ["alembic", "upgrade", "head"]
-    environment: *backend-env
-    healthcheck: { disable: true }
+    image: traco-migrate-local
+    build:
+      context: ./backend
+      dockerfile: prisma/Dockerfile
+    init: true
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: traco
+      DB_USER: traco
+      DB_PASSWORD: traco_local
+      # Papéis do app em runtime (0_base) e do indexador (2_papel_indexador): a migração os cria e o serviço define a senha.
+      DB_APP_USER: traco_app
+      DB_APP_PASSWORD: traco_app_local
+      DB_INDEXADOR_PASSWORD: traco_indexador_local
     depends_on:
       postgres: { condition: service_healthy }
 
   api:
     <<: *backend
     environment: *backend-env
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:${PORTA_API:-8000}:8000"]
     volumes:
       - meili-busca:/run/traco-meili:ro
-      - whisper-modelos:/var/cache/whisper
     depends_on:
+      migrate: { condition: service_completed_successfully }
       meili-init: { condition: service_completed_successfully }
       minio-init: { condition: service_completed_successfully }
       elasticmq: { condition: service_started }
+      similaridade: { condition: service_started }
+      processamento: { condition: service_started }
 
   worker:
     <<: *backend
-    command: ["python", "-m", "app.worker"]
+    command: ["node", "dist/src/worker/main.js"]
     restart: unless-stopped
-    environment: *backend-env
+    stop_grace_period: 30s
     healthcheck: { disable: true }  # o HEALTHCHECK da imagem é da API (porta 8000)
+    environment:
+      <<: *backend-env
+      WORKER_NEST_ATIVO: ${WORKER_NEST_ATIVO:-true}
     depends_on:
       migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
       elasticmq: { condition: service_started }
+      processamento: { condition: service_started }
 
-  indexador-busca:
-    <<: *backend
-    command: ["python", "-m", "app.indexador_busca"]
+  indexador:
+    build: ./indexador
+    image: traco-indexador-local
+    init: true
+    command: ["--intervalo", "5"]
     restart: unless-stopped
-    environment: *backend-env
+    stop_grace_period: 30s
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: traco
+      DB_USER: traco_indexador
+      DB_PASSWORD: traco_indexador_local
+      MEILI_URL: http://meilisearch:7700
+      MEILI_INDEX: ${MEILI_INDEX:-traco_itens}
     volumes: [meili-indexacao:/run/traco-meili:ro]
-    healthcheck: { disable: true }
     depends_on:
+      migrate: { condition: service_completed_successfully }
       meili-init: { condition: service_completed_successfully }
+
+  similaridade:
+    build: ./workers/similaridade
+    init: true
+    restart: unless-stopped
+    expose: ["8001"]
+
+  processamento:
+    build: ./workers/processamento
+    init: true
+    restart: unless-stopped
+    expose: ["8002"]
 
 volumes:
   pgdata:
@@ -176,4 +216,3 @@ volumes:
   meili-master:
   meili-busca:
   meili-indexacao:
-  whisper-modelos:

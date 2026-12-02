@@ -10,9 +10,15 @@ Cada fase termina com testes. A próxima só começa depois que a anterior foi c
 |---|---|---|
 | 1 | Comando de seed + indexação completa | concluída (aguardando conferência) |
 | 2 | Índices de obras e orçamentos; orçamento salvo é indexado | concluída (aguardando conferência) |
-| 3 | Teste da busca relacional no front (Playwright) | pendente |
+| 3 | Teste da busca relacional no front (Playwright) | concluída |
 | 4 | Semelhança com scikit-learn no backend | concluída (aguardando conferência) |
-| 5 | Front usando o ranking do backend + teste de ponta a ponta | em andamento (falta o Playwright) |
+| 5 | Front usando o ranking do backend + teste de ponta a ponta | concluída |
+
+## Implementação após a migração — 01/12/2026
+
+Os resultados de novembro abaixo são históricos e não comprovam a execução da versão NestJS. Hoje `scripts/seed.sh` executa Prisma, `backend/src/comandos/importar-obra.ts` e o indexador Node com `--uma-vez --reindexar`; consulte o próprio script para os argumentos atuais. `indexador/` cobre os índices, e a API NestJS chama `workers/similaridade/` para o ranking privado. No ECS o indexador é agendado, portanto o tempo histórico de 1,9 s não é uma garantia atual.
+
+Continua pendente a conferência integrada de seed/indexação após a migração. A suíte Playwright roda só local (`npm run test:e2e` em `frontend/`), fora do GitHub Actions. O código implementado não confirma dados carregados, latência ou deploy em homologação. Nenhum teste foi executado nesta atualização documental.
 
 ## Fase 1: comando de seed e indexação completa
 
@@ -62,7 +68,7 @@ texto, 26 obras, 55 orçamentos). 94 testes no backend.
 - Testes: mesmo resultado do ranking atual do front para os mesmos dados.
 
 **Resultado (29/11/2026):** `POST /planejamento/semelhantes` (permissão `obra:ver`) em
-`app/services/semelhanca.py`, com o scikit-learn na mesma imagem do backend. Ajustes em relação
+`semelhanca.py`, com o scikit-learn na mesma imagem do backend (hoje em `workers/similaridade/`). Ajustes em relação
 ao desenho acima:
 - Fluxo: Meilisearch (`<índice>_obras`, filtro empresa + tipologia, devolve só `id`) →
   Postgres com RLS confere empresa e tipologia e traz os campos revisados → scikit-learn
@@ -79,7 +85,7 @@ rota no Postgres (só campos revisados, isolamento entre empresas, 422). 128 tes
 
 **Andamento (29/11/2026):** o Planejar chama `POST /planejamento/semelhantes` e o
 `lib/ranking.ts` foi removido; o front não baixa mais o acervo inteiro para ranquear. Typecheck,
-lint e build ok. O Playwright ainda não está instalado no front: o teste de ponta a ponta fica
+lint e build ok. O Playwright não estava instalado no front nesta data (hoje há `test:e2e`, `frontend/playwright.config.ts` e `frontend/e2e/`): o teste de ponta a ponta fica
 junto com a Fase 3. Teste local rodando o próprio `lib/servico.ts` no Node contra a API: o
 pedido digitado vira chaves no front, a API consulta o índice de obras (só ids) e devolve as obras
 ranqueadas com os itens carregados.

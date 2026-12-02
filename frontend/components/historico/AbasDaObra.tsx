@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { Carregando, Moeda, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
 import { Alerta, botao, campo, card, NaoIdentificado, Texto } from "@/components/ui";
 import { useConsultaAcervo } from "@/lib/acervo";
+import { rotas } from "@/lib/rotas";
 import { consultarAcervo } from "@/lib/api";
 import { formatarData } from "@/lib/formato";
 import type { ArmazemResumo, FonteOrcamento, PaginaOrcamento, PropostaDaObra } from "@/lib/historico";
+import { TabelaRolavel } from "@/components/TabelaRolavel";
 
 const POR_PAGINA = 100;
 
@@ -20,14 +22,14 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
   const comValor = lista.some((p) => p.venda !== null || p.custo_direto !== null);
   return (
     <div className="flex flex-col gap-3">
-      <div className={`${card} overflow-x-auto`}>
+      <TabelaRolavel rotulo="Propostas vinculadas à obra">
         <table className="w-full min-w-[72rem] text-left text-sm">
           <caption className="sr-only">Propostas vinculadas à obra</caption>
-          <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+          <thead className="bg-surface-muted text-xs text-muted">
             <tr>
               <th scope="col" className="h-10 px-3 font-medium">Proposta</th>
               <th scope="col" className="h-10 px-3 font-medium">Situação</th>
-              <th scope="col" className="h-10 px-3 font-medium">Categoria · Segmento · Tipo</th>
+              <th scope="col" className="h-10 px-3 font-medium">Categoria, segmento e tipo</th>
               <th scope="col" className="h-10 px-3 font-medium">Orçamentista</th>
               <th scope="col" className="h-10 px-3 text-right font-medium">Área (m²)</th>
               <th scope="col" className="h-10 px-3 text-right font-medium">Aço civil (kg)</th>
@@ -43,7 +45,7 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
               <tr key={p.id} className="border-t border-border align-top">
                 <td className="px-3 py-2">
                   <span className="font-medium">{p.codificacao ?? `${p.ano ?? ""}_${p.numero ?? ""}`}</span>
-                  {p.revisao ? <span className="text-xs text-muted"> · {p.revisao}</span> : null}
+                  {p.revisao ? <span className="text-xs text-muted">, {p.revisao}</span> : null}
                   <span className="block"><OrigemValor origem={p.origem} /></span>
                 </td>
                 <td className="px-3 py-2">
@@ -51,7 +53,7 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
                   <span className="block"><SeloRevisao status={p.status} /></span>
                 </td>
                 <td className="px-3 py-2">
-                  {[p.categoria, p.segmento, p.tipo].some(Boolean) ? [p.categoria, p.segmento, p.tipo].filter(Boolean).join(" · ") : <NaoIdentificado />}
+                  {[p.categoria, p.segmento, p.tipo].some(Boolean) ? [p.categoria, p.segmento, p.tipo].filter(Boolean).join(", ") : <NaoIdentificado />}
                 </td>
                 <td className="px-3 py-2"><Texto valor={p.orcamentista} /></td>
                 <td className="px-3 py-2 text-right"><Numero valor={p.area_m2} casas={casasPara(p.area_m2)} /></td>
@@ -65,7 +67,7 @@ export function PropostasDaObra({ empresa, obraId }: { empresa: string; obraId: 
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaRolavel>
       <p className="text-xs text-muted">
         Quantitativos da proposta como estão no Controle de Orçamentos (unidades declaradas na própria planilha).
       </p>
@@ -79,7 +81,7 @@ export function ArmazensDaObra({ armazens }: { armazens: ArmazemResumo[] }) {
     <ul className="grid gap-3 md:grid-cols-2">
       {armazens.map((a) => (
         <li key={a.id} className={`${card} p-4`}>
-          <Link href={`/armazens/${a.id}`} className="font-semibold text-primary hover:underline">
+          <Link href={rotas.obras({ aba: "armazens", id: a.id })} scroll={false} className="inline-flex min-h-10 items-center font-semibold text-primary hover:underline">
             {a.obra_referencia}
           </Link>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
@@ -191,10 +193,10 @@ export function PlanilhaOrcamento({
         <p className="text-sm text-muted">Nenhuma linha com esse filtro.</p>
       ) : (
         <>
-          <div className={`${card} max-h-[70vh] overflow-auto`}>
+          <TabelaRolavel rotulo="Planilha orçamentária da obra" rolagem="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[80rem] text-left text-sm">
               <caption className="sr-only">Planilha orçamentária da obra</caption>
-              <thead className="sticky top-0 z-10 bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="sticky top-0 z-10 bg-surface-muted text-xs text-muted">
                 <tr>
                   {!sienge ? <th scope="col" className="h-10 px-3 font-medium">Memorial de cálculo</th> : null}
                   <th scope="col" className="h-10 px-3 font-medium">Item</th>
@@ -275,10 +277,10 @@ export function PlanilhaOrcamento({
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaRolavel>
           {dados.itens[0] ? (
             <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <OrigemValor origem={{ ...dados.itens[0].origem, coluna: null }} /> e linhas seguintes ·
+              <OrigemValor origem={{ ...dados.itens[0].origem, coluna: null }} /> e linhas seguintes.
               <SeloRevisao status={dados.itens[0].status} />
               Itens até o 3º nível aparecem em destaque. Célula vazia na planilha fica em branco; quantidade ausente num
               insumo aparece como não identificado.

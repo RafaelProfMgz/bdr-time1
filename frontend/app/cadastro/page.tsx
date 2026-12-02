@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { BarrasCarregando } from "@/components/app/BarrasCarregando";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
 import { botao, campo } from "@/components/ui";
@@ -127,6 +128,7 @@ export default function Cadastro() {
   const [enviando, setEnviando] = useState(false);
   const [planos, setPlanos] = useState<PlanoDaEmpresa[] | "erro" | null>(null);
   const [tentativaPlanos, setTentativaPlanos] = useState(0);
+  const [direcao, setDirecao] = useState<"vai" | "volta" | null>(null);
   const primeiraRenderizacao = useRef(true);
 
   // Lê a sessão do cadastro após a navegação no cliente.
@@ -185,6 +187,11 @@ export default function Cadastro() {
     setErros((e) => ({ ...e, [campo]: undefined }));
   };
 
+  function irParaEtapa(alvo: Etapa) {
+    setDirecao(ETAPAS.findIndex(({ id }) => id === alvo) > indiceEtapa ? "vai" : "volta");
+    setEtapa(alvo);
+  }
+
   function conferir(alvo: Etapa): boolean {
     const encontrados = validarEtapa(alvo, { ...dados, plano: planoSelecionado?.codigo ?? "" }, completar);
     setErros(encontrados);
@@ -200,14 +207,14 @@ export default function Cadastro() {
     evento.preventDefault();
     setErroGeral(null);
     if (!conferir(etapa)) return;
-    if (seguinte) setEtapa(seguinte.id);
+    if (seguinte) irParaEtapa(seguinte.id);
     else void criarConta();
   }
 
   function voltar() {
     setErros({});
     setErroGeral(null);
-    if (anterior) setEtapa(anterior.id);
+    if (anterior) irParaEtapa(anterior.id);
   }
 
   async function criarConta() {
@@ -216,7 +223,7 @@ export default function Cadastro() {
     for (const { id } of ETAPAS) {
       const encontrados = validarEtapa(id, { ...dados, plano: planoSelecionado?.codigo ?? "" }, completar);
       if (Object.keys(encontrados).length) {
-        setEtapa(id);
+        irParaEtapa(id);
         setErros(encontrados);
         return;
       }
@@ -290,7 +297,7 @@ export default function Cadastro() {
     limparCadastroPendente();
     sair();
     setPendente(null);
-    setEtapa("usuario");
+    irParaEtapa("usuario");
   }
 
   if (pendente === undefined) {
@@ -332,7 +339,7 @@ export default function Cadastro() {
 
           <Progresso atual={indiceEtapa} />
 
-          <form onSubmit={avancar} noValidate className="mt-6 flex flex-col gap-5">
+          <form key={etapa} onSubmit={avancar} noValidate className={`mt-6 flex flex-col gap-5 ${direcao ? `cad-${direcao}` : ""}`}>
             <h2 ref={tituloEtapa} tabIndex={-1} className="text-base font-semibold outline-none">
               <span className="sr-only">Etapa {indiceEtapa + 1} de {ETAPAS.length}: </span>
               {atual.titulo}
@@ -444,7 +451,7 @@ export default function Cadastro() {
 
             {etapa === "termos" ? (
               <>
-                <Revisao dados={dados} nomePlano={planoSelecionado?.nome ?? dados.plano} pendente={pendente} irPara={(e) => { setErros({}); setEtapa(e); }} />
+                <Revisao dados={dados} nomePlano={planoSelecionado?.nome ?? dados.plano} pendente={pendente} irPara={(e) => { setErros({}); irParaEtapa(e); }} />
                 <div className="flex flex-col gap-1">
                   <div className="flex items-start gap-3">
                     <input
@@ -458,7 +465,7 @@ export default function Cadastro() {
                     />
                     <label htmlFor="campo-aceite" className="text-sm">
                       Li e concordo com os{" "}
-                      <Link href="/termos" target="_blank" className="font-medium text-primary underline underline-offset-2">
+                      <Link href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">
                         Termos de Uso<span className="sr-only"> (abre em nova aba)</span>
                       </Link>{" "}
                       do TRAÇO, em meu nome e em nome da empresa.
@@ -475,7 +482,7 @@ export default function Cadastro() {
               </p>
             ) : null}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">
+            <div data-acoes="" className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">
               {anterior ? (
                 <button type="button" onClick={voltar} disabled={enviando} className={botao.secundario}>
                   Voltar
@@ -483,7 +490,8 @@ export default function Cadastro() {
               ) : (
                 <Link href="/login" className={botao.fantasma}>Já tenho conta</Link>
               )}
-              <button type="submit" disabled={enviando} className={botao.primario}>
+              <button type="submit" disabled={enviando} aria-busy={enviando || undefined} className={botao.primario}>
+                {enviando ? <BarrasCarregando /> : null}
                 {seguinte ? `Continuar: ${seguinte.rotulo}` : enviando ? "Criando conta…" : "Criar conta"}
               </button>
             </div>
@@ -504,7 +512,9 @@ function Progresso({ atual }: { atual: number }) {
           const ativa = i === atual;
           return (
             <li key={id} aria-current={ativa ? "step" : undefined} className="flex flex-col gap-1.5">
-              <span aria-hidden="true" className={`h-1.5 rounded-full ${feita || ativa ? "bg-primary" : "bg-border"}`} />
+              <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
+                <span data-cheia={feita || ativa} className="etapa-enche" />
+              </span>
               <span className={`text-xs ${ativa ? "font-semibold text-foreground" : feita ? "text-foreground" : "text-muted"}`}>
                 {rotulo}
                 <span className="sr-only">{feita ? " (concluída)" : ativa ? " (atual)" : " (pendente)"}</span>

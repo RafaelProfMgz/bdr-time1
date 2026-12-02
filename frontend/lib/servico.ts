@@ -25,8 +25,10 @@ export class ErroPedido extends Error {
   }
 }
 
-export const FORMATOS_ACEITOS = [".pdf", ".xlsx", ".csv", ".txt", ".md"];
+export const FORMATOS_ACEITOS = [".pdf", ".xlsx", ".xls", ".xlsb", ".csv", ".txt", ".md"];
 export const TAMANHO_MAXIMO = 10 * 1024 * 1024;
+export const MAXIMO_ANEXOS = 3;
+const PEDIDO_NOS_ANEXOS = "Pedido nos anexos.";
 /** Quantas obras semelhantes têm os itens carregados para o quadro de materiais. */
 const MAXIMO_DETALHADAS = 30;
 
@@ -119,26 +121,29 @@ async function detalhar(empresa: string, id: string): Promise<Obra> {
   return obraDaApi(d, itensDaApi(d));
 }
 
-/** Texto do arquivo anexado ao pedido. A leitura (PDF, XLSX, CSV, TXT, MD) é feita na API. */
-export async function lerArquivoDoPedido(empresa: string, arquivo: File): Promise<string> {
+function validarAnexo(arquivo: File) {
   const ext = arquivo.name.slice(arquivo.name.lastIndexOf(".")).toLowerCase();
   if (!FORMATOS_ACEITOS.includes(ext)) {
-    throw new ErroPedido(`Formato ${ext || "desconhecido"} não aceito. Envie PDF, XLSX, CSV, TXT ou MD.`);
+    throw new ErroPedido(`Formato ${ext || "desconhecido"} não aceito. Envie PDF, XLSX, XLS, XLSB, CSV, TXT ou MD.`);
   }
   if (arquivo.size > TAMANHO_MAXIMO) {
     throw new ErroPedido("Arquivo maior que 10 MB. Envie um arquivo menor ou cole o texto.");
   }
+}
+
+/** Texto do arquivo anexado ao pedido. A leitura (PDF, XLSX, XLS, XLSB, CSV, TXT, MD) é feita na API. */
+export async function lerArquivoDoPedido(empresa: string, arquivo: File): Promise<string> {
+  validarAnexo(arquivo);
   const corpo = new FormData();
   corpo.append("arquivo", arquivo);
   const { texto } = await chamarApi<{ texto: string }>(empresa, "/pedidos/arquivo", "POST", corpo);
   return texto;
 }
 
-/** Converte o áudio gravado em texto. A transcrição roda no backend (o áudio não sai da BDR). */
+/** Converte em texto o WAV gravado (PCM, 16 kHz, 16 bits, mono). A API transcreve com o Amazon Transcribe e não guarda o áudio. */
 export async function transcreverAudio(empresa: string, audio: Blob): Promise<string> {
-  const tipo = audio.type.includes("ogg") ? "ogg" : audio.type.includes("mp4") ? "m4a" : "webm";
   const corpo = new FormData();
-  corpo.append("audio", audio, `pedido.${tipo}`);
+  corpo.append("audio", audio, "pedido.wav");
   const { texto } = await chamarApi<{ texto: string }>(empresa, "/pedidos/transcricao", "POST", corpo);
   return texto;
 }
@@ -173,10 +178,14 @@ async function perguntarAoAssistente(
   empresa: string,
   pedido: string,
   cidade: string | null,
+  anexos: File[],
 ): Promise<{ chaves: ChavesPedido; entendimento: string; resposta: string | null; semelhantes: ObraSemelhante[] }> {
-  const r = await chamarApi<RespostaDoAssistente>(empresa, "/planejamento/assistente", "POST", {
-    pergunta: pedido.slice(0, 2000),
-  });
+  const pergunta = pedido.slice(0, 2000);
+  const formulario = new FormData();
+  formulario.append("pergunta", pergunta);
+  for (const anexo of anexos) formulario.append("anexos", anexo);
+  const corpo = anexos.length ? formulario : { pergunta };
+  const r = await chamarApi<RespostaDoAssistente>(empresa, "/planejamento/assistente", "POST", corpo);
   return {
     entendimento: r.entendimento,
     resposta: r.resposta,
@@ -212,23 +221,28 @@ async function planejarSemIa(empresa: string, extracao: ReturnType<typeof extrai
   return buscarSemelhantes(empresa, extracao.chaves);
 }
 
-export async function planejar(empresa: string, pedido: string): Promise<ResultadoPlanejamento> {
+export async function planejar(empresa: string, pedido: string, anexos: File[] = []): Promise<ResultadoPlanejamento> {
   const inicio = performance.now();
   const texto = pedido.trim();
-  if (!texto) throw new ErroPedido("Descreva o pedido ou anexe um arquivo.");
+  if (!texto && !anexos.length) throw new ErroPedido("Descreva o pedido ou anexe um arquivo.");
+  if (anexos.length > MAXIMO_ANEXOS) throw new ErroPedido(`Envie no máximo ${MAXIMO_ANEXOS} anexos.`);
+  for (const anexo of anexos) validarAnexo(anexo);
 
-  const extracao = extrairChaves(texto);
+  let extracao = extrairChaves(texto);
   let chaves = extracao.chaves;
   let entendimento: string | null = null;
   let respostaIa: string | null = null;
   let semelhantes: ObraSemelhante[];
   try {
-    const ia = await perguntarAoAssistente(empresa, texto, extracao.chaves.cidade);
+    const ia = await perguntarAoAssistente(empresa, texto || PEDIDO_NOS_ANEXOS, extracao.chaves.cidade, anexos);
     ({ chaves, entendimento, semelhantes } = ia);
     respostaIa = ia.resposta;
   } catch (erro) {
     // IA fora do ar: segue com a extração local, a lista continua funcionando.
     if (!(erro instanceof ApiErro && erro.status === 503)) throw erro;
+    const conteudos = await Promise.all(anexos.map((anexo) => lerArquivoDoPedido(empresa, anexo)));
+    extracao = extrairChaves([texto, ...conteudos].filter(Boolean).join("\n\n"));
+    chaves = extracao.chaves;
     semelhantes = await planejarSemIa(empresa, extracao, lacunasDoPedido(extracao.chaves));
   }
   const lacunas = lacunasDoPedido(chaves);
@@ -238,7 +252,7 @@ export async function planejar(empresa: string, pedido: string): Promise<Resulta
   const porId = new Map(detalhadas.map((o) => [o.id, o]));
 
   return {
-    pedido: texto,
+    pedido: texto || `${PEDIDO_NOS_ANEXOS} ${anexos.map((anexo) => anexo.name).join(", ")}`,
     chaves,
     markdown: gerarMarkdown({ ...extracao, chaves }),
     lacunas,

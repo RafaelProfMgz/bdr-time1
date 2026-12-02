@@ -1,13 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AvisoPendentes, Cabecalho, Carregando, Moeda, Numero, OrigemValor, SeloRevisao, casasPara } from "@/components/historico/comum";
+import { FileSpreadsheet } from "lucide-react";
+import Link from "next/link";
+import { Search } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
+import {
+  AvisoPendentes, Carregando, Moeda, Numero, OrigemImportada, OrigemValor, SeloRevisao, casasPara,
+} from "@/components/historico/comum";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { DialogoImportar } from "@/components/historico/DialogoImportar";
+import { ImportarPrecos } from "@/components/historico/ImportarPrecos";
 import { PainelPreco } from "@/components/historico/PainelPreco";
 import { Alerta, botao, campo, card, Texto } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData } from "@/lib/formato";
 import type { PaginaPrecos, PrecoDetalhe } from "@/lib/historico";
+import { rotas } from "@/lib/rotas";
 
 const POR_PAGINA = 50;
 
@@ -19,7 +28,24 @@ const CATEGORIAS: Record<string, string> = {
   eletromecanica: "Eletromecânica",
 };
 
+function ImportarTabela({ primario = false }: { primario?: boolean }) {
+  return (
+    <Link href={rotas.precos({ importar: true })} scroll={false} className={primario ? botao.primario : botao.secundario}>
+      <FileSpreadsheet aria-hidden="true" className="size-4" />
+      Importar tabela de preços
+    </Link>
+  );
+}
+
 export default function Precos() {
+  return (
+    <Suspense fallback={<Carregando rotulo="Carregando preços…" />}>
+      <TabelaDePrecos />
+    </Suspense>
+  );
+}
+
+function TabelaDePrecos() {
   const empresa = empresaAtiva(useSessao());
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
@@ -64,56 +90,70 @@ export default function Precos() {
     return () => abortar.abort();
   }, [empresa, termo, categoria, pagina]);
 
+  const pendentes = dados ? dados.itens.filter((p) => p.status === "pendente").length : 0;
   const paginas = dados ? Math.ceil(dados.total / POR_PAGINA) : 0;
 
   return (
     <>
       <title>Tabela de preços | TRAÇO</title>
-      <Cabecalho
-        titulo="Tabela de preços"
-        descricao="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
+      <FraseGuia
+        titulo={
+          !dados || dados.total === 0 || termo || categoria
+            ? "Tabela de preços"
+            : pendentes > 0
+              ? "Há preços aguardando revisão."
+              : `${dados.total} ${dados.total === 1 ? "preço" : "preços"} na tabela.`
+        }
+        texto="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
+        acoes={empresa ? <ImportarTabela primario={!dados || dados.total === 0} /> : null}
       />
 
-      <form
-        className={`${card} grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPagina(0);
-          setTermo(busca.trim());
-        }}
-      >
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Buscar item ou centro de custo
-          <input
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Ex.: aço CA-50, carpinteiro, 601"
-            className={`${campo} h-10 font-normal`}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Categoria
-          <select
-            value={categoria}
-            onChange={(e) => {
-              setPagina(0);
-              setCategoria(e.target.value);
-            }}
-            className={`${campo} h-10 font-normal`}
-          >
-            <option value="">Todas</option>
-            {Object.entries(CATEGORIAS).map(([v, r]) => (
-              <option key={v} value={v}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={botao.secundario}>
-          Buscar
-        </button>
-      </form>
+      <div className="flex flex-col gap-3">
+        <form
+          role="search"
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setPagina(0);
+            setTermo(busca.trim());
+          }}
+        >
+          <label className="flex w-full flex-col gap-1 text-sm font-medium sm:max-w-md">
+            Buscar item ou centro de custo
+            <span className="relative">
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Ex.: aço CA-50, carpinteiro, 601"
+                className={`${campo} h-10 w-full pl-9 font-normal`}
+              />
+            </span>
+          </label>
+          <button type="submit" className={botao.secundario}>
+            Buscar
+          </button>
+        </form>
+        <div role="group" aria-label="Categoria" className="flex flex-wrap gap-1.5">
+          {[["", "Todas"], ...Object.entries(CATEGORIAS)].map(([valor, rotulo]) => (
+            <button
+              key={valor}
+              type="button"
+              aria-pressed={categoria === valor}
+              onClick={() => {
+                setPagina(0);
+                setCategoria(valor);
+              }}
+              className={`inline-flex min-h-10 items-center rounded-md border px-3 max-[759px]:min-h-11 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                categoria === valor ? "border-primary bg-primary-soft text-primary-text" : "border-border-input bg-surface hover:bg-surface-muted"
+              }`}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {!empresa ? null : erro ? (
         <Alerta tom="danger" titulo="Tabela de preços indisponível">
@@ -122,17 +162,24 @@ export default function Precos() {
       ) : !dados ? (
         <Carregando rotulo="Carregando preços…" />
       ) : dados.total === 0 ? (
-        <p className={`${card} p-6 text-muted`}>{termo || categoria ? "Nenhum preço com esses filtros." : "Nenhum preço importado nesta empresa."}</p>
+        termo || categoria ? (
+          <p className={`${card} p-6 text-muted`}>Nenhum preço com esses filtros.</p>
+        ) : (
+          <div className={`${card} flex flex-col items-start gap-3 p-6`}>
+            <p className="text-muted">Nenhum preço importado nesta empresa. Importe uma tabela de preços em CSV ou Excel.</p>
+            <ImportarTabela primario />
+          </div>
+        )
       ) : (
         <>
-          <AvisoPendentes quantidade={dados.itens.filter((p) => p.status === "pendente").length} />
+          <AvisoPendentes quantidade={pendentes} />
           <p aria-live="polite" className="text-sm text-muted">
             {dados.total} preços
           </p>
-          <div className={`${card} overflow-x-auto`}>
-            <table className="w-full min-w-[56rem] text-left text-sm">
+          <div className={`${card} overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
+            <table className="tabela-cartoes w-full text-left text-sm">
               <caption className="sr-only">Tabela de preços</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-sm text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Item</th>
                   <th scope="col" className="h-10 px-3 font-medium">Categoria</th>
@@ -146,12 +193,12 @@ export default function Precos() {
               <tbody>
                 {dados.itens.map((p, i) => (
                   <tr key={`${p.fonte}-${p.origem?.linha ?? i}-${p.descricao}-${p.vigente_desde ?? ""}`} className="border-t border-border align-top">
-                    <td className="px-3 py-1.5">
+                    <td data-label="Item" className="px-3 py-1.5">
                       {p.id !== null ? (
                         <button
                           type="button"
                           onClick={() => setAberto(p.id)}
-                          className="text-left font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="inline-flex min-h-6 items-center text-left font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           {p.descricao}
                         </button>
@@ -160,22 +207,24 @@ export default function Precos() {
                       )}
                       {p.unidade ? <span className="text-muted"> ({p.unidade})</span> : null}
                     </td>
-                    <td className="px-3 py-1.5"><Texto valor={p.categoria ? (CATEGORIAS[p.categoria] ?? p.categoria) : null} /></td>
-                    <td className="px-3 py-1.5 font-mono text-xs">{p.centro_custo_codigo ?? ""}</td>
-                    <td className="px-3 py-1.5 text-right"><Moeda valor={p.preco_unitario} /></td>
-                    <td className="px-3 py-1.5 text-right">
+                    <td data-label="Categoria" className="px-3 py-1.5"><Texto valor={p.categoria ? (CATEGORIAS[p.categoria] ?? p.categoria) : null} /></td>
+                    <td data-label="CC" className="px-3 py-1.5 font-mono text-xs">{p.centro_custo_codigo ?? ""}</td>
+                    <td data-label="Preço unitário" className="px-3 py-1.5 text-right"><Moeda valor={p.preco_unitario} /></td>
+                    <td data-label="Qtd no orçamento" className="px-3 py-1.5 text-right">
                       {p.fonte === "planilha" ? <Numero valor={p.quantidade} casas={casasPara(p.quantidade)} /> : null}
                     </td>
-                    <td className="px-3 py-1.5">
+                    <td data-label="Fonte" className="px-3 py-1.5">
                       {p.origem ? (
                         <OrigemValor origem={p.origem} />
+                      ) : p.importacao ? (
+                        <OrigemImportada origem={p.importacao} />
                       ) : (
                         <span className="text-xs text-muted">
-                          {p.fornecedor} · desde {p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}
+                          {p.fornecedor}, desde {p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-1.5">
+                    <td data-label="Revisão" className="px-3 py-1.5">
                       {p.status ? <SeloRevisao status={p.status} /> : <span className="text-xs text-muted">cadastro</span>}
                     </td>
                   </tr>
@@ -202,6 +251,14 @@ export default function Precos() {
           ) : null}
         </>
       )}
+      {empresa ? (
+        <DialogoImportar
+          titulo="Importar tabela de preços"
+          descricao="Escolha o tipo, envie a planilha, confira como cada valor foi lido, corrija o que for preciso e confirme. Nenhum preço entra na tabela antes da confirmação."
+        >
+          <ImportarPrecos key={empresa.id} empresa={empresa.id} />
+        </DialogoImportar>
+      ) : null}
       {empresa ? (
         <PainelPreco empresa={empresa.id} precoId={aberto} aoFechar={() => setAberto(null)} aoRevisar={aoRevisar} />
       ) : null}

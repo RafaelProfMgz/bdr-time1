@@ -1,0 +1,695 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "workers/similaridade/tests/legado/semelhanca_legado.py",
+  "descricao": "Conjunto com 32 candidatas para validar ordenação e corte após oito resultados.",
+  "pedido": {
+    "tipologia": "Armazém graneleiro",
+    "area": 3000,
+    "capacidade": 15000,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": "Radier",
+    "uf": "GO"
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Armazém sintético 00",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "MT",
+      "ano": null,
+      "area_m2": "3000",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "15000",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G00"
+    },
+    {
+      "id": 2,
+      "nome": "Armazém sintético 01",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3055",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "15350",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G01"
+    },
+    {
+      "id": 3,
+      "nome": "Armazém sintético 02",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3110",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "15700",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G02"
+    },
+    {
+      "id": 4,
+      "nome": "Armazém sintético 03",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3165",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "16050",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G03"
+    },
+    {
+      "id": 5,
+      "nome": "Armazém sintético 04",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3220",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "16400",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G04"
+    },
+    {
+      "id": 6,
+      "nome": "Armazém sintético 05",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3275",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "16750",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G05"
+    },
+    {
+      "id": 7,
+      "nome": "Armazém sintético 06",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "MT",
+      "ano": null,
+      "area_m2": "3330",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "17100",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G06"
+    },
+    {
+      "id": 8,
+      "nome": "Armazém sintético 07",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3385",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "17450",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G07"
+    },
+    {
+      "id": 9,
+      "nome": "Armazém sintético 08",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3440",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "17800",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G08"
+    },
+    {
+      "id": 10,
+      "nome": "Armazém sintético 09",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3495",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "18150",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G09"
+    },
+    {
+      "id": 11,
+      "nome": "Armazém sintético 10",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3550",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "18500",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G10"
+    },
+    {
+      "id": 12,
+      "nome": "Armazém sintético 11",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3605",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "18850",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G11"
+    },
+    {
+      "id": 13,
+      "nome": "Armazém sintético 12",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "MT",
+      "ano": null,
+      "area_m2": "3660",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "19200",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G12"
+    },
+    {
+      "id": 14,
+      "nome": "Armazém sintético 13",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3715",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "19550",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G13"
+    },
+    {
+      "id": 15,
+      "nome": "Armazém sintético 14",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3770",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "19900",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G14"
+    },
+    {
+      "id": 16,
+      "nome": "Armazém sintético 15",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3825",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "20250",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G15"
+    },
+    {
+      "id": 17,
+      "nome": "Armazém sintético 16",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3880",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "20600",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G16"
+    },
+    {
+      "id": 18,
+      "nome": "Armazém sintético 17",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "3935",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "20950",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G17"
+    },
+    {
+      "id": 19,
+      "nome": "Armazém sintético 18",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "MT",
+      "ano": null,
+      "area_m2": "3990",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "21300",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G18"
+    },
+    {
+      "id": 20,
+      "nome": "Armazém sintético 19",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4045",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "21650",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G19"
+    },
+    {
+      "id": 21,
+      "nome": "Armazém sintético 20",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4100",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "22000",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G20"
+    },
+    {
+      "id": 22,
+      "nome": "Armazém sintético 21",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4155",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "22350",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G21"
+    },
+    {
+      "id": 23,
+      "nome": "Armazém sintético 22",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4210",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "22700",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G22"
+    },
+    {
+      "id": 24,
+      "nome": "Armazém sintético 23",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4265",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "23050",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G23"
+    },
+    {
+      "id": 25,
+      "nome": "Armazém sintético 24",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "MT",
+      "ano": null,
+      "area_m2": "4320",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "23400",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G24"
+    },
+    {
+      "id": 26,
+      "nome": "Armazém sintético 25",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4375",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "23750",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G25"
+    },
+    {
+      "id": 27,
+      "nome": "Armazém sintético 26",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4430",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "24100",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G26"
+    },
+    {
+      "id": 28,
+      "nome": "Armazém sintético 27",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4485",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "24450",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G27"
+    },
+    {
+      "id": 29,
+      "nome": "Armazém sintético 28",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4540",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "24800",
+      "fundacao": "Sapata corrida",
+      "arquivo": null,
+      "id_fixture": "G28"
+    },
+    {
+      "id": 30,
+      "nome": "Armazém sintético 29",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4595",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "25150",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G29"
+    },
+    {
+      "id": 31,
+      "nome": "Armazém sintético 30",
+      "tipologia": "Galpão logístico",
+      "cidade": null,
+      "uf": "MT",
+      "ano": null,
+      "area_m2": "4650",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "25500",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G30"
+    },
+    {
+      "id": 32,
+      "nome": "Armazém sintético 31",
+      "tipologia": "Armazém graneleiro",
+      "cidade": null,
+      "uf": "GO",
+      "ano": null,
+      "area_m2": "4705",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": "25850",
+      "fundacao": "Radier",
+      "arquivo": null,
+      "id_fixture": "G31"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "G01",
+      "G02",
+      "G03",
+      "G04",
+      "G06",
+      "G07",
+      "G05",
+      "G00"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "G01",
+        "nota": 90,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 1.8333333333333333
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 2.3333333333333335
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G02",
+        "nota": 81,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 3.6666666666666665
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 4.666666666666667
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G03",
+        "nota": 72,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 5.5
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 7.000000000000001
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G04",
+        "nota": 52,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 7.333333333333333
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 9.333333333333334
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G06",
+        "nota": 48,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 11.0
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 14.000000000000002
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G07",
+        "nota": 47,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 12.833333333333332
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 16.333333333333332
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G05",
+        "nota": 41,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 9.166666666666666
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 11.666666666666666
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "G00",
+        "nota": 39,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          },
+          {
+            "campo": "Capacidade",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      }
+    ]
+  }
+}

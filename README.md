@@ -13,7 +13,9 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 
 | Pasta | Conteúdo |
 |---|---|
-| `backend/` | API FastAPI + worker de extração (Python 3.12, `uv`, Docker) |
+| `backend/` | API e worker em NestJS (Node 22, TypeScript, `pnpm`, Docker) e migrações Prisma (`backend/prisma/`) |
+| `workers/` | Serviços Python privados: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, texto). Python 3.12, `uv`, Docker |
+| `indexador/` | Indexador do Meilisearch (Node, `pnpm`, contêiner próprio) |
 | `frontend/` | Next.js 16 + TypeScript (Vercel) |
 | `infra/` | Terraform da AWS (ECS Fargate, RDS, S3, SQS, Secrets Manager) |
 | `scripts/` | Deploy do backend e configuração do GitHub |
@@ -28,8 +30,9 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 |---|---|---|---|
 | Git | 2.30+ | Versionamento e hooks | Todos |
 | Node.js + npm | 22 (ver `.nvmrc`) | Hooks do Git (Husky) e frontend | Todos |
-| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, Meilisearch, S3, fila, API e worker localmente (o frontend roda fora) | Todos |
-| uv | mais recente | Python 3.12, dependências, lint e testes do backend | Quem mexe em `backend/` |
+| pnpm | 10 (via `corepack enable`) | Dependências e testes de `backend/` e `indexador/` | Quem mexe em `backend/` ou `indexador/` |
+| Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, Meilisearch, S3, fila, API, worker, indexador e workers Python localmente (o frontend roda fora) | Todos |
+| uv | mais recente | Python 3.12, dependências, lint e testes dos workers | Quem mexe em `workers/` |
 | Terraform | 1.10+ (CI usa 1.17.2) | Infra da AWS e `terraform fmt` no commit | Quem mexe em `infra/` |
 | AWS CLI | v2 | Deploy do backend | Quem faz deploy |
 | GitHub CLI (`gh`) | 2.x | Abrir PR pelo terminal e configurar o repositório | Opcional; obrigatório para o admin |
@@ -70,7 +73,13 @@ sudo usermod -aG docker "$USER"      # permite usar docker sem sudo
 # https://www.docker.com/products/docker-desktop/
 ```
 
-**uv** (backend)
+**pnpm** (backend e indexador)
+
+```bash
+corepack enable      # usa a versão de pnpm declarada em cada package.json
+```
+
+**uv** (workers Python)
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh    # Linux
@@ -129,7 +138,8 @@ brew install shellcheck tflint gitleaks          # macOS
 git --version
 node --version          # v22.x
 docker run --rm hello-world && docker compose version
-uv --version            # backend
+pnpm --version          # backend e indexador
+uv --version            # workers
 terraform version       # infra
 aws --version           # deploy
 ```
@@ -141,7 +151,10 @@ git clone git@github.com:RafaelProfMgz/traco-time.git && cd traco-time
 
 npm install                          # raiz: instala os hooks do Git (Husky). Obrigatório.
 (cd frontend && npm ci)              # dependências do front
-(cd backend && uv sync)              # dependências do back (inclui ruff e pytest)
+(cd backend && pnpm install)         # dependências da API NestJS
+(cd indexador && pnpm install)       # dependências do indexador
+(cd workers/similaridade && uv sync) # dependências do serviço de ranking (inclui ruff e pytest)
+(cd workers/processamento && uv sync)
 ```
 
 ### 5. Rodar localmente
@@ -154,46 +167,59 @@ estiver cadastrado, siga a configuração do Docker Engine e entre de novo na se
 Na raiz do repositório, execute:
 
 ```bash
-docker compose up
+docker compose up --build
 ```
 
-O Compose sobe só o backend: API, worker, indexador, PostgreSQL, Meilisearch e os serviços
-locais de armazenamento (MinIO) e fila (ElasticMQ). Ele também aplica as migrações e cria o índice.
+O Compose sobe a API NestJS (porta 8000), o worker, o indexador, os serviços Python
+`similaridade` e `processamento`, o PostgreSQL, o Meilisearch e os serviços locais de
+armazenamento (MinIO), fila (ElasticMQ) e autenticação (Firebase Auth Emulator).
+O serviço `migrate` aplica as migrações do Prisma e o `meili-init` cria as chaves do Meilisearch;
+o indexador cria os índices.
 O frontend roda fora do Docker, direto no Node (em produção vai para a Vercel):
 
 ```bash
 cd frontend
-cp .env.example .env.local   # preencha NEXT_PUBLIC_FIREBASE_API_KEY
-npm ci && npm run dev
+npm run dev
 ```
 
-O login usa um projeto Firebase real. Antes do `docker compose up`, copie `backend/.env.example`
-para `backend/.env` (ignorado pelo git) e preencha `FIREBASE_PROJECT_ID` e `FIREBASE_CREDENTIALS_JSON`.
-O compose lê esse arquivo; os endereços de banco, S3, fila e Meilisearch continuam definidos no compose.
-Passo a passo em [docs/autenticacao-firebase.md](docs/autenticacao-firebase.md).
+O cadastro local usa o projeto fictício `demo-traco` e aceita um e-mail de teste, como
+`teste@example.com`, e uma senha fictícia. As contas ficam no volume `firebase-auth-data`,
+com exportação quando o emulador é encerrado normalmente. Se você já tem um `frontend/.env.local`,
+confirme que `NEXT_PUBLIC_API_URL` aponta para a API local.
+[Configuração de autenticação](docs/autenticacao-firebase.md)
 
 | Serviço | Endereço |
 |---|---|
 | Frontend (`npm run dev`) | http://localhost:3000 |
 | API (Swagger) | http://localhost:8000/docs |
+| Firebase Auth Emulator | http://127.0.0.1:9099 |
 | Health | http://localhost:8000/health e `/health/ready` (com banco) |
 | Meilisearch | http://localhost:7700 |
 | MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
 | Postgres | `localhost:5432`, banco/usuário `traco`, senha `traco_local` |
 
-Entre com um usuário do projeto Firebase configurado. Depois, selecione ou crie uma empresa
+As portas do quadro são os padrões. Se alguma estiver ocupada por outro projeto, copie
+`.env.example` para `.env` na raiz e troque só ela (ex.: `PORTA_MEILI=7701`). O projeto do Compose
+se chama `traco-time` e os volumes, `traco-time_*`.
+
+Abra **Criar conta** para cadastrar um usuário de teste. Depois, selecione ou crie uma empresa
 e abra **Planejar** (`/projetar`).
 Uma empresa nova vê resultados quando tem itens de planilha aprovados ou corrigidos.
 O dashboard e as fichas consultam obras e orçamentos cadastrados para a empresa ativa.
 
-Para rodar a API fora do Docker com hot reload, mantendo o resto no compose:
+Para rodar a API fora do Docker, mantendo o resto no compose:
 
 ```bash
-docker compose up -d postgres minio minio-init elasticmq meilisearch
-cd backend && cp .env.example .env
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+docker compose up -d postgres migrate minio minio-init elasticmq meilisearch meili-init firebase-auth similaridade processamento
+cd backend
+pnpm install
+pnpm build && pnpm start
 ```
+
+Exporte antes as variáveis do bloco `x-backend-env` do `docker-compose.yml` apontando para
+`localhost` (portas de cada serviço no quadro acima), `APP_ENV=local`,
+`FIREBASE_PROJECT_ID=demo-traco` e `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`. A chave de busca
+do Meilisearch vem de `MEILI_SEARCH_KEY` (fora do Docker não existe o volume das chaves).
 
 #### Busca com Meilisearch
 
@@ -205,12 +231,12 @@ Em **Planejar**, busque um item pela descrição ou pelo nome e código do insum
 quando seu perfil tiver `insumo:ver`. A API usa `GET /busca/itens` e exige `projeto:ver`.
 O Swagger permite filtrar por `obra_id` e `insumo_id` usando um ID token do Firebase e o
 header `X-Empresa-Id` quando houver mais de uma empresa. Cada resultado inclui a origem na
-planilha. A migração `0007` atualiza os vínculos já existentes.
+planilha.
 
 Em outro host Docker, rode o serviço com a mesma imagem, chave mestra e volume persistente.
 Se a API e o indexador estiverem em outra máquina, disponibilize o Meilisearch em rede privada
 com HTTPS e configure `MEILI_URL` nessa rede. Passe `MEILI_SEARCH_KEY` à API e `MEILI_INDEX_KEY`
-ao indexador (`python -m app.indexador_busca`). O indexador usa as variáveis `DB_*` do usuário
+ao indexador (`indexador/`, `node dist/main.js --intervalo 5`). O indexador usa as variáveis `DB_*` do usuário
 dono para ler entre empresas e consumir a fila interna. Mantenha esse processo em um ambiente
 com acesso privado ao Postgres. Se o volume precisar ser recriado, reinicie o indexador para
 reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com Docker](https://www.meilisearch.com/docs/resources/self_hosting/getting_started/docker)
@@ -219,12 +245,13 @@ reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com D
 
 | Onde | Comando | O quê |
 |---|---|---|
-| `backend/` | `uv run pytest -q` | Testes |
-| `backend/` | `uv run ruff check --fix . && uv run ruff format .` | Lint e formatação |
-| `backend/` | `uv add <pacote>` | Nova dependência (nunca editar `uv.lock` à mão) |
-| `backend/` | `uv run python -m app.popular_ficticio --recriar --email <seu-email> --simular-revisao` | Popula a empresa "Demo (dados fictícios)" com Faker e dá acesso a você (entre no app uma vez antes) |
-| raiz | `./scripts/seed.sh "<pasta da obra>" --cliente "<cliente>" --email <seu-email>` | Migrações + seed da BDR + reindexação completa do Meilisearch (precisa do `docker compose up -d`) |
-| `backend/` | `uv run python -m app.popular_bdr "<pasta da obra>" --cliente "<cliente>" --email <seu-email> --remover-ficticios` | Monta a empresa BDR a partir da pasta de uma obra real: importa, lê as propostas (PTC) e o conteúdo dos documentos (PDF, DOCX, DOC, CSV, TXT, XLS, DXF; DWG só metadados) e dá acesso a você. Tudo nasce `pendente` |
+| `backend/` | `pnpm test` | Testes (`pnpm lint` e `pnpm typecheck` antes do PR) |
+| `backend/` | `pnpm db:migrate` | Aplica as migrações do Prisma num banco local descartável (veja `backend/prisma/README.md`) |
+| `backend/` | `pnpm comando:popular-ficticio --recriar --email <seu-email> --simular-revisao` | Popula a empresa "Demo (dados fictícios)" e dá acesso a você (entre no app uma vez antes) |
+| `backend/` | `pnpm comando:importar-obra "<pasta da obra>" --criar-empresa "<empresa>"` | Importa a pasta de uma obra real. Tudo nasce `pendente`. Seguem `comando:extrair-textos` (lê o conteúdo dos documentos, precisa do serviço `processamento`) e `comando:importar-planilhas` |
+| raiz | `./scripts/seed.sh "<pasta da obra>" --criar-empresa "<empresa>"` | Migrações + importação da obra + reindexação completa do Meilisearch (precisa do `docker compose up -d`) |
+| `indexador/` | `pnpm install && pnpm lint && pnpm typecheck && pnpm test` | Checks do indexador |
+| `workers/similaridade/`, `workers/processamento/` | `uv run ruff check && uv run pytest` | Lint e testes dos serviços Python |
 | `frontend/` | `npm run lint && npm run typecheck && npm run build` | Mesmos checks do CI |
 | raiz | `terraform fmt -recursive infra` | Formatar Terraform |
 | raiz | `docker compose down -v` | Parar tudo e apagar os dados locais |
@@ -239,7 +266,7 @@ reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com D
 | `permission denied ... /var/run/docker.sock` | Usuário fora do grupo `docker` | `sudo usermod -aG docker $USER` e entre de novo na sessão |
 | Commit passa sem nenhuma verificação | Hooks não instalados | Rode `npm install` na raiz |
 | `✖ Commit direto na main bloqueado` | Você está na `main` | `git switch -c feat/minha-tarefa` (as mudanças vão junto) |
-| `port is already allocated` no compose | Porta 5432, 8000 ou 9000 em uso | Pare o serviço local (ex.: Postgres instalado) ou mude a porta no `docker-compose.yml` |
+| `port is already allocated` no compose | Porta 5432, 7700, 8000 ou 9000 em uso por outro serviço ou projeto | Pare o outro serviço ou mude a porta no `.env` da raiz (`cp .env.example .env`, variáveis `PORTA_*`) |
 | Front não acessa a API (CORS) | Origem fora de `CORS_ORIGINS` | Local já libera `http://localhost:3000`; para outra porta, ajuste no `docker-compose.yml` |
 
 ---
@@ -315,13 +342,14 @@ Escopos: `backend`, `frontend`, `infra`, `ci`, `docs`.
 | `git push` | Bloqueia push para a `main` | `.husky/pre-push` |
 | PR | Branch, título e template preenchido | job **Regras do PR** |
 | PR | Segredos no histórico (gitleaks) e arquivos `.env` versionados | job **Segurança** |
-| PR | Backend: Ruff, formatação e pytest; build e hadolint da imagem Docker | jobs **Backend** |
+| PR | Backend: ESLint, tipos, testes de contrato e build da imagem Docker | job **Backend** |
+| PR | Indexador e workers Python: lint, tipos, testes e build da imagem | jobs **Indexador**, **Similaridade** e **Processamento** |
 | PR | Frontend: ESLint, TypeScript e `next build` | job **Frontend** |
 | PR | Infra: `terraform fmt`, `validate`, tflint e shellcheck | job **Infra** |
-| Merge | Check **CI ok** verde, 1 aprovação, conversas resolvidas, só squash | Ruleset do GitHub |
+| Merge | Check **CI ok** verde, aprovações e conversas resolvidas | Rulesets do GitHub |
 | Push no GitHub | Secret scanning com push protection | Settings → Security |
 
-Os jobs de backend, frontend e infra só rodam quando a pasta correspondente mudou. O check **CI ok** junta todos os resultados e é o único exigido no merge.
+Os jobs por componente rodam quando seus arquivos relevantes mudam. O check **CI ok** junta todos os resultados e é o único exigido no merge.
 
 Os hooks locais avisam cedo, mas podem ser contornados. Quem garante as regras é o ruleset do GitHub e o CI.
 
@@ -333,14 +361,35 @@ gh auth login
 APROVACOES=0 ./scripts/setup-github.sh    # se o time preferir só o CI
 ```
 
-O script:
-- cria o ruleset `proteger-main`, que exige PR com o check **CI ok** e bloqueia push direto, force push e exclusão da branch;
-- ativa o **secret scanning** e o **push protection** em Settings → Security;
-- deixa o merge só por squash e apaga a branch depois do merge.
+Abra PRs de trabalho para `develop`. Depois de validar a versão em homologação, abra o
+PR de promoção de `develop` para `main` no mesmo repositório. Use merge commit na
+promoção para manter o histórico comum entre as branches nas próximas entregas.
+
+O script configura os rulesets de `develop` e `main`, com squash na integração e
+merge commit na promoção. Ambos exigem PR com **CI ok** e protegem contra exclusão
+e force push. O script também desativa a exclusão automática de branches após o merge
+e solicita a ativação de secret scanning, push protection e reporte privado.
 
 Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Advanced Security.
 
 ## Deploy
 
 - **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
-- **Backend:** `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+- **Backend (em uso: EC2 `traco-hml-app`):** `AWS_PROFILE=TRACO ./scripts/deploy-ec2.sh`. O script acha o IP pela tag e busca no AWS Secrets Manager a chave SSH (`traco-hml/ec2-ssh-key`) e o `.env` da instância (`traco-hml/ec2-env`); ninguém precisa guardar `.pem` nem `.env` local. Para criar ou trocar esses segredos: `./scripts/segredos-ec2.sh guardar-chave <arquivo.pem>` e `./scripts/segredos-ec2.sh guardar-env <arquivo .env>` (`ver-env` lista só os nomes). Seu IP precisa estar liberado na porta 22 do security group `traco-hml-app`.
+- **Backend no ECS** (`./scripts/deploy-backend.sh` e o workflow `deploy-backend.yml`): depende de roles IAM que o usuário de deploy ainda não pode criar. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md) e em `infra/RUNBOOK-NEST.md`.
+- **NestJS em paralelo:** consulte [Execução local e evidências da migração](docs/api/referencia-migracao-nest.md).
+
+## Limitações e caminho de expansão
+
+O MVP cobre armazéns graneleiros (fundações e estrutura), com PDFs de texto selecionável e planilhas. Limites conhecidos:
+
+| Limitação | Como aparece hoje | Caminho |
+|---|---|---|
+| PDF digitalizado (sem texto) | Detectado e sinalizado; nenhum campo é extraído | OCR no `processamento` (Fase 7.2) |
+| DWG e IFC | Não são lidos; quadros dos desenhos ficam fora do acervo | Leitura dos formatos e dos quadros de desenho (Fase 7.3) |
+| Uma tipologia | Campos e sinônimos são os de armazéns graneleiros | Silos, barracões, usinas e instalações industriais com novos campos no mesmo fluxo de importação e revisão (Fase 7.1) |
+| Voz no Planejar | O áudio vai ao Amazon Transcribe no ritmo real da fala: 1 minuto gravado leva cerca de 1 minuto para virar texto | Transcrição enquanto a pessoa fala, em vez de depois da gravação |
+| `.xlsb` | Valores lidos, mas o formato binário não diz quais células são datas: chegam como número serial | Mapear as colunas de data por modelo de planilha |
+| Antes × depois | O painel de métricas (`/painel`) mostra *não medido* até a medição real | Preencher [docs/metricas/baseline.json](docs/metricas/baseline.json) com a medição das etapas 0.6 e 6.3 |
+
+Roteiro da apresentação e texto do slide de limitações: [docs/DEMO.md](docs/DEMO.md).

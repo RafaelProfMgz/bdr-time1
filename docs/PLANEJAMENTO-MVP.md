@@ -3,6 +3,12 @@
 > Base: [HackaLucas-BDR.md](./HackaLucas-BDR.md) (Caderno de Desafios "Orçamentos Inteligentes").
 > Slogan: *O histórico da obra a serviço do próximo orçamento.*
 
+## Estado de implementação — 01/12/2026
+
+O plano abaixo preserva o escopo e as decisões originais. A arquitetura foi substituída pelo [plano de migração NestJS](PLANO-MIGRACAO-BACKEND-NEST.md): API e worker em `backend/`, Firebase para autenticação, Prisma para migrações, serviços Python privados em `workers/` e indexador Node em `indexador/`. As referências abaixo a FastAPI público, JWT próprio e Alembic são históricas, não instruções de execução atuais. Consulte o [ledger](api/ledger-migracao.md) para o estado da migração.
+
+A conferência estática encontrou busca/Planejar, acervo, orçamentos, anexos, importadores e revisão de preços implementados. A revisão por abas com aprovação em lote (fase 3, rota `/revisao`) e a comparação de 2 a 4 obras (5.3, `/obras?comparar=1,2`) também estão implementadas. A exportação XLSX/CSV (5.5–5.6) sai do painel do Planejar por `POST /exportacao/referencias`; a exportação PDF existente é outra coisa. Baseline, gabarito, métricas antes/depois e homologação do fluxo completo precisam de evidências para encerrar as fases 0 e 6. Esta atualização não atesta testes executados nem implantação na AWS.
+
 ## 1. Visão do MVP
 
 Uma biblioteca pesquisável que importa PDFs (com texto selecionável) e planilhas de obras anteriores, extrai um conjunto pequeno de campos, submete esses campos à revisão humana e permite que o orçamentista filtre, compare e exporte referências para Excel, sempre com o vínculo para o documento de origem.
@@ -113,7 +119,7 @@ dbr/
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                 # rotas Next: /login, /busca, /obras/[id], /revisao, /importar
+│   │   ├── app/                 # rotas Next: /login, /busca, /obras?id=, /revisao, /importar
 │   │   ├── components/
 │   │   └── lib/api/             # cliente gerado a partir do OpenAPI do FastAPI
 │   ├── package.json
@@ -312,6 +318,12 @@ Dependências: 0 → 1 → 2 → 3 → 4 → 5 → 6. As Fases 4 e 5 podem andar
 
 **Critério de conclusão:** a busca só retorna dados aprovados, e cada correção mostra autor, data e motivo.
 
+| Estado | Fase 3 |
+|---|---|
+| Feito | 3.5a: fila de revisão por aba em `/revisao` (`FilaDeRevisao`, `RevisaoDaAba`) e aprovação em lote por `POST /revisao/documentos/:documento_id/abas/:aba/aprovacao`: aprova as linhas pendentes da aba, as linhas com alerta só entram com `incluir_alertas` e justificativa, e cada linha aprovada gera registro de auditoria. |
+| Falta | Conferir 3.1 a 3.4, 3.6 e 3.7 contra o código; teste de ponta a ponta no navegador (Playwright). |
+| Impede | Amostra real autorizada da BDR para validar o fluxo com orçamentistas. |
+
 ### Fase 4: Busca e similaridade
 
 **Objetivo:** o orçamentista informa o que sabe do pedido e recebe obras comparáveis com explicação.
@@ -345,6 +357,12 @@ Dependências: 0 → 1 → 2 → 3 → 4 → 5 → 6. As Fases 4 e 5 podem andar
 
 **Critério de conclusão:** o XLSX exportado abre sem erro, segue o layout combinado e cada linha identifica sua fonte.
 
+| Estado | Fase 5 |
+|---|---|
+| Feito | 5.3: comparação de 2 a 4 obras em `/obras?comparar=1,2` (`Comparacao.tsx`, limites em `frontend/lib/comparacao.ts`). 5.5 e 5.6: exportação XLSX/CSV pelo painel do Planejar, `POST /exportacao/referencias`. |
+| Falta | Conferir 5.1, 5.2, 5.4 e 5.7 contra o código; homologação do fluxo completo. |
+| Impede | Amostra real autorizada da BDR e layout de importação confirmado (etapa 0.5). |
+
 ### Fase 6: Métricas, testes e demonstração
 
 **Objetivo:** provar a melhoria com números (seção 7, Evidências de melhoria; Orientação 8).
@@ -360,6 +378,12 @@ Dependências: 0 → 1 → 2 → 3 → 4 → 5 → 6. As Fases 4 e 5 podem andar
 | 6.6 | Documentar limitações e caminho de expansão para outras tipologias | README + slide |
 
 **Critério de conclusão:** comparação antes/depois apresentada com dados reais da amostra.
+
+| Estado | Fase 6 |
+|---|---|
+| Feito | 6.4: tela de qualidade em `/dashboard?aba=qualidade` (a antiga `/painel` redireciona para ela) e `GET /painel` (cobertura de campos, consistência de unidades, acesso à fonte, revisados × pendentes, medidos no banco sob RLS); antes × depois lido de `docs/metricas/baseline.json`, exibido como *não medido* enquanto `null`. 6.5: roteiro em [DEMO.md](DEMO.md). 6.6: limitações e expansão no README e texto do slide em [DEMO.md](DEMO.md). |
+| Falta | 6.1 e 6.1a (suíte e carga da busca), 6.2 (precisão contra gabarito real), 6.3 e o preenchimento da baseline com a medição real. |
+| Impede | Amostra real autorizada da BDR e sessão de medição com orçamentistas (etapas 0.6 e 6.3). |
 
 ### Fase 7: Pós-MVP (fora da entrega obrigatória)
 

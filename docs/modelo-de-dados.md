@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Implementação em `backend/app/models/` e `backend/migrations/versions/`. A parte de acesso (empresa, usuário, grupos, permissões, logs) segue a especificação de [migrations/README.md](migrations/README.md).
+Implementação em `backend/prisma/migrations/` (SQL) e `backend/prisma/schema.prisma` (espelho). A parte de acesso (empresa, usuário, grupos, permissões, logs) segue a especificação de [migrations/README.md](migrations/README.md).
 
 ## Regras do modelo
 
@@ -25,6 +25,7 @@ Implementação em `backend/app/models/` e `backend/migrations/versions/`. A par
 | Obras e extração | `obra`, `obra_funcionario`, `documento`, `item_planilha`, `campo_extraido` |
 | Insumos e estoque | `insumo`, `insumo_fornecedor`, `deposito`, `estoque_saldo`, `estoque_movimento` |
 | Orçamentos | `orcamento`, `orcamento_item`, `orcamento_referencia`, `orcamento_item_origem` |
+| Importação de planilhas | `importacao_lote`, `importacao_linha` |
 
 Cargo (`cargo`) é a função do funcionário na obra, com custo/hora padrão. Permissão de acesso ao sistema é outra coisa: vem do `grupo` do `membro`.
 
@@ -71,6 +72,16 @@ erDiagram
 ## Estoque
 
 `estoque_movimento` é o livro-razão (quantidade com sinal: entrada > 0, saída < 0, ajuste ≠ 0, garantido por CHECK). `estoque_saldo` guarda o saldo atual por depósito e insumo, atualizado pela aplicação **na mesma transação** do movimento. O saldo nunca fica negativo (CHECK).
+
+## Importação de planilhas
+
+`importacao_lote` guarda o arquivo enviado (bytes e SHA-256 calculado no servidor), a leitura (aba, linha do cabeçalho, separador do CSV), o mapeamento das colunas, quem enviou e quem confirmou. `importacao_linha` guarda, por linha da planilha, as células originais dos campos mapeados, as edições feitas na prévia, a exclusão e a escolha entre ignorar ou atualizar um duplicado. As linhas ficam fora do cadastro até a confirmação, que grava tudo numa transação e marca em cada linha o resultado e o registro criado ou atualizado. A chave `(empresa_id, tipo, chave)` é única: o mesmo arquivo com a mesma leitura e o mesmo mapeamento devolve o lote que já existe. `tipo` separa as importações: `fornecedor`, `preco_referencia` e `preco_fornecedor`. O mesmo arquivo (mesmo SHA-256 na empresa) é guardado uma vez: os lotes seguintes ficam com `arquivo` nulo.
+
+`importacao_lote.parametros` guarda as escolhas do revisor para o lote (convenção decimal, confirmação de que a tabela está em BRL, fornecedor e vigência do lote, associação das categorias). `importacao_linha.decisoes` guarda as da linha (conferência de zero ou valor ambíguo, insumo associado ou aprovado como novo, fornecedor da linha, justificativa de substituição).
+
+Na importação de preços, cada linha confirmada do histórico vira um `custo_insumo_referencia` aprovado com `importacao_lote_id` e `linha` (a origem é o documento **ou** o lote, nunca os dois). Na tabela de fornecedor, cada linha vira um `insumo_fornecedor` novo por vigência: a vigência anterior continua no histórico, o mesmo preço na mesma vigência é ignorado e um preço diferente só substitui o atual com justificativa registrada em `log_auditoria`. A importação nunca altera `insumo.custo_referencia` nem orçamentos.
+
+Uso da tela e regras de leitura dos valores: `docs/importacao-precos.md`.
 
 ## Permissões
 

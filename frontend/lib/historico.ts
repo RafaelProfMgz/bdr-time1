@@ -213,7 +213,11 @@ export type PrecoReferencia = {
   vigente_desde: string | null;
   status: StatusRevisao | null;
   origem: Origem | null;
+  /** Preço histórico importado pela tela de importação: o lote e a linha do arquivo. */
+  importacao?: OrigemDaImportacao | null;
 };
+
+export type OrigemDaImportacao = { lote_id: string; nome_arquivo: string; aba: string | null; linha: number };
 
 export type PaginaPrecos = { total: number; itens: PrecoReferencia[] };
 

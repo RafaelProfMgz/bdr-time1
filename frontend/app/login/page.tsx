@@ -1,13 +1,14 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { EntrarDemonstracao } from "@/components/app/EntrarDemonstracao";
+import { BarrasCarregando } from "@/components/app/BarrasCarregando";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
 import { botao, campo, card } from "@/components/ui";
-import { autenticar, autenticarComProvedor, concluirLoginComProvedor, enviarRedefinicaoDeSenha, guardarCadastroPendente, type Provedor } from "@/lib/api";
+import { autenticar, autenticarComProvedor, concluirLoginComProvedor, guardarCadastroPendente, type Provedor } from "@/lib/api";
 import { entrar, useSessao } from "@/lib/armazenamento";
 
 // Login pelo Firebase Auth. O backend valida o ID token em /auth/me.
@@ -22,9 +23,7 @@ export default function Login() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [recuperando, setRecuperando] = useState(false);
-  const [avisoSenha, setAvisoSenha] = useState(false);
-  const ocupado = enviando || recuperando;
+  const ocupado = enviando;
 
   useEffect(() => {
     if (sessao) router.replace("/dashboard");
@@ -49,7 +48,6 @@ export default function Login() {
 
   async function entrarCom(obterPerfil: () => Promise<Perfil | null>, via: "senha" | Provedor) {
     if (ocupado) return;
-    setAvisoSenha(false);
     setErro(null);
     setEnviando(true);
     try {
@@ -78,29 +76,9 @@ export default function Login() {
     void entrarCom(() => autenticarComProvedor(provedor), provedor);
   }
 
-  async function recuperarSenha() {
-    if (ocupado) return;
-    setAvisoSenha(false);
-    setErro(null);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setErro("Informe seu e-mail para definir ou recuperar a senha.");
-      return;
-    }
-    setRecuperando(true);
-    try {
-      await enviarRedefinicaoDeSenha(email.trim());
-      setAvisoSenha(true);
-    } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível solicitar o link.");
-    } finally {
-      setRecuperando(false);
-    }
-  }
-
   function aoEnviar(e: FormEvent) {
     e.preventDefault();
     setMostrarSenha(false);
-    setAvisoSenha(false);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setErro("Informe um e-mail válido.");
       return;
@@ -129,11 +107,6 @@ export default function Login() {
           <h1 id="titulo-formulario" className="mt-6 text-xl font-semibold lg:mt-0">Entrar</h1>
           <p className="mt-1 text-muted">O histórico da obra a serviço do próximo orçamento.</p>
 
-          <EntrarDemonstracao
-            desabilitado={ocupado}
-            onEntrar={(emailDemo, senhaDemo) => void entrarCom(() => autenticar(emailDemo, senhaDemo), "senha")}
-          />
-
           <form onSubmit={aoEnviar} noValidate className="mt-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <label htmlFor="email" className="font-medium">
@@ -144,8 +117,9 @@ export default function Login() {
                 type="email"
                 autoComplete="email"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); setAvisoSenha(false); }}
+                onChange={(e) => setEmail(e.target.value)}
                 aria-describedby={erro ? "erro-login" : undefined}
+                aria-invalid={erro ? true : undefined}
                 className={`${campo} h-10`}
               />
             </div>
@@ -153,7 +127,7 @@ export default function Login() {
               <label htmlFor="senha" className="font-medium">
                 Senha
               </label>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <div className="relative">
                 <input
                   id="senha"
                   type={mostrarSenha ? "text" : "password"}
@@ -163,17 +137,20 @@ export default function Login() {
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   aria-describedby={erro ? "erro-login" : undefined}
-                  className={`${campo} h-10 min-w-0`}
+                  aria-invalid={erro ? true : undefined}
+                  className={`${campo} h-10 w-full min-w-0 pr-11`}
                 />
                 <button
                   type="button"
                   aria-pressed={mostrarSenha}
                   aria-controls="senha"
+                  aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  title={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                   onClick={() => setMostrarSenha((visivel) => !visivel)}
                   disabled={ocupado}
-                  className={botao.secundario}
+                  className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
                 >
-                  {mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  {mostrarSenha ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
                 </button>
               </div>
             </div>
@@ -182,15 +159,16 @@ export default function Login() {
                 {erro}
               </p>
             ) : null}
-            {avisoSenha ? (
-              <p role="status" className="text-xs text-muted">Se houver uma conta para esse e-mail, você receberá um link para definir a senha.</p>
-            ) : null}
-            <button type="submit" disabled={ocupado} className={botao.primario}>
+            <button type="submit" disabled={ocupado} aria-busy={enviando || undefined} className={botao.primario}>
+              {enviando ? <BarrasCarregando /> : null}
               Entrar
             </button>
-            <button type="button" disabled={ocupado} onClick={() => void recuperarSenha()} className={`${botao.fantasma} self-center`}>
-              {recuperando ? "Solicitando link…" : "Definir ou recuperar senha"}
-            </button>
+            <Link
+              href={email.trim() ? `/recuperar-senha?email=${encodeURIComponent(email.trim())}` : "/recuperar-senha"}
+              className="self-center rounded-sm text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Esqueci minha senha
+            </Link>
           </form>
 
           <div className="my-5 flex items-center gap-3 text-xs text-muted">

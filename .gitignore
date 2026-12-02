@@ -14,8 +14,7 @@ __pycache__/
 !.env.example
 
 # Documentos de amostra da BDR (confidenciais, não versionar)
-backend/data/*
-!backend/data/.gitkeep
+backend/data/
 
 # Terraform
 **/.terraform/
@@ -37,3 +36,6 @@ node_modules
 
 # Configuração local do editor
 .vscode/
+
+# Specs geradas por .kiro/agentes/gerar.py (caminhos locais)
+.kiro/agents/

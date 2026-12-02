@@ -1,13 +1,12 @@
-# Meilisearch, indexador e tarefa meili-init, cada um em seu container (como no docker-compose).
+# Meilisearch: serviço próprio, dados no EFS, acessível só pela API e pelo indexador em
+# meili.<name>.local:7700 (Cloud Map). Uma tarefa por vez: o LMDB não aceita dois processos
+# no mesmo diretório, então o deploy para a antiga antes de subir a nova.
 #
-# - meilisearch: serviço próprio, dados no EFS, acessível só pelas tarefas do backend em
-#   meili.<name>.local:7700 (Cloud Map). Uma tarefa por vez: o LMDB não aceita dois processos
-#   no mesmo diretório, então o deploy para a antiga antes de subir a nova.
-# - meili-init: tarefa única no deploy. Cria índices e chaves restritas e grava as chaves no
-#   Secrets Manager (busca → API, escrita → indexador).
-# - indexador: serviço contínuo que leva ao Meilisearch o que mudou no Postgres.
-#
-# O índice é derivado do Postgres. Se o EFS for perdido, reconstrua com app.indexar_tudo.
+# As chaves restritas de busca (API) e de escrita (indexador) estão nos segredos
+# meili-search-key e meili-index-key. A tarefa meili-init, que as criava, era do backend Python
+# e não existe mais; as chaves e os índices persistem no EFS. O indexador cria o que faltar nos
+# índices. O índice é derivado do Postgres: se o EFS for perdido, reconstrua com
+# `--uma-vez --reindexar` (ver infra/RUNBOOK-NEST.md).
 
 # ---------- Descoberta de serviço ----------
 # Namespace e serviço da Cloud Map são criados pela CLI, fora do Terraform: o usuário de deploy
@@ -60,8 +59,14 @@ resource "aws_ecs_task_definition" "meili" {
   network_mode             = "awsvpc"
   cpu                      = var.meili_cpu
   memory                   = var.meili_memory
-  execution_role_arn       = aws_iam_role.execution.arn
+  execution_role_arn       = aws_iam_role.execution["meili"].arn
   task_role_arn            = aws_iam_role.meili.arn
+  skip_destroy             = true
+
+  runtime_platform {
+    cpu_architecture        = var.cpu_architecture
+    operating_system_family = "LINUX"
+  }
 
   volume {
     name = "dados"
@@ -125,73 +130,4 @@ resource "aws_ecs_service" "meili" {
   }
 
   depends_on = [aws_efs_mount_target.meili]
-}
-
-# ---------- Indexador ----------
-resource "aws_ecs_task_definition" "indexador" {
-  family                   = "${var.name}-indexador"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = var.indexador_cpu
-  memory                   = var.indexador_memory
-  execution_role_arn       = aws_iam_role.execution.arn
-
-  container_definitions = jsonencode([{
-    name        = "indexador"
-    image       = var.image
-    essential   = true
-    command     = ["python", "-m", "app.indexador_busca"]
-    environment = local.environment
-    secrets     = local.secrets_indexador
-    logConfiguration = {
-      logDriver = "awslogs"
-      options   = merge(local.log_options, { awslogs-stream-prefix = "indexador" })
-    }
-  }])
-}
-
-resource "aws_ecs_service" "indexador" {
-  name            = "${var.name}-indexador"
-  cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.indexador.arn
-  desired_count   = 1
-  launch_type     = "FARGATE"
-
-  network_configuration {
-    subnets          = local.network.subnets
-    security_groups  = local.network.security_groups
-    assign_public_ip = local.network.assign_public_ip
-  }
-
-  deployment_circuit_breaker {
-    enable   = true
-    rollback = true
-  }
-}
-
-# ---------- meili-init (tarefa única do deploy) ----------
-resource "aws_ecs_task_definition" "meili_init" {
-  family                   = "${var.name}-meili-init"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = 256
-  memory                   = 512
-  execution_role_arn       = aws_iam_role.execution.arn
-  task_role_arn            = aws_iam_role.meili_init.arn
-
-  container_definitions = jsonencode([{
-    name      = "meili-init"
-    image     = var.image
-    essential = true
-    command   = ["python", "-m", "app.meili_local"]
-    environment = concat(local.environment, [
-      { name = "MEILI_SEARCH_KEY_SECRET_ARN", value = var.meili_search_key_arn },
-      { name = "MEILI_INDEX_KEY_SECRET_ARN", value = var.meili_index_key_arn },
-    ])
-    secrets = local.secrets_meili_init
-    logConfiguration = {
-      logDriver = "awslogs"
-      options   = merge(local.log_options, { awslogs-stream-prefix = "meili-init" })
-    }
-  }])
 }

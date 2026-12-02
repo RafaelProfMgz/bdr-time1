@@ -1,0 +1,95 @@
+import type { PoolClient } from "pg";
+import { ErroAcesso } from "../../empresa/domain/acesso";
+import { anoCivil, dataCivil } from "./datas.sql";
+import { documentosRevisados, itensRevisados } from "./itens-revisados.sql";
+
+const autor = "(SELECT coalesce(u.nome, u.email) FROM usuario u WHERE u.id = o.criado_por)";
+const campos = `o.id, o.codigo, o.titulo, o.status,
+  CASE WHEN extract(microseconds FROM o.criado_em)::int % 1000000 = 0
+    THEN to_char(o.criado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS')
+    ELSE to_char(o.criado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')
+  END || 'Z' AS criado_em,
+  CASE WHEN $2 THEN o.total END AS total, ${autor} AS autor`;
+
+export class OrcamentosPostgres {
+  constructor(
+    private readonly client: PoolClient,
+    private readonly empresa: string,
+    private readonly projetos: boolean,
+    private readonly precos: boolean,
+  ) {}
+
+  async listar(limite: number) {
+    const { rows } = await this.client.query(`
+      SELECT ${campos},
+        (SELECT count(*)::int FROM orcamento_item i WHERE i.empresa_id = o.empresa_id AND i.orcamento_id = o.id) AS n_itens,
+        (SELECT count(*)::int FROM orcamento_item i WHERE i.empresa_id = o.empresa_id AND i.orcamento_id = o.id
+          AND i.custo_unitario IS NULL) AS itens_sem_custo,
+        c.nome AS cliente
+      FROM orcamento o LEFT JOIN cliente c ON c.id = o.cliente_id AND c.empresa_id = o.empresa_id
+      WHERE o.empresa_id = $1 ORDER BY o.criado_em DESC, o.id DESC LIMIT $3
+    `, [this.empresa, this.precos, limite]);
+    return { orcamentos: rows, pode_ver_precos: this.precos };
+  }
+
+  async detalhar(id: string) {
+    const { rows: [orcamento] } = await this.client.query(`
+      SELECT ${campos}, o.pedido_texto, o.observacao
+      FROM orcamento o WHERE o.empresa_id = $1 AND o.id = $3
+    `, [this.empresa, this.precos, id]);
+    if (!orcamento) throw new ErroAcesso(404, "Orçamento não encontrado");
+
+    const referencias = (await this.client.query(`
+      SELECT r.obra_id, o.nome AS obra_nome, r.similaridade
+      FROM orcamento_referencia r JOIN obra o ON o.id = r.obra_id AND o.empresa_id = r.empresa_id
+      WHERE r.empresa_id = $1 AND r.orcamento_id = $2 ORDER BY r.similaridade DESC NULLS LAST, o.id
+    `, [this.empresa, id])).rows;
+    const itens = (await this.client.query<{ id: string }>(`
+      SELECT id, descricao, unidade, quantidade, CASE WHEN $3 THEN custo_unitario END AS custo_unitario,
+             estatistica, estatistica_custo, ajustado, n_obras
+      FROM orcamento_item WHERE empresa_id = $1 AND orcamento_id = $2 ORDER BY ordem, id
+    `, [this.empresa, id, this.precos])).rows;
+    const origens = this.projetos && itens.length ? (await this.client.query<{ orcamento_item_id: string }>(`
+      SELECT og.orcamento_item_id, d.nome_arquivo, d.revisao, i.aba, i.linha,
+             i.id::text AS item_planilha_id, o.id AS obra_id, o.nome AS obra_nome
+      ${documentosRevisados}
+      JOIN orcamento_item_origem og ON og.item_planilha_id = i.id AND og.empresa_id = i.empresa_id
+      JOIN obra o ON o.id = i.obra_id AND o.empresa_id = i.empresa_id
+      WHERE i.empresa_id = $1 AND og.orcamento_item_id = ANY($2::uuid[]) AND ${itensRevisados}
+      ORDER BY d.id, i.aba, i.linha
+    `, [this.empresa, itens.map((item) => item.id)])).rows : [];
+    const porItem = new Map<string, object[]>();
+    for (const { orcamento_item_id, ...origem } of origens) {
+      const grupo = porItem.get(orcamento_item_id) ?? [];
+      grupo.push(origem);
+      porItem.set(orcamento_item_id, grupo);
+    }
+    const { id: orcamentoId, codigo, titulo, status, criado_em, total, autor, pedido_texto, observacao } = orcamento;
+    return { id: orcamentoId, codigo, titulo, status, criado_em, total, autor, n_itens: 0, itens_sem_custo: 0, cliente: null,
+      pedido_texto, observacao, referencias,
+      itens: itens.map((item) => ({ ...item, origens: porItem.get(item.id) ?? [] })),
+      pode_ver_precos: this.precos };
+  }
+
+  async propostas() {
+    return (await this.client.query(`
+      SELECT o.id, ${anoCivil("o.criado_em")} AS ano, o.codigo AS numero, c.nome AS cliente,
+             coalesce(b.nome, o.titulo) AS obra, b.cidade AS municipio, coalesce(b.uf, c.uf) AS estado,
+             o.status, b.tipologia AS categoria, ${autor} AS orcamentista,
+             ${dataCivil("o.criado_em")} AS solicitacao, ${dataCivil("o.validado_em")} AS entrega,
+             b.area_m2 AS area, materiais.concreto, nullif(materiais.aco, 0) AS aco
+      FROM orcamento o
+      LEFT JOIN cliente c ON c.id = o.cliente_id AND c.empresa_id = o.empresa_id
+      LEFT JOIN obra b ON b.id = o.obra_id AND b.empresa_id = o.empresa_id
+      CROSS JOIN LATERAL (
+        SELECT sum(i.quantidade) FILTER (WHERE lower(i.unidade) IN ('m³','m3')
+              AND i.descricao ILIKE ANY (ARRAY['%concreto%', 'conc%'])) AS concreto,
+               sum(i.quantidade * CASE WHEN lower(i.unidade) IN ('t', 'ton') THEN 1000 ELSE 1 END)
+                 FILTER (WHERE lower(i.unidade) IN ('kg', 't', 'ton')
+                   AND i.descricao ILIKE ANY (ARRAY['aço%', 'aco%', '%aço ca%', '%aco ca%'])) AS aco
+        FROM orcamento_item i WHERE i.empresa_id = o.empresa_id AND i.orcamento_id = o.id
+      ) materiais
+      WHERE o.empresa_id = $1 ORDER BY o.criado_em, o.id
+    `, [this.empresa])).rows;
+  }
+}

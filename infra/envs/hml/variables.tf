@@ -18,10 +18,51 @@ variable "vpc_cidr" {
   default = "10.20.0.0/16"
 }
 
-variable "image_tag" {
-  description = "Tag da imagem no ECR (hash curto do commit). Definida pelo scripts/deploy-backend.sh."
+# Tags das imagens no ECR: o SHA do commit que as gerou. Sem padrão, para nunca subir uma imagem
+# por engano. A do worker é a da API.
+variable "api_image_tag" {
+  description = "SHA do commit da imagem da API NestJS e do worker (repositório traco-hml-api)."
   type        = string
-  default     = "bootstrap"
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.api_image_tag))
+    error_message = "api_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "indexador_image_tag" {
+  description = "SHA do commit da imagem do indexador."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.indexador_image_tag))
+    error_message = "indexador_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "similaridade_image_tag" {
+  description = "SHA do commit da imagem da similaridade."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.similaridade_image_tag))
+    error_message = "similaridade_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "processamento_image_tag" {
+  description = "SHA do commit da imagem do processamento."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.processamento_image_tag))
+    error_message = "processamento_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
+}
+
+variable "migrate_image_tag" {
+  description = "SHA do commit da imagem das migrações Prisma."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{7,40}$", var.migrate_image_tag))
+    error_message = "migrate_image_tag deve ser o SHA do commit (7 a 40 caracteres hexadecimais)."
+  }
 }
 
 variable "documents_bucket_name" {
@@ -38,6 +79,16 @@ variable "certificate_arn" {
   description = "Certificado ACM do domínio da API. Vazio = ALB só em HTTP (apenas teste)."
   type        = string
   default     = ""
+}
+
+variable "ecs_ativo" {
+  description = <<-EOT
+    Liga o caminho ECS: RDS, ALB, cluster, serviços e roles IAM. Desligado, nada disso existe e o
+    backend roda na EC2 (scripts/deploy-ec2.sh). Ligar exige quem possa criar roles IAM; ao
+    desligar, o RDS sai com snapshot final (traco-hml-final). Rede, S3, SQS, ECR e segredos ficam.
+  EOT
+  type        = bool
+  default     = false
 }
 
 variable "db_instance_class" {
@@ -79,4 +130,58 @@ variable "service_discovery_namespace" {
 variable "meili_registry_arn" {
   description = "ARN do serviço 'meili' na Cloud Map, criado pela CLI (ver modules/ecs/meili.tf)"
   type        = string
+}
+
+variable "similaridade_registry_arn" {
+  description = "ARN do serviço 'similaridade' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)."
+  type        = string
+}
+
+variable "processamento_registry_arn" {
+  description = "ARN do serviço 'processamento' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)."
+  type        = string
+}
+
+variable "api_desired_count" {
+  type    = number
+  default = 2
+}
+
+variable "worker_desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "similaridade_desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "processamento_desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "db_pool_max" {
+  description = "Conexões por tarefa da API. Some os pools de todas as réplicas e compare com max_connections do RDS."
+  type        = number
+  default     = 5
+}
+
+variable "indexador_intervalo_minutos" {
+  description = "Intervalo entre execuções do indexador (--uma-vez), de 1 a 1440 minutos."
+  type        = number
+  default     = 5
+}
+
+variable "indexador_agendamento_ativo" {
+  description = "Falso pausa o agendamento do indexador sem removê-lo."
+  type        = bool
+  default     = true
+}
+
+variable "bedrock_modelo" {
+  description = "Perfil de inferência do Bedrock usado pelo planejamento."
+  type        = string
+  default     = "us.amazon.nova-2-lite-v1:0"
 }

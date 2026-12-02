@@ -1,15 +1,14 @@
 import type { PlanoDaEmpresa } from "@/lib/empresa";
 
-const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-const CHAVE_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-const EMULADOR_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.replace(/\/$/, "");
-
-const PROJETO_FIREBASE = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+export const firebaseLocal = process.env.NODE_ENV === "development";
+const URL_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || (firebaseLocal ? "http://localhost:8000" : undefined);
+const CHAVE_FIREBASE = firebaseLocal ? "demo-traco" : process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+const PROJETO_FIREBASE = firebaseLocal ? "demo-traco" : process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 const DOMINIO_AUTH_FIREBASE =
-  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
+  (!firebaseLocal && process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN) ||
+  (PROJETO_FIREBASE ? `${PROJETO_FIREBASE}.firebaseapp.com` : undefined);
 
-export const firebaseConfigurado = Boolean(CHAVE_FIREBASE || EMULADOR_FIREBASE);
-export const firebaseLocal = Boolean(EMULADOR_FIREBASE);
+export const firebaseConfigurado = Boolean(CHAVE_FIREBASE);
 
 type AuthFirebase = import("firebase/auth").Auth;
 let authFirebase: Promise<AuthFirebase> | null = null;
@@ -27,7 +26,7 @@ function obterAuth(): Promise<AuthFirebase> {
       indexedDBLocalPersistence, initializeAuth,
     } = await import("firebase/auth");
     const app = getApps()[0] ?? initializeApp({
-      apiKey: CHAVE_FIREBASE || "emulator",
+      apiKey: CHAVE_FIREBASE,
       authDomain: DOMINIO_AUTH_FIREBASE,
       projectId: PROJETO_FIREBASE,
     });
@@ -35,7 +34,7 @@ function obterAuth(): Promise<AuthFirebase> {
       persistence: [indexedDBLocalPersistence, browserLocalPersistence],
       popupRedirectResolver: browserPopupRedirectResolver,
     });
-    if (EMULADOR_FIREBASE && !auth.emulatorConfig) connectAuthEmulator(auth, EMULADOR_FIREBASE, { disableWarnings: true });
+    if (firebaseLocal) connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     return auth;
   })();
   return authFirebase;
@@ -78,7 +77,12 @@ export class ApiErro extends Error {
   }
 }
 
-async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string): Promise<T> {
+async function api<T>(
+  caminho: string,
+  opcoes: RequestInit = {},
+  token?: string,
+  leitura: "json" | "arquivo" = "json",
+): Promise<T> {
   if (!URL_API) throw new Error("O endereço da API do TRAÇO precisa ser configurado.");
   const idToken = token ?? (await tokenDaSessao());
   if (!idToken) throw new Error("Entre com a sua conta do TRAÇO para consultar o acervo.");
@@ -117,6 +121,7 @@ async function api<T>(caminho: string, opcoes: RequestInit = {}, token?: string)
   }
   if (!resposta.ok) throw new Error("Não foi possível concluir a operação.");
   if (resposta.status === 204) return undefined as T;
+  if (leitura === "arquivo") return (await resposta.blob()) as T;
   return (await resposta.json()) as T;
 }
 
@@ -359,4 +364,18 @@ export function buscarItens(
   const parametros = new URLSearchParams({ q: termo, offset: String(offset) });
   if (obra) parametros.set("obra_id", obra);
   return api(`/busca/itens?${parametros}`, { headers: { "X-Empresa-Id": empresa } });
+}
+
+/** GET que devolve um arquivo (modelo de planilha) em vez de JSON. */
+export function obterArquivo(empresa: string, caminho: string): Promise<Blob> {
+  return api(caminho, { headers: { "X-Empresa-Id": empresa } }, undefined, "arquivo");
+}
+
+/** POST que devolve um arquivo (XLSX, CSV) em vez de JSON. */
+export function baixarArquivo(empresa: string, caminho: string, corpo: object): Promise<Blob> {
+  return api(caminho, {
+    method: "POST",
+    headers: { "X-Empresa-Id": empresa, "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  }, undefined, "arquivo");
 }

@@ -11,5 +11,23 @@ firebase_project_id   = "<id-do-projeto-firebase>"
 # proxy do Next (rewrite /api-traco/* → ALB, variável API_ORIGIN), nunca direto do navegador.
 certificate_arn = ""
 
-# Cloud Map criada pela CLI (ver modules/ecs/meili.tf).
-meili_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+# Cloud Map criada pela CLI (ver modules/ecs/meili.tf e infra/RUNBOOK-NEST.md).
+meili_registry_arn         = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+similaridade_registry_arn  = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+processamento_registry_arn = "arn:aws:servicediscovery:us-east-1:<conta>:service/srv-..."
+
+# SHA do commit de cada imagem publicada no ECR (ver infra/RUNBOOK-NEST.md). O worker usa a da API.
+api_image_tag           = "<sha-do-commit>"
+indexador_image_tag     = "<sha-do-commit>"
+similaridade_image_tag  = "<sha-do-commit>"
+processamento_image_tag = "<sha-do-commit>"
+migrate_image_tag       = "<sha-do-commit>"
+
+# Opcionais (valores padrão abaixo).
+# api_desired_count           = 2
+# worker_desired_count        = 1
+# similaridade_desired_count  = 1
+# processamento_desired_count = 1
+# db_pool_max                 = 5
+# indexador_intervalo_minutos = 5
+# indexador_agendamento_ativo = true

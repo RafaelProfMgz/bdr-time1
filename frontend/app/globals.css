@@ -9,17 +9,17 @@
   --border-input: #7d796e; /* concreto-500 */
   --foreground: #161512; /* concreto-950 */
   --muted: #635f56; /* concreto-600 */
-  --primary: #285283; /* aço-600 */
-  --primary-hover: #22436b; /* aço-700 */
+  --primary: #0e5a5f; /* petróleo-600 */
+  --primary-hover: #0a4448; /* petróleo-700 */
   --primary-foreground: #ffffff;
-  --primary-soft: #eef4fa; /* aço-50 */
-  --accent: #f76b15; /* sinal-500 */
+  --primary-soft: #e6f1f1; /* petróleo-50 */
+  --accent: #f2b705; /* sinal-500 */
   --accent-foreground: #161512;
   --success: #047857; /* emerald-700 */
   --warning: #92400e; /* amber-800 */
   --warning-bg: #fffbeb; /* amber-50 */
-  --danger: #b91c1c; /* red-700 */
-  --ring: #5585bb; /* aço-400 */
+  --danger: #b42318; /* perigo-600 */
+  --ring: #1b7a80; /* petróleo-500 */
   color-scheme: light;
 }
 
@@ -33,17 +33,17 @@
     --border-input: #7d796e; /* concreto-500 */
     --foreground: #f7f7f5; /* concreto-50 */
     --muted: #9c988c; /* concreto-400 */
-    --primary: #87acd3; /* aço-300 */
-    --primary-hover: #b6cde6; /* aço-200 */
-    --primary-foreground: #121f31; /* aço-950 */
-    --primary-soft: #1c304a; /* aço-900 */
-    --accent: #ff8a3d; /* sinal-400 */
+    --primary: #4db6bb; /* petróleo-300 */
+    --primary-hover: #7acdd1; /* petróleo-200 */
+    --primary-foreground: #062b2e; /* petróleo-950 */
+    --primary-soft: #0f3a3d; /* petróleo-900 */
+    --accent: #f2b705; /* sinal-500 */
     --accent-foreground: #161512;
     --success: #34d399; /* emerald-400 */
     --warning: #fde68a; /* amber-200 */
     --warning-bg: #451a03; /* amber-950 */
-    --danger: #f87171; /* red-400 */
-    --ring: #87acd3; /* aço-300 */
+    --danger: #f97066; /* perigo-400 */
+    --ring: #4db6bb; /* petróleo-300 */
     color-scheme: dark;
   }
 }
@@ -56,17 +56,17 @@
   --border-input: #7d796e; /* concreto-500 */
   --foreground: #f7f7f5; /* concreto-50 */
   --muted: #9c988c; /* concreto-400 */
-  --primary: #87acd3; /* aço-300 */
-  --primary-hover: #b6cde6; /* aço-200 */
-  --primary-foreground: #121f31; /* aço-950 */
-  --primary-soft: #1c304a; /* aço-900 */
-  --accent: #ff8a3d; /* sinal-400 */
+  --primary: #4db6bb; /* petróleo-300 */
+  --primary-hover: #7acdd1; /* petróleo-200 */
+  --primary-foreground: #062b2e; /* petróleo-950 */
+  --primary-soft: #0f3a3d; /* petróleo-900 */
+  --accent: #f2b705; /* sinal-500 */
   --accent-foreground: #161512;
   --success: #34d399; /* emerald-400 */
   --warning: #fde68a; /* amber-200 */
   --warning-bg: #451a03; /* amber-950 */
-  --danger: #f87171; /* red-400 */
-  --ring: #87acd3; /* aço-300 */
+  --danger: #f97066; /* perigo-400 */
+  --ring: #4db6bb; /* petróleo-300 */
   color-scheme: dark;
 }
 
@@ -147,6 +147,55 @@ dialog::backdrop {
   background: rgb(22 21 18 / 0.5);
 }
 
+/* Entrada dos <dialog> nativos: opacidade + escala, com @starting-style. */
+.dialog-animado {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+.dialog-animado[open] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dialog-animado::backdrop {
+  opacity: 0;
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+.dialog-animado[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .dialog-animado[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .dialog-animado[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-animado,
+  .dialog-animado::backdrop {
+    transition-duration: 0.01ms;
+  }
+  .dialog-animado {
+    transform: none;
+  }
+}
+
 /* Exportar PDF = imprimir a página (M15). Some com a navegação e força fundo claro. */
 @media print {
   :root,
@@ -157,7 +206,7 @@ dialog::backdrop {
     --border: #bfbcb2;
     --foreground: #161512;
     --muted: #4e4b44;
-    --primary: #285283;
+    --primary: #0e5a5f;
     --warning: #92400e;
     --warning-bg: #fffbeb;
   }
@@ -175,3 +224,306 @@ dialog::backdrop {
   }
 }
 
+
+/* Painel lateral (components/PainelLateral.tsx): entrada e saída rápidas, ease-out forte. */
+@keyframes painel-entra {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes painel-sai {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fundo-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fundo-sai {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.painel-lateral[data-state="open"] {
+  animation: painel-entra 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.painel-lateral[data-state="closed"] {
+  animation: painel-sai 160ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+.painel-lateral-fundo[data-state="open"] {
+  animation: fundo-entra 200ms ease-out;
+}
+.painel-lateral-fundo[data-state="closed"] {
+  animation: fundo-sai 160ms ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel-lateral,
+  .painel-lateral-fundo {
+    animation: none !important;
+  }
+}
+
+/* Barras do logo (1:2:3). Compartilhadas por carregando e botões ocupados. */
+.barras-logo {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.barras-logo > i {
+  display: block;
+  height: 4px;
+  width: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.barras-logo > i:nth-child(2) {
+  width: 16px;
+  background: var(--primary);
+}
+.barras-logo > i:nth-child(3) {
+  width: 24px;
+  background: var(--foreground);
+}
+.barras-logo[data-grande] {
+  gap: 7px;
+}
+.barras-logo[data-grande] > i {
+  height: 9px;
+  border-radius: 5px;
+  width: 26px;
+}
+.barras-logo[data-grande] > i:nth-child(2) {
+  width: 52px;
+}
+.barras-logo[data-grande] > i:nth-child(3) {
+  width: 78px;
+}
+@keyframes barra-montar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes barra-pulsar {
+  50% {
+    transform: scaleX(0.35);
+    opacity: 0.6;
+  }
+}
+.barras-logo[data-montando] > i {
+  transform-origin: left center;
+  animation:
+    barra-montar 520ms cubic-bezier(0.22, 0.9, 0.24, 1) both,
+    barra-pulsar 1100ms ease-in-out 700ms infinite;
+}
+.barras-logo[data-montando] > i:nth-child(2) {
+  animation-delay: 110ms, 820ms;
+}
+.barras-logo[data-montando] > i:nth-child(3) {
+  animation-delay: 220ms, 940ms;
+}
+
+/* Esqueleto: brilho lento da esquerda para a direita. */
+@keyframes esqueleto-brilho {
+  to {
+    background-position: -300% 0;
+  }
+}
+.esqueleto {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--border) 30%, var(--surface-muted) 50%, var(--border) 70%);
+  background-size: 300% 100%;
+  animation: esqueleto-brilho 1.4s linear infinite;
+}
+
+/* Linha de cota: trilho de etapas. A posição final vem do CSS; a animação parte do começo. */
+.linha-cota {
+  --n: 4;
+  --at: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  padding-top: 46px;
+  max-width: 760px;
+}
+.linha-cota::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 33px;
+  height: 1px;
+  background: var(--border-input, var(--muted));
+}
+.linha-cota > .ponta {
+  position: absolute;
+  top: 25px;
+  width: 1px;
+  height: 17px;
+  background: var(--border-input, var(--muted));
+}
+.linha-cota > .ponta-e {
+  left: 0;
+}
+.linha-cota > .ponta-d {
+  right: 0;
+}
+@keyframes cota-feito {
+  from {
+    width: 0;
+  }
+}
+@keyframes cota-marco {
+  from {
+    left: calc(0.5 / var(--n) * 100%);
+  }
+}
+.linha-cota > .feito {
+  position: absolute;
+  left: 0;
+  top: 32px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+  width: calc((var(--at) + 0.5) / var(--n) * 100%);
+  animation: cota-feito 900ms cubic-bezier(0.22, 0.9, 0.24, 1) both;
+}
+.linha-cota > .marco {
+  position: absolute;
+  top: 0;
+  left: calc((var(--at) + 0.5) / var(--n) * 100%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 5px;
+  padding: 2px 9px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  animation: cota-marco 900ms cubic-bezier(0.22, 0.9, 0.24, 1) both;
+}
+.linha-cota > .marco::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--accent);
+}
+.linha-cota > ol {
+  display: contents;
+}
+.linha-cota li {
+  position: relative;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.linha-cota li::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1.5px solid var(--border-input, var(--muted));
+}
+.linha-cota li[data-feito] {
+  color: var(--foreground);
+}
+.linha-cota li[data-feito]::before {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.linha-cota li[aria-current="step"] {
+  color: var(--foreground);
+  font-weight: 650;
+}
+.linha-cota li[aria-current="step"]::before {
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  top: -20px;
+  background: var(--accent);
+  border-color: var(--accent-foreground);
+}
+@media (max-width: 759px) {
+  .linha-cota li {
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barras-logo[data-montando] > i,
+  .esqueleto,
+  .linha-cota > .feito,
+  .linha-cota > .marco {
+    animation: none !important;
+  }
+}
+
+/* Tabela vira cartões abaixo de 760 px. Cada <td> precisa de data-label. Como display muda a
+   semântica em alguns leitores de tela, marque role="table|rowgroup|row|columnheader|cell". */
+@media (max-width: 759px) {
+  .tabela-cartoes,
+  .tabela-cartoes > tbody,
+  .tabela-cartoes > tfoot,
+  .tabela-cartoes tr {
+    display: block;
+    width: 100%;
+  }
+  .tabela-cartoes > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabela-cartoes tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+  }
+  .tabela-cartoes td,
+  .tabela-cartoes th[scope="row"] {
+    display: grid;
+    grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    border: 0;
+    text-align: left;
+  }
+  .tabela-cartoes td + td {
+    border-top: 1px solid var(--border);
+  }
+  .tabela-cartoes td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+}

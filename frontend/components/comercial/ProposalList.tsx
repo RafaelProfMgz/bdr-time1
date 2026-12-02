@@ -33,7 +33,7 @@ export function ProposalList({ titulo, lista, ano, onClose }: {
       aria-labelledby="titulo-propostas"
       aria-describedby="descricao-propostas"
       onCancel={onClose}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden rounded-xl border border-border bg-surface p-0 text-foreground shadow-lg"
+      className="dialog-animado m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden rounded-lg border border-border bg-surface p-0 text-foreground shadow-lg"
     >
       <div className="flex max-h-[90dvh] flex-col gap-4 p-4 sm:p-6">
         <header className="flex shrink-0 items-start justify-between gap-4">

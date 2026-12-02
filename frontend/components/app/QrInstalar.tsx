@@ -2,6 +2,7 @@
 
 import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
+import "@/app/acesso.css";
 import { botao } from "@/components/ui";
 
 /**
@@ -38,10 +39,12 @@ export function QrInstalar({ tamanho = 200 }: { tamanho?: number }) {
       <div
         role="img"
         aria-label={`QR code para ${qr.endereco}`}
-        className="overflow-hidden rounded-md border border-border bg-white [&>svg]:size-full"
+        className="relative overflow-hidden rounded-md border border-border bg-white"
         style={{ width: tamanho, height: tamanho }}
-        dangerouslySetInnerHTML={{ __html: qr.svg }}
-      />
+      >
+        <div className="size-full [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+        <span aria-hidden="true" className="qr-varre" />
+      </div>
       <figcaption className="font-mono text-xs break-all text-muted">{qr.endereco.replace(/^https?:\/\//, "")}</figcaption>
       <a
         href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.svg)}`}

@@ -37,6 +37,5 @@ ou sem os erros documentados.
 
 ## Onde fica o código
 
-- `backend/app/core/openapi.py`: descrição geral, tags, opções do Swagger UI e a pós-geração que
-  documenta automaticamente permissão, erros e o header `X-Empresa-Id` de cada rota.
-- Exemplos dos corpos: `model_config` dos schemas em `backend/app/schemas/`.
+- `backend/src/infra/http/`: montagem do OpenAPI (descrição geral, tags e opções do Swagger UI). O contrato congelado é `openapi.json`, desta pasta.
+- Exemplos dos corpos: schemas de cada módulo em `backend/src/modules/<módulo>/presentation/http/`.

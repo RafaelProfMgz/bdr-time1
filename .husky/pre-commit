@@ -42,14 +42,20 @@ fi
 
 # 5. Ferramentas necessárias para o lint dos arquivos alterados.
 faltando=""
-if echo "$staged" | grep -q '^backend/.*\.py$' && ! command -v uv >/dev/null 2>&1; then
+if echo "$staged" | grep -q '^workers/.*\.py$' && ! command -v uv >/dev/null 2>&1; then
   faltando="$faltando
-  - uv (lint do backend): curl -LsSf https://astral.sh/uv/install.sh | sh"
+  - uv (lint dos workers Python): curl -LsSf https://astral.sh/uv/install.sh | sh"
 fi
 if echo "$staged" | grep -q '\.tf$' && ! command -v terraform >/dev/null 2>&1; then
   faltando="$faltando
   - terraform (fmt da infra): https://developer.hashicorp.com/terraform/install"
 fi
+for pasta in backend indexador; do
+  if echo "$staged" | grep -q "^$pasta/.*\.ts$" && [ ! -d "$pasta/node_modules" ]; then
+    faltando="$faltando
+  - dependências de $pasta/: (cd $pasta && pnpm install --frozen-lockfile)"
+  fi
+done
 if echo "$staged" | grep -q '^frontend/' && [ ! -d frontend/node_modules ]; then
   faltando="$faltando
   - dependências do front: (cd frontend && npm ci)"
@@ -60,5 +66,5 @@ if [ -n "$faltando" ]; then
   exit 1
 fi
 
-# 6. Lint e formatação só dos arquivos alterados (configs em backend/, frontend/ e infra/).
+# 6. Lint e formatação só dos arquivos alterados (configs em backend/, indexador/, workers/, frontend/ e infra/).
 npx --no -- lint-staged

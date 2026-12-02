@@ -1,0 +1,110 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "workers/similaridade/tests/legado/semelhanca_legado.py",
+  "descricao": "A escala relativa do legado é usada quando todas as áreas candidatas são constantes.",
+  "pedido": {
+    "tipologia": "Centro logístico",
+    "area": 5000,
+    "capacidade": null,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": null,
+    "uf": null
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Centro constante um",
+      "tipologia": "Centro logístico",
+      "cidade": null,
+      "uf": null,
+      "ano": null,
+      "area_m2": "4800",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "C00"
+    },
+    {
+      "id": 2,
+      "nome": "Centro constante dois",
+      "tipologia": "Centro logístico",
+      "cidade": null,
+      "uf": null,
+      "ano": null,
+      "area_m2": "4800",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "C01"
+    },
+    {
+      "id": 3,
+      "nome": "Centro constante três",
+      "tipologia": "Centro logístico",
+      "cidade": null,
+      "uf": null,
+      "ano": null,
+      "area_m2": "4800",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "C02"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "C00",
+      "C01",
+      "C02"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "C00",
+        "nota": 97,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": -4.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "C01",
+        "nota": 97,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": -4.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "C02",
+        "nota": 97,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": -4.0
+          }
+        ],
+        "ausentes": []
+      }
+    ]
+  }
+}

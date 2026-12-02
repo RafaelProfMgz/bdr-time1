@@ -1,36 +1,97 @@
 "use client";
 
+import { FileSpreadsheet, Search } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { CadastroFornecedor } from "@/components/historico/CadastroFornecedor";
-import { Cabecalho, Carregando } from "@/components/historico/comum";
-import { Alerta, campo, card, NaoIdentificado, Texto } from "@/components/ui";
+import { Carregando } from "@/components/historico/comum";
+import { DialogoImportar } from "@/components/historico/DialogoImportar";
+import { FichaFornecedor } from "@/components/historico/FichaFornecedor";
+import { ImportarFornecedores } from "@/components/historico/ImportarFornecedores";
+import { FraseGuia } from "@/components/guia/FraseGuia";
+import { PainelLateral } from "@/components/PainelLateral";
+import { Alerta, botao, campo, card, NaoIdentificado, Texto } from "@/components/ui";
+import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { useConsultaAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarCnpj, normalizar, type FornecedorResumo } from "@/lib/historico";
+import { rotas } from "@/lib/rotas";
+
+type Situacao = "todos" | "ativos" | "inativos";
+
+const SITUACOES: { valor: Situacao; rotulo: string }[] = [
+  { valor: "todos", rotulo: "Todos" },
+  { valor: "ativos", rotulo: "Ativos" },
+  { valor: "inativos", rotulo: "Inativos" },
+];
+
+function ImportarPlanilha({ primario = false }: { primario?: boolean }) {
+  return (
+    <Link href={rotas.fornecedores({ importar: true })} scroll={false} className={primario ? botao.primario : botao.secundario}>
+      <FileSpreadsheet aria-hidden="true" className="size-4" />
+      Importar planilha
+    </Link>
+  );
+}
 
 export default function Fornecedores() {
+  return (
+    <Suspense fallback={<Carregando rotulo="Carregando fornecedores…" />}>
+      <ListaDeFornecedores />
+    </Suspense>
+  );
+}
+
+function ListaDeFornecedores() {
   const empresa = empresaAtiva(useSessao());
   const consulta = useConsultaAcervo<FornecedorResumo[]>(empresa?.id, "/fornecedores");
+  const { ler } = useParametrosUrl();
+  const selecionado = ler("id");
   const [busca, setBusca] = useState("");
+  const [situacao, setSituacao] = useState<Situacao>("todos");
 
   const todos = useMemo(() => (consulta && "dados" in consulta ? consulta.dados : []), [consulta]);
+  const contagem = useMemo(() => {
+    const ativos = todos.filter((f) => f.ativo).length;
+    return { todos: todos.length, ativos, inativos: todos.length - ativos };
+  }, [todos]);
   const filtrados = useMemo(() => {
     const termo = normalizar(busca.trim());
     return todos.filter(
       (f) =>
-        !termo ||
-        normalizar(`${f.razao_social} ${f.nome_fantasia ?? ""} ${f.cnpj ?? ""} ${f.cidade ?? ""}`).includes(termo),
+        (situacao === "todos" || (situacao === "ativos") === f.ativo) &&
+        (!termo || normalizar(`${f.razao_social} ${f.nome_fantasia ?? ""} ${f.cnpj ?? ""} ${f.cidade ?? ""}`).includes(termo)),
     );
-  }, [todos, busca]);
+  }, [todos, busca, situacao]);
+
+  const semPrecoTodos = useMemo(() => todos.filter((f) => f.ativo && f.n_insumos === 0), [todos]);
+  const semPrecoFiltrados = useMemo(() => filtrados.filter((f) => f.n_insumos === 0), [filtrados]);
+  const comPreco = useMemo(() => filtrados.filter((f) => f.n_insumos > 0), [filtrados]);
+  const grupos = [
+    { id: "sem-preco", titulo: "Sem preço cadastrado", itens: semPrecoFiltrados },
+    { id: "com-preco", titulo: "Com preço cadastrado", itens: comPreco },
+  ].filter((g) => g.itens.length > 0);
 
   return (
     <>
       <title>Fornecedores | TRAÇO</title>
-      <Cabecalho
-        titulo="Fornecedores"
-        descricao="Fornecedores da empresa, os insumos que fornecem e os arquivos vinculados (propostas, catálogos, contratos)."
-        acoes={empresa ? <CadastroFornecedor empresa={empresa.id} /> : null}
+      <FraseGuia
+        titulo={
+          !empresa || !consulta || "erro" in consulta || todos.length === 0
+            ? "Fornecedores"
+            : semPrecoTodos.length > 0
+              ? `${semPrecoTodos.length} ${semPrecoTodos.length === 1 ? "fornecedor está" : "fornecedores estão"} sem preço cadastrado.`
+              : "Todos os fornecedores têm preço cadastrado."
+        }
+        texto="Quem fornece os insumos dos seus orçamentos, com os preços cadastrados e os arquivos vinculados."
+        acoes={
+          empresa ? (
+            <>
+              <ImportarPlanilha primario={semPrecoTodos.length > 0} />
+              <CadastroFornecedor empresa={empresa.id} />
+            </>
+          ) : null
+        }
       />
 
       {!empresa ? null : !consulta ? (
@@ -40,60 +101,119 @@ export default function Fornecedores() {
           {consulta.erro}
         </Alerta>
       ) : todos.length === 0 ? (
-        <p className={`${card} p-6 text-muted`}>Nenhum fornecedor cadastrado nesta empresa.</p>
+        <div className={`${card} flex flex-col items-start gap-3 p-6`}>
+          <p className="max-w-prose">Nenhum fornecedor cadastrado nesta empresa.</p>
+          <p className="max-w-prose text-sm text-muted">Cadastre um a um ou importe uma planilha CSV ou Excel: você confere tudo antes de gravar.</p>
+          <ImportarPlanilha primario />
+        </div>
       ) : (
         <>
-          <label className={`${card} flex flex-col gap-1 p-4 text-sm font-medium`}>
-            Buscar fornecedor
-            <input
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Razão social, nome fantasia, CNPJ ou cidade"
-              className={`${campo} h-10 max-w-xl font-normal`}
-            />
-            <span aria-live="polite" className="font-normal text-muted">
-              {filtrados.length} de {todos.length} fornecedores
-            </span>
-          </label>
-          <div className={`${card} overflow-x-auto`}>
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <caption className="sr-only">Fornecedores</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
-                <tr>
-                  <th scope="col" className="h-10 px-3 font-medium">Fornecedor</th>
-                  <th scope="col" className="h-10 px-3 font-medium">CNPJ</th>
-                  <th scope="col" className="h-10 px-3 font-medium">Local</th>
-                  <th scope="col" className="h-10 px-3 text-right font-medium">Insumos</th>
-                  <th scope="col" className="h-10 px-3 text-right font-medium">Arquivos</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtrados.map((f) => (
-                  <tr key={f.id} className="relative border-t border-border hover:bg-surface-muted focus-within:bg-surface-muted">
-                    <td className="px-3 py-2">
-                      <Link
-                        href={`/fornecedores/${f.id}`}
-                        className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-                      >
-                        {f.razao_social}
-                      </Link>
-                      {f.nome_fantasia ? <span className="block text-xs text-muted">{f.nome_fantasia}</span> : null}
-                      {!f.ativo ? <span className="block text-xs text-warning">inativo</span> : null}
-                    </td>
-                    <td className="px-3 py-2 font-mono text-xs"><Texto valor={formatarCnpj(f.cnpj)} /></td>
-                    <td className="px-3 py-2">
-                      {f.cidade || f.uf ? [f.cidade, f.uf].filter(Boolean).join("/") : <NaoIdentificado />}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{f.n_insumos}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{f.n_arquivos}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <label className="flex w-full flex-col gap-1 text-sm font-medium sm:max-w-md">
+              Buscar fornecedor
+              <span className="relative">
+                <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="search"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Razão social, nome fantasia, CNPJ ou cidade"
+                  className={`${campo} h-10 w-full pl-9 font-normal`}
+                />
+              </span>
+            </label>
+            <div role="group" aria-label="Situação do fornecedor" className="flex flex-wrap gap-1.5">
+              {SITUACOES.map(({ valor, rotulo }) => (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={situacao === valor}
+                  onClick={() => setSituacao(valor)}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 max-[759px]:min-h-11 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                    situacao === valor
+                      ? "border-primary bg-primary-soft text-primary-text"
+                      : "border-border-input bg-surface hover:bg-surface-muted"
+                  }`}
+                >
+                  {rotulo}
+                  <span className="text-xs tabular-nums text-muted">{contagem[valor]}</span>
+                </button>
+              ))}
+            </div>
           </div>
+          <p aria-live="polite" className="text-sm text-muted">
+            {filtrados.length} de {todos.length} fornecedores
+          </p>
+          {filtrados.length === 0 ? (
+            <p className={`${card} p-6 text-muted`}>Nenhum fornecedor com esses filtros.</p>
+          ) : (
+            <div className="flex flex-col gap-8">
+              {grupos.map((g) => (
+                <section key={g.id} aria-labelledby={`grupo-${g.id}`}>
+                  <h2 id={`grupo-${g.id}`} className="mb-2 text-lg font-semibold">
+                    {g.titulo} <span className="text-sm font-normal text-muted tabular-nums">({g.itens.length})</span>
+                  </h2>
+                  <div className={`${card} overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
+                    <table className="tabela-cartoes w-full text-left text-sm">
+                      <caption className="sr-only">{g.titulo}</caption>
+                      <thead className="bg-surface-muted text-sm text-muted">
+                        <tr>
+                          <th scope="col" className="h-10 px-3 font-medium">Fornecedor</th>
+                          <th scope="col" className="h-10 px-3 font-medium">CNPJ</th>
+                          <th scope="col" className="h-10 px-3 font-medium">Local</th>
+                          <th scope="col" className="h-10 px-3 text-right font-medium">Insumos com preço</th>
+                          <th scope="col" className="h-10 px-3 text-right font-medium">Arquivos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {g.itens.map((f) => (
+                          <tr
+                            key={f.id}
+                            className={`relative border-t border-border transition-colors duration-150 ease-out hover:bg-surface-muted focus-within:bg-surface-muted ${
+                              selecionado === String(f.id) ? "bg-primary-soft" : ""
+                            }`}
+                          >
+                            <td data-label="Fornecedor" className="px-3 py-2">
+                              <Link
+                                href={rotas.fornecedores({ id: f.id })}
+                                scroll={false}
+                                aria-current={selecionado === String(f.id) ? "true" : undefined}
+                                className="inline-flex min-h-6 items-center font-medium text-primary-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+                              >
+                                {f.razao_social}
+                              </Link>
+                              {f.nome_fantasia ? <span className="block text-xs text-muted">{f.nome_fantasia}</span> : null}
+                              {!f.ativo ? <span className="block text-xs text-warning">inativo</span> : null}
+                            </td>
+                            <td data-label="CNPJ" className="px-3 py-2 font-mono text-xs"><Texto valor={formatarCnpj(f.cnpj)} /></td>
+                            <td data-label="Local" className="px-3 py-2">
+                              {f.cidade || f.uf ? [f.cidade, f.uf].filter(Boolean).join("/") : <NaoIdentificado />}
+                            </td>
+                            <td data-label="Insumos com preço" className="px-3 py-2 text-right tabular-nums">{f.n_insumos}</td>
+                            <td data-label="Arquivos" className="px-3 py-2 text-right tabular-nums">{f.n_arquivos}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </>
       )}
+
+      <PainelLateral titulo="Fornecedor" descricao="Dados de contato, insumos com preço e arquivos." largura="lg">
+        {(id) => <FichaFornecedor id={id} />}
+      </PainelLateral>
+      {empresa ? (
+        <DialogoImportar
+          titulo="Importar fornecedores"
+          descricao="Envie uma planilha, confira como as colunas foram lidas, corrija o que for preciso e confirme. Nenhum fornecedor entra no cadastro antes da confirmação."
+        >
+          <ImportarFornecedores key={empresa.id} empresa={empresa.id} />
+        </DialogoImportar>
+      ) : null}
     </>
   );
 }

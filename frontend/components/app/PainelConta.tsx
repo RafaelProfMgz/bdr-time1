@@ -112,8 +112,8 @@ export function PainelConta({ aoNavegar }: { aoNavegar?: () => void }) {
           ) : null}
         </dl>
         {empresa ? (
-          <Link href="/empresa" onClick={aoNavegar} className={`${botao.secundario} self-start`}>
-            Abrir página da empresa
+          <Link href="?config=empresa" scroll={false} replace className={`${botao.secundario} self-start`}>
+            Dados da empresa e equipe
           </Link>
         ) : null}
       </Secao>

@@ -1,0 +1,110 @@
+{
+  "versao_fixture": "traco-legado-v1",
+  "algoritmo": "workers/similaridade/tests/legado/semelhanca_legado.py",
+  "descricao": "Empates preservam a ordem de entrada porque o legado ordena somente pela nota.",
+  "pedido": {
+    "tipologia": "Edifício administrativo",
+    "area": 900,
+    "capacidade": null,
+    "comprimento": null,
+    "largura": null,
+    "altura": null,
+    "fundacao": null,
+    "uf": "SP"
+  },
+  "candidatos": [
+    {
+      "id": 1,
+      "nome": "Edifício primeiro",
+      "tipologia": "Edifício administrativo",
+      "cidade": null,
+      "uf": "SP",
+      "ano": null,
+      "area_m2": "900",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "T00"
+    },
+    {
+      "id": 2,
+      "nome": "Edifício segundo",
+      "tipologia": "Edifício administrativo",
+      "cidade": null,
+      "uf": "SP",
+      "ano": null,
+      "area_m2": "900",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "T01"
+    },
+    {
+      "id": 3,
+      "nome": "Edifício distante",
+      "tipologia": "Edifício administrativo",
+      "cidade": null,
+      "uf": "SP",
+      "ano": null,
+      "area_m2": "1200",
+      "status": "aprovado",
+      "comprimento": null,
+      "largura": null,
+      "altura": null,
+      "capacidade": null,
+      "fundacao": null,
+      "arquivo": null,
+      "id_fixture": "T02"
+    }
+  ],
+  "esperado": {
+    "ordem": [
+      "T00",
+      "T01",
+      "T02"
+    ],
+    "resultados": [
+      {
+        "id_fixture": "T00",
+        "nota": 100,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "T01",
+        "nota": 100,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 0.0
+          }
+        ],
+        "ausentes": []
+      },
+      {
+        "id_fixture": "T02",
+        "nota": 22,
+        "diferencas": [
+          {
+            "campo": "Área construída",
+            "diferenca_pct": 33.33333333333333
+          }
+        ],
+        "ausentes": []
+      }
+    ]
+  }
+}

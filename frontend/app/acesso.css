@@ -1,0 +1,222 @@
+/* Cor e movimento das telas de acesso (login, cadastro, termos, instalar, erros).
+   Só tokens de globals.css. Toda animação fica em no-preference: com movimento reduzido
+   o estado final aparece de uma vez e nada fica escondido. */
+
+.acesso-luz {
+  background:
+    radial-gradient(60% 45% at 18% 8%, var(--primary-soft), transparent 70%),
+    radial-gradient(40% 30% at 90% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+}
+
+/* Campos */
+[data-acesso] :is(input:not([type="checkbox"], [type="radio"]), select):focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* Barras do logo */
+.logo-barra {
+  transform-origin: left;
+}
+
+.barras-carregando {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.barras-carregando > span {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  transform-origin: left;
+}
+
+.barras-carregando > span:nth-child(1) { width: 6px; background: var(--accent); }
+.barras-carregando > span:nth-child(2) { width: 12px; background: currentColor; opacity: 0.75; }
+.barras-carregando > span:nth-child(3) { width: 18px; background: currentColor; }
+
+/* Cadastro */
+.etapa-enche {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.etapa-enche[data-cheia="true"] {
+  transform: none;
+}
+
+.plano-visto {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.5px solid var(--border-input);
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--primary-foreground);
+  pointer-events: none;
+}
+
+.plano-visto svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 3;
+  transform: scale(0);
+}
+
+[data-escolhido="true"] .plano-visto {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+[data-escolhido="true"] .plano-visto svg {
+  transform: scale(1);
+}
+
+/* Termos */
+.termos-barra {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  height: 3px;
+  pointer-events: none;
+}
+
+.termos-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.termos-indice a {
+  display: block;
+  margin-left: -1px;
+  padding: 0.375rem 0.75rem;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.termos-indice a:hover {
+  color: var(--foreground);
+}
+
+.termos-indice a[aria-current] {
+  border-left-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Instalar */
+.qr-varre {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 60%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Erros: linha de cota */
+.cota-erro {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  overflow: visible;
+}
+
+.cota-erro text {
+  fill: var(--foreground);
+  font: 700 64px var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.cota-erro path {
+  fill: none;
+  stroke: var(--border-input);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.cota-erro .metade {
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-dasharray: 205;
+}
+
+.cota-erro .corte {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.cota-erro .tracejada {
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes acesso-aparece { from { opacity: 0; } }
+  @keyframes acesso-entra { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes acesso-montar { from { transform: scaleX(0); } }
+  @keyframes acesso-treme {
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+  @keyframes acesso-pulsa { 50% { transform: scaleX(0.35); opacity: 0.6; } }
+  @keyframes acesso-de-direita { from { opacity: 0; transform: translateX(28px); } }
+  @keyframes acesso-de-esquerda { from { opacity: 0; transform: translateX(-28px); } }
+  @keyframes acesso-pop { from { transform: scale(0); } }
+  @keyframes acesso-varre {
+    0% { opacity: 0; top: 8px; }
+    10%, 90% { opacity: 1; }
+    100% { opacity: 0; top: calc(100% - 11px); }
+  }
+  @keyframes acesso-desenha { from { stroke-dashoffset: 205; } }
+  @keyframes acesso-anda { from { stroke-dashoffset: 90; } }
+
+  .acesso-luz { animation: acesso-aparece 900ms ease-out both; }
+  .acesso-titulo { animation: acesso-entra 600ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both; }
+
+  [data-animar] .logo-barra { animation: acesso-montar 520ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  [data-animar] .logo-barra:nth-child(2) { animation-delay: 110ms; }
+  [data-animar] .logo-barra:nth-child(3) { animation-delay: 220ms; }
+
+  [data-acesso] :is(input, select)[aria-invalid="true"] { animation: acesso-treme 320ms ease-in-out 1; }
+
+  .barras-carregando > span { animation: acesso-pulsa 900ms ease-in-out infinite; }
+  .barras-carregando > span:nth-child(2) { animation-delay: 120ms; }
+  .barras-carregando > span:nth-child(3) { animation-delay: 240ms; }
+
+  .etapa-enche { transition: transform 450ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .cad-vai > :not([data-acoes]) { animation: acesso-de-direita 340ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .cad-volta > :not([data-acoes]) { animation: acesso-de-esquerda 340ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .plano-visto svg { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .plano-visto { transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+
+  .termos-barra > span { transition: transform 80ms linear; }
+
+  .qr-varre { animation: acesso-varre 1500ms ease-in-out 500ms 1 both; }
+  .acesso-pop { animation: acesso-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+  .cota-erro .metade { animation: acesso-desenha 900ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both; }
+  .cota-erro .corte { animation: acesso-aparece 300ms ease-out 1000ms both; }
+  .cota-erro .tracejada { animation: acesso-anda 1200ms linear 1 both; }
+}

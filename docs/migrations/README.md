@@ -16,7 +16,7 @@ Especificação do banco para o primeiro entregável: **o usuário consegue loga
 O banco do Traço **não guarda senha, sessão nem token**. Ele só conhece o `firebase_uid`.
 
 > Estes arquivos `.sql` são a **especificação**. Não rode direto em produção.
-> Quem aplica as migrações é o **Alembic** do backend (`backend/migrations/`). Cada arquivo abaixo vira uma revisão Alembic e um modelo SQLAlchemy em `backend/app/models/`.
+> Quem aplica as migrações é o **Prisma** (`backend/prisma/migrations/`). A `0_base` reúne o schema que estes arquivos especificam; mudanças novas entram como migração Prisma (ver `backend/prisma/README.md`).
 
 ## Arquivos
 

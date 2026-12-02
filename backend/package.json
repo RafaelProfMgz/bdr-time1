@@ -1,0 +1,56 @@
+{
+  "name": "@traco/backend",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/main.js",
+    "start:worker": "node dist/src/worker/main.js",
+    "comando:importar-obra": "pnpm build && node dist/src/comandos/importar-obra.js",
+    "comando:extrair-textos": "pnpm build && node dist/src/comandos/extrair-textos.js",
+    "comando:importar-planilhas": "pnpm build && node dist/src/comandos/importar-planilhas.js",
+    "comando:popular-ficticio": "pnpm build && node dist/src/comandos/popular-ficticio.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "pnpm build && node --test \"dist/**/*.test.js\"",
+    "db:migrate": "prisma migrate deploy --config prisma/prisma.config.ts",
+    "db:status": "prisma migrate status --config prisma/prisma.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1181.0",
+    "@aws-sdk/client-s3": "^3.1181.0",
+    "@aws-sdk/client-transcribe-streaming": "^3.1181.0",
+    "@aws-sdk/client-sqs": "^3.1181.0",
+    "@aws-sdk/s3-request-presigner": "^3.1181.0",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
+    "@nestjs/swagger": "^11.4.8",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "^13.10.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "eslint": "^9.39.5",
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma"
+    ]
+  }
+}

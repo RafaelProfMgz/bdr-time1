@@ -2,10 +2,10 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     types: [opened, edited, synchronize, reopened, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -24,17 +24,30 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
+      indexador: ${{ steps.filter.outputs.indexador }}
+      similaridade: ${{ steps.filter.outputs.similaridade }}
+      processamento: ${{ steps.filter.outputs.processamento }}
       frontend: ${{ steps.filter.outputs.frontend }}
       infra: ${{ steps.filter.outputs.infra }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
             backend:
               - 'backend/**'
-              - 'docker-compose.yml'
+              - 'docker-compose*.yml'
+              - '.github/workflows/ci.yml'
+            indexador:
+              - 'indexador/**'
+              - 'docker-compose*.yml'
+              - '.github/workflows/ci.yml'
+            similaridade:
+              - 'workers/similaridade/**'
+              - '.github/workflows/ci.yml'
+            processamento:
+              - 'workers/processamento/**'
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
@@ -49,10 +62,14 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validar branch, título e template
         env:
+          PR_BASE: ${{ github.base_ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REPO: ${{ github.repository }}
           PR_BRANCH: ${{ github.head_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 .github/scripts/check_pr.py
@@ -63,7 +80,7 @@ jobs:
     env:
       GITLEAKS_VERSION: 8.30.1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # histórico completo: um segredo removido depois continua no Git
       - name: Bloquear .env, chaves e state do Terraform versionados
@@ -77,7 +94,7 @@ jobs:
             exit 1
           fi
           echo "Nenhum arquivo sensível versionado."
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -94,37 +111,76 @@ jobs:
         run: gitleaks git --redact --verbose --exit-code 1 .
 
   backend:
-    name: Backend · lint e testes
+    name: Backend · lint, tipos, contrato e imagem
     needs: changes
     if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    # Postgres real: os testes de RLS e de autenticação criam um banco temporário nele.
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: traco
-          POSTGRES_USER: traco
-          POSTGRES_PASSWORD: traco_ci
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U traco -d traco"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DB_HOST: localhost
-      DB_PORT: "5432"
-      DB_USER: traco
-      DB_PASSWORD: traco_ci
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0 # não publica tag de major (v10)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
+          package_json_file: backend/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: docker build .
+      - name: Imagem de migrações Prisma
+        run: docker build -f prisma/Dockerfile .
+      - run: docker compose config --quiet
+        working-directory: .
+
+  indexador:
+    name: Indexador · lint, tipos, testes e imagem
+    needs: changes
+    if: needs.changes.outputs.indexador == 'true'
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: indexador
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: indexador/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: indexador/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: docker build .
+
+  similaridade:
+    name: Similaridade · lint, testes e imagem
+    needs: changes
+    if: needs.changes.outputs.similaridade == 'true'
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: workers/similaridade
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv python install 3.12
+          cache-dependency-glob: workers/similaridade/uv.lock
+      - run: uv python install 3.12.16
       - run: uv sync --frozen
       - name: Ruff (lint)
         run: uv run ruff check --output-format=github .
@@ -132,25 +188,33 @@ jobs:
         run: uv run ruff format --check .
       - name: Pytest
         run: uv run pytest -q
+      - run: docker build .
 
-  backend-build:
-    name: Backend · build da imagem Docker
+  processamento:
+    name: Processamento · lint, testes e imagem
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
+    if: needs.changes.outputs.processamento == 'true'
+    # Mesma arquitetura das tarefas no ECS (ARM64): a imagem é construída sem emulação.
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: workers/processamento
     steps:
-      - uses: actions/checkout@v7
-      - uses: hadolint/hadolint-action@v3.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          dockerfile: backend/Dockerfile
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: backend
-          push: false
-          platforms: linux/amd64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: workers/processamento/uv.lock
+      - run: uv python install 3.12.16
+      - run: uv sync --frozen
+      - name: Ruff (lint)
+        run: uv run ruff check --output-format=github .
+      - name: Ruff (formatação)
+        run: uv run ruff format --check .
+      - name: Pytest
+        run: uv run pytest -q
+      - run: docker build .
 
   frontend:
     name: Frontend · lint, tipos e build
@@ -163,8 +227,8 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -183,8 +247,8 @@ jobs:
     if: needs.changes.outputs.infra == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
       - name: terraform fmt
@@ -197,7 +261,7 @@ jobs:
             terraform -chdir="$dir" validate
             echo "::endgroup::"
           done
-      - uses: terraform-linters/setup-tflint@v6
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
       - name: tflint
         run: |
           tflint --init --config "$GITHUB_WORKSPACE/infra/.tflint.hcl"
@@ -207,17 +271,59 @@ jobs:
       - name: shellcheck
         run: shellcheck scripts/*.sh
 
-  # Único check exigido na proteção da main. Passa se todos os jobs passaram ou foram
-  # pulados por não haver mudança na área correspondente.
+  # Único check exigido na proteção da main. Cada job de área só pode estar pulado quando o filtro
+  # correspondente de "Detectar mudanças" for false; filtro true exige success. Falha e cancelamento
+  # nunca passam.
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, pr-rules, security, backend, backend-build, frontend, infra]
+    needs: [changes, pr-rules, security, backend, indexador, similaridade, processamento, frontend, infra]
     runs-on: ubuntu-latest
+    env:
+      EVENTO: ${{ github.event_name }}
+      R_CHANGES: ${{ needs.changes.result }}
+      R_PR_RULES: ${{ needs.pr-rules.result }}
+      R_SECURITY: ${{ needs.security.result }}
+      R_BACKEND: ${{ needs.backend.result }}
+      R_INDEXADOR: ${{ needs.indexador.result }}
+      R_SIMILARIDADE: ${{ needs.similaridade.result }}
+      R_PROCESSAMENTO: ${{ needs.processamento.result }}
+      R_FRONTEND: ${{ needs.frontend.result }}
+      R_INFRA: ${{ needs.infra.result }}
+      F_BACKEND: ${{ needs.changes.outputs.backend }}
+      F_INDEXADOR: ${{ needs.changes.outputs.indexador }}
+      F_SIMILARIDADE: ${{ needs.changes.outputs.similaridade }}
+      F_PROCESSAMENTO: ${{ needs.changes.outputs.processamento }}
+      F_FRONTEND: ${{ needs.changes.outputs.frontend }}
+      F_INFRA: ${{ needs.changes.outputs.infra }}
     steps:
       - name: Verificar resultado dos jobs
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
-          echo "::error::Algum job falhou: ${{ toJSON(needs.*.result) }}"
-          exit 1
-      - run: echo "Todos os jobs passaram."
+          falhas=0
+          # exigir <job> <resultado> <filtro>: filtro true exige success; false exige skipped;
+          # "-" (sem filtro) exige success.
+          exigir() {
+            local job="$1" resultado="$2" filtro="$3" esperado
+            case "$filtro" in
+              true | -) esperado=success ;;
+              false) esperado=skipped ;;
+              *) esperado="" ;;
+            esac
+            if [ -z "$esperado" ] || [ "$resultado" != "$esperado" ]; then
+              echo "::error::$job: resultado '$resultado', esperado '${esperado:-?}' (filtro '$filtro')"
+              falhas=1
+            fi
+          }
+          pr_filtro=false
+          [ "$EVENTO" = "pull_request" ] && pr_filtro=true
+          exigir changes "$R_CHANGES" -
+          exigir pr-rules "$R_PR_RULES" "$pr_filtro"
+          exigir security "$R_SECURITY" -
+          exigir backend "$R_BACKEND" "$F_BACKEND"
+          exigir indexador "$R_INDEXADOR" "$F_INDEXADOR"
+          exigir similaridade "$R_SIMILARIDADE" "$F_SIMILARIDADE"
+          exigir processamento "$R_PROCESSAMENTO" "$F_PROCESSAMENTO"
+          exigir frontend "$R_FRONTEND" "$F_FRONTEND"
+          exigir infra "$R_INFRA" "$F_INFRA"
+          [ "$falhas" -eq 0 ] || exit 1
+          echo "Todos os jobs passaram ou foram pulados com o filtro falso."
