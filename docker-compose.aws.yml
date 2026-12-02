@@ -17,10 +17,10 @@
 # do Secrets Manager (scripts/segredos-ec2.sh). Não edite o .env na instância: o próximo deploy
 # o sobrescreve.
 #
-# Bedrock (IA): o usuário de deploy tem bedrock:InvokeModel negado e a EC2 não tem role IAM, então
-# a IA só funciona com uma chave no segredo: AWS_BEDROCK_KEY (chave de API do Bedrock; a de curto
-# prazo expira em até 12 h) ou BEDROCK_AWS_ACCESS_KEY_ID/SECRET de um usuário com acesso ao modelo.
-# Sem chave, as variáveis ficam vazias e o backend as trata como ausentes.
+# Bedrock (IA): a EC2 não tem role IAM, então o backend usa a chave de acesso IAM guardada no
+# segredo (BEDROCK_AWS_ACCESS_KEY_ID/SECRET), de um usuário com acesso aos modelos liberados.
+# Prefira essa chave à AWS_BEDROCK_KEY: a chave de API do Bedrock gerada no console é de curto
+# prazo e expira em até 12 h. Variáveis vazias são tratadas como ausentes pelo backend.
 
 name: traco-nest
 
