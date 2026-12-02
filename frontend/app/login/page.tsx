@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -149,7 +150,7 @@ export default function Login() {
               <label htmlFor="senha" className="font-medium">
                 Senha
               </label>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <div className="relative">
                 <input
                   id="senha"
                   type={mostrarSenha ? "text" : "password"}
@@ -160,17 +161,19 @@ export default function Login() {
                   onChange={(e) => setSenha(e.target.value)}
                   aria-describedby={erro ? "erro-login" : undefined}
                   aria-invalid={erro ? true : undefined}
-                  className={`${campo} h-10 min-w-0`}
+                  className={`${campo} h-10 w-full min-w-0 pr-11`}
                 />
                 <button
                   type="button"
                   aria-pressed={mostrarSenha}
                   aria-controls="senha"
+                  aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  title={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                   onClick={() => setMostrarSenha((visivel) => !visivel)}
                   disabled={ocupado}
-                  className={botao.secundario}
+                  className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
                 >
-                  {mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                  {mostrarSenha ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
                 </button>
               </div>
             </div>
