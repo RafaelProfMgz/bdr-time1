@@ -8,7 +8,7 @@ import { BarrasCarregando } from "@/components/app/BarrasCarregando";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
 import { botao, campo, card } from "@/components/ui";
-import { autenticar, autenticarComProvedor, concluirLoginComProvedor, enviarRedefinicaoDeSenha, guardarCadastroPendente, type Provedor } from "@/lib/api";
+import { autenticar, autenticarComProvedor, concluirLoginComProvedor, guardarCadastroPendente, type Provedor } from "@/lib/api";
 import { entrar, useSessao } from "@/lib/armazenamento";
 
 // Login pelo Firebase Auth. O backend valida o ID token em /auth/me.
@@ -23,9 +23,7 @@ export default function Login() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [recuperando, setRecuperando] = useState(false);
-  const [avisoSenha, setAvisoSenha] = useState(false);
-  const ocupado = enviando || recuperando;
+  const ocupado = enviando;
 
   useEffect(() => {
     if (sessao) router.replace("/dashboard");
@@ -50,7 +48,6 @@ export default function Login() {
 
   async function entrarCom(obterPerfil: () => Promise<Perfil | null>, via: "senha" | Provedor) {
     if (ocupado) return;
-    setAvisoSenha(false);
     setErro(null);
     setEnviando(true);
     try {
@@ -79,29 +76,9 @@ export default function Login() {
     void entrarCom(() => autenticarComProvedor(provedor), provedor);
   }
 
-  async function recuperarSenha() {
-    if (ocupado) return;
-    setAvisoSenha(false);
-    setErro(null);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setErro("Informe seu e-mail para definir ou recuperar a senha.");
-      return;
-    }
-    setRecuperando(true);
-    try {
-      await enviarRedefinicaoDeSenha(email.trim());
-      setAvisoSenha(true);
-    } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível solicitar o link.");
-    } finally {
-      setRecuperando(false);
-    }
-  }
-
   function aoEnviar(e: FormEvent) {
     e.preventDefault();
     setMostrarSenha(false);
-    setAvisoSenha(false);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setErro("Informe um e-mail válido.");
       return;
@@ -140,7 +117,7 @@ export default function Login() {
                 type="email"
                 autoComplete="email"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); setAvisoSenha(false); }}
+                onChange={(e) => setEmail(e.target.value)}
                 aria-describedby={erro ? "erro-login" : undefined}
                 aria-invalid={erro ? true : undefined}
                 className={`${campo} h-10`}
@@ -182,16 +159,16 @@ export default function Login() {
                 {erro}
               </p>
             ) : null}
-            {avisoSenha ? (
-              <p role="status" className="text-xs text-muted">Se houver uma conta para esse e-mail, você receberá um link para definir a senha.</p>
-            ) : null}
             <button type="submit" disabled={ocupado} aria-busy={enviando || undefined} className={botao.primario}>
               {enviando ? <BarrasCarregando /> : null}
               Entrar
             </button>
-            <button type="button" disabled={ocupado} onClick={() => void recuperarSenha()} className={`${botao.fantasma} self-center`}>
-              {recuperando ? "Solicitando link…" : "Definir ou recuperar senha"}
-            </button>
+            <Link
+              href={email.trim() ? `/recuperar-senha?email=${encodeURIComponent(email.trim())}` : "/recuperar-senha"}
+              className="self-center rounded-sm text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Esqueci minha senha
+            </Link>
           </form>
 
           <div className="my-5 flex items-center gap-3 text-xs text-muted">
