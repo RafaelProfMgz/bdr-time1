@@ -60,7 +60,7 @@ test.describe("busca relacional no Planejar", () => {
     await expect(itens).toHaveCount(2);
     await expect(itens.nth(0)).toContainText("Armazém Fictício Sul");
     await expect(itens.nth(0)).toContainText("95%");
-    await expect(itens.nth(0)).toContainText("similaridade alta");
+    await expect(itens.nth(0)).toContainText("semelhança alta");
     await expect(itens.nth(1)).toContainText("Armazém Fictício Norte");
     await expect(itens.nth(1)).toContainText("80%");
   });
@@ -85,11 +85,11 @@ test.describe("busca relacional no Planejar", () => {
     const primeira = painel.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Armazém Fictício Norte" }) });
     const segunda = painel.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Armazém Fictício Sul" }) });
     await expect(primeira).toContainText("62%");
-    await expect(primeira).toContainText("similaridade média");
+    await expect(primeira).toContainText("semelhança média");
     await expect(primeira.getByText("Requer validação da engenharia")).toBeVisible();
     await expect(primeira).toContainText("Área construída +35");
     await expect(segunda).toContainText("30%");
-    await expect(segunda).toContainText("similaridade baixa");
+    await expect(segunda).toContainText("semelhança baixa");
     await expect(segunda.getByText("Requer validação da engenharia")).toHaveCount(0);
     // Campo ausente continua ausente: a capacidade da obra Sul não vira número.
     await expect(segunda).toContainText("Capacidade");

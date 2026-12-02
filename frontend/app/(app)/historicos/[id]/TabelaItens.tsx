@@ -268,12 +268,19 @@ function Linha({
           type="button"
           onClick={aoSelecionar}
           aria-pressed={selecionado}
-          aria-controls="origem-do-preco"
           className="-mx-1 block min-h-6 rounded-sm px-1 text-left font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {item.descricao}
         </button>
         <Calculo item={item} precos={precos} />
+        {item.origens[0] ? (
+          <p className="mt-0.5 text-xs text-muted print:hidden">
+            {item.origens[0].obra_nome}, linha {item.origens[0].linha}
+            {item.origens.length > 1 ? ` e mais ${item.origens.length - 1}` : ""}
+          </p>
+        ) : item.estatistica === "manual" ? (
+          <p className="mt-0.5 text-xs text-muted print:hidden">Manual, sem obra de origem</p>
+        ) : null}
       </th>
       <td className="px-3 py-2.5 text-muted">{item.unidade || <NaoIdentificado />}</td>
       <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">

@@ -166,7 +166,7 @@ function Custos({ historico }: { historico: HistoricoObra }) {
       <TabelaRolavel rotulo="Orçado, realizado e comprometido por centro de custo">
         <table className="w-full min-w-[48rem] text-left text-sm">
           <caption className="sr-only">Orçado, realizado e comprometido por centro de custo</caption>
-          <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+          <thead className="bg-surface-muted text-xs text-muted">
             <tr>
               <th scope="col" className="h-10 px-3 font-medium">Família</th>
               <th scope="col" className="h-10 px-3 font-medium">Centro de custo</th>
@@ -274,7 +274,7 @@ function Quantitativos({ empresa, obraId }: { empresa: string; obraId: number })
           <TabelaRolavel rotulo="Quantitativos orçados e de projeto por serviço">
             <table className="w-full min-w-[60rem] text-left text-sm">
               <caption className="sr-only">Quantitativos orçados e de projeto por serviço</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Item</th>
                   <th scope="col" className="h-10 px-3 font-medium">Serviço</th>
@@ -319,7 +319,7 @@ function Quantitativos({ empresa, obraId }: { empresa: string; obraId: number })
           </TabelaRolavel>
           {dados.itens[0] ? (
             <p className="text-xs text-muted">
-              Origem: <span className="font-mono">{dados.itens[0].origem.nome_arquivo}</span> · aba {dados.itens[0].origem.aba}.
+              Origem: <span className="font-mono">{dados.itens[0].origem.nome_arquivo}</span>, aba {dados.itens[0].origem.aba}.
               Linhas de título (etapas, sem quantidade) aparecem em negrito; nos serviços, valor ausente aparece como não identificado.
             </p>
           ) : null}

@@ -101,7 +101,7 @@ function TabelaDePrecos() {
           !dados || dados.total === 0 || termo || categoria
             ? "Tabela de preços"
             : pendentes > 0
-              ? `${pendentes} ${pendentes === 1 ? "preço aguarda" : "preços aguardam"} revisão.`
+              ? "Há preços aguardando revisão."
               : `${dados.total} ${dados.total === 1 ? "preço" : "preços"} na tabela.`
         }
         texto="Preços unitários usados em orçamentos (com a planilha de origem) e preços cadastrados por fornecedor. Referência histórica: confira a data antes de usar."
@@ -220,7 +220,7 @@ function TabelaDePrecos() {
                         <OrigemImportada origem={p.importacao} />
                       ) : (
                         <span className="text-xs text-muted">
-                          {p.fornecedor} · desde {p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}
+                          {p.fornecedor}, desde {p.vigente_desde ? formatarData(p.vigente_desde) : "data não identificada"}
                         </span>
                       )}
                     </td>

@@ -159,7 +159,7 @@ function Previa({
           <h2 id="titulo-previa" className="text-xl font-semibold">3. Prévia e revisão</h2>
           <p className="text-sm text-muted">
             <span className="font-mono text-xs">{lote.nome_arquivo}</span>
-            {lote.aba ? <> · aba {lote.aba}</> : null} · cabeçalho na linha {lote.linha_cabecalho} · {contagens.total} linhas.
+            {lote.aba ? <>, aba {lote.aba}</> : null}, cabeçalho na linha {lote.linha_cabecalho}, {contagens.total} linhas.
             Nada entra no cadastro antes de você confirmar.
           </p>
         </div>
@@ -185,7 +185,7 @@ function Previa({
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-[56rem] text-left text-sm">
           <caption className="sr-only">Prévia da importação de fornecedores</caption>
-          <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+          <thead className="bg-surface-muted text-xs text-muted">
             <tr>
               <th scope="col" className="h-10 px-3 text-right font-medium">Linha</th>
               <th scope="col" className="h-10 px-3 font-medium">Situação</th>
@@ -326,7 +326,7 @@ function Resultado({ lote, aoRecomecar }: { lote: ImportacaoDeFornecedores; aoRe
           {gravados.slice(0, 50).map((l) => (
             <li key={l.numero}>
               <Link href={rotas.fornecedores({ id: l.fornecedor_id! })} className="text-primary underline">{l.valores.razao_social}</Link>
-              <span className="text-muted"> · linha {l.numero} · {RESULTADO[l.resultado!].toLowerCase()}</span>
+              <span className="text-muted">, linha {l.numero}, {RESULTADO[l.resultado!].toLowerCase()}</span>
             </li>
           ))}
         </ul>
@@ -500,7 +500,7 @@ export function ImportarFornecedores({ empresa }: { empresa: string }) {
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">Associação das colunas do arquivo aos campos do cadastro</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Campo do cadastro</th>
                   <th scope="col" className="h-10 px-3 font-medium">Coluna do arquivo</th>
@@ -523,7 +523,7 @@ export function ImportarFornecedores({ empresa }: { empresa: string }) {
                       >
                         <option value="">Não importar</option>
                         {colunas.map(({ coluna, nome: cabecalho }) => (
-                          <option key={coluna} value={coluna}>{letraDaColuna(coluna)} · {cabecalho ?? "(sem título)"}</option>
+                          <option key={coluna} value={coluna}>{letraDaColuna(coluna)}, {cabecalho ?? "(sem título)"}</option>
                         ))}
                       </select>
                     </td>

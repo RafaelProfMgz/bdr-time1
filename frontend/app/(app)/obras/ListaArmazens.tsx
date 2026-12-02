@@ -125,10 +125,10 @@ export function ListaArmazens() {
                     <SeloRevisao status={a.status} />
                   </span>
                   <span className="text-sm text-muted">
-                    {[a.projeto ? `Projeto ${a.projeto}` : null, a.ano].filter(Boolean).join(" · ") || <NaoIdentificado />}
+                    {[a.projeto ? `Projeto ${a.projeto}` : null, a.ano].filter(Boolean).join(", ") || <NaoIdentificado />}
                   </span>
                   <span className="text-sm">
-                    <Texto valor={a.tipo} /> <span className="text-muted">·</span> <Texto valor={a.produto} />
+                    <Texto valor={a.tipo} />, <Texto valor={a.produto} />
                   </span>
                   <dl className="mt-1 grid grid-cols-3 gap-2 text-sm">
                     <div>
@@ -153,7 +153,7 @@ export function ListaArmazens() {
           <TabelaRolavel rotulo="Armazéns graneleiros do histórico">
             <table className="w-full min-w-[64rem] text-left text-sm">
               <caption className="sr-only">Armazéns graneleiros do histórico</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   {["Obra", "Ano", "Tipo", "Produto", "Vão", "Comp", "Área", "Capacidade", "Estaca", "Peso aço total", "Tx aço AZ/m²", "Revisão"].map(
                     (c, i) => (

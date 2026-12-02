@@ -61,7 +61,7 @@ export function Arquivos({
       if (!arquivos.length || enviando) return;
       const falhas: string[] = [];
       for (const [i, arquivo] of arquivos.entries()) {
-        const prefixo = arquivos.length > 1 ? `${i + 1}/${arquivos.length} · ` : "";
+        const prefixo = arquivos.length > 1 ? `${i + 1}/${arquivos.length}, ` : "";
         try {
           await enviarArquivo(empresa, entidade, entidadeId, arquivo, (etapa) =>
             setEnviando(`${prefixo}${ROTULO_ETAPA[etapa]} ${arquivo.name}…`),
@@ -173,7 +173,7 @@ export function Arquivos({
                   <span className="block text-xs text-muted">
                     {[a.extensao?.toUpperCase(), tamanho(a.tamanho_bytes), a.disciplina, formatarData(a.criado_em)]
                       .filter(Boolean)
-                      .join(" · ")}
+                      .join(", ")}
                   </span>
                 </span>
                 {disponivel ? (

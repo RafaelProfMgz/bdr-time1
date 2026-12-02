@@ -11,6 +11,7 @@ import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import { formatarData, formatarMoeda, formatarNumero } from "@/lib/formato";
 
 const POR_GRUPO = 10;
+const SITUACOES = ["rascunho", "validado", "enviado", "aprovado", "recusado"] as const;
 
 const ETAPAS = ["Rascunho", "Validado", "Enviado", "Fechado"];
 const ETAPA_DA_SITUACAO: Record<string, number> = { rascunho: 0, validado: 1, enviado: 2, aprovado: 3, recusado: 3 };
@@ -52,8 +53,8 @@ export default function Historicos() {
   const lista = orcamentos && !("erro" in orcamentos) ? orcamentos.dados.orcamentos : null;
   const esperam = lista ? lista.filter((o) => o.status === "rascunho" || o.status === "validado").length : 0;
 
-  const titulo = !lista
-    ? "Orçamentos"
+  const frase = !lista
+    ? null
     : lista.length === 0
       ? "Nenhum orçamento ainda."
       : esperam === 0
@@ -64,11 +65,14 @@ export default function Historicos() {
     <div className="flex flex-col gap-8">
       <title>Orçamentos | TRAÇO</title>
       <FraseGuia
-        titulo={titulo}
-        texto={empresa ? <>Organizados pelo que falta fazer em cada um, em <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
+        titulo="Orçamentos"
+        texto={empresa ? <>{frase ? `${frase} ` : ""}Organizados pelo que falta fazer em cada um, em <strong className="font-medium text-foreground">{empresa.nome}</strong>.</> : "Selecione uma empresa para consultar seus históricos."}
         acoes={
           <Link href={rotas.projetar()} className={botao.primario}>
-            Começar orçamento novo
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Novo orçamento
           </Link>
         }
       />
@@ -100,6 +104,8 @@ export default function Historicos() {
 function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[]; podeVerPrecos: boolean }) {
   const idBusca = useId();
   const idOrdem = useId();
+  const idSituacao = useId();
+  const [situacao, setSituacao] = useState("");
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<Ordem>("recentes");
   const [quantos, setQuantos] = useState<Record<string, number>>({});
@@ -107,10 +113,18 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
   const filtrados = useMemo(() => {
     const termo = normalizar(busca.trim());
     const encontrados = lista.filter((o) =>
-      !termo || normalizar([o.titulo, o.codigo, o.cliente ?? "", o.autor ?? ""].join(" ")).includes(termo),
+      (!situacao || o.status === situacao) && (!termo || normalizar([o.titulo, o.codigo, o.cliente ?? "", o.autor ?? ""].join(" ")).includes(termo)),
     );
     return ordenar(encontrados, ordem);
-  }, [lista, busca, ordem]);
+  }, [lista, busca, situacao, ordem]);
+
+  const contagem = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const o of lista) c.set(o.status, (c.get(o.status) ?? 0) + 1);
+    return c;
+  }, [lista]);
+  const filtrando = Boolean(busca.trim() || situacao);
+  const limpar = () => { setBusca(""); setSituacao(""); setQuantos({}); };
 
   const grupos = GRUPOS.map((g) => ({ ...g, itens: filtrados.filter((o) => g.situacoes.includes(o.status)) }));
   const outros = filtrados.filter((o) => !GRUPOS.some((g) => g.situacoes.includes(o.status)));
@@ -136,6 +150,15 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
           />
         </div>
         <div className="flex items-center gap-2">
+          <label htmlFor={idSituacao} className="text-sm text-muted">Situação</label>
+          <select id={idSituacao} value={situacao} onChange={(e) => { setSituacao(e.target.value); setQuantos({}); }} className={`${campo} h-11 sm:w-40`}>
+            <option value="">Todas</option>
+            {SITUACOES.filter((st) => contagem.get(st)).map((st) => (
+              <option key={st} value={st}>{rotuloStatus(st)} ({contagem.get(st)})</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
           <label htmlFor={idOrdem} className="text-sm text-muted">Ordenar por</label>
           <select id={idOrdem} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={`${campo} h-11 sm:w-44`}>
             {ORDENS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
@@ -147,16 +170,16 @@ function ListaDeOrcamentos({ lista, podeVerPrecos }: { lista: OrcamentoDoAcervo[
         {filtrados.length === lista.length
           ? totalOrcamentos
           : `${formatarNumero(filtrados.length, 0)} de ${totalOrcamentos}`}
-        {busca.trim() ? (
-          <button type="button" onClick={() => { setBusca(""); setQuantos({}); }} className={`${botao.fantasma} ml-2 min-h-11`}>Limpar filtros</button>
+        {filtrando ? (
+          <button type="button" onClick={limpar} className={`${botao.fantasma} ml-2 min-h-11`}>Limpar filtros</button>
         ) : null}
       </p>
 
       {filtrados.length === 0 ? (
         <div className={`${card} flex flex-col items-start gap-2 p-6`}>
           <p className="font-semibold">Nenhum orçamento com esses filtros</p>
-          <p className="text-muted">Mude a busca.</p>
-          <button type="button" onClick={() => { setBusca(""); setQuantos({}); }} className={botao.secundario}>Limpar filtros</button>
+          <p className="text-muted">Mude a busca ou a situação.</p>
+          <button type="button" onClick={limpar} className={botao.secundario}>Limpar filtros</button>
         </div>
       ) : (
         visiveis.map((g) => {

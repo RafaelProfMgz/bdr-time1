@@ -151,7 +151,7 @@ export function PainelMetricas({ incorporado = false }: { incorporado?: boolean 
             <h2 id="titulo-conferido" className="max-w-[30ch] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-tight font-bold">
               {dados.revisao.percentual === null
                 ? "Ainda não há linhas para conferir."
-                : `${formatarNumero(Number(dados.revisao.percentual), 0)}% do acervo já foi conferido. ${dados.revisao.pendentes === 1 ? "Falta 1 linha" : `Faltam ${inteiro(dados.revisao.pendentes)} linhas`}.`}
+                : `${formatarNumero(Number(dados.revisao.percentual), 0)}% do acervo já foi conferido. ${dados.revisao.pendentes === 0 ? "Nenhuma linha pendente." : dados.revisao.pendentes === 1 ? "Falta 1 linha." : `Faltam ${inteiro(dados.revisao.pendentes)} linhas.`}`}
             </h2>
             <p className="max-w-[60ch] text-sm text-muted">Linha conferida é a que alguém aprovou. Só ela entra nos orçamentos como referência.</p>
             <div className={`${card} grid max-w-3xl gap-6 p-5 sm:p-6`}>

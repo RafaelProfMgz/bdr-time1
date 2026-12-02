@@ -83,7 +83,7 @@ function ListaDeFornecedores() {
               ? `${semPrecoTodos.length} ${semPrecoTodos.length === 1 ? "fornecedor está" : "fornecedores estão"} sem preço cadastrado.`
               : "Todos os fornecedores têm preço cadastrado."
         }
-        texto="Quem fornece os insumos dos seus orçamentos, com os preços cadastrados e os arquivos vinculados. Sem preço cadastrado, o fornecedor não entra na comparação: peça uma cotação ou importe a tabela dele."
+        texto="Quem fornece os insumos dos seus orçamentos, com os preços cadastrados e os arquivos vinculados."
         acoes={
           empresa ? (
             <>

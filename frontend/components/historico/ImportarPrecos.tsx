@@ -166,7 +166,7 @@ function Parametros({
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[30rem] text-left text-sm">
               <caption className="sr-only">Associação das categorias da planilha</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   <th scope="col" className="h-9 px-3 font-medium">Na planilha</th>
                   <th scope="col" className="h-9 px-3 text-right font-medium">Linhas</th>
@@ -353,7 +353,7 @@ function LinhaDaPrevia({
           {lote.modo === "fornecedor" ? (
             <span className="block text-xs text-muted">
               {linha.insumo?.novo ? "insumo novo" : linha.insumo ? `insumo ${linha.insumo.codigo ?? "sem código"}` : "insumo não identificado"}
-              {valores.codigo_no_fornecedor ? ` · cód. fornecedor ${valores.codigo_no_fornecedor}` : null}
+              {valores.codigo_no_fornecedor ? `, cód. fornecedor ${valores.codigo_no_fornecedor}` : null}
             </span>
           ) : null}
         </td>
@@ -466,8 +466,8 @@ function Previa({ empresa, lote, aoAtualizar }: { empresa: string; lote: Importa
           <div>
             <h2 id="titulo-previa" className="text-xl font-semibold">4. Prévia e revisão</h2>
             <p className="text-sm text-muted">
-              {MODOS[lote.modo].rotulo} · <span className="font-mono text-xs">{lote.nome_arquivo}</span>
-              {lote.aba ? <> · aba {lote.aba}</> : null} · cabeçalho na linha {lote.linha_cabecalho} · {contagens.total} linhas.
+              {MODOS[lote.modo].rotulo}, <span className="font-mono text-xs">{lote.nome_arquivo}</span>
+              {lote.aba ? <>, aba {lote.aba}</> : null}, cabeçalho na linha {lote.linha_cabecalho}, {contagens.total} linhas.
               Nenhum preço aparece na tabela antes de você confirmar.
             </p>
           </div>
@@ -489,7 +489,7 @@ function Previa({ empresa, lote, aoAtualizar }: { empresa: string; lote: Importa
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[60rem] text-left text-sm">
             <caption className="sr-only">Prévia da importação da tabela de preços</caption>
-            <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+            <thead className="bg-surface-muted text-xs text-muted">
               <tr>
                 <th scope="col" className="h-10 px-3 text-right font-medium">Linha</th>
                 <th scope="col" className="h-10 px-3 font-medium">Situação</th>
@@ -734,7 +734,7 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">Associação das colunas do arquivo aos campos do preço</caption>
-              <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   <th scope="col" className="h-10 px-3 font-medium">Campo</th>
                   <th scope="col" className="h-10 px-3 font-medium">Coluna do arquivo</th>
@@ -757,7 +757,7 @@ export function ImportarPrecos({ empresa }: { empresa: string }) {
                       >
                         <option value="">Não importar</option>
                         {colunas.map(({ coluna, nome: cabecalho }) => (
-                          <option key={coluna} value={coluna}>{letraDaColuna(coluna)} · {cabecalho ?? "(sem título)"}</option>
+                          <option key={coluna} value={coluna}>{letraDaColuna(coluna)}, {cabecalho ?? "(sem título)"}</option>
                         ))}
                       </select>
                     </td>
