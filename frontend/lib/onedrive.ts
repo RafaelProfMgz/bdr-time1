@@ -12,7 +12,27 @@ export type ItemOneDrive = {
   file?: { mimeType?: string };
 };
 
+/** O que o seletor garante sobre cada item escolhido. */
+export type ReferenciaOneDrive = { id: string; driveId: string };
+
 const GRAPH = "https://graph.microsoft.com/v1.0";
+
+const itemNaGraph = (ref: ReferenciaOneDrive, campos: string) =>
+  `${GRAPH}/drives/${encodeURIComponent(ref.driveId)}/items/${encodeURIComponent(ref.id)}?$select=${campos}`;
+
+/** Nome, tamanho e tipo do item, que o seletor não garante devolver. */
+export async function detalharItem(ref: ReferenciaOneDrive, tokenGraph: string, buscar: typeof fetch = fetch): Promise<ItemOneDrive> {
+  const falha = new Error("Não foi possível ler um dos arquivos escolhidos no OneDrive.");
+  let resposta: Response;
+  try {
+    resposta = await buscar(itemNaGraph(ref, "id,name,size,file"), { headers: { Authorization: `Bearer ${tokenGraph}` } });
+  } catch {
+    throw falha;
+  }
+  if (!resposta.ok) throw falha;
+  const dados = (await resposta.json()) as { name: string; size: number; file?: { mimeType?: string } };
+  return { id: ref.id, driveId: ref.driveId, name: dados.name, size: dados.size, ...(dados.file ? { file: dados.file } : {}) };
+}
 
 function extensao(nome: string) {
   const ponto = nome.lastIndexOf(".");
@@ -37,9 +57,7 @@ export function validarItem(item: ItemOneDrive, aceitos?: string): string | null
 export async function baixarItem(item: ItemOneDrive, tokenGraph: string, buscar: typeof fetch = fetch): Promise<File> {
   const falha = new Error(`${item.name}: não foi possível baixar do OneDrive.`);
   try {
-    const caminho = `${GRAPH}/drives/${encodeURIComponent(item.driveId)}/items/${encodeURIComponent(item.id)}`
-      + "?$select=id,name,size,file,@microsoft.graph.downloadUrl";
-    const meta = await buscar(caminho, { headers: { Authorization: `Bearer ${tokenGraph}` } });
+    const meta = await buscar(itemNaGraph(item, "id,name,size,file,@microsoft.graph.downloadUrl"), { headers: { Authorization: `Bearer ${tokenGraph}` } });
     if (!meta.ok) throw falha;
     const url = ((await meta.json()) as { "@microsoft.graph.downloadUrl"?: string })["@microsoft.graph.downloadUrl"];
     if (!url) throw falha;

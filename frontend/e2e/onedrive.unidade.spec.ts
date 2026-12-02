@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { baixarItem, mensagemDeErroMicrosoft, validarItem, type ItemOneDrive } from "../lib/onedrive";
+import { baixarItem, detalharItem, mensagemDeErroMicrosoft, validarItem, type ItemOneDrive } from "../lib/onedrive";
 
 const item: ItemOneDrive = {
   id: "i1",
@@ -57,4 +57,22 @@ test("mensagens de erro da Microsoft", () => {
   expect(mensagemDeErroMicrosoft({ errorCode: "consent_required" })).toBe(consentimento);
   expect(mensagemDeErroMicrosoft({ errorMessage: "AADSTS65001: ..." })).toBe(consentimento);
   expect(mensagemDeErroMicrosoft(new Error("x"))).toBe("Não foi possível acessar o OneDrive. Tente novamente.");
+});
+
+test("detalha o item escolhido pela Graph (o seletor não garante nome e tamanho)", async () => {
+  const chamadas: string[] = [];
+  const buscar = (async (url: string) => {
+    chamadas.push(url);
+    return Response.json({ id: "i1", name: "obra-ficticia.xlsx", size: 2048, file: { mimeType: "text/csv" } });
+  }) as typeof fetch;
+  const detalhado = await detalharItem({ id: "i1", driveId: "d 1" }, "t", buscar);
+  expect(detalhado).toEqual({ id: "i1", driveId: "d 1", name: "obra-ficticia.xlsx", size: 2048, file: { mimeType: "text/csv" } });
+  expect(chamadas[0]).toContain("/v1.0/drives/d%201/items/i1?$select=id,name,size,file");
+});
+
+test("item que a Graph não devolve vira erro de acesso", async () => {
+  const buscar = (async () => new Response("", { status: 404 })) as typeof fetch;
+  await expect(detalharItem({ id: "i1", driveId: "d1" }, "t", buscar)).rejects.toThrow(
+    "Não foi possível ler um dos arquivos escolhidos no OneDrive.",
+  );
 });

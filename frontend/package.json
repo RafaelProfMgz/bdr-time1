@@ -13,6 +13,7 @@
     "capturas": "playwright test -c playwright.capturas.config.ts"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.31.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "firebase": "13.2.0",
