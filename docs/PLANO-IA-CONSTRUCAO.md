@@ -25,9 +25,12 @@ com o saber de um orçamentista experiente, sem inventar número.
 | 1 | Base SINAPI: tabelas, importação e leitura | traco-dados | a fazer |
 | 2 | Ferramentas de cálculo e lista de itens faltantes | traco-planejar | a fazer |
 | 2b | Ferramenta `consultar_sinapi` ligada à fase 1 | traco-planejar | depois da 1 |
-| 3 | Saber por tipo de obra, carregado sob demanda | traco-planejar | depois |
-| 4 | Preço no texto da IA com fonte, sob `preco:ver` | traco-planejar | depois |
-| 5 | Gabarito de perguntas e respostas certas | traco-paridade | depois |
+| 5 | Gabarito e escolha do modelo | traco-paridade | logo depois da 2b |
+| 3 | Saber por tipo de obra, carregado sob demanda | traco-planejar | depois da 5 |
+| 4 | Preço no texto da IA com fonte, sob `preco:ver` | traco-planejar | depois da 3 |
+
+O gabarito vem antes das fases 3 e 4. Ele mede se o modelo dá conta das ferramentas antes de a IA
+ganhar mais saber e mais poder.
 
 ### Fase 1: base SINAPI
 
@@ -85,10 +88,18 @@ Com `preco:ver`, a IA pode montar uma estimativa de custo somando só valores de
 ferramentas, com a fonte de cada linha. A tela mostra que SINAPI é preço de referência, não de
 mercado.
 
-### Fase 5: gabarito
+### Fase 5: gabarito e escolha do modelo
 
 De 30 a 50 perguntas fictícias com a resposta esperada (ferramenta chamada, fonte citada, número
-certo). Roda local a cada mudança no prompt ou nas ferramentas.
+certo). Roda local a cada mudança no prompt, nas ferramentas ou no modelo.
+
+- Cada pergunta marca: ferramenta certa, parâmetros certos, fonte citada, número igual ao devolvido
+  pela ferramenta e nenhum preço sem `preco:ver`.
+- O mesmo gabarito roda no modelo atual (`us.amazon.nova-2-lite-v1:0`) e no Claude Haiku 4.5.
+  Fica o mais barato que passar no gabarito. O relatório traz acertos, tokens e custo por pergunta.
+- A troca de modelo é só `BEDROCK_MODELO` e a permissão do IAM em `infra/`, feita pelo dono da infra.
+- O gabarito chama o Bedrock de verdade e por isso não entra no CI. Quem roda é o usuário ou um
+  agente com permissão dada por ele.
 
 ## Fora do escopo
 
