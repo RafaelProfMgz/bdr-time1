@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { BarrasCarregando } from "@/components/app/BarrasCarregando";
 import { LayoutDeAcesso } from "@/components/app/LayoutDeAcesso";
 import { Logo } from "@/components/Logo";
 import { botao, campo, card } from "@/components/ui";
@@ -181,7 +182,8 @@ export default function Login() {
             {avisoSenha ? (
               <p role="status" className="text-xs text-muted">Se houver uma conta para esse e-mail, você receberá um link para definir a senha.</p>
             ) : null}
-            <button type="submit" disabled={ocupado} className={botao.primario}>
+            <button type="submit" disabled={ocupado} aria-busy={enviando || undefined} className={botao.primario}>
+              {enviando ? <BarrasCarregando /> : null}
               Entrar
             </button>
             <button type="button" disabled={ocupado} onClick={() => void recuperarSenha()} className={`${botao.fantasma} self-center`}>

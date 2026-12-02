@@ -1,3 +1,4 @@
+import "@/app/acesso.css";
 import { Check } from "lucide-react";
 import { botao } from "@/components/ui";
 import type { PlanoDaEmpresa } from "@/lib/empresa";
@@ -46,6 +47,7 @@ export function SelecaoDePlano({ planos, selecionado, erro, aoSelecionar, aoTent
             return (
               <div
                 key={plano.codigo}
+                data-escolhido={selecionado === plano.codigo}
                 className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4 transition-colors duration-150 ease-out hover:border-border-input has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
               >
                 <input
@@ -56,9 +58,12 @@ export function SelecaoDePlano({ planos, selecionado, erro, aoSelecionar, aoTent
                   checked={selecionado === plano.codigo}
                   onChange={() => aoSelecionar(plano.codigo)}
                   aria-describedby={`${id}-preco ${id}-usuarios${conteudo ? ` ${id}-motivo ${id}-vantagens` : ""}`}
-                  className="absolute top-4 right-4 z-10 size-4 cursor-pointer accent-[var(--primary)]"
+                  className="absolute top-3 right-3 z-10 size-6 cursor-pointer opacity-0"
                 />
-                <h3 className="pr-5 text-base font-semibold wrap-anywhere">
+                <span aria-hidden="true" className="plano-visto">
+                  <Check />
+                </span>
+                <h3 className="pr-7 text-base font-semibold wrap-anywhere">
                   <label htmlFor={id} className="cursor-pointer after:absolute after:inset-0">{plano.nome}</label>
                 </h3>
                 <div>
