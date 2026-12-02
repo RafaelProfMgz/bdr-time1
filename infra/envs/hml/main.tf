@@ -51,7 +51,9 @@ module "sqs" {
   name   = "${local.name}-extracao"
 }
 
+# Senhas e chaves só do caminho ECS: o deploy na EC2 usa o segredo traco-hml/ec2-env.
 module "secrets" {
+  count  = var.ecs_ativo ? 1 : 0
   source = "../../modules/secrets"
   name   = local.name
 }
@@ -91,8 +93,8 @@ module "ecs" {
   db_user                   = module.rds[0].db_user
   db_master_secret_arn      = module.rds[0].master_secret_arn
   db_app_user               = "traco_app"
-  db_app_password_arn       = module.secrets.db_app_password_arn
-  db_indexador_password_arn = module.secrets.db_indexador_password_arn
+  db_app_password_arn       = module.secrets[0].db_app_password_arn
+  db_indexador_password_arn = module.secrets[0].db_indexador_password_arn
   db_pool_max               = var.db_pool_max
 
   service_discovery_namespace = var.service_discovery_namespace
@@ -100,9 +102,9 @@ module "ecs" {
   similaridade_registry_arn   = var.similaridade_registry_arn
   processamento_registry_arn  = var.processamento_registry_arn
   meili_image                 = "${module.ecr_meili.repository_url}:${var.meili_version}"
-  meili_master_key_arn        = module.secrets.meili_master_key_arn
-  meili_search_key_arn        = module.secrets.meili_search_key_arn
-  meili_index_key_arn         = module.secrets.meili_index_key_arn
+  meili_master_key_arn        = module.secrets[0].meili_master_key_arn
+  meili_search_key_arn        = module.secrets[0].meili_search_key_arn
+  meili_index_key_arn         = module.secrets[0].meili_index_key_arn
 
   firebase_project_id      = var.firebase_project_id
   firebase_credentials_arn = var.firebase_credentials_secret_arn
@@ -130,6 +132,11 @@ moved {
 moved {
   from = module.ecs
   to   = module.ecs[0]
+}
+
+moved {
+  from = module.secrets
+  to   = module.secrets[0]
 }
 
 # ---------- Migração de estado do corte ----------
