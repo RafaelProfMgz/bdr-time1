@@ -27,7 +27,9 @@ module "ecr_meili" {
   lifecycle_policy = false
 }
 
+# RDS e ECS só existem com ecs_ativo = true (variables.tf).
 module "rds" {
+  count               = var.ecs_ativo ? 1 : 0
   source              = "../../modules/rds"
   name                = local.name
   subnet_ids          = module.network.private_subnet_ids
@@ -55,6 +57,7 @@ module "secrets" {
 }
 
 module "ecs" {
+  count      = var.ecs_ativo ? 1 : 0
   source     = "../../modules/ecs"
   name       = local.name
   aws_region = var.aws_region
@@ -82,11 +85,11 @@ module "ecs" {
   certificate_arn     = var.certificate_arn
   cors_origins        = var.cors_origins
 
-  db_host                   = module.rds.host
-  db_port                   = module.rds.port
-  db_name                   = module.rds.db_name
-  db_user                   = module.rds.db_user
-  db_master_secret_arn      = module.rds.master_secret_arn
+  db_host                   = module.rds[0].host
+  db_port                   = module.rds[0].port
+  db_name                   = module.rds[0].db_name
+  db_user                   = module.rds[0].db_user
+  db_master_secret_arn      = module.rds[0].master_secret_arn
   db_app_user               = "traco_app"
   db_app_password_arn       = module.secrets.db_app_password_arn
   db_indexador_password_arn = module.secrets.db_indexador_password_arn
@@ -118,6 +121,17 @@ module "ecs" {
   indexador_agendamento_ativo = var.indexador_agendamento_ativo
 }
 
+# RDS e ECS passaram a ter count (ecs_ativo): o state antigo endereça sem índice.
+moved {
+  from = module.rds
+  to   = module.rds[0]
+}
+
+moved {
+  from = module.ecs
+  to   = module.ecs[0]
+}
+
 # ---------- Migração de estado do corte ----------
 # O backend Python deixa de existir e o NestJS ocupa o mesmo serviço ECS, o mesmo target group e o
 # mesmo ALB (aws_ecs_service.api, aws_lb_target_group.api): esses recursos mudam no lugar.
@@ -126,17 +140,17 @@ module "ecs" {
 # com os mesmos nomes na AWS. Sem estes blocos o plano o destruiria e recriaria.
 moved {
   from = module.nest[0].aws_cloudwatch_log_group.similaridade
-  to   = module.ecs.aws_cloudwatch_log_group.similaridade
+  to   = module.ecs[0].aws_cloudwatch_log_group.similaridade
 }
 
 moved {
   from = module.nest[0].aws_ecs_task_definition.similaridade
-  to   = module.ecs.aws_ecs_task_definition.similaridade
+  to   = module.ecs[0].aws_ecs_task_definition.similaridade
 }
 
 moved {
   from = module.nest[0].aws_ecs_service.similaridade
-  to   = module.ecs.aws_ecs_service.similaridade
+  to   = module.ecs[0].aws_ecs_service.similaridade
 }
 
 moved {
@@ -146,12 +160,12 @@ moved {
 
 moved {
   from = module.nest[0].aws_iam_role.similaridade_execution
-  to   = module.ecs.aws_iam_role.execution["similaridade"]
+  to   = module.ecs[0].aws_iam_role.execution["similaridade"]
 }
 
 moved {
   from = module.nest[0].aws_iam_role_policy_attachment.similaridade_execution_managed
-  to   = module.ecs.aws_iam_role_policy_attachment.execution_managed["similaridade"]
+  to   = module.ecs[0].aws_iam_role_policy_attachment.execution_managed["similaridade"]
 }
 
 moved {

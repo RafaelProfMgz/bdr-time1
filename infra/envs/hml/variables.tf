@@ -81,6 +81,16 @@ variable "certificate_arn" {
   default     = ""
 }
 
+variable "ecs_ativo" {
+  description = <<-EOT
+    Liga o caminho ECS: RDS, ALB, cluster, serviços e roles IAM. Desligado, nada disso existe e o
+    backend roda na EC2 (scripts/deploy-ec2.sh). Ligar exige quem possa criar roles IAM; ao
+    desligar, o RDS sai com snapshot final (traco-hml-final). Rede, S3, SQS, ECR e segredos ficam.
+  EOT
+  type        = bool
+  default     = false
+}
+
 variable "db_instance_class" {
   type    = string
   default = "db.t4g.micro"
