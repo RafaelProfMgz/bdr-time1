@@ -297,6 +297,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
       <div className={`flex w-full min-w-0 gap-6 max-lg:flex-col ${ultimoTurno ? "h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[26rem] md:h-[calc(100dvh-4rem)]" : ""}`}>
       <div className={`flex w-full min-w-0 max-w-3xl flex-col lg:flex-1 ${ultimoTurno ? "mx-auto" : "gap-6 pt-2 lg:mx-0"}`}>
         <FraseGuia
+          cota={false}
           titulo={frase.titulo}
           texto={ultimoTurno ? undefined : frase.texto}
           acoes={ultimoTurno ? (
