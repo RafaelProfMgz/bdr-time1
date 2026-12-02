@@ -2,6 +2,7 @@
 
 import { Check, Copy, Download } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import "@/app/acesso.css";
 import { botao } from "@/components/ui";
 import { ambienteAtual, type Ambiente } from "@/lib/instalacao";
 
@@ -69,7 +70,7 @@ export function InstalarApp({ passoAPasso = false }: { passoAPasso?: boolean }) 
     return (
       <div className="flex flex-col gap-2">
         <button type="button" disabled className={`${botao.secundario} self-start`}>
-          <Check aria-hidden="true" className="size-4" />
+          <Check aria-hidden="true" className="acesso-pop size-4 text-success" />
           App já instalado
         </button>
         <p className="text-sm text-muted">Abra o TRAÇO pelo ícone na tela inicial ou no menu de apps do aparelho.</p>
