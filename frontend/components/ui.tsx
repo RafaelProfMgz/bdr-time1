@@ -190,6 +190,8 @@ const TOM_SITUACAO: Record<string, string> = {
   enviado: "bg-primary-soft text-primary",
   aprovado: "border border-success/40 bg-surface text-success",
   recusado: "border border-danger/40 bg-surface text-danger",
+  revisado: "border border-success/40 bg-surface text-success",
+  pendente: "border border-dashed border-warning text-warning",
 };
 
 /** Situação do orçamento: cor e texto juntos (a cor nunca é o único sinal). */

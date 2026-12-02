@@ -579,6 +579,7 @@ dialog::backdrop {
   line-height: 0.98;
   text-wrap: balance;
 }
+@layer components {
 .numero-kpi {
   font-family: var(--font-titulo);
   font-weight: 700;
@@ -592,6 +593,7 @@ dialog::backdrop {
   .numero-kpi {
     font-size: 2rem;
   }
+}
 }
 
 /* Cabeçalho de página com linha de cota (5.1): traços de chamada nas pontas, desenha uma vez. */
@@ -698,6 +700,19 @@ dialog::backdrop {
 }
 .tabela .num {
   text-align: right;
+}
+
+/* Lista ao lado do painel lateral: as colunas secundárias somem antes de o nome quebrar letra a letra.
+   Só acima de 760 px; abaixo a tabela vira cartões e mostra tudo. */
+.lista-compactavel {
+  container: lista / inline-size;
+}
+@media (min-width: 760px) {
+  @container lista (max-width: 46rem) {
+    [data-col-opcional] {
+      display: none;
+    }
+  }
 }
 
 /* Vazio: desenho de cota simples acima da frase. */

@@ -19,8 +19,12 @@ export function AreaObras() {
     <>
       <title>{aba === "armazens" ? "Armazéns graneleiros | TRAÇO" : "Obras | TRAÇO"}</title>
       <FraseGuia
-        titulo={aba === "armazens" ? "Armazéns graneleiros da empresa." : "Escolha duas obras para comparar lado a lado."}
-        texto="Obras e armazéns graneleiros da empresa, com a origem de cada dado. Abra um item para ver o detalhe sem sair da lista."
+        titulo={aba === "armazens" ? "Armazéns, parâmetro por parâmetro." : "O acervo de obras, pronto para comparar."}
+        texto={
+          aba === "armazens"
+            ? "Cada medida como veio da planilha, com a origem. Abra um armazém para ver estacas, pilares, telhas e o resto."
+            : "Abra uma obra para ver o detalhe sem sair da lista, ou marque de duas a quatro para pôr lado a lado."
+        }
       />
 
       <Tabs value={aba} onValueChange={(v) => escrever({ aba: v === "armazens" ? v : null, id: null, comparar: null })}>
@@ -33,10 +37,10 @@ export function AreaObras() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="obras" className="mt-8 flex flex-col gap-8">
+        <TabsContent value="obras" className="@container mt-8 flex flex-col gap-8">
           <ListaObras />
         </TabsContent>
-        <TabsContent value="armazens" className="mt-8 flex flex-col gap-8">
+        <TabsContent value="armazens" className="@container mt-8 flex flex-col gap-8">
           <ListaArmazens />
         </TabsContent>
       </Tabs>
@@ -48,7 +52,7 @@ export function AreaObras() {
         parametro="comparar"
         modo="modal"
         titulo="Comparar obras"
-        descricao="Os dados que diferem entre as obras ficam destacados; dado ausente aparece como não identificado."
+        descricao="O que difere fica marcado, com a variação; dado ausente aparece como não identificado."
         largura="min(100vw, 72rem)"
       >
         {(ids) => <Comparacao valor={ids} />}

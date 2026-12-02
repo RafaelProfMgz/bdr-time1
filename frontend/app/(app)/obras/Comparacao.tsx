@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleHelp, Equal, EqualNot, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Carregando } from "@/components/historico/comum";
@@ -34,16 +35,19 @@ const ROTULO_SITUACAO: Record<SituacaoDoCampo, string> = {
   ausente: "Não identificado",
 };
 
-function SeloSituacaoDoCampo({ situacao }: { situacao: SituacaoDoCampo }) {
-  const tom =
-    situacao === "diferem"
-      ? "bg-warning-bg text-warning"
-      : situacao === "iguais"
-        ? "bg-success/10 text-success"
-        : "border border-dashed border-border-input text-muted";
+const ICONE_SITUACAO: Record<SituacaoDoCampo, typeof Equal> = { iguais: Equal, diferem: EqualNot, incompleto: CircleHelp, ausente: CircleHelp };
+
+/** Marca discreta ao lado do nome do dado: símbolo e texto juntos (a cor nunca é o único sinal). */
+function MarcaSituacao({ situacao }: { situacao: SituacaoDoCampo }) {
+  const Icone = ICONE_SITUACAO[situacao];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${tom}`}>
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+    <span className={`mt-1 flex items-center gap-1.5 text-xs font-normal ${situacao === "diferem" ? "text-foreground" : "text-muted"}`}>
+      <span
+        aria-hidden="true"
+        className={`inline-grid size-4 place-items-center rounded-sm border ${situacao === "diferem" ? "border-primary bg-primary text-primary-foreground" : "border-border-input"}`}
+      >
+        <Icone className="size-3" strokeWidth={2.5} />
+      </span>
       {ROTULO_SITUACAO[situacao]}
     </span>
   );
@@ -55,6 +59,8 @@ type Campo = {
   valor: (o: Obra) => string | number | null;
   mostrar: (o: Obra) => ReactNode;
   numerico?: boolean;
+  /** Número sem sentido em percentual (ano): compara, mas não mostra variação. */
+  semVariacao?: boolean;
 };
 
 const texto = (v: string | null) => (v && v !== "não identificado" ? v : null);
@@ -66,7 +72,7 @@ const CAMPOS: Campo[] = [
     valor: (o) => (o.cidade || o.uf ? [o.cidade, o.uf].filter(Boolean).join("/") : null),
     mostrar: (o) => (o.cidade || o.uf ? [o.cidade, o.uf].filter(Boolean).join("/") : <NaoIdentificado />),
   },
-  { rotulo: "Ano", valor: (o) => o.ano, mostrar: (o) => (o.ano === null ? <NaoIdentificado /> : <span className="tabular-nums">{o.ano}</span>), numerico: true },
+  { rotulo: "Ano", valor: (o) => o.ano, mostrar: (o) => (o.ano === null ? <NaoIdentificado /> : <span className="tabular-nums">{o.ano}</span>), numerico: true, semVariacao: true },
   { rotulo: "Comprimento", valor: (o) => o.comprimento, mostrar: (o) => <Valor valor={o.comprimento} unidade="m" />, numerico: true },
   { rotulo: "Largura", valor: (o) => o.largura, mostrar: (o) => <Valor valor={o.largura} unidade="m" />, numerico: true },
   { rotulo: "Altura", valor: (o) => o.altura, mostrar: (o) => <Valor valor={o.altura} unidade="m" />, numerico: true },
@@ -77,11 +83,11 @@ const CAMPOS: Campo[] = [
 
 function Variacao({ valor, base, nomeBase }: { valor: number | null; base: number | null; nomeBase: string }) {
   const pct = diferencaPct(valor, base);
-  if (pct === null || pct === 0) return null;
+  if (pct === null || Math.round(Math.abs(pct)) === 0) return null;
   return (
-    <span className="block text-xs text-muted tabular-nums">
+    <span title={`em relação a ${nomeBase}`} className="ml-2 inline-flex rounded-sm bg-primary-soft px-1.5 py-px text-xs font-semibold text-primary-text tabular-nums">
       {pct > 0 ? "+" : "−"}
-      {formatarNumero(Math.abs(pct), 0)}% em relação a {nomeBase}
+      {formatarNumero(Math.abs(pct), 0)}%<span className="sr-only"> em relação a {nomeBase}</span>
     </span>
   );
 }
@@ -206,27 +212,31 @@ export function Comparacao({ valor }: { valor: string }) {
             <p className={`${card} p-6 text-muted`}>Escolha pelo menos {MINIMO_COMPARACAO} obras para ver a comparação.</p>
           ) : (
             <>
+              <p className="-mb-2 text-sm text-muted">Percentuais comparam cada obra com a primeira coluna que tem o dado.</p>
               <TabelaRolavel rotulo="Comparação dos dados do projeto entre as obras escolhidas">
                 <table className="w-full min-w-[40rem] text-left text-sm">
                   <caption className="sr-only">Comparação dos dados do projeto entre as obras escolhidas</caption>
                   <thead className="bg-surface-muted">
                     <tr>
-                      <th scope="col" className="h-10 w-48 px-3 text-xs font-medium text-muted">
+                      <th scope="col" className="sticky left-0 z-[1] h-10 w-32 bg-surface-muted px-3 text-xs font-medium text-muted sm:w-48">
                         Dado
                       </th>
                       {obras.map((o) => (
                         <th key={o.id} scope="col" className="px-3 py-2 align-top">
-                          <Link href={rotas.obras({ id: o.id })} scroll={false} className="font-semibold text-primary hover:underline">
-                            {o.nome}
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => irPara(ids.filter((i) => i !== o.id))}
-                            aria-label={`Remover ${o.nome} da comparação`}
-                            className="mt-1 inline-flex min-h-10 items-center text-xs font-normal text-muted underline hover:text-foreground"
-                          >
-                            Remover
-                          </button>
+                          <span className="flex items-start justify-between gap-2">
+                            <Link href={rotas.obras({ id: o.id })} scroll={false} className="flex min-h-10 items-center font-semibold text-primary-text hover:underline">
+                              {o.nome}
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => irPara(ids.filter((i) => i !== o.id))}
+                              aria-label={`Remover ${o.nome} da comparação`}
+                              title="Remover da comparação"
+                              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                              <X aria-hidden="true" className="size-4" />
+                            </button>
+                          </span>
                         </th>
                       ))}
                     </tr>
@@ -239,16 +249,14 @@ export function Comparacao({ valor }: { valor: string }) {
                       const baseNome = base === undefined ? "" : obras[valores.findIndex((v) => v === base)].nome;
                       return (
                         <tr key={c.rotulo} className="border-t border-border">
-                          <th scope="row" className={`${celula} font-medium`}>
+                          <th scope="row" className={`${celula} sticky left-0 z-[1] bg-surface font-medium`}>
                             {c.rotulo}
-                            <span className="mt-1 block font-normal">
-                              <SeloSituacaoDoCampo situacao={situacao} />
-                            </span>
+                            <MarcaSituacao situacao={situacao} />
                           </th>
                           {obras.map((o, i) => (
-                            <td key={o.id} className={`${celula} ${situacao === "diferem" ? "bg-warning-bg" : ""}`}>
+                            <td key={o.id} className={`${celula} ${situacao === "iguais" ? "text-muted" : ""}`}>
                               {c.mostrar(o)}
-                              {situacao === "diferem" && c.numerico && base !== undefined && valores[i] !== base ? (
+                              {situacao === "diferem" && c.numerico && !c.semVariacao && base !== undefined && valores[i] !== base ? (
                                 <Variacao valor={valores[i] as number | null} base={base} nomeBase={baseNome} />
                               ) : null}
                             </td>
@@ -257,7 +265,7 @@ export function Comparacao({ valor }: { valor: string }) {
                       );
                     })}
                     <tr className="border-t border-border">
-                      <th scope="row" className={`${celula} font-medium`}>
+                      <th scope="row" className={`${celula} sticky left-0 z-[1] bg-surface font-medium`}>
                         Itens de planilha
                       </th>
                       {obras.map((o) => (
@@ -267,7 +275,7 @@ export function Comparacao({ valor }: { valor: string }) {
                       ))}
                     </tr>
                     <tr className="border-t border-border">
-                      <th scope="row" className={`${celula} font-medium`}>
+                      <th scope="row" className={`${celula} sticky left-0 z-[1] bg-surface font-medium`}>
                         Fonte
                       </th>
                       {obras.map((o) => (
@@ -282,7 +290,7 @@ export function Comparacao({ valor }: { valor: string }) {
 
               <section aria-labelledby="itens-comparados" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 id="itens-comparados" className="text-lg font-semibold">
+                  <h3 id="itens-comparados" className="text-lg">
                     Itens de planilha ({itensVisiveis.length})
                   </h3>
                   <label className="flex min-h-10 items-center gap-2 text-sm">
@@ -302,7 +310,7 @@ export function Comparacao({ valor }: { valor: string }) {
                       <caption className="sr-only">Quantidades dos itens de planilha por obra</caption>
                       <thead className="bg-surface-muted text-xs text-muted">
                         <tr>
-                          <th scope="col" className="h-10 px-3 font-medium">Item</th>
+                          <th scope="col" className="sticky left-0 z-[1] h-10 bg-surface-muted px-3 font-medium">Item</th>
                           {obras.map((o) => (
                             <th key={o.id} scope="col" className="px-3 font-medium">{o.nome}</th>
                           ))}
@@ -313,16 +321,12 @@ export function Comparacao({ valor }: { valor: string }) {
                           const situacao = situacaoDoItem(linha);
                           return (
                             <tr key={linha.chave} className="border-t border-border">
-                              <th scope="row" className={`${celula} font-normal`}>
+                              <th scope="row" className={`${celula} sticky left-0 z-[1] bg-surface font-normal`}>
                                 {linha.descricao}
-                                {situacao === "diferem" ? (
-                                  <span className="mt-1 block">
-                                    <SeloSituacaoDoCampo situacao="diferem" />
-                                  </span>
-                                ) : null}
+                                {situacao === "diferem" ? <MarcaSituacao situacao="diferem" /> : null}
                               </th>
                               {linha.porObra.map((qs, i) => (
-                                <td key={obras[i].id} className={`${celula} ${situacao === "diferem" ? "bg-warning-bg" : ""}`}>
+                                <td key={obras[i].id} className={celula}>
                                   {qs.length === 0 ? (
                                     <span className="text-xs text-muted italic">sem este item na planilha</span>
                                   ) : (

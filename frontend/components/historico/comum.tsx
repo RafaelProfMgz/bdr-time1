@@ -5,9 +5,9 @@ import { num, type Origem, type OrigemDaImportacao, type StatusRevisao } from "@
 
 const TOM_REVISAO: Record<StatusRevisao, string> = {
   pendente: "border border-dashed border-warning text-warning",
-  aprovado: "bg-success/10 text-success",
-  corrigido: "bg-success/10 text-success",
-  rejeitado: "bg-danger/10 text-danger",
+  aprovado: "border border-success/40 bg-surface text-success",
+  corrigido: "border border-success/40 bg-surface text-success",
+  rejeitado: "border border-danger/40 bg-surface text-danger",
 };
 
 const ROTULO_REVISAO: Record<StatusRevisao, string> = {
