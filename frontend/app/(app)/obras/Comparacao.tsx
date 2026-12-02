@@ -211,7 +211,7 @@ export function Comparacao({ valor }: { valor: string }) {
                   <caption className="sr-only">Comparação dos dados do projeto entre as obras escolhidas</caption>
                   <thead className="bg-surface-muted">
                     <tr>
-                      <th scope="col" className="h-10 w-48 px-3 text-xs font-medium tracking-wide text-muted uppercase">
+                      <th scope="col" className="h-10 w-48 px-3 text-xs font-medium text-muted">
                         Dado
                       </th>
                       {obras.map((o) => (
@@ -300,7 +300,7 @@ export function Comparacao({ valor }: { valor: string }) {
                   <TabelaRolavel rotulo="Quantidades dos itens de planilha por obra">
                     <table className="w-full min-w-[40rem] text-left text-sm">
                       <caption className="sr-only">Quantidades dos itens de planilha por obra</caption>
-                      <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
+                      <thead className="bg-surface-muted text-xs text-muted">
                         <tr>
                           <th scope="col" className="h-10 px-3 font-medium">Item</th>
                           {obras.map((o) => (
@@ -330,7 +330,7 @@ export function Comparacao({ valor }: { valor: string }) {
                                       <span key={k} className="block">
                                         <Valor valor={q.quantidade} unidade={linha.unidade} casas={casasDaUnidade(linha.unidade)} />
                                         <span className="block text-xs text-muted">
-                                          aba {q.aba} · linha {q.linha}
+                                          aba {q.aba}, linha {q.linha}
                                         </span>
                                       </span>
                                     ))

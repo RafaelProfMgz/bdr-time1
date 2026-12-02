@@ -199,7 +199,13 @@ function RevisaoCarregada({ empresaId, documento, aba, detalhe }: { empresaId: s
           </div>
 
           {modo === "foco" ? (
-            <ModoFoco linhas={[...comAlerta, ...amostra]} />
+            <>
+              <p className="text-sm text-muted">
+                As linhas com alerta (unidade desconhecida, valor fora da faixa ou descrição vazia) vêm primeiro e ficam de fora da
+                aprovação, a menos que você as inclua com justificativa.
+              </p>
+              <ModoFoco linhas={[...comAlerta, ...amostra]} />
+            </>
           ) : (
             <>
           <section aria-labelledby="titulo-alertas" className={`${card} flex flex-col`}>

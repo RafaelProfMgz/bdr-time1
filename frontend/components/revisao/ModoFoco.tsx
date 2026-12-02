@@ -116,7 +116,7 @@ export function ModoFoco({ linhas }: { linhas: LinhaDaAba[] }) {
           Com o foco na linha, <kbd className="rounded border border-border-input bg-surface px-1.5 font-mono">J</kbd> ou seta para a direita
           avança, <kbd className="rounded border border-border-input bg-surface px-1.5 font-mono">K</kbd> ou seta para a esquerda volta.
         </p>
-        <p className="mt-2 text-muted">Aprovar, corrigir e rejeitar linha a linha ainda não existem na API: a aprovação é da aba inteira.</p>
+        <p className="mt-2 text-muted">A aprovação vale para a aba inteira. Aqui você lê cada linha com calma antes de aprovar.</p>
       </aside>
     </div>
   );

@@ -97,7 +97,7 @@ export function FichaArmazem({ id }: { id: string }) {
         <div className="grid gap-3 md:grid-cols-2">
           {grupos.map(([grupo, parametros]) => (
             <section key={grupo} aria-label={grupo} className={`${card} overflow-hidden`}>
-              <h5 className="border-b border-border bg-surface-muted px-3 py-2 text-xs font-semibold tracking-wide uppercase">
+              <h5 className="border-b border-border bg-surface-muted px-3 py-2 text-xs font-semibold">
                 {grupo}
               </h5>
               <dl className="divide-y divide-border">

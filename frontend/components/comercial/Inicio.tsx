@@ -238,7 +238,7 @@ function montarTarefas(orcamentos: OrcamentoDoAcervo[], podeVerPrecos: boolean, 
     if (dias < DIAS_SEM_RESPOSTA) continue;
     tarefas.push({
       chave: `resposta-${o.id}`,
-      titulo: `${o.titulo} está sem resposta há ${plural(dias, "dia", "dias")}`,
+      titulo: `${o.titulo} foi criado há ${plural(dias, "dia", "dias")}`,
       texto: `Orçamento ${o.codigo}${podeVerPrecos && o.total !== null ? `, ${formatarMoeda(Number(o.total))}` : ""}.`,
       acao: "Ver orçamento",
       href: rotas.historico(o.id),
@@ -272,10 +272,10 @@ function montarTarefas(orcamentos: OrcamentoDoAcervo[], podeVerPrecos: boolean, 
 function AnoEmNumeros({ lista }: { lista: PropostaDetalhada[] }) {
   const dados = useMemo(() => {
     if (!lista.length) return null;
-    const anos = [...new Set(lista.map((p) => p.ano))].sort();
-    const atual = anos[anos.length - 1];
+    const atual = new Date().getFullYear();
+    const anos = [...new Set([...lista.map((p) => p.ano), atual])].sort();
     const doAno = lista.filter((p) => p.ano === atual);
-    const anterior = anos.length > 1 ? anos[anos.length - 2] : null;
+    const anterior = anos.filter((a) => a < atual).pop() ?? null;
     const ganhas = doAno.filter((p) => GANHAS.includes(p.status)).length;
     const perdidas = doAno.filter((p) => PERDIDAS.includes(p.status)).length;
     return {

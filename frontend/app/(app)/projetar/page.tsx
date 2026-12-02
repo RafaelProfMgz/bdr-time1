@@ -429,8 +429,7 @@ function ConversaDoProjeto({ focarPedido, aoCriarChat }: {
           className={`h-fit w-full max-w-3xl shrink-0 gap-2.5 border-l-[3px] border-accent py-0.5 pl-4 text-sm text-muted lg:sticky lg:top-6 lg:w-72 xl:w-80 ${ultimoTurno ? "hidden lg:grid" : "grid"}`}
         >
           <h2 id="como-compara" className="text-[0.9375rem] font-bold text-foreground">Como o TRAÇO compara</h2>
-          <p>Olha tipo de obra, área, estrutura e cidade. Quanto mais parecida, mais alto o número.</p>
-          <p>Toda referência é de obra antiga. A engenharia valida antes de ir para o cliente.</p>
+          <p>O TRAÇO procura no acervo da empresa as obras mais parecidas com o seu pedido e mostra o grau de semelhança de cada uma.</p>
         </aside>
       ) : null}
 
