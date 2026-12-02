@@ -7,7 +7,7 @@ services:
   firebase-auth:
     build: ./firebase-local
     init: true
-    ports: ["127.0.0.1:9099:9099"]
+    ports: ["127.0.0.1:${PORTA_FIREBASE_AUTH:-9099}:9099"]
     volumes: [firebase-auth-data:/dados]
     stop_grace_period: 30s
     healthcheck:

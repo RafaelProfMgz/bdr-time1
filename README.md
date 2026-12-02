@@ -198,6 +198,10 @@ confirme que `NEXT_PUBLIC_API_URL` aponta para a API local.
 | MinIO (console S3) | http://localhost:9001, usuário `minio_local` / `minio_local_secret` |
 | Postgres | `localhost:5432`, banco/usuário `traco`, senha `traco_local` |
 
+As portas do quadro são os padrões. Se alguma estiver ocupada por outro projeto, copie
+`.env.example` para `.env` na raiz e troque só ela (ex.: `PORTA_MEILI=7701`). O projeto do Compose
+se chama `traco-time` e os volumes, `traco-time_*`.
+
 Abra **Criar conta** para cadastrar um usuário de teste. Depois, selecione ou crie uma empresa
 e abra **Planejar** (`/projetar`).
 Uma empresa nova vê resultados quando tem itens de planilha aprovados ou corrigidos.
@@ -262,7 +266,7 @@ reconstruir o índice a partir do Postgres. [Documentação do Meilisearch com D
 | `permission denied ... /var/run/docker.sock` | Usuário fora do grupo `docker` | `sudo usermod -aG docker $USER` e entre de novo na sessão |
 | Commit passa sem nenhuma verificação | Hooks não instalados | Rode `npm install` na raiz |
 | `✖ Commit direto na main bloqueado` | Você está na `main` | `git switch -c feat/minha-tarefa` (as mudanças vão junto) |
-| `port is already allocated` no compose | Porta 5432, 8000 ou 9000 em uso | Pare o serviço local (ex.: Postgres instalado) ou mude a porta no `docker-compose.yml` |
+| `port is already allocated` no compose | Porta 5432, 7700, 8000 ou 9000 em uso por outro serviço ou projeto | Pare o outro serviço ou mude a porta no `.env` da raiz (`cp .env.example .env`, variáveis `PORTA_*`) |
 | Front não acessa a API (CORS) | Origem fora de `CORS_ORIGINS` | Local já libera `http://localhost:3000`; para outra porta, ajuste no `docker-compose.yml` |
 
 ---
@@ -371,7 +375,8 @@ Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Adva
 ## Deploy
 
 - **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
-- **Backend:** valide o artefato de `develop` em homologação antes do PR de promoção. Use `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh` para o ambiente `traco-hml`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+- **Backend (em uso: EC2 `traco-hml-app`):** `AWS_PROFILE=TRACO ./scripts/deploy-ec2.sh`. O script acha o IP pela tag e busca no AWS Secrets Manager a chave SSH (`traco-hml/ec2-ssh-key`) e o `.env` da instância (`traco-hml/ec2-env`); ninguém precisa guardar `.pem` nem `.env` local. Para criar ou trocar esses segredos: `./scripts/segredos-ec2.sh guardar-chave <arquivo.pem>` e `./scripts/segredos-ec2.sh guardar-env <arquivo .env>` (`ver-env` lista só os nomes). Seu IP precisa estar liberado na porta 22 do security group `traco-hml-app`.
+- **Backend no ECS** (`./scripts/deploy-backend.sh` e o workflow `deploy-backend.yml`): depende de roles IAM que o usuário de deploy ainda não pode criar. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md) e em `infra/RUNBOOK-NEST.md`.
 - **NestJS em paralelo:** consulte [Execução local e evidências da migração](docs/api/referencia-migracao-nest.md).
 
 ## Limitações e caminho de expansão

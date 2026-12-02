@@ -1,14 +1,28 @@
-# Override para rodar o backend numa EC2 com o mesmo docker-compose do ambiente local.
-# Plano B enquanto o usuário de deploy não pode criar roles IAM (necessárias ao ECS).
+# Override para rodar o backend numa EC2 (traco-hml-app) com o mesmo docker-compose do ambiente
+# local. É o deploy em uso: o caminho ECS (deploy-backend.yml) precisa de roles IAM que o usuário
+# de deploy não pode criar.
 #
-# Uso na instância (ver scripts/deploy-ec2.sh):
+# Uso na instância (o deploy é scripts/deploy-ec2.sh):
 #   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+#
+# O nome do projeto é traco-nest (sobrescreve o traco-time do docker-compose.yml), igual ao -p do
+# deploy-ec2.sh: um comando manual na instância nunca cai no projeto "traco" do backend Python
+# antigo, cujo volume do Postgres tem o schema do Alembic.
 #
 # Só a API fica exposta (porta 80); Postgres, MinIO, ElasticMQ e Meilisearch continuam
 # presos em 127.0.0.1 e na rede interna do Docker. O security group libera só 80 e SSH.
 # Com -f explícito o Compose não carrega docker-compose.override.yml: nada do emulador do
-# Firebase entra aqui. FIREBASE_PROJECT_ID e, se houver, FIREBASE_CREDENTIALS_JSON vêm do
-# arquivo .env da raiz, gerado na instância (fora do Git).
+# Firebase entra aqui. FIREBASE_PROJECT_ID, CORS_ORIGINS e, se houver, FIREBASE_CREDENTIALS_JSON
+# vêm do .env da raiz na instância, que o deploy reescreve a partir do segredo traco-hml/ec2-env
+# do Secrets Manager (scripts/segredos-ec2.sh). Não edite o .env na instância: o próximo deploy
+# o sobrescreve.
+#
+# Bedrock (IA): a EC2 não tem role IAM, então o backend usa a chave de acesso IAM guardada no
+# segredo (BEDROCK_AWS_ACCESS_KEY_ID/SECRET), de um usuário com acesso aos modelos liberados.
+# Prefira essa chave à AWS_BEDROCK_KEY: a chave de API do Bedrock gerada no console é de curto
+# prazo e expira em até 12 h. Variáveis vazias são tratadas como ausentes pelo backend.
+
+name: traco-nest
 
 x-restart: &restart
   restart: unless-stopped
@@ -18,6 +32,10 @@ x-env-aws: &env-aws
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
   FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?defina FIREBASE_PROJECT_ID no .env da instância}
   FIREBASE_CREDENTIALS_JSON: ${FIREBASE_CREDENTIALS_JSON:-}
+  AWS_BEDROCK_KEY: ${AWS_BEDROCK_KEY:-}
+  BEDROCK_AWS_ACCESS_KEY_ID: ${BEDROCK_AWS_ACCESS_KEY_ID:-}
+  BEDROCK_AWS_SECRET_ACCESS_KEY: ${BEDROCK_AWS_SECRET_ACCESS_KEY:-}
+  BEDROCK_REGION: ${BEDROCK_REGION:-us-east-1}
 
 services:
   postgres: *restart
