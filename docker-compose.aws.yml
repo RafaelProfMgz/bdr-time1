@@ -16,6 +16,11 @@
 # vêm do .env da raiz na instância, que o deploy reescreve a partir do segredo traco-hml/ec2-env
 # do Secrets Manager (scripts/segredos-ec2.sh). Não edite o .env na instância: o próximo deploy
 # o sobrescreve.
+#
+# Bedrock (IA): o usuário de deploy tem bedrock:InvokeModel negado e a EC2 não tem role IAM, então
+# a IA só funciona com uma chave no segredo: AWS_BEDROCK_KEY (chave de API do Bedrock; a de curto
+# prazo expira em até 12 h) ou BEDROCK_AWS_ACCESS_KEY_ID/SECRET de um usuário com acesso ao modelo.
+# Sem chave, as variáveis ficam vazias e o backend as trata como ausentes.
 
 name: traco-nest
 
@@ -27,6 +32,10 @@ x-env-aws: &env-aws
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
   FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?defina FIREBASE_PROJECT_ID no .env da instância}
   FIREBASE_CREDENTIALS_JSON: ${FIREBASE_CREDENTIALS_JSON:-}
+  AWS_BEDROCK_KEY: ${AWS_BEDROCK_KEY:-}
+  BEDROCK_AWS_ACCESS_KEY_ID: ${BEDROCK_AWS_ACCESS_KEY_ID:-}
+  BEDROCK_AWS_SECRET_ACCESS_KEY: ${BEDROCK_AWS_SECRET_ACCESS_KEY:-}
+  BEDROCK_REGION: ${BEDROCK_REGION:-us-east-1}
 
 services:
   postgres: *restart
