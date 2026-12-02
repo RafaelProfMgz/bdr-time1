@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
+    "test:unidade": "playwright test -c playwright.unidade.config.ts",
     "test:e2e": "playwright test",
     "capturas": "playwright test -c playwright.capturas.config.ts"
   },
