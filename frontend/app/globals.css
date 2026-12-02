@@ -500,7 +500,16 @@ dialog::backdrop {
 }
 @media (max-width: 759px) {
   .linha-cota li {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+/* Em telas estreitas só a etapa atual mostra o nome; as outras ficam para o leitor de tela. */
+@media (max-width: 479px) {
+  .linha-cota li:not([aria-current="step"]) {
+    color: transparent;
+  }
+  .linha-cota li[aria-current="step"] {
+    white-space: nowrap;
   }
 }
 
@@ -644,6 +653,7 @@ dialog::backdrop {
     linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
   background-size: auto, 24px 24px, 24px 24px;
   color: var(--noite-foreground);
+  box-shadow: inset 0 0 0 1px var(--noite-border);
 }
 
 /* Tabela padrão (DESIGN.md seção 6). */
