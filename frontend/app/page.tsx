@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { SeletorTema } from "@/components/app/SeletorTema";
 import { AcessoApp, CriarConta } from "@/components/landing/AcessoApp";
 import { Logo } from "@/components/Logo";
@@ -147,7 +147,7 @@ export default function Inicio() {
         </nav>
         <div className="flex items-center gap-2">
           <SeletorTema className="lp-tema-topo" />
-          <AcessoApp variante="pequeno" className="lp-topo-btn" />
+          <AcessoApp variante="pequeno" className="lp-topo-btn" semSeta />
         </div>
       </header>
 
@@ -168,7 +168,7 @@ export default function Inicio() {
                 quantitativos e taxas, com a origem de cada valor, sem abrir pasta por pasta no servidor.
               </p>
               <div className="lp-acoes">
-                <AcessoApp className="lp-b-sinal lp-b-grande" />
+                <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />
                 <CriarConta className="lp-b-vidro lp-b-grande" />
                 <a href="#como-funciona" className="lp-link-claro">
                   Ver como funciona
@@ -183,7 +183,7 @@ export default function Inicio() {
                 <Svg>{ALERTA}</Svg>Altura: não identificada
               </span>
               <span className="lp-chip c3" style={{ ["--d" as string]: 2 }}>
-                <Svg>{OK}</Svg>Revisado por Ana P.
+                <Svg>{OK}</Svg>Revisado pela equipe
               </span>
             </div>
             <DemoApp />
@@ -206,6 +206,7 @@ export default function Inicio() {
                 mão e recalcular taxas. Leva tempo, depende de quem conhece o acervo, e o cliente espera.
               </p>
             </div>
+            <div>
             <div className="lp-arquivos" aria-hidden="true">
               {ARQUIVOS.map(([tipo, nome, obra, cor]) => (
                 <div key={nome} className="lp-arq">
@@ -216,6 +217,8 @@ export default function Inicio() {
                 </div>
               ))}
               <p className="lp-acervo-t">Acervo revisado</p>
+            </div>
+            <p className="lp-exemplo">Exemplo ilustrativo, com valores fictícios.</p>
             </div>
           </div>
         </section>
@@ -230,6 +233,7 @@ export default function Inicio() {
                 <ol className="lp-passos">
                   {PASSOS.map((p) => (
                     <li key={p.titulo}>
+                      <strong className="lp-passo-t">{p.titulo}</strong>
                       <button type="button" className="lp-passo-b"><strong>{p.titulo}</strong></button>
                       <p>{p.texto}</p>
                     </li>
@@ -237,6 +241,7 @@ export default function Inicio() {
                 </ol>
               </div>
             </div>
+            <div>
             <div className="lp-tela" aria-hidden="true">
               <div className="lp-cena at" data-c="0">
                 <p className="lp-cena-r">Pedido do cliente</p>
@@ -286,6 +291,8 @@ export default function Inicio() {
                 <p className="lp-origem"><Svg className="size-4">{ARQ}</Svg>Obra A, ORC_R02.xlsx, aba Orçamento, linha 18</p>
               </div>
             </div>
+            <p className="lp-exemplo">Exemplo ilustrativo, com valores fictícios.</p>
+            </div>
           </div>
         </section>
 
@@ -310,7 +317,10 @@ export default function Inicio() {
             <h2 id="titulo-limites" className="lp-h2">O que o TRAÇO não faz</h2>
             <p className="lp-frase">
               {FRASE.split(" ").map((w, i) => (
-                <span key={i}>{w}{" "}</span>
+                <Fragment key={i}>
+                  {i > 0 ? " " : null}
+                  <span>{w}</span>
+                </Fragment>
               ))}
             </p>
             <p className="mt-6 max-w-prose text-base text-muted">
@@ -330,7 +340,7 @@ export default function Inicio() {
             <span className="lp-barras" aria-hidden="true"><i /><i /><i /></span>
             <h2 id="titulo-final">O histórico da obra a serviço do próximo orçamento.</h2>
             <div className="lp-acoes" style={{ justifyContent: "center" }}>
-              <AcessoApp className="lp-b-sinal lp-b-grande" />
+              <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />
               <CriarConta className="lp-b-vidro lp-b-grande" />
             </div>
           </div>
@@ -372,7 +382,6 @@ export default function Inicio() {
             <span>Feito no HackaLucas. Jornada de Inovação Aberta. Desafio: Orçamentos Inteligentes.</span>
             <a href="#topo" className="lp-rod-topo">
               Voltar ao topo
-              <Svg><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
             </a>
           </div>
           <span className="lp-marca-g" aria-hidden="true">TRAÇO</span>

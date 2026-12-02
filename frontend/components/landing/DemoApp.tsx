@@ -11,14 +11,23 @@ const MATERIAIS = [
 
 /** App em vidro fosco: digita o pedido, mostra a obra mais parecida e conta até 92%. Valores fictícios. */
 export function DemoApp() {
-  const [texto, setTexto] = useState(PEDIDO);
-  const [obra, setObra] = useState(true);
-  const [pct, setPct] = useState(92);
+  const [texto, setTexto] = useState("");
+  const [obra, setObra] = useState(false);
+  const [pct, setPct] = useState(0);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let vivo = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timers.push(
+        setTimeout(() => {
+          setTexto(PEDIDO);
+          setObra(true);
+          setPct(92);
+        }, 0),
+      );
+      return () => timers.forEach(clearTimeout);
+    }
     let quadro = 0;
 
     const contar = () => {
@@ -43,13 +52,6 @@ export function DemoApp() {
       setTexto(PEDIDO.slice(0, i));
       timers.push(setTimeout(i >= PEDIDO.length ? mostrar : digitar, i >= PEDIDO.length ? 250 : 26));
     };
-    timers.push(
-      setTimeout(() => {
-        setTexto("");
-        setObra(false);
-        setPct(0);
-      }, 0),
-    );
     timers.push(setTimeout(digitar, 1300));
     return () => {
       vivo = false;
@@ -67,19 +69,19 @@ export function DemoApp() {
         <i />
         <span>traco.app/projetar</span>
       </div>
-      <div className="lp-app-corpo">
-        <p className={`lp-pedido ${digitando ? "digitando" : ""}`} aria-label={PEDIDO}>
-          <span aria-hidden="true">{texto}</span>
-        </p>
+      <p className="sr-only">
+        Pedido: {PEDIDO}. Obra mais parecida: Armazém graneleiro, Obra A, 92% de semelhança, 5.000 m², 62.000 t, estaca
+        hélice contínua. {MATERIAIS.map(([item, qtd, un, linha]) => `${item}: ${qtd} ${un}, ORC_R02.xlsx, aba Orçamento, ${linha}.`).join(" ")}
+      </p>
+      <div className="lp-app-corpo" aria-hidden="true">
+        <p className={`lp-pedido ${digitando ? "digitando" : ""}`}>{texto}</p>
         <div className={`lp-obra ${obra ? "vis" : ""}`}>
           <div className="lp-obra-cab">
             <div>
               <strong>Armazém graneleiro, Obra A</strong>
               <span>5.000 m², 62.000 t, estaca hélice contínua</span>
             </div>
-            <b className="lp-pct" aria-label="92% de semelhança">
-              <span aria-hidden="true">{pct}%</span>
-            </b>
+            <b className="lp-pct">{pct}%</b>
           </div>
           {MATERIAIS.map(([item, qtd, un, linha], k) => (
             <div key={item} className="lp-mat" style={{ ["--k" as string]: k }}>

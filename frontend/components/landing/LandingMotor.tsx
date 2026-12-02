@@ -72,7 +72,11 @@ export function LandingMotor() {
       const vh = window.innerHeight;
       const mov = !reduzido.matches;
       const largo = largura.matches;
-      if (topo && hero) topo.classList.toggle("solido", hero.getBoundingClientRect().bottom < 80);
+      if (topo && hero) {
+        const fundo = hero.getBoundingClientRect().bottom;
+        topo.classList.toggle("solido", fundo < 80);
+        hero.toggleAttribute("data-fora", fundo < 0);
+      }
       if (!mov) return;
 
       if (hero && heroIn) {
@@ -97,7 +101,7 @@ export function LandingMotor() {
               const e = 1 - Math.pow(1 - t, 3);
               a.style.transform = `translate(${mix(x, 0, e)}px,${mix(y, k * 56, e)}px) rotate(${mix(rot, 0, e)}deg)`;
               a.style.filter = `blur(${mix(3.5, 0, e)}px)`;
-              a.style.opacity = String(mix(0.55, 1, e));
+              a.style.opacity = String(mix(0.8, 1, e));
               a.style.zIndex = String(10 + k);
               a.style.setProperty("--okv", limitar((p - 0.72 - k * 0.02) / 0.06).toFixed(3));
             });

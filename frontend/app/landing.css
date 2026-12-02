@@ -195,7 +195,7 @@ html:has(.lp) {
   margin: 0 auto;
   padding: 120px 48px 96px;
   transform: translateY(calc(var(--hp, 0) * 60px)) scale(calc(1 - var(--hp, 0) * 0.05));
-  opacity: calc(1 - var(--hp, 0) * 0.9);
+  opacity: calc(1 - var(--hp, 0) * 0.25);
 }
 .lp-rot {
   font-size: 13px;
@@ -553,8 +553,7 @@ html:has(.lp) {
   color: var(--muted);
 }
 .lp.largo.mov .lp-fase.f2 {
-  opacity: calc(0.2 + var(--p2, 0) * 0.8);
-  filter: blur(calc((1 - var(--p2, 0)) * 3px));
+  filter: blur(calc((1 - var(--p2, 0)) * 2px));
 }
 .lp-arquivos {
   display: grid;
@@ -589,9 +588,9 @@ html:has(.lp) {
   text-align: center;
   font-size: 13px;
   font-weight: 700;
-  background: color-mix(in srgb, var(--cor) 16%, transparent);
-  color: var(--cor);
-  border: 1px solid color-mix(in srgb, var(--cor) 40%, transparent);
+  background: color-mix(in srgb, var(--cor) 18%, var(--surface));
+  color: var(--foreground);
+  border: 1px solid var(--cor);
 }
 .lp-ok {
   display: grid;
@@ -698,13 +697,13 @@ html:has(.lp) {
   color: var(--muted);
 }
 .lp-passo-b {
-  display: block;
+  display: none;
   text-align: left;
   min-height: 24px;
   border-radius: 6px;
 }
 .lp.largo.mov .lp-passos li {
-  opacity: 0.45;
+  opacity: 0.7;
   cursor: pointer;
 }
 .lp.largo.mov .lp-passos li p {
@@ -726,7 +725,7 @@ html:has(.lp) {
   transform: scale(1.15);
 }
 .lp.largo.mov .lp-passos li.ok {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .lp.largo.mov .lp-passos li.ok::before {
   background: var(--primary);
@@ -990,7 +989,7 @@ html:has(.lp) {
 }
 .lp-frase span {
   display: inline-block;
-  opacity: calc(0.16 + var(--on, 1) * 0.84);
+  color: color-mix(in srgb, var(--foreground) calc((0.65 + var(--on, 1) * 0.35) * 100%), var(--background));
   transition: opacity 200ms;
 }
 .lp-limites ul {
@@ -1286,4 +1285,25 @@ html:has(.lp) {
   .lp-tema-rodape {
     display: block;
   }
+}
+
+.lp.largo.mov .lp-passo-b {
+  display: block;
+}
+.lp.largo.mov .lp-passo-t {
+  display: none;
+}
+.lp-passo-t {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+}
+.lp-exemplo {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.lp-hero[data-fora] .lp-chips {
+  visibility: hidden;
 }
