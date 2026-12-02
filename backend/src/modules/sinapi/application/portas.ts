@@ -1,0 +1,17 @@
+import type {
+  Composicao, Criterio, ItemComposicao, ItemSinapi, Referencia, Regime, TipoSinapi, Uf,
+} from "../domain/sinapi";
+
+export interface ChaveReferencia {
+  uf: Uf;
+  regime: Regime;
+  mes: string;
+}
+
+/** Leitura da base SINAPI no Postgres (dado público, sem empresa). */
+export interface SinapiDados {
+  /** A referência do mês pedido ou, sem mês, a mais recente da UF e do regime; null quando não há. */
+  referencia(uf: Uf, regime: Regime, mes: string | null): Promise<Referencia | null>;
+  buscar(chave: ChaveReferencia, tipo: TipoSinapi, criterio: Criterio, limite: number): Promise<ItemSinapi[]>;
+  composicao(chave: ChaveReferencia, codigo: string): Promise<{ composicao: Composicao; itens: ItemComposicao[] } | null>;
+}
