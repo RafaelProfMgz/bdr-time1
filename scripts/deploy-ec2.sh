@@ -42,8 +42,9 @@ COMPOSE="docker compose -p $PROJETO -f docker-compose.yml -f docker-compose.aws.
 "$SEGREDOS" gerar-env >"$TMP/env"
 
 echo "==> Copiando o código para $EC2_HOST (sem dados, .env locais nem frontend)"
+# Exclusões com / ficam presas à raiz: "infra" sozinho pegaria também backend/src/infra.
 rsync -az --delete -e "ssh -i $CHAVE -o StrictHostKeyChecking=accept-new" \
-  --exclude .git --exclude frontend --exclude node_modules --exclude infra \
+  --exclude /.git --exclude /frontend --exclude /infra --exclude node_modules \
   --exclude '.env' \
   --exclude '.venv' --exclude '__pycache__' --exclude '.terraform' \
   "$ROOT/" "$HOST:/opt/traco/"
