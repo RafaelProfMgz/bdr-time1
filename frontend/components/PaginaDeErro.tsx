@@ -2,9 +2,7 @@
 
 import { Building2, ClipboardCheck, FileText, House } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import "@/app/acesso.css";
-import { BarrasCarregando } from "@/components/app/BarrasCarregando";
 import { Logo } from "@/components/Logo";
 import { botao, card } from "@/components/ui";
 import { rotas } from "@/lib/rotas";
@@ -57,18 +55,6 @@ export function PaginaDeErro({ codigo, aoTentarNovamente }: {
   aoTentarNovamente?: () => void;
 }) {
   const { titulo, descricao } = ERROS[codigo];
-  const [tentando, setTentando] = useState(false);
-  const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(temporizador.current), []);
-
-  function tentarNovamente() {
-    if (!aoTentarNovamente) return;
-    setTentando(true);
-    clearTimeout(temporizador.current);
-    temporizador.current = setTimeout(() => setTentando(false), 1500);
-    aoTentarNovamente();
-  }
-
   return (
     <>
       <title>{`${titulo} | TRAÇO`}</title>
@@ -81,6 +67,13 @@ export function PaginaDeErro({ codigo, aoTentarNovamente }: {
           <p className="mt-2 text-sm font-semibold tabular-nums text-primary">Erro {codigo}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">{titulo}</h1>
           <p className="mt-3 leading-relaxed text-muted">{descricao}</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {codigo === 401 ? <Link href="/login" className={botao.primario}>Entrar</Link> : null}
+            {aoTentarNovamente ? (
+              <button type="button" onClick={aoTentarNovamente} className={botao.primario}>Tentar novamente</button>
+            ) : null}
+            <Link href="/" className={codigo === 404 ? botao.primario : botao.secundario}>Ir para o início</Link>
+          </div>
           {codigo === 404 ? (
             <nav aria-label="Atalhos" className="mt-6">
               <ul className="grid gap-2 sm:grid-cols-2">
@@ -101,16 +94,6 @@ export function PaginaDeErro({ codigo, aoTentarNovamente }: {
               </ul>
             </nav>
           ) : null}
-          <div className="mt-6 flex flex-wrap gap-2">
-            {codigo === 401 ? <Link href="/login" className={botao.primario}>Entrar</Link> : null}
-            {aoTentarNovamente ? (
-              <button type="button" onClick={tentarNovamente} aria-busy={tentando || undefined} className={botao.primario}>
-                {tentando ? <BarrasCarregando /> : null}
-                Tentar novamente
-              </button>
-            ) : null}
-            <Link href="/" className={botao.secundario}>Ir para o início</Link>
-          </div>
         </div>
       </main>
     </>

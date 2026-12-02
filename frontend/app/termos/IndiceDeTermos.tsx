@@ -54,7 +54,7 @@ export function IndiceDeTermos({ titulos }: { titulos: readonly string[] }) {
   }, [titulos]);
 
   return (
-    <nav aria-label="Seções dos termos" className="termos-indice">
+    <nav aria-label="Índice dos termos" className="termos-indice">
       <ol className="flex flex-col gap-0.5 border-l border-border text-sm">
         {titulos.map((titulo, i) => (
           <li key={titulo}>
