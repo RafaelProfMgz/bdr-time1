@@ -30,6 +30,7 @@ if [[ -n "${CORS_ORIGINS:-}" ]]; then
 fi
 
 echo "==> Backend Python antigo: backup do banco e parada (o volume fica, para voltar atrás)"
+# shellcheck disable=SC2016 # o bloco roda na instância; as expansões são de lá.
 "${SSH[@]}" 'set -e; cd /opt/traco
   if docker compose -p traco ps -q postgres 2>/dev/null | grep -q .; then
     mkdir -p ~/backups
