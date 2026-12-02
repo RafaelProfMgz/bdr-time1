@@ -94,7 +94,6 @@ export default function Login() {
     <>
       <title>Entrar | TRAÇO</title>
       <LayoutDeAcesso
-        sobretitulo="Orçamentos inteligentes"
         titulo="O histórico da obra a serviço do próximo orçamento."
         pontos={[
           "Todo número tem origem.",

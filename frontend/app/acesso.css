@@ -142,7 +142,8 @@
 
 .cota-erro text {
   fill: var(--foreground);
-  font: 700 64px var(--font-inter), system-ui, sans-serif;
+  font: 800 64px var(--font-titulo);
+  font-stretch: 125%;
   letter-spacing: -0.02em;
 }
 
@@ -219,4 +220,42 @@
   .cota-erro .metade { animation: acesso-desenha 900ms cubic-bezier(0.23, 1, 0.32, 1) 150ms both; }
   .cota-erro .corte { animation: acesso-aparece 300ms ease-out 1000ms both; }
   .cota-erro .tracejada { animation: acesso-anda 1200ms linear 1 both; }
+}
+
+/* Prancheta de obra (DESIGN.md): planta ao fundo do painel noite e títulos de formulário expandidos. */
+.acesso-planta path {
+  fill: none;
+  stroke: rgb(122 205 209 / 0.32);
+  stroke-width: 1.2;
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .acesso-planta path {
+    stroke-dashoffset: 1200;
+    animation: acesso-traca 2400ms cubic-bezier(0.23, 1, 0.32, 1) 200ms forwards;
+  }
+}
+@keyframes acesso-traca {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.acesso-logo .logo-barra:nth-child(2) {
+  background: #4db6bb;
+}
+.acesso-logo .logo-barra:nth-child(3),
+.acesso-logo {
+  color: var(--noite-foreground);
+}
+.acesso-logo .logo-barra:nth-child(3) {
+  background: var(--noite-foreground);
+}
+[data-acesso] h1 {
+  font-family: var(--font-titulo);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 750;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
 }

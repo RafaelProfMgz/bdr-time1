@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 export default function Instalar() {
   return (
     <LayoutDeAcesso
-      sobretitulo="App no celular"
       titulo="Leve o histórico das obras para o canteiro."
       descricao="Aponte a câmera do celular para o QR code e instale o TRAÇO. Não precisa de loja de apps."
       pontos={[
