@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import { RegistrarServiceWorker } from "@/components/app/RegistrarServiceWorker";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
@@ -9,6 +9,14 @@ import "./globals.css";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
+});
+
+// Archivo com eixo de largura: títulos da área logada (font-stretch no CSS).
+const archivo = Archivo({
+  variable: "--font-titulo",
+  subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
 });
 
@@ -45,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${inter.variable} ${mono.variable} h-full antialiased`}
+      className={`${inter.variable} ${archivo.variable} ${mono.variable} h-full antialiased`}
     >
       <head>
         {/* Aplica o tema escolhido antes da primeira pintura (sem piscar o tema errado). */}
