@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 import { SeletorTema } from "@/components/app/SeletorTema";
 import { AcessoApp, CriarConta } from "@/components/landing/AcessoApp";
 import { Logo } from "@/components/Logo";
+import { DemoApp } from "@/components/landing/DemoApp";
+import { LandingMotor } from "@/components/landing/LandingMotor";
 import "./(app)/tema.css";
+import "./landing.css";
 
 export const metadata: Metadata = {
   title: "TRAÇO | O histórico da obra a serviço do próximo orçamento",
@@ -52,213 +56,338 @@ const PRINCIPIOS = [
   },
 ];
 
+const FRASE = "Não orça a obra sozinho: entrega o histórico para o orçamentista orçar mais rápido.";
+
 const NAO_FAZ = [
-  "Não orça a obra sozinho: entrega o histórico para o orçamentista orçar mais rápido.",
   "Não dimensiona estruturas.",
   "Não recomenda solução de engenharia.",
   "Não substitui o julgamento do orçamentista.",
 ];
 
-function Icone({ children }: { children: ReactNode }) {
+const ARQUIVOS = [
+  ["xlsx", "ORC_R02.xlsx", "Armazém A", "var(--chart-1)"],
+  ["pdf", "Memorial_Silo_B.pdf", "Silo B", "var(--danger)"],
+  ["dwg", "Fundacao_rev3.dwg", "Galpão C", "var(--chart-3)"],
+  ["xlsx", "Quantitativos_2023.xlsx", "Galpão C", "var(--chart-1)"],
+  ["m4a", "Pedido_cliente.m4a", "Armazém D", "var(--chart-5)"],
+  ["pdf", "Proposta_final_v7.pdf", "Silo B", "var(--danger)"],
+  ["xlsx", "Taxa_aco.xlsx", "Armazém A", "var(--chart-1)"],
+  ["pdf", "Sondagem_SPT.pdf", "Armazém D", "var(--danger)"],
+];
+
+const LIDOS = [
+  ["Tipologia", "Armazém graneleiro"],
+  ["Área", "4.800 m²"],
+  ["Capacidade", "60.000 t"],
+  ["Fundação", "Estaca hélice"],
+  ["Local", "Rio Verde, GO"],
+  ["Altura", "não identificada"],
+];
+
+const SEMELHANTES = [
+  ["Obra A, Armazém graneleiro", 92, "+200 m²", "+2.000 t"],
+  ["Obra D, Armazém de soja", 84, "−600 m²", "−8.000 t"],
+  ["Obra F, Silo horizontal", 71, "+1.900 m²", "+15.000 t"],
+] as const;
+
+const MEDIAS = [
+  ["Concreto 30 MPa (m³)", "1.212", "1.180", "1.180"],
+  ["Aço CA-50 (kg)", "98.100", "96.400", "96.400"],
+  ["Estaca Ø 50 (m)", "3.305", "3.240", "3.240"],
+];
+
+function Svg({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary-soft text-primary">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="size-5">
-        {children}
-      </svg>
-    </span>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className ?? "size-5"}>
+      {children}
+    </svg>
   );
 }
 
-/** Ilustração do produto. Valores fictícios, marcados como exemplo. */
-function Exemplo() {
-  return (
-    <figure className="relative">
-      <div className="rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5">
-        <div className="ml-auto max-w-[85%] rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
-          Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua
-        </div>
-        <div className="mt-4 rounded-lg border border-border">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
-            <div>
-              <p className="text-sm font-semibold">Armazém graneleiro · Obra A</p>
-              <p className="text-xs text-muted">5.000 m² · 62.000 t · estaca hélice contínua</p>
-            </div>
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-primary">92%</span>
-          </div>
-          <dl className="divide-y divide-border text-sm">
-            {[
-              ["Concreto fck 30 MPa", "1.180,00", "m³", "linha 18"],
-              ["Aço CA-50", "96.400,00", "kg", "linha 22"],
-              ["Estaca hélice Ø 50 cm", "3.240,00", "m", "linha 9"],
-            ].map(([item, qtd, un, linha]) => (
-              <div key={item} className="flex items-baseline justify-between gap-3 px-3 py-2">
-                <dt className="min-w-0">
-                  <span className="block truncate">{item}</span>
-                  <span className="block font-mono text-xs text-muted">ORC_R02.xlsx · aba Orçamento · {linha}</span>
-                </dt>
-                <dd className="shrink-0 tabular-nums">
-                  {qtd} <span className="text-muted">{un}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-      <figcaption className="mt-2 text-center text-xs text-muted">Exemplo ilustrativo, com valores fictícios.</figcaption>
-    </figure>
-  );
-}
+const ARQ = <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6" />;
+const ALERTA = <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />;
+const OK = <path d="M20 6 9 17l-5-5" />;
+
+const PLANTA = (
+  <svg className="lp-planta" viewBox="0 0 1200 520" aria-hidden="true">
+    <g>
+      <path d="M120 420H1080" />
+      <path d="M180 420V250L600 120l420 130v170" />
+      <path d="M180 250h840" />
+      <path d="M600 120v300" />
+      <path d="M300 420V290h120v130M780 420V290h120v130" />
+      <path d="M120 470H1080M120 458v24M1080 458v24" />
+      <path d="M60 420V120M48 120h24M48 420h24" />
+    </g>
+    <text x="600" y="500" textAnchor="middle">4.800 m²</text>
+    <text x="40" y="275" textAnchor="middle" transform="rotate(-90 40 275)">12 m</text>
+  </svg>
+);
 
 export default function Inicio() {
   return (
-    <div className="app-shell flex min-h-full flex-1 flex-col">
-      <header className="border-b border-border bg-surface">
-        <a
-          href="#conteudo"
-          className="sr-only rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
-        >
+    <div id="lp" className="lp app-shell flex min-h-full flex-1 flex-col">
+      <header className="lp-topo">
+        <a href="#conteudo" className="sr-only rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50">
           Pular para o conteúdo
         </a>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <a href="#topo" aria-label="TRAÇO, início da página" className="lp-logo">
           <Logo />
-          <nav aria-label="Seções" className="hidden items-center gap-1 md:flex">
-            {[
-              ["#como-funciona", "Como funciona"],
-              ["#principios", "Princípios"],
-              ["#limites", "O que não faz"],
-            ].map(([href, rotulo]) => (
-              <a key={href} href={href} className="rounded-md px-3 py-1.5 font-medium text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                {rotulo}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <SeletorTema />
-            <AcessoApp variante="pequeno" />
-          </div>
+        </a>
+        <nav aria-label="Seções">
+          {[
+            ["#como-funciona", "Como funciona"],
+            ["#principios", "Princípios"],
+            ["#limites", "O que não faz"],
+          ].map(([href, rotulo]) => (
+            <a key={href} href={href} className="lp-nav-link">
+              {rotulo}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <SeletorTema className="lp-tema-topo" />
+          <AcessoApp variante="pequeno" className="lp-topo-btn" semSeta />
         </div>
       </header>
 
       <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
-        {/* Hero */}
-        <section aria-labelledby="titulo-principal" className="relative overflow-hidden">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:48px_48px] opacity-40 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr]">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Orçamentos inteligentes</p>
-              <h1 id="titulo-principal" className="mt-4 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Do pedido do cliente{" "}
-                <span className="text-primary">ao orçamento em minutos.</span>
+        <section id="topo" aria-labelledby="titulo-principal" className="lp-hero">
+          <div aria-hidden="true" className="lp-grade" />
+          <div aria-hidden="true" className="lp-grade luz" />
+          <div aria-hidden="true" className="lp-grao" />
+          {PLANTA}
+          <div className="lp-hero-in">
+            <div className="lp-hero-txt">
+              <p className="lp-rot">Orçamentos inteligentes</p>
+              <h1 id="titulo-principal">
+                <span className="lp-l">Do pedido do cliente</span> <span className="lp-l lp-l2">ao orçamento em minutos.</span>
               </h1>
-              <p className="mt-6 max-w-prose text-base text-muted sm:text-lg">
-                O acervo de obras executadas vira uma base pesquisável. Você descreve o pedido e encontra obras
-                semelhantes, quantitativos e taxas, com a origem de cada valor, sem abrir pasta por pasta no servidor.
+              <p className="lp-sub">
+                O acervo de obras executadas vira uma base pesquisável. Você descreve o pedido e encontra obras semelhantes,
+                quantitativos e taxas, com a origem de cada valor, sem abrir pasta por pasta no servidor.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <AcessoApp />
-                <CriarConta />
-                <a href="#como-funciona" className="inline-flex h-10 items-center rounded-md px-4 font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <div className="lp-acoes">
+                <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />
+                <CriarConta className="lp-b-vidro lp-b-grande" />
+                <a href="#como-funciona" className="lp-link-claro">
                   Ver como funciona
                 </a>
               </div>
             </div>
-            <Exemplo />
+            <div className="lp-chips" aria-hidden="true">
+              <span className="lp-chip c1" style={{ ["--d" as string]: 1.4 }}>
+                <Svg>{ARQ}</Svg>Origem: ORC_R02.xlsx, linha 18
+              </span>
+              <span className="lp-chip c2" style={{ ["--d" as string]: -1 }}>
+                <Svg>{ALERTA}</Svg>Altura: não identificada
+              </span>
+              <span className="lp-chip c3" style={{ ["--d" as string]: 2 }}>
+                <Svg>{OK}</Svg>Revisado pela equipe
+              </span>
+            </div>
+            <DemoApp />
           </div>
+          <a href="#problema" aria-label="Rolar para a próxima seção" className="lp-desce">
+            <span />
+          </a>
         </section>
 
-        {/* Problema */}
-        <section aria-labelledby="titulo-problema" className="border-y border-border bg-surface">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 lg:grid-cols-[1fr_1.4fr]">
-            <h2 id="titulo-problema" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              O histórico existe. O difícil é achar.
-            </h2>
-            <div className="flex flex-col gap-4 text-base text-muted">
-              <p>
-                Para estimar um armazém, um silo ou uma unidade industrial, o orçamentista recorre a obras anteriores:
-                a fundação de uma, a taxa de aço de outra, o piso de uma terceira.
+        <section id="problema" aria-labelledby="titulo-problema" className="lp-pin" style={{ ["--altura" as string]: "260vh" }}>
+          <div className="lp-cola">
+            <div className="lp-prob-txt">
+              <h2 id="titulo-problema" className="lp-h2">O histórico existe. O difícil é achar.</h2>
+              <p className="lp-fase">
+                Para estimar um armazém, um silo ou uma unidade industrial, o orçamentista recorre a obras anteriores: a
+                fundação de uma, a taxa de aço de outra, o piso de uma terceira.
               </p>
-              <p>
-                Hoje isso significa lembrar quais obras se parecem, abrir desenhos, memoriais e planilhas, comparar
-                medidas à mão e recalcular taxas. Leva tempo, depende de quem conhece o acervo, e o cliente espera.
+              <p className="lp-fase f2">
+                Hoje isso significa lembrar quais obras se parecem, abrir desenhos, memoriais e planilhas, comparar medidas à
+                mão e recalcular taxas. Leva tempo, depende de quem conhece o acervo, e o cliente espera.
               </p>
             </div>
-          </div>
-        </section>
-
-        {/* Como funciona */}
-        <section id="como-funciona" aria-labelledby="titulo-como" className="scroll-mt-4">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-            <h2 id="titulo-como" className="text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
-            <p className="mt-2 max-w-prose text-muted">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
-            <ol className="mt-10 grid gap-6 md:grid-cols-3">
-              {PASSOS.map((p, i) => (
-                <li key={p.titulo} className="relative rounded-lg border border-border bg-surface p-6">
-                  <span aria-hidden="true" className="tabular-nums text-3xl font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
-                  <h3 className="mt-3 text-lg font-semibold">{p.titulo}</h3>
-                  <p className="mt-2 text-muted">{p.texto}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Princípios */}
-        <section id="principios" aria-labelledby="titulo-principios" className="scroll-mt-4 border-y border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-            <h2 id="titulo-principios" className="text-2xl font-semibold tracking-tight sm:text-3xl">Rastreável por princípio</h2>
-            <p className="mt-2 max-w-prose text-muted">Referência sem origem não serve para orçamento. Por isso o TRAÇO segue quatro regras.</p>
-            <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {PRINCIPIOS.map((p) => (
-                <li key={p.titulo} className="flex flex-col gap-3">
-                  <Icone>{p.icone}</Icone>
-                  <h3 className="text-base font-semibold">{p.titulo}</h3>
-                  <p className="text-muted">{p.texto}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* Limites */}
-        <section id="limites" aria-labelledby="titulo-limites" className="scroll-mt-4">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:py-20 lg:grid-cols-2 lg:items-center">
             <div>
-              <h2 id="titulo-limites" className="text-2xl font-semibold tracking-tight sm:text-3xl">O que o TRAÇO não faz</h2>
-              <p className="mt-2 max-w-prose text-muted">
-                Ele apresenta referências históricas. A decisão técnica continua com quem orça e com a engenharia.
-              </p>
+            <div className="lp-arquivos" aria-hidden="true">
+              {ARQUIVOS.map(([tipo, nome, obra, cor]) => (
+                <div key={nome} className="lp-arq">
+                  <span className="lp-tipo" style={{ ["--cor" as string]: cor }}>{tipo}</span>
+                  <span className="lp-arq-n">{nome}</span>
+                  <span className="lp-arq-o">{obra}</span>
+                  <span className="lp-ok"><Svg className="size-3.5">{OK}</Svg></span>
+                </div>
+              ))}
+              <p className="lp-acervo-t">Acervo revisado</p>
             </div>
-            <ul className="flex flex-col gap-3">
-              {NAO_FAZ.map((t) => (
-                <li key={t} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 font-medium">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0 text-primary">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="m15 9-6 6M9 9l6 6" />
-                  </svg>
-                  {t}
+            <p className="lp-exemplo">Exemplo ilustrativo, com valores fictícios.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="como-funciona" aria-labelledby="titulo-como" className="lp-pin" style={{ ["--altura" as string]: "320vh" }}>
+          <div className="lp-cola">
+            <div>
+              <h2 id="titulo-como" className="lp-h2">Como funciona</h2>
+              <p className="lp-sub2">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
+              <div className="lp-passos-w">
+                <span className="lp-trilho" aria-hidden="true"><i /></span>
+                <ol className="lp-passos">
+                  {PASSOS.map((p) => (
+                    <li key={p.titulo}>
+                      <strong className="lp-passo-t">{p.titulo}</strong>
+                      <button type="button" className="lp-passo-b"><strong>{p.titulo}</strong></button>
+                      <p>{p.texto}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+            <div>
+            <div className="lp-tela" aria-hidden="true">
+              <div className="lp-cena at" data-c="0">
+                <p className="lp-cena-r">Pedido do cliente</p>
+                <div className="lp-campo-f">Armazém graneleiro de 4.800 m², 60 mil t, estaca hélice contínua, em Rio Verde.</div>
+                <div className="lp-anexos">
+                  <span><Svg className="size-4">{ARQ}</Svg>pedido_cliente.pdf</span>
+                  <span><Svg className="size-4"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></Svg>áudio, 0:42</span>
+                </div>
+                <div className="lp-lidos">
+                  {LIDOS.map(([k, v]) => (
+                    <div key={k}>
+                      <small>{k}</small>
+                      <b className={v.startsWith("não") ? "ni" : ""}>{v}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="lp-cena" data-c="1">
+                <p className="lp-cena-r">Obras semelhantes</p>
+                {SEMELHANTES.map(([n, v, a, c]) => (
+                  <div key={n} className="lp-sem">
+                    <div>
+                      <strong>{n}</strong>
+                      <span>área {a}, capacidade {c}</span>
+                    </div>
+                    <b>{v}%</b>
+                    <i style={{ ["--v" as string]: `${v}%` }} />
+                  </div>
+                ))}
+              </div>
+              <div className="lp-cena" data-c="2">
+                <p className="lp-cena-r">Materiais das referências</p>
+                <table>
+                  <thead>
+                    <tr><th>Item</th><th>Média</th><th>Mediana</th><th>Moda</th></tr>
+                  </thead>
+                  <tbody>
+                    {MEDIAS.map((r) => (
+                      <tr key={r[0]}>
+                        {r.map((c, i) => (
+                          <td key={i} data-v={i ? c : undefined}>{c}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="lp-origem"><Svg className="size-4">{ARQ}</Svg>Obra A, ORC_R02.xlsx, aba Orçamento, linha 18</p>
+              </div>
+            </div>
+            <p className="lp-exemplo">Exemplo ilustrativo, com valores fictícios.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="principios" aria-labelledby="titulo-principios" className="lp-princ">
+          <div className="lp-in">
+            <h2 id="titulo-principios" className="lp-h2">Rastreável por princípio</h2>
+            <p className="mt-3 max-w-prose text-base text-muted">Referência sem origem não serve para orçamento. Por isso o TRAÇO segue quatro regras.</p>
+            <ul className="lp-cards">
+              {PRINCIPIOS.map((p) => (
+                <li key={p.titulo} className="lp-card">
+                  <span className="lp-card-i"><Svg>{p.icone}</Svg></span>
+                  <h3>{p.titulo}</h3>
+                  <p>{p.texto}</p>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* Chamada final */}
-        <section aria-labelledby="titulo-final" className="border-y border-border bg-foreground text-background">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:py-20 md:flex-row md:items-center md:justify-between">
-            <h2 id="titulo-final" className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-              O histórico da obra a serviço do próximo orçamento.
-            </h2>
-            <AcessoApp />
+        <section id="limites" aria-labelledby="titulo-limites" className="lp-limites">
+          <div className="lp-in">
+            <h2 id="titulo-limites" className="lp-h2">O que o TRAÇO não faz</h2>
+            <p className="lp-frase">
+              {FRASE.split(" ").map((w, i) => (
+                <Fragment key={i}>
+                  {i > 0 ? " " : null}
+                  <span>{w}</span>
+                </Fragment>
+              ))}
+            </p>
+            <p className="mt-6 max-w-prose text-base text-muted">
+              Ele apresenta referências históricas. A decisão técnica continua com quem orça e com a engenharia.
+            </p>
+            <ul>
+              {NAO_FAZ.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="titulo-final" className="lp-fim">
+          <div aria-hidden="true" className="lp-grade" />
+          <div className="lp-in">
+            <span className="lp-barras" aria-hidden="true"><i /><i /><i /></span>
+            <h2 id="titulo-final">O histórico da obra a serviço do próximo orçamento.</h2>
+            <div className="lp-acoes" style={{ justifyContent: "center" }}>
+              <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />
+              <CriarConta className="lp-b-vidro lp-b-grande" />
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-muted">
-          <Logo className="scale-90" />
-          <p>Feito no HackaLucas · Jornada de Inovação Aberta. Desafio: Orçamentos Inteligentes.</p>
+      <footer className="lp-rod-fundo" style={{ background: "var(--lp-escuro)", color: "var(--lp-claro)" }}>
+        <div className="lp-rod">
+          <div className="lp-rod-grade">
+            <div className="lp-rod-marca">
+              <Logo />
+              <p>O histórico da obra a serviço do próximo orçamento. Para orçamentistas de galpões, silos e obras industriais.</p>
+            </div>
+            <nav aria-labelledby="rod-produto">
+              <h3 id="rod-produto">Produto</h3>
+              <ul>
+                <li><a href="#como-funciona">Como funciona</a></li>
+                <li><a href="#principios">Princípios</a></li>
+                <li><a href="#limites">O que não faz</a></li>
+              </ul>
+            </nav>
+            <nav aria-labelledby="rod-conta">
+              <h3 id="rod-conta">Conta</h3>
+              <ul>
+                <li><Link href="/login">Entrar</Link></li>
+                <li><Link href="/cadastro">Criar conta</Link></li>
+                <li><Link href="/instalar">Instalar no celular</Link></li>
+              </ul>
+              <div className="lp-tema-rodape"><SeletorTema comRotulo /></div>
+            </nav>
+            <nav aria-labelledby="rod-legal">
+              <h3 id="rod-legal">Legal</h3>
+              <ul>
+                <li><Link href="/termos">Termos de uso</Link></li>
+              </ul>
+            </nav>
+          </div>
+          <div className="lp-rod-base">
+            <span>Feito no HackaLucas. Jornada de Inovação Aberta. Desafio: Orçamentos Inteligentes.</span>
+            <a href="#topo" className="lp-rod-topo">
+              Voltar ao topo
+            </a>
+          </div>
+          <span className="lp-marca-g" aria-hidden="true">TRAÇO</span>
         </div>
       </footer>
+      <LandingMotor />
     </div>
   );
 }
