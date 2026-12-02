@@ -146,8 +146,94 @@ export const LER_ANEXO: Ferramenta = {
   },
 };
 
-export const SECAO_PRECOS = "# Preços\n\nNesta conversa você tem a ferramenta `consultar_precos`. Por exceção à regra de não escrever "
-  + "preço, pode citar os valores que ela devolver, com a unidade e a origem. Nunca estime, some nem calcule preço que ela não devolveu.";
+const decimalEmTexto = (descricao: string) => ({ type: "string", description: `${descricao}. Decimal em texto, com ponto, ex.: "12.5"` });
+
+export const CALCULAR_QUANTITATIVO: Ferramenta = {
+  name: "calcular_quantitativo",
+  description:
+    "Faz a conta de um quantitativo e devolve a quantidade, a unidade e a fórmula. Tipos: area (comprimento × largura), "
+    + "volume (comprimento × largura × altura), perimetro (2 × (comprimento + largura)), forma (faces laterais de peça "
+    + "retangular: 2 × (comprimento + largura) × altura) e aco (volume de concreto × taxa em kg/m³). Medidas em m.",
+  inputSchema: {
+    json: {
+      type: "object",
+      properties: {
+        tipo: { type: "string", enum: ["area", "volume", "perimetro", "forma", "aco"] },
+        comprimento: decimalEmTexto("Em m"),
+        largura: decimalEmTexto("Em m"),
+        altura: decimalEmTexto("Em m (altura ou espessura)"),
+        volume: decimalEmTexto("Volume de concreto em m³ (tipo aco)"),
+        taxa: decimalEmTexto("Taxa de aço em kg/m³ (tipo aco)"),
+        pecas: { type: "integer", description: "Número de peças iguais, se mais de uma" },
+      },
+      required: ["tipo"],
+    },
+  },
+};
+
+export const APLICAR_BDI: Ferramenta = {
+  name: "aplicar_bdi",
+  description:
+    "Calcula o BDI pela fórmula do TCU (Acórdão 2622/2013) e o preço de venda sobre o custo direto. Todas as parcelas "
+    + "em %, obrigatórias: use \"0\" para a que não se aplica, nunca invente parcela.",
+  inputSchema: {
+    json: {
+      type: "object",
+      properties: {
+        custo_direto: decimalEmTexto("Custo direto"),
+        ac: decimalEmTexto("Administração central, %"),
+        s: decimalEmTexto("Seguros, %"),
+        r: decimalEmTexto("Riscos, %"),
+        g: decimalEmTexto("Garantias, %"),
+        df: decimalEmTexto("Despesas financeiras, %"),
+        l: decimalEmTexto("Lucro, %"),
+        i: decimalEmTexto("Tributos sobre o faturamento (ISS, PIS, COFINS, CPRB), %"),
+      },
+      required: ["custo_direto", "ac", "s", "r", "g", "df", "l", "i"],
+    },
+  },
+};
+
+export const CONVERTER_UNIDADE: Ferramenta = {
+  name: "converter_unidade",
+  description:
+    "Converte um valor entre unidades da mesma grandeza com regra fixa: mm, cm, m, km; m², ha, km²; m³, L; kg, t, "
+    + "saca (60 kg). Recusa par sem regra (ex.: massa em volume).",
+  inputSchema: {
+    json: {
+      type: "object",
+      properties: {
+        valor: decimalEmTexto("Valor a converter"),
+        de: { type: "string", description: "Unidade de origem, ex.: ha" },
+        para: { type: "string", description: "Unidade de destino, ex.: m²" },
+      },
+      required: ["valor", "de", "para"],
+    },
+  },
+};
+
+export const ITENS_FALTANTES: Ferramenta = {
+  name: "itens_faltantes",
+  description:
+    "Confere um levantamento contra a lista fixa de itens que costumam faltar na tipologia (armazém graneleiro, UBG, "
+    + "silo metálico, galpão/barracão, moega, tombador, secador) e devolve os que não foram informados.",
+  inputSchema: {
+    json: {
+      type: "object",
+      properties: {
+        tipologia: { type: "string", description: "Tipo da obra" },
+        itens: { type: "array", items: { type: "string" }, description: "Itens já levantados (pode ser vazia)" },
+      },
+      required: ["tipologia", "itens"],
+    },
+  },
+};
+
+export const FERRAMENTAS_DE_CALCULO = [CALCULAR_QUANTITATIVO, CONVERTER_UNIDADE, ITENS_FALTANTES];
+
+export const SECAO_PRECOS = "# Preços\n\nNesta conversa você tem ferramentas de preço. Por exceção à regra de não escrever preço, "
+  + "pode citar os valores que `consultar_precos` devolver, com a unidade e a origem, e o BDI e o preço de venda que "
+  + "`aplicar_bdi` devolver, dizendo de onde veio o custo direto. Nunca estime, some nem calcule preço que elas não devolveram.";
 
 /** Nome do anexo seguro para o prompt: sem quebra de linha nem controle, cortado. */
 export function nomeDoAnexo(nome: string) {
