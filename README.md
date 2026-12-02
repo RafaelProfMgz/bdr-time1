@@ -375,7 +375,8 @@ Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Adva
 ## Deploy
 
 - **Frontend:** a Vercel publica a cada merge na main, com `Root Directory = frontend` e a variável `NEXT_PUBLIC_API_URL`.
-- **Backend:** valide o artefato de `develop` em homologação antes do PR de promoção. Use `AWS_PROFILE=traco-hml ./scripts/deploy-backend.sh` para o ambiente `traco-hml`. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md).
+- **Backend (em uso: EC2 `traco-hml-app`):** `AWS_PROFILE=TRACO ./scripts/deploy-ec2.sh`. O script acha o IP pela tag e busca no AWS Secrets Manager a chave SSH (`traco-hml/ec2-ssh-key`) e o `.env` da instância (`traco-hml/ec2-env`); ninguém precisa guardar `.pem` nem `.env` local. Para criar ou trocar esses segredos: `./scripts/segredos-ec2.sh guardar-chave <arquivo.pem>` e `./scripts/segredos-ec2.sh guardar-env <arquivo .env>` (`ver-env` lista só os nomes). Seu IP precisa estar liberado na porta 22 do security group `traco-hml-app`.
+- **Backend no ECS** (`./scripts/deploy-backend.sh` e o workflow `deploy-backend.yml`): depende de roles IAM que o usuário de deploy ainda não pode criar. Detalhes na seção 1.8 do [plano](docs/PLANEJAMENTO-MVP.md) e em `infra/RUNBOOK-NEST.md`.
 - **NestJS em paralelo:** consulte [Execução local e evidências da migração](docs/api/referencia-migracao-nest.md).
 
 ## Limitações e caminho de expansão
