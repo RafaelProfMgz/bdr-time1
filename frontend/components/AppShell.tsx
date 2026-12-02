@@ -104,9 +104,12 @@ function MenusAtuais() {
 function Contador({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span className="item-menu-contador" aria-label={`${n} pendentes`}>
-      {n > 99 ? "99+" : n}
-    </span>
+    <>
+      <span className="item-menu-contador" aria-hidden="true">
+        {n > 99 ? "99+" : n}
+      </span>
+      <span className="sr-only">, {n} pendentes</span>
+    </>
   );
 }
 
@@ -117,11 +120,11 @@ function ItemLink({ item, caminho, pendentes = 0, aoClicar }: { item: ItemNavega
       href={item.href}
       onClick={aoClicar}
       aria-current={ativo ? "page" : undefined}
-      aria-label={item.rotulo === item.curto ? undefined : item.rotulo}
       className="item-menu"
     >
       <item.icone aria-hidden="true" strokeWidth={ativo ? 2.25 : 1.75} />
-      <span aria-hidden={item.rotulo === item.curto ? undefined : "true"}>{item.curto}</span>
+      <span>{item.curto}</span>
+      {item.rotulo.startsWith(item.curto) ? <span className="sr-only">{item.rotulo.slice(item.curto.length)}</span> : null}
       <Contador n={pendentes} />
     </Link>
   );
@@ -147,11 +150,23 @@ function Menus({ caminho }: { caminho: string }) {
       if (painelMais.current?.contains(alvo) || botaoMais.current?.contains(alvo)) return;
       setMaisAberto(false);
     }
+    function aoSairDoFoco(e: FocusEvent) {
+      const destino = e.relatedTarget as Node | null;
+      if (!destino) return;
+      if (painelMais.current?.contains(destino) || botaoMais.current?.contains(destino)) return;
+      setMaisAberto(false);
+    }
+    const painel = painelMais.current;
+    const botao = botaoMais.current;
     document.addEventListener("keydown", aoTeclar);
     document.addEventListener("mousedown", aoClicarFora);
+    painel?.addEventListener("focusout", aoSairDoFoco);
+    botao?.addEventListener("focusout", aoSairDoFoco);
     return () => {
       document.removeEventListener("keydown", aoTeclar);
       document.removeEventListener("mousedown", aoClicarFora);
+      painel?.removeEventListener("focusout", aoSairDoFoco);
+      botao?.removeEventListener("focusout", aoSairDoFoco);
     };
   }, [maisAberto]);
 

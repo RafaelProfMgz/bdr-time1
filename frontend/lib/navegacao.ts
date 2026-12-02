@@ -9,16 +9,3 @@ export const OBRAS: ItemNavegacao = { href: "/obras", rotulo: "Obras", curto: "O
 export const FORNECEDORES: ItemNavegacao = { href: "/fornecedores", rotulo: "Fornecedores", curto: "Fornecedores", icone: Package };
 export const PRECOS: ItemNavegacao = { href: "/precos", rotulo: "Tabela de preços", curto: "Preços", icone: Tags };
 export const REVISAO: ItemNavegacao = { href: "/revisao", rotulo: "Revisão em lote", curto: "Revisão", icone: ClipboardCheck };
-
-/** Destino do botão "Novo orçamento" fixo no topo do menu. */
-export const NOVO_ORCAMENTO = PLANEJAR.href;
-
-/** Menu lateral (desktop). */
-export const GRUPOS_MENU: { rotulo: string; itens: ItemNavegacao[] }[] = [
-  { rotulo: "Trabalho", itens: [INICIO, PLANEJAR, ORCAMENTOS] },
-  { rotulo: "Acervo", itens: [OBRAS, FORNECEDORES, PRECOS, REVISAO] },
-];
-
-/** Barra inferior do celular: 4 telas + "Mais", que abre o restante e as configurações. */
-export const ABAS_CELULAR: ItemNavegacao[] = [INICIO, PLANEJAR, ORCAMENTOS, OBRAS];
-export const MAIS_CELULAR: ItemNavegacao[] = [FORNECEDORES, PRECOS, REVISAO];

@@ -5,7 +5,7 @@ test("login: entra com e-mail e senha, valida a sessão na API e cai no dashboar
   const chamadas = await simularApi(page);
   await entrar(page);
   expect(chamadas.some((c) => c.caminho === "/auth/me")).toBe(true);
-  await expect(page.getByRole("link", { name: "Planejar" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Novo orçamento" }).first()).toBeVisible();
 });
 
 test("login: sessão recusada pela API não entra", async ({ page }) => {
