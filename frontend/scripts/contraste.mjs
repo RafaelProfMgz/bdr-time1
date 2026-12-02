@@ -8,8 +8,8 @@ const razao = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-const claro = { fundo: "#F4F4F3", superficie: "#FFFFFF", mudo: "#414141", borda: "#DDDDDA", campo: "#414141", texto: "#252525", primary: "#0E5A5F", primaryTexto: "#FFFFFF", hover: "#0A4448", soft: "#E6F1F1", ring: "#1B7A80", accent: "#F2B705", accentTexto: "#161512", perigo: "#B42318", sucesso: "#047857", alerta: "#92400E", alertaFundo: "#FFFBEB", charts: ["#0E5A5F", "#A67C00", "#4B5E9E", "#7D796E", "#8A5A9E"] };
-const escuro = { fundo: "#18191B", superficie: "#25272A", mudo: "#A5A5A5", borda: "#3D4043", campo: "#A5A5A5", texto: "#F2F2F2", primary: "#4DB6BB", primaryTexto: "#062B2E", hover: "#7ACDD1", soft: "#0F3A3D", ring: "#4DB6BB", accent: "#F2B705", accentTexto: "#161512", perigo: "#F97066", sucesso: "#34D399", alerta: "#FDE68A", alertaFundo: "#451A03", charts: ["#4DB6BB", "#F2B705", "#8FA2E0", "#A5A5A5", "#C79BDB"] };
+const claro = { fundo: "#F0F0ED", superficie: "#FFFFFF", mudo: "#55524B", borda: "#DEDDD7", campo: "#6B6860", texto: "#18191A", primary: "#0E5A5F", primaryTexto: "#FFFFFF", hover: "#0A4448", soft: "#E3EFEF", ring: "#1B7A80", accent: "#F2B705", accentTexto: "#161512", perigo: "#B42318", sucesso: "#047857", alerta: "#92400E", alertaFundo: "#FFFBEB", noite: "#062B2E", noiteTexto: "#E6F1F1", noiteMudo: "#8FB5B7", charts: ["#0E5A5F", "#A67C00", "#4B5E9E", "#6B6860", "#8A5A9E"] };
+const escuro = { fundo: "#0B1618", superficie: "#132225", mudo: "#9DB3B3", borda: "#29403F", campo: "#7FA3A5", texto: "#EEF3F2", primary: "#4DB6BB", primaryTexto: "#062B2E", hover: "#7ACDD1", soft: "#0F3A3D", ring: "#4DB6BB", accent: "#F2B705", accentTexto: "#161512", perigo: "#F97066", sucesso: "#34D399", alerta: "#FDE68A", alertaFundo: "#451A03", noite: "#061012", noiteTexto: "#E6F1F1", noiteMudo: "#8FB5B7", charts: ["#4DB6BB", "#F2B705", "#8FA2E0", "#9DB3B3", "#C79BDB"] };
 
 const linhas = [];
 for (const [nome, t] of [["Claro", claro], ["Escuro", escuro]]) {
@@ -30,6 +30,10 @@ for (const [nome, t] of [["Claro", claro], ["Escuro", escuro]]) {
   par("ring / superfície", t.ring, t.superficie, 3);
   par("ring / fundo", t.ring, t.fundo, 3);
   par("borda (decorativa) / superfície", t.borda, t.superficie, 1);
+  par("noite-foreground / noite", t.noiteTexto, t.noite, 4.5);
+  par("noite-muted / noite", t.noiteMudo, t.noite, 4.5);
+  par("sinal / noite", t.accent, t.noite, 4.5);
+  par("primary-claro (logo) / noite", "#4DB6BB", t.noite, 3);
   t.charts.forEach((c, i) => par(`chart-${i + 1} / superfície`, c, t.superficie, 3));
 }
 let falhou = false;

@@ -10,6 +10,11 @@ import { formatarNumero } from "@/lib/formato";
 import { ROTULO_CAMPO, type Painel } from "@/lib/painel";
 import { rotas } from "@/lib/rotas";
 
+function formatarDataCurta(iso: string) {
+  const [a, m, d] = iso.slice(0, 10).split("-");
+  return a && m && d ? `${d}/${m}/${a}` : iso;
+}
+
 function SemBase({ texto }: { texto: string }) {
   return (
     <span className="inline-block rounded border border-dashed border-border-input px-1.5 text-xs text-muted italic">
@@ -21,16 +26,6 @@ function SemBase({ texto }: { texto: string }) {
 function Percentual({ valor }: { valor: string | null }) {
   if (valor === null) return <SemBase texto="sem dados" />;
   return <span className="tabular-nums">{formatarNumero(Number(valor), 1)}%</span>;
-}
-
-function Medida({ valor, unidade }: { valor: string | null; unidade: string }) {
-  if (valor === null) return <SemBase texto="não medido" />;
-  return (
-    <span className="whitespace-nowrap">
-      <span className="tabular-nums">{formatarNumero(Number(valor), Number.isInteger(Number(valor)) ? 0 : 1)}</span>
-      <span className="text-muted"> {unidade}</span>
-    </span>
-  );
 }
 
 function Progresso({ titulo, valor, detalhe }: { titulo: string; valor: string | null; detalhe: string }) {
@@ -107,44 +102,44 @@ export function PainelMetricas({ incorporado = false }: { incorporado?: boolean 
         <Carregando rotulo="Carregando o painel…" />
       ) : (
         <>
-          <section aria-labelledby="titulo-baseline" tabIndex={0} className={`${card} overflow-x-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}>
-            <h2 id="titulo-baseline" className="text-lg font-semibold">
-              Antes × depois
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              Tarefa da baseline feita sem o Traço e repetida com ele.{" "}
-              {dados.baseline.medido_em ? `Medido em ${dados.baseline.medido_em}.` : "Ainda não medido."}
-            </p>
-            <table className="mt-3 w-full min-w-[28rem] text-sm">
-              <thead className="bg-surface-muted text-left">
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    Métrica
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">
-                    Antes
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">
-                    Depois
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {dados.baseline.metricas.map((m) => (
-                  <tr key={m.chave} className="border-t border-border">
-                    <th scope="row" className="px-3 py-2 text-left font-normal">
-                      {m.nome}
-                    </th>
-                    <td className="px-3 py-2 text-right">
-                      <Medida valor={m.antes} unidade={m.unidade} />
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Medida valor={m.depois} unidade={m.unidade} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <section aria-labelledby="titulo-baseline" className="quadriculado-noite rounded-2xl p-6 sm:p-8">
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+              <h2 id="titulo-baseline" className="text-2xl text-noite-foreground">
+                Antes × depois do TRAÇO
+              </h2>
+              <p className="text-sm text-noite-muted">
+                {dados.baseline.medido_em ? `Mesma tarefa, sem e com o TRAÇO. Medido em ${formatarDataCurta(dados.baseline.medido_em)}.` : "Ainda não medido."}
+              </p>
+            </div>
+            <dl className="mt-8 grid gap-px overflow-hidden rounded-xl bg-noite-border sm:grid-cols-3">
+              {dados.baseline.metricas.map((m) => {
+                const antes = m.antes === null ? null : Number(m.antes);
+                const depois = m.depois === null ? null : Number(m.depois);
+                const queda = antes && depois !== null ? Math.round((1 - depois / antes) * 100) : null;
+                return (
+                  <div key={m.chave} className="flex flex-col gap-3 bg-noite p-5">
+                    <dt className="text-sm text-noite-muted">{m.nome}</dt>
+                    <dd className="flex flex-col gap-2">
+                      <span className="flex items-baseline gap-2">
+                        {depois === null ? (
+                          <span className="text-noite-muted italic">não medido</span>
+                        ) : (
+                          <>
+                            <span className="numero-kpi text-noite-foreground">{formatarNumero(depois, Number.isInteger(depois) ? 0 : 1)}</span>
+                            <span className="text-noite-muted">{m.unidade}</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="text-sm text-noite-muted">
+                        antes:{" "}
+                        {antes === null ? "não medido" : <span className="tabular-nums line-through decoration-noite-muted/60">{formatarNumero(antes, Number.isInteger(antes) ? 0 : 1)} {m.unidade}</span>}
+                        {queda !== null && queda > 0 ? <span className="ml-2 rounded-full border border-noite-border px-2 py-0.5 text-xs font-semibold text-noite-foreground tabular-nums">−{queda}%</span> : null}
+                      </span>
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
           </section>
 
           <section aria-labelledby="titulo-conferido" className="flex flex-col gap-5">

@@ -13,7 +13,7 @@ import { casasDaUnidade, formatarMoeda, formatarNumero, lerNumero } from "@/lib/
 export type Item = FichaDoOrcamento["itens"][number];
 type Origem = Item["origens"][number];
 
-const rotuloTabela = "px-3 py-2.5 text-xs font-medium text-muted";
+const rotuloTabela = "px-3 py-2.5 text-xs font-semibold text-muted";
 const campoTabela = `${campo} h-9 w-full min-w-0 text-sm`;
 
 function nomeEstatistica(chave: string | null) {
@@ -130,7 +130,7 @@ export function TabelaItens({
           <thead className="border-b border-border bg-surface-muted">
             <tr>
               <th scope="col" className={`${rotuloTabela} w-12 text-right`}>Item</th>
-              <th scope="col" className={rotuloTabela}>Descrição</th>
+              <th scope="col" className={`${rotuloTabela} min-w-64`}>Descrição</th>
               <th scope="col" className={`${rotuloTabela} w-16`}>
                 <abbr title="Unidade" className="no-underline">Unid.</abbr>
               </th>
@@ -199,7 +199,7 @@ export function TabelaItens({
                   <span className="mt-0.5 block text-xs font-normal text-muted">Soma dos itens com custo informado</span>
                   {avisoSemCusto ? <span className="mt-0.5 block text-xs font-normal text-warning">{avisoSemCusto}</span> : null}
                 </th>
-                <td className="px-3 py-3 text-right text-xl font-semibold whitespace-nowrap tabular-nums">
+                <td className="px-3 py-3 text-right font-titulo text-xl font-bold whitespace-nowrap tabular-nums [font-stretch:112%]">
                   {total === null ? <NaoIdentificado /> : formatarMoeda(Number(total))}
                 </td>
                 <td className="hidden print:table-cell" />
@@ -263,12 +263,12 @@ function Linha({
       className={`border-t border-border align-top hover:bg-surface-muted/60 ${selecionado ? "bg-primary-soft/60" : ""} ${semPreco ? "shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
     >
       <td className="px-3 py-2.5 text-right text-xs text-muted tabular-nums">{numero}</td>
-      <th scope="row" className="px-3 py-2.5 text-left font-normal">
+      <th scope="row" className="min-w-64 px-3 py-2.5 text-left font-normal">
         <button
           type="button"
           onClick={aoSelecionar}
           aria-pressed={selecionado}
-          className="-mx-1 block min-h-6 rounded-sm px-1 text-left font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="-mx-1 block min-h-6 rounded-sm px-1 text-left font-medium break-words hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {item.descricao}
         </button>

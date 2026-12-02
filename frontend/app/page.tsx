@@ -159,13 +159,12 @@ export default function Inicio() {
           {PLANTA}
           <div className="lp-hero-in">
             <div className="lp-hero-txt">
-              <p className="lp-rot">Orçamentos inteligentes</p>
               <h1 id="titulo-principal">
                 <span className="lp-l">Do pedido do cliente</span> <span className="lp-l lp-l2">ao orçamento em minutos.</span>
               </h1>
               <p className="lp-sub">
-                O acervo de obras executadas vira uma base pesquisável. Você descreve o pedido e encontra obras semelhantes,
-                quantitativos e taxas, com a origem de cada valor, sem abrir pasta por pasta no servidor.
+                Descreva o pedido. O TRAÇO encontra as obras parecidas que a empresa já executou, com quantitativos, taxas e a
+                origem de cada número.
               </p>
               <div className="lp-acoes">
                 <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />

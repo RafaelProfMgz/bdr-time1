@@ -1,72 +1,99 @@
 @import "tailwindcss";
 
-/* Tokens semânticos do DESIGN.md (seção 2.2). Componentes usam só estes nomes. */
+/* Tokens semânticos do DESIGN.md (seção 2.2), únicos para páginas públicas e área logada.
+   Componentes usam só estes nomes. */
 :root {
-  --background: #f7f7f5; /* concreto-50 */
+  --background: #f0f0ed;
   --surface: #ffffff;
-  --surface-muted: #ecebe7; /* concreto-100 */
-  --border: #dad8d1; /* concreto-200 */
-  --border-input: #7d796e; /* concreto-500 */
-  --foreground: #161512; /* concreto-950 */
-  --muted: #635f56; /* concreto-600 */
-  --primary: #0e5a5f; /* petróleo-600 */
-  --primary-hover: #0a4448; /* petróleo-700 */
+  --surface-muted: #f5f5f2;
+  --border: #deddd7;
+  --border-input: #6b6860;
+  --foreground: #18191a;
+  --muted: #55524b;
+  --primary: #0e5a5f;
+  --primary-hover: #0a4448;
   --primary-foreground: #ffffff;
-  --primary-soft: #e6f1f1; /* petróleo-50 */
-  --accent: #f2b705; /* sinal-500 */
+  --primary-soft: #e3efef;
+  --primary-text: var(--primary);
+  --noite: #062b2e;
+  --noite-2: #0b3a3e;
+  --noite-foreground: #e6f1f1;
+  --noite-muted: #8fb5b7;
+  --noite-border: #ffffff1f;
+  --accent: #f2b705;
   --accent-foreground: #161512;
-  --success: #047857; /* emerald-700 */
-  --warning: #92400e; /* amber-800 */
-  --warning-bg: #fffbeb; /* amber-50 */
-  --danger: #b42318; /* perigo-600 */
-  --ring: #1b7a80; /* petróleo-500 */
+  --success: #047857;
+  --warning: #92400e;
+  --warning-bg: #fffbeb;
+  --danger: #b42318;
+  --ring: #1b7a80;
+  --grade: rgb(14 90 95 / 0.07);
+  --chart-1: #0e5a5f;
+  --chart-2: #a67c00;
+  --chart-3: #4b5e9e;
+  --chart-4: #6b6860;
+  --chart-5: #8a5a9e;
   color-scheme: light;
 }
 
-/* Tema escuro: segue o sistema, a menos que o usuário escolha (data-theme no <html>). */
+/* Tema escuro ("noite de prancheta"): segue o sistema, a menos que o usuário escolha (data-theme). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #161512; /* concreto-950 */
-    --surface: #24231f; /* concreto-900 */
-    --surface-muted: #383631; /* concreto-800 */
-    --border: #4e4b44; /* concreto-700 */
-    --border-input: #7d796e; /* concreto-500 */
-    --foreground: #f7f7f5; /* concreto-50 */
-    --muted: #9c988c; /* concreto-400 */
-    --primary: #4db6bb; /* petróleo-300 */
-    --primary-hover: #7acdd1; /* petróleo-200 */
-    --primary-foreground: #062b2e; /* petróleo-950 */
-    --primary-soft: #0f3a3d; /* petróleo-900 */
-    --accent: #f2b705; /* sinal-500 */
-    --accent-foreground: #161512;
-    --success: #34d399; /* emerald-400 */
-    --warning: #fde68a; /* amber-200 */
-    --warning-bg: #451a03; /* amber-950 */
-    --danger: #f97066; /* perigo-400 */
-    --ring: #4db6bb; /* petróleo-300 */
+    --background: #0b1618;
+    --surface: #132225;
+    --surface-muted: #1b2d30;
+    --border: #29403f;
+    --border-input: #7fa3a5;
+    --foreground: #eef3f2;
+    --muted: #9db3b3;
+    --primary: #4db6bb;
+    --primary-hover: #7acdd1;
+    --primary-foreground: #062b2e;
+    --primary-soft: #0f3a3d;
+    --noite: #061012;
+    --noite-2: #0c1d20;
+    --noite-border: #ffffff1a;
+    --success: #34d399;
+    --warning: #fde68a;
+    --warning-bg: #2b2410;
+    --danger: #f97066;
+    --ring: #4db6bb;
+    --grade: rgb(77 182 187 / 0.06);
+    --chart-1: #4db6bb;
+    --chart-2: #f2b705;
+    --chart-3: #8fa2e0;
+    --chart-4: #9db3b3;
+    --chart-5: #c79bdb;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --background: #161512; /* concreto-950 */
-  --surface: #24231f; /* concreto-900 */
-  --surface-muted: #383631; /* concreto-800 */
-  --border: #4e4b44; /* concreto-700 */
-  --border-input: #7d796e; /* concreto-500 */
-  --foreground: #f7f7f5; /* concreto-50 */
-  --muted: #9c988c; /* concreto-400 */
-  --primary: #4db6bb; /* petróleo-300 */
-  --primary-hover: #7acdd1; /* petróleo-200 */
-  --primary-foreground: #062b2e; /* petróleo-950 */
-  --primary-soft: #0f3a3d; /* petróleo-900 */
-  --accent: #f2b705; /* sinal-500 */
-  --accent-foreground: #161512;
-  --success: #34d399; /* emerald-400 */
-  --warning: #fde68a; /* amber-200 */
-  --warning-bg: #451a03; /* amber-950 */
-  --danger: #f97066; /* perigo-400 */
-  --ring: #4db6bb; /* petróleo-300 */
+  --background: #0b1618;
+  --surface: #132225;
+  --surface-muted: #1b2d30;
+  --border: #29403f;
+  --border-input: #7fa3a5;
+  --foreground: #eef3f2;
+  --muted: #9db3b3;
+  --primary: #4db6bb;
+  --primary-hover: #7acdd1;
+  --primary-foreground: #062b2e;
+  --primary-soft: #0f3a3d;
+  --noite: #061012;
+  --noite-2: #0c1d20;
+  --noite-border: #ffffff1a;
+  --success: #34d399;
+  --warning: #fde68a;
+  --warning-bg: #2b2410;
+  --danger: #f97066;
+  --ring: #4db6bb;
+  --grade: rgb(77 182 187 / 0.06);
+  --chart-1: #4db6bb;
+  --chart-2: #f2b705;
+  --chart-3: #8fa2e0;
+  --chart-4: #9db3b3;
+  --chart-5: #c79bdb;
   color-scheme: dark;
 }
 
@@ -85,6 +112,18 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-text: var(--primary-text);
+  --color-noite: var(--noite);
+  --color-noite-2: var(--noite-2);
+  --color-noite-foreground: var(--noite-foreground);
+  --color-noite-muted: var(--noite-muted);
+  --color-noite-border: var(--noite-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-titulo: var(--font-archivo), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-success: var(--success);
@@ -116,14 +155,6 @@
   --text-5xl--line-height: 2.75rem;
   --text-6xl: 2.75rem; /* 44 px, só o título da landing */
   --text-6xl--line-height: 3.25rem;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
 }
 
 body {
@@ -469,7 +500,16 @@ dialog::backdrop {
 }
 @media (max-width: 759px) {
   .linha-cota li {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+/* Em telas estreitas só a etapa atual mostra o nome; as outras ficam para o leitor de tela. */
+@media (max-width: 479px) {
+  .linha-cota li:not([aria-current="step"]) {
+    color: transparent;
+  }
+  .linha-cota li[aria-current="step"] {
+    white-space: nowrap;
   }
 }
 
@@ -526,4 +566,183 @@ dialog::backdrop {
     color: var(--muted);
     font-size: 0.8125rem;
   }
+  .tabela-cartoes td:empty {
+    display: none;
+  }
+  .tabela-cartoes td:not([data-label]) + td {
+    border-top: 0;
+  }
+}
+
+/* ===== Prancheta de obra: assinaturas visuais (DESIGN.md seção 5) ===== */
+
+/* Títulos de impacto. */
+.titulo-display {
+  font-family: var(--font-titulo);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+@layer components {
+.numero-kpi {
+  font-family: var(--font-titulo);
+  font-weight: 700;
+  font-stretch: 112%;
+  font-size: 2.5rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 759px) {
+  .numero-kpi {
+    font-size: 2rem;
+  }
+}
+}
+
+/* Cabeçalho de página com linha de cota (5.1): traços de chamada nas pontas, desenha uma vez. */
+.cabecalho-pagina {
+  display: grid;
+  gap: 0;
+}
+.cota-titulo {
+  position: relative;
+  display: block;
+  height: 13px;
+  margin-top: 22px;
+  color: var(--border-input);
+}
+.cota-titulo::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left center;
+  animation: cota-desenha 820ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+  opacity: 0.55;
+}
+.cota-titulo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-inline: 1px solid currentColor;
+  opacity: 0.55;
+  clip-path: inset(0 0 0 0);
+  animation: cota-pontas 820ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+}
+@keyframes cota-desenha {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes cota-pontas {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* Quadriculado de prancheta (5.2): fundo de heróis e faixas noite. */
+.quadriculado {
+  background-image:
+    linear-gradient(to right, var(--grade) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grade) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.quadriculado-noite {
+  background-color: var(--noite);
+  background-image:
+    radial-gradient(ellipse 80% 70% at 70% 30%, rgb(77 182 187 / 0.16), transparent 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+  color: var(--noite-foreground);
+  box-shadow: inset 0 0 0 1px var(--noite-border);
+}
+
+/* Tabela padrão (DESIGN.md seção 6). */
+.tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  white-space: nowrap;
+}
+.tabela tbody :is(td, th) {
+  height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tabela tbody tr:last-child :is(td, th) {
+  border-bottom: 0;
+}
+.tabela tbody tr {
+  transition: background-color 120ms ease-out;
+}
+.tabela tbody tr:hover {
+  background: var(--surface-muted);
+}
+.tabela tbody tr[aria-selected="true"],
+.tabela tbody tr[data-selecionada] {
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.tabela .num {
+  text-align: right;
+}
+
+/* Lista ao lado do painel lateral: as colunas secundárias somem antes de o nome quebrar letra a letra.
+   Só acima de 760 px; abaixo a tabela vira cartões e mostra tudo. */
+.lista-compactavel {
+  container: lista / inline-size;
+}
+@media (min-width: 760px) {
+  @container lista (max-width: 46rem) {
+    [data-col-opcional] {
+      display: none;
+    }
+  }
+}
+
+/* Vazio: desenho de cota simples acima da frase. */
+.estado-vazio {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cota-titulo::before,
+  .cota-titulo::after {
+    animation: none !important;
+  }
+}
+
+/* Caixa do pedido no Projetar: prancheta com quadriculado bem leve (o momento da tela). */
+.campo-prancheta {
+  background-image:
+    linear-gradient(to right, var(--grade) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grade) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
 }

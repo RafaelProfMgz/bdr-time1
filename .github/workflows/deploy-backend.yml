@@ -4,6 +4,10 @@ name: Deploy do backend
 # serviços (scripts/deploy-backend.sh). Só depois do check "CI ok" verde no mesmo commit da main.
 # Configuração do environment `producao` e rollback: infra/RUNBOOK-NEST.md, seção "Deploy pelo
 # GitHub Actions". O corte (Cloud Map, `migrate resolve`) continua manual.
+#
+# Só roda com a variável do repositório ECS_ATIVO=true, par do `ecs_ativo` do Terraform. Hoje o
+# caminho ECS está desligado e o backend sai pela EC2 (scripts/deploy-ec2.sh); sem a variável os
+# jobs ficam "skipped" em vez de falhar a cada push na main.
 
 on:
   push:
@@ -16,7 +20,7 @@ permissions:
 jobs:
   aguardar-ci:
     name: Aguardar CI ok
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.ECS_ATIVO == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
