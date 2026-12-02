@@ -67,6 +67,7 @@ function ListaDeFornecedores() {
   const semPrecoTodos = useMemo(() => todos.filter((f) => f.ativo && f.n_insumos === 0), [todos]);
   const semPrecoFiltrados = useMemo(() => filtrados.filter((f) => f.n_insumos === 0), [filtrados]);
   const comPreco = useMemo(() => filtrados.filter((f) => f.n_insumos > 0), [filtrados]);
+  const maiorContagem = useMemo(() => Math.max(1, ...todos.map((f) => f.n_insumos)), [todos]);
   const grupos = [
     { id: "sem-preco", titulo: "Sem preço cadastrado", itens: semPrecoFiltrados },
     { id: "com-preco", titulo: "Com preço cadastrado", itens: comPreco },
@@ -107,9 +108,9 @@ function ListaDeFornecedores() {
           <ImportarPlanilha primario />
         </div>
       ) : (
-        <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <label className="flex w-full flex-col gap-1 text-sm font-medium sm:max-w-md">
+        <div className="@container flex flex-col gap-4">
+          <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-end @2xl:justify-between">
+            <label className="flex w-full flex-col gap-1 text-sm font-medium @2xl:max-w-md">
               Buscar fornecedor
               <span className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -122,21 +123,19 @@ function ListaDeFornecedores() {
                 />
               </span>
             </label>
-            <div role="group" aria-label="Situação do fornecedor" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Situação do fornecedor" className="inline-flex self-start rounded-lg border border-border-input bg-surface p-1 @2xl:self-auto">
               {SITUACOES.map(({ valor, rotulo }) => (
                 <button
                   key={valor}
                   type="button"
                   aria-pressed={situacao === valor}
                   onClick={() => setSituacao(valor)}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-md border px-3 max-[759px]:min-h-11 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                    situacao === valor
-                      ? "border-primary bg-primary-soft text-primary-text"
-                      : "border-border-input bg-surface hover:bg-surface-muted"
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded px-3 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-[759px]:min-h-10 ${
+                    situacao === valor ? "bg-primary-soft text-primary-text" : "text-muted hover:bg-surface-muted hover:text-foreground"
                   }`}
                 >
                   {rotulo}
-                  <span className="text-xs tabular-nums text-muted">{contagem[valor]}</span>
+                  <span className="text-xs tabular-nums opacity-80">{contagem[valor]}</span>
                 </button>
               ))}
             </div>
@@ -150,18 +149,18 @@ function ListaDeFornecedores() {
             <div className="flex flex-col gap-8">
               {grupos.map((g) => (
                 <section key={g.id} aria-labelledby={`grupo-${g.id}`}>
-                  <h2 id={`grupo-${g.id}`} className="mb-2 text-lg font-semibold">
+                  <h2 id={`grupo-${g.id}`} className="mb-3 text-lg">
                     {g.titulo} <span className="text-sm font-normal text-muted tabular-nums">({g.itens.length})</span>
                   </h2>
-                  <div className={`${card} overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
+                  <div className={`${card} lista-compactavel overflow-hidden max-[759px]:border-0 max-[759px]:bg-transparent`}>
                     <table className="tabela-cartoes w-full text-left text-sm">
                       <caption className="sr-only">{g.titulo}</caption>
                       <thead className="bg-surface-muted text-sm text-muted">
                         <tr>
                           <th scope="col" className="h-10 px-3 font-medium">Fornecedor</th>
-                          <th scope="col" className="h-10 px-3 font-medium">CNPJ</th>
-                          <th scope="col" className="h-10 px-3 font-medium">Local</th>
-                          <th scope="col" className="h-10 px-3 text-right font-medium">Insumos com preço</th>
+                          <th scope="col" data-col-opcional className="h-10 px-3 font-medium">CNPJ</th>
+                          <th scope="col" data-col-opcional className="h-10 px-3 font-medium">Local</th>
+                          <th scope="col" className="h-10 px-3 font-medium">Insumos com preço</th>
                           <th scope="col" className="h-10 px-3 text-right font-medium">Arquivos</th>
                         </tr>
                       </thead>
@@ -174,6 +173,7 @@ function ListaDeFornecedores() {
                             }`}
                           >
                             <td data-label="Fornecedor" className="px-3 py-2">
+                              <div className="min-w-0">
                               <Link
                                 href={rotas.fornecedores({ id: f.id })}
                                 scroll={false}
@@ -184,12 +184,13 @@ function ListaDeFornecedores() {
                               </Link>
                               {f.nome_fantasia ? <span className="block text-xs text-muted">{f.nome_fantasia}</span> : null}
                               {!f.ativo ? <span className="block text-xs text-warning">inativo</span> : null}
+                              </div>
                             </td>
-                            <td data-label="CNPJ" className="px-3 py-2 font-mono text-xs"><Texto valor={formatarCnpj(f.cnpj)} /></td>
-                            <td data-label="Local" className="px-3 py-2">
+                            <td data-label="CNPJ" data-col-opcional className="px-3 py-2 whitespace-nowrap tabular-nums"><Texto valor={formatarCnpj(f.cnpj)} /></td>
+                            <td data-label="Local" data-col-opcional className="px-3 py-2">
                               {f.cidade || f.uf ? [f.cidade, f.uf].filter(Boolean).join("/") : <NaoIdentificado />}
                             </td>
-                            <td data-label="Insumos com preço" className="px-3 py-2 text-right tabular-nums">{f.n_insumos}</td>
+                            <td data-label="Insumos com preço" className="px-3 py-2"><BarraDeContagem valor={f.n_insumos} maximo={maiorContagem} /></td>
                             <td data-label="Arquivos" className="px-3 py-2 text-right tabular-nums">{f.n_arquivos}</td>
                           </tr>
                         ))}
@@ -200,7 +201,7 @@ function ListaDeFornecedores() {
               ))}
             </div>
           )}
-        </>
+        </div>
       )}
 
       <PainelLateral titulo="Fornecedor" descricao="Dados de contato, insumos com preço e arquivos." largura="lg">
@@ -215,5 +216,17 @@ function ListaDeFornecedores() {
         </DialogoImportar>
       ) : null}
     </>
+  );
+}
+
+/** Quantidade com barra proporcional ao fornecedor com mais insumos: a lista mostra de relance quem cobre mais. */
+function BarraDeContagem({ valor, maximo }: { valor: number; maximo: number }) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <span aria-hidden="true" className="block h-2 w-20 shrink-0 overflow-hidden rounded-full bg-surface-muted">
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${valor === 0 ? 0 : Math.max(4, (valor / maximo) * 100)}%` }} />
+      </span>
+      <span className="tabular-nums">{valor}</span>
+    </span>
   );
 }

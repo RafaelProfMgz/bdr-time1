@@ -68,7 +68,7 @@ function Celula({ linha, nome }: { linha: LinhaDaImportacao; nome: CampoForneced
   const diferente = original !== null && String(interpretado ?? "") !== original.trim();
   return (
     <>
-      {exibido === null ? <NaoIdentificado /> : <span className={nome === "cnpj" ? "font-mono text-xs" : ""}>{exibido}</span>}
+      {exibido === null ? <NaoIdentificado /> : <span className={nome === "cnpj" ? "whitespace-nowrap tabular-nums" : ""}>{exibido}</span>}
       {linha.editados.includes(nome) ? <span className="block text-xs text-muted">editado na prévia</span> : null}
       {diferente && !linha.editados.includes(nome) ? <span className="block text-xs text-muted">no arquivo: {original}</span> : null}
     </>
