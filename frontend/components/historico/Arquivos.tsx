@@ -2,6 +2,7 @@
 
 import { FileText, Paperclip, Upload } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent } from "react";
+import { BotaoOneDrive } from "@/components/historico/BotaoOneDrive";
 import { Alerta, botao, card } from "@/components/ui";
 import { consultarAcervo } from "@/lib/api";
 import { formatarData, formatarNumero } from "@/lib/formato";
@@ -118,6 +119,7 @@ export function Arquivos({
           </label>
         </p>
         <p className="text-xs text-muted">PDF, planilhas, DWG, IFC, imagens e outros. Até 500 MB por arquivo.</p>
+        <BotaoOneDrive multiplo desativado={Boolean(enviando)} aoEscolher={(arquivos) => void enviar(arquivos)} aoErrar={setErros} />
         <input
           ref={entrada}
           id={idEntrada}
