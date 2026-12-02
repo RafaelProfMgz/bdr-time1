@@ -1,6 +1,6 @@
 "use client";
 
-import { Cabecalho } from "@/components/historico/comum";
+import { FraseGuia } from "@/components/guia/FraseGuia";
 import { PainelLateral } from "@/components/PainelLateral";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
@@ -18,9 +18,9 @@ export function AreaObras() {
   return (
     <>
       <title>{aba === "armazens" ? "Armazéns graneleiros | TRAÇO" : "Obras | TRAÇO"}</title>
-      <Cabecalho
-        titulo="Obras"
-        descricao="Obras e armazéns graneleiros da empresa, com a origem de cada dado. Abra um item para ver o detalhe sem sair da lista."
+      <FraseGuia
+        titulo={aba === "armazens" ? "Armazéns graneleiros da empresa." : "Escolha duas obras para comparar lado a lado."}
+        texto="Obras e armazéns graneleiros da empresa, com a origem de cada dado. Abra um item para ver o detalhe sem sair da lista."
       />
 
       <Tabs value={aba} onValueChange={(v) => escrever({ aba: v === "armazens" ? v : null, id: null, comparar: null })}>

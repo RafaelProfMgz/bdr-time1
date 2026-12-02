@@ -4,8 +4,8 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Carregando } from "@/components/historico/comum";
-import { TabelaRolavel } from "@/components/TabelaRolavel";
-import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao, Texto, Valor } from "@/components/ui";
+import { Alerta, botao, campo, card, NaoIdentificado, SeloSituacao, Texto } from "@/components/ui";
+import { BarraDeArea } from "./BarraDeArea";
 import { useParametrosUrl } from "@/hooks/use-parametro-url";
 import { useConsultaAcervo, type ObraDoAcervo } from "@/lib/acervo";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
@@ -51,6 +51,7 @@ export function ListaObras() {
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
   }, [todas, busca, status, filtroTipologia]);
 
+  const maiorArea = useMemo(() => Math.max(0, ...filtradas.map((o) => area(o) ?? 0)), [filtradas]);
   const alternar = (id: number) =>
     setMarcadas((atual) => (atual.includes(id) ? atual.filter((m) => m !== id) : [...atual, id]));
   const cheio = marcadas.length >= MAXIMO_COMPARACAO;
@@ -143,78 +144,50 @@ export function ListaObras() {
         </div>
       ) : (
         <>
-          <ul className="flex flex-col gap-2 md:hidden" aria-label="Obras da empresa">
-            {filtradas.map((o) => (
-              <li
-                key={o.id}
-                className={`${card} flex items-stretch gap-1 py-1 pr-1 pl-1 ${String(o.id) === selecionada ? "border-primary bg-primary-soft" : ""}`}
-              >
-                {caixa(o)}
-                <Link
-                  href={rotas.obras({ id: o.id })}
-                  scroll={false}
-                  className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md py-1.5 pr-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span className="font-semibold text-primary wrap-anywhere">{o.nome}</span>
-                  <span className="text-sm text-muted">
-                    {[local(o), o.ano].filter(Boolean).join(" · ") || <NaoIdentificado />}
-                  </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <Valor valor={area(o)} unidade="m²" casas={0} />
-                    <span className="text-muted">{tipologia(o) ?? <NaoIdentificado />}</span>
-                    <SeloSituacao status={o.status} rotulo={STATUS[o.status] ?? o.status} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <div className="hidden md:block">
-            <TabelaRolavel rotulo="Obras da empresa">
-              <table className="w-full min-w-[44rem] text-left text-sm">
-                <caption className="sr-only">Obras da empresa</caption>
-                <thead className="bg-surface-muted text-xs tracking-wide text-muted uppercase">
-                  <tr>
-                    <th scope="col" className="h-10 w-12 px-1 font-medium">
-                      <span className="sr-only">Comparar</span>
-                    </th>
-                    <th scope="col" className="h-10 px-3 font-medium">Obra</th>
-                    <th scope="col" className="h-10 px-3 font-medium">Tipologia</th>
-                    <th scope="col" className="h-10 px-3 font-medium">Local</th>
-                    <th scope="col" className="h-10 px-3 text-right font-medium">Ano</th>
-                    <th scope="col" className="h-10 px-3 text-right font-medium">Área</th>
-                    <th scope="col" className="h-10 px-3 font-medium">Situação</th>
+          <div className="overflow-hidden rounded-lg border border-border bg-surface max-[759px]:border-0 max-[759px]:bg-transparent">
+            <table className="tabela-cartoes w-full text-left text-sm">
+              <caption className="sr-only">Obras da empresa</caption>
+              <thead className="bg-surface-muted text-xs text-muted">
+                <tr>
+                  <th scope="col" className="h-10 w-12 px-1 font-medium">
+                    <span className="sr-only">Comparar</span>
+                  </th>
+                  <th scope="col" className="h-10 px-3 font-medium">Obra</th>
+                  <th scope="col" className="h-10 px-3 font-medium">Tipologia</th>
+                  <th scope="col" className="h-10 px-3 font-medium">Local</th>
+                  <th scope="col" className="h-10 px-3 text-right font-medium">Ano</th>
+                  <th scope="col" className="h-10 px-3 font-medium">Área</th>
+                  <th scope="col" className="h-10 px-3 font-medium">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtradas.map((o) => (
+                  <tr
+                    key={o.id}
+                    aria-selected={String(o.id) === selecionada ? true : undefined}
+                    className={`relative border-t border-border transition-colors duration-150 motion-reduce:transition-none hover:bg-surface-muted focus-within:bg-surface-muted ${String(o.id) === selecionada ? "bg-primary-soft" : ""}`}
+                  >
+                    <td className="relative z-10 px-1 max-[759px]:absolute max-[759px]:top-2 max-[759px]:right-2 max-[759px]:!block max-[759px]:!min-h-0 max-[759px]:!p-0">{caixa(o)}</td>
+                    <td data-label="Obra" className="px-3 py-2 max-[759px]:!pr-12">
+                      <Link
+                        href={rotas.obras({ id: o.id })}
+                        scroll={false}
+                        className="font-semibold text-foreground wrap-anywhere after:absolute after:inset-0 after:content-[''] hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {o.nome}
+                      </Link>
+                    </td>
+                    <td data-label="Tipologia" className="px-3 py-2"><Texto valor={tipologia(o)} /></td>
+                    <td data-label="Local" className="px-3 py-2">{local(o) ?? <NaoIdentificado />}</td>
+                    <td data-label="Ano" className="px-3 py-2 md:text-right tabular-nums">{o.ano ?? <NaoIdentificado />}</td>
+                    <td data-label="Área" className="px-3 py-2"><BarraDeArea area={area(o)} maxima={maiorArea} /></td>
+                    <td data-label="Situação" className="px-3 py-2">
+                      <SeloSituacao status={o.status} rotulo={STATUS[o.status] ?? o.status} />
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {filtradas.map((o) => (
-                    <tr
-                      key={o.id}
-                      aria-selected={String(o.id) === selecionada ? true : undefined}
-                      className={`relative border-t border-border transition-colors duration-150 hover:bg-surface-muted focus-within:bg-surface-muted ${String(o.id) === selecionada ? "bg-primary-soft" : ""}`}
-                    >
-                      <td className="relative z-10 px-1">{caixa(o)}</td>
-                      <td className="px-3 py-2">
-                        <Link
-                          href={rotas.obras({ id: o.id })}
-                          scroll={false}
-                          className="font-medium text-primary after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                        >
-                          {o.nome}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2"><Texto valor={tipologia(o)} /></td>
-                      <td className="px-3 py-2">{local(o) ?? <NaoIdentificado />}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{o.ano ?? <NaoIdentificado />}</td>
-                      <td className="px-3 py-2 text-right"><Valor valor={area(o)} unidade="m²" casas={0} /></td>
-                      <td className="px-3 py-2">
-                        <SeloSituacao status={o.status} rotulo={STATUS[o.status] ?? o.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TabelaRolavel>
+                ))}
+              </tbody>
+            </table>
           </div>
         </>
       )}
@@ -225,18 +198,18 @@ export function ListaObras() {
         <div
           role="region"
           aria-label="Comparar obras marcadas"
-          className="no-print fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-2 pl-4 shadow-lg md:inset-x-auto md:bottom-6 md:left-1/2 md:min-w-[26rem] md:-translate-x-1/2"
+          className="no-print fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-xl bg-foreground p-2 pl-5 text-background shadow-lg md:inset-x-auto md:bottom-6 md:left-1/2 md:min-w-[26rem] md:-translate-x-1/2"
         >
           <p aria-live="polite" className="text-sm">
             <strong className="font-semibold tabular-nums">{marcadas.length}</strong>{" "}
             {marcadas.length === 1 ? "obra marcada" : "obras marcadas"}
-            {!podeComparar ? <span className="block text-xs text-muted">Marque mais {MINIMO_COMPARACAO - marcadas.length} para comparar</span> : null}
+            {!podeComparar ? <span className="block text-xs opacity-80">Marque mais {MINIMO_COMPARACAO - marcadas.length} para comparar</span> : null}
           </p>
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => setMarcadas([])} className={`${botao.secundario} px-3`}>
+            <button type="button" onClick={() => setMarcadas([])} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               Limpar
             </button>
-            <button type="button" onClick={comparar} disabled={!podeComparar} className={botao.primario}>
+            <button type="button" onClick={comparar} disabled={!podeComparar} className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
               Comparar
             </button>
           </div>

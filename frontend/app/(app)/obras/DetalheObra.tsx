@@ -71,7 +71,7 @@ export function DetalheObra({ id }: { id: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted">{obra.tipologia}</p>
-          <h3 className="text-lg font-semibold wrap-anywhere">{obra.nome}</h3>
+          <h3 className="text-xl font-bold wrap-anywhere">{obra.nome}</h3>
         </div>
         <button type="button" onClick={() => window.print()} className={`${botao.primario} no-print`}>
           <Printer aria-hidden="true" className="size-4" />
