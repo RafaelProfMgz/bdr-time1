@@ -117,7 +117,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
       <div className="space-y-6">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">Gestão comercial</h2>
+            <h3 className="text-xl font-semibold tracking-tight">Gestão comercial</h3>
             <p className="mt-1 text-sm text-muted">{fmt(d.total)} propostas {ano ? `em ${ano}` : `de ${ANOS[0]} a ${ANOS[ANOS.length - 1]}`}</p>
           </div>
           <div role="group" className="flex flex-wrap gap-2" aria-label="Filtrar por ano">
@@ -206,7 +206,7 @@ function Painel({ propostas }: { propostas: PropostaDetalhada[] }) {
             </ResponsiveContainer>
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
-              {d.estados.map((e) => <Button key={e.nome} variant="link" size="sm" className="px-1" onClick={() => abrirGrupo("estado", e.nome)} aria-label={`Ver propostas — ${e.nome}`}>{e.nome} · {fmt(e.total)}</Button>)}
+              {d.estados.map((e) => <Button key={e.nome} variant="link" size="sm" className="px-1" onClick={() => abrirGrupo("estado", e.nome)} aria-label={`Ver propostas — ${e.nome}`}>{e.nome}, {fmt(e.total)}</Button>)}
             </div>
           </Painel2>
           {!semDado(d.tipos) && <Painel2 titulo="Tipo de proposta">
@@ -252,7 +252,7 @@ function AnoLink({ ativo, label, aoEscolher }: { ativo: boolean; label: string; 
 function Kpi({ titulo, valor, sub, destaque, onVer }: { titulo: string; valor: string; sub: string; destaque?: boolean; onVer?: () => void }) {
   return (
     <div className={`rounded-lg border p-5 shadow-xs ${destaque ? "border-primary/50 bg-primary/10" : "border-border bg-surface"}`}>
-      <p className="text-xs uppercase tracking-wider text-muted">{titulo}</p>
+      <p className="text-sm text-muted">{titulo}</p>
       {onVer ? <Button variant="link" className="mt-2 min-h-10 p-0 tabular-nums text-3xl font-semibold" onClick={onVer} aria-label={`Ver ${titulo.toLowerCase()}`}>{valor}</Button> : <p className={`mt-2 tabular-nums text-3xl font-semibold ${destaque ? "text-primary" : ""}`}>{valor}</p>}
       <p className="mt-1 text-xs text-muted">{sub}</p>
     </div>
@@ -262,7 +262,7 @@ function Kpi({ titulo, valor, sub, destaque, onVer }: { titulo: string; valor: s
 function Painel2({ titulo, children, className = "" }: { titulo: string; children: ReactNode; className?: string }) {
   return (
     <section className={`${card} min-w-0 p-5 ${className}`}>
-      <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-muted">{titulo}</h2>
+      <h3 className="mb-4 text-base font-semibold">{titulo}</h3>
       {children}
     </section>
   );
@@ -271,7 +271,7 @@ function Painel2({ titulo, children, className = "" }: { titulo: string; childre
 function CartaoVazio({ titulo, convite }: { titulo: string; convite: string }) {
   return (
     <section className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg lg:col-span-full border border-dashed border-input px-4 py-3 text-sm">
-      <h2 className="font-medium uppercase tracking-wider text-muted text-xs">{titulo}</h2>
+      <h3 className="text-sm font-medium">{titulo}</h3>
       <p className="text-muted">{convite}</p>
     </section>
   );
@@ -294,7 +294,7 @@ function Mini({ rotulo, volume, unidade, propostas, divisor = 1 }: {
 }
 
 function Contagem({ total, label, onClick }: { total: number; label: string; onClick: () => void }) {
-  return <Button variant="link" className="min-h-10 min-w-10 justify-end p-0 tabular-nums" onClick={onClick} aria-label={label} title={label}>{fmt(total)}</Button>;
+  return <Button variant="link" className="min-h-10 min-w-10 justify-end p-0 tabular-nums" onClick={onClick} aria-label={`${fmt(total)}: ${label}`} title={label}>{fmt(total)}</Button>;
 }
 
 function TabelaConv({ linhas, onVer }: { linhas: { nome: string; total: number; ganhas: number; taxa: number | null }[]; onVer: (nome: string, ganhas: boolean) => void }) {
