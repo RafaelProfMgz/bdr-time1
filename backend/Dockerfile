@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Cliente do MinIO, usado só pelo serviço minio-init do Compose (cria o bucket local).
-FROM cgr.dev/chainguard/minio-client@sha256:fb4aa7b83201397efcee6753428b18c680b8853ee5d9f2e6eb658bc2a1a113c4 AS minio-client
+FROM cgr.dev/chainguard/minio-client@sha256:d2817986e3aae7ba8d7e2bbbd39f190a08efa787183dedac8b027aa4e614a453 AS minio-client
 FROM alpine:3.24 AS minio-init
 COPY --from=minio-client /usr/bin/mc /usr/bin/mc
 
