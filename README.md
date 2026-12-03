@@ -367,7 +367,9 @@ promoção para manter o histórico comum entre as branches nas próximas entreg
 
 O script configura os rulesets de `develop` e `main`, com squash na integração e
 merge commit na promoção. Ambos exigem PR com **CI ok** e protegem contra exclusão
-e force push. O script também desativa a exclusão automática de branches após o merge
+e force push. Só o admin faz merge nas duas branches: quem colabora abre PR para a
+`develop`. PR para a `main` que não seja a promoção da `develop` aberta pelo dono é
+fechado automaticamente (`.github/workflows/bloqueia-pr-main.yml`). O script também desativa a exclusão automática de branches após o merge
 e solicita a ativação de secret scanning, push protection e reporte privado.
 
 Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Advanced Security.
