@@ -1,100 +1,115 @@
 @import "tailwindcss";
 
-/* Tokens semânticos do DESIGN.md (seção 2.2), únicos para páginas públicas e área logada.
-   Componentes usam só estes nomes. */
+/* Tokens compartilhados pelas páginas públicas e pela área logada (DESIGN.md, seção 2).
+   Paleta industrial: bordô, grafite e cobre. Valores em hex para scripts/contraste.mjs medir. */
 :root {
-  --background: #f0f0ed;
+  --background: #f4f4f3;
   --surface: #ffffff;
-  --surface-muted: #f5f5f2;
-  --border: #deddd7;
-  --border-input: #6b6860;
-  --foreground: #18191a;
-  --muted: #55524b;
-  --primary: #0e5a5f;
-  --primary-hover: #0a4448;
+  --surface-muted: #f4f4f4;
+  --border: #dddddc;
+  --border-input: var(--secondary);
+  --foreground: #252525;
+  --muted: var(--secondary);
+  --secondary: #414141;
+  --primary: #a51f2b;
+  --primary-hover: #911b26;
   --primary-foreground: #ffffff;
-  --primary-soft: #e3efef;
   --primary-text: var(--primary);
-  --noite: #062b2e;
-  --noite-2: #0b3a3e;
-  --noite-foreground: #e6f1f1;
-  --noite-muted: #8fb5b7;
+  --primary-soft: #f8edee;
+  /* Faixas escuras (trilho, herói, rodapé): grafite fixo nos dois temas. */
+  --noite: #252525;
+  --noite-2: #2e2e2e;
+  --noite-foreground: #f2f2f2;
+  --noite-muted: #a5a5a5;
   --noite-border: #ffffff1f;
-  --accent: #f2b705;
-  --accent-foreground: #161512;
+  --noite-destaque: #df737d;
+  --noite-sinal: #d9a16f;
+  --accent: #b77943;
+  --accent-foreground: #252525;
   --success: #047857;
   --warning: #92400e;
   --warning-bg: #fffbeb;
-  --danger: #b42318;
-  --ring: #1b7a80;
-  --grade: rgb(14 90 95 / 0.07);
-  --chart-1: #0e5a5f;
-  --chart-2: #a67c00;
-  --chart-3: #4b5e9e;
-  --chart-4: #6b6860;
-  --chart-5: #8a5a9e;
+  --danger: #b91c1c;
+  --ring: var(--primary);
+  --grade: color-mix(in srgb, var(--primary) 7%, transparent);
+  --chart-1: var(--primary);
+  --chart-2: var(--secondary);
+  --chart-3: var(--accent);
+  --chart-4: var(--muted);
+  --chart-5: var(--foreground);
   color-scheme: light;
 }
 
-/* Tema escuro ("noite de prancheta"): segue o sistema, a menos que o usuário escolha (data-theme). */
+/* A escolha manual tem prioridade sobre o tema do sistema. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0b1618;
-    --surface: #132225;
-    --surface-muted: #1b2d30;
-    --border: #29403f;
-    --border-input: #7fa3a5;
-    --foreground: #eef3f2;
-    --muted: #9db3b3;
-    --primary: #4db6bb;
-    --primary-hover: #7acdd1;
-    --primary-foreground: #062b2e;
-    --primary-soft: #0f3a3d;
-    --noite: #061012;
-    --noite-2: #0c1d20;
-    --noite-border: #ffffff1a;
+    --background: #18191b;
+    --surface: #25272a;
+    --surface-muted: #2d2f31;
+    --border: #3d4043;
+    --border-input: var(--secondary);
+    --foreground: #f2f2f2;
+    --muted: var(--secondary);
+    --secondary: #a5a5a5;
+    --primary: #d64c58;
+    --primary-hover: #db616c;
+    --primary-foreground: #080809;
+    --primary-text: #df737d;
+    --primary-soft: #332a2e;
+    --noite: #111214;
+    --noite-2: #1f2023;
+    --accent: #d9a16f;
+    --accent-foreground: #252525;
     --success: #34d399;
     --warning: #fde68a;
-    --warning-bg: #2b2410;
-    --danger: #f97066;
-    --ring: #4db6bb;
-    --grade: rgb(77 182 187 / 0.06);
-    --chart-1: #4db6bb;
-    --chart-2: #f2b705;
-    --chart-3: #8fa2e0;
-    --chart-4: #9db3b3;
-    --chart-5: #c79bdb;
+    --warning-bg: #451a03;
+    --danger: #f87171;
+    --ring: var(--primary-text);
+    --grade: color-mix(in srgb, var(--primary) 6%, transparent);
+    --chart-1: var(--primary);
+    --chart-2: var(--secondary);
+    --chart-3: var(--accent);
+    --chart-4: var(--muted);
+    --chart-5: var(--foreground);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --background: #0b1618;
-  --surface: #132225;
-  --surface-muted: #1b2d30;
-  --border: #29403f;
-  --border-input: #7fa3a5;
-  --foreground: #eef3f2;
-  --muted: #9db3b3;
-  --primary: #4db6bb;
-  --primary-hover: #7acdd1;
-  --primary-foreground: #062b2e;
-  --primary-soft: #0f3a3d;
-  --noite: #061012;
-  --noite-2: #0c1d20;
-  --noite-border: #ffffff1a;
+  --background: #18191b;
+  --surface: #25272a;
+  --surface-muted: #2d2f31;
+  --border: #3d4043;
+  --border-input: var(--secondary);
+  --foreground: #f2f2f2;
+  --muted: var(--secondary);
+  --secondary: #a5a5a5;
+  --primary: #d64c58;
+  --primary-hover: #db616c;
+  --primary-foreground: #080809;
+  --primary-text: #df737d;
+  --primary-soft: #332a2e;
+  --noite: #111214;
+  --noite-2: #1f2023;
+  --accent: #d9a16f;
+  --accent-foreground: #252525;
   --success: #34d399;
   --warning: #fde68a;
-  --warning-bg: #2b2410;
-  --danger: #f97066;
-  --ring: #4db6bb;
-  --grade: rgb(77 182 187 / 0.06);
-  --chart-1: #4db6bb;
-  --chart-2: #f2b705;
-  --chart-3: #8fa2e0;
-  --chart-4: #9db3b3;
-  --chart-5: #c79bdb;
+  --warning-bg: #451a03;
+  --danger: #f87171;
+  --ring: var(--primary-text);
+  --grade: color-mix(in srgb, var(--primary) 6%, transparent);
+  --chart-1: var(--primary);
+  --chart-2: var(--secondary);
+  --chart-3: var(--accent);
+  --chart-4: var(--muted);
+  --chart-5: var(--foreground);
   color-scheme: dark;
+}
+
+/* Texto na cor principal usa a variante legível nos dois temas (no escuro, o bordô puro não alcança 4,5 : 1). */
+.text-primary {
+  color: var(--primary-text);
 }
 
 /* Variante para dispositivos com mouse/teclado (dica "Enter envia" só faz sentido neles). */
@@ -233,11 +248,11 @@ dialog::backdrop {
   :root[data-theme] {
     --background: #ffffff;
     --surface: #ffffff;
-    --surface-muted: #ecebe7;
-    --border: #bfbcb2;
-    --foreground: #161512;
-    --muted: #4e4b44;
-    --primary: #0e5a5f;
+    --surface-muted: #f4f4f4;
+    --border: #dddddc;
+    --foreground: #252525;
+    --muted: #414141;
+    --primary: #a51f2b;
     --warning: #92400e;
     --warning-bg: #fffbeb;
   }
@@ -656,7 +671,7 @@ dialog::backdrop {
 .quadriculado-noite {
   background-color: var(--noite);
   background-image:
-    radial-gradient(ellipse 80% 70% at 70% 30%, rgb(77 182 187 / 0.16), transparent 70%),
+    radial-gradient(ellipse 80% 70% at 70% 30%, color-mix(in srgb, var(--noite-destaque) 16%, transparent), transparent 70%),
     linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
   background-size: auto, 24px 24px, 24px 24px;

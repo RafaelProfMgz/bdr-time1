@@ -9,7 +9,7 @@
   try { var t = localStorage.getItem("traco:tema"); if (t === "claro") document.documentElement.dataset.theme = "light"; else if (t === "escuro") document.documentElement.dataset.theme = "dark"; } catch (e) {}
 </script>
 <style>
-  :root { color-scheme: light; --bg: #F4F4F3; --card: #FFFFFF; --texto: #252525; --muted: #414141; --borda: #DDDDDA; --primaria: #A51F2B; --primaria-texto: #FFFFFF; }
+  :root { color-scheme: light; --bg: #F4F4F3; --card: #FFFFFF; --texto: #252525; --muted: #414141; --borda: #DDDDDC; --primaria: #A51F2B; --primaria-texto: #FFFFFF; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #18191B; --card: #25272A; --texto: #F2F2F2; --muted: #A5A5A5; --borda: #3D4043; --primaria: #D64C58; --primaria-texto: #080809; } }
   :root[data-theme="dark"] { color-scheme: dark; --bg: #18191B; --card: #25272A; --texto: #F2F2F2; --muted: #A5A5A5; --borda: #3D4043; --primaria: #D64C58; --primaria-texto: #080809; }
   * { box-sizing: border-box; }
@@ -27,7 +27,7 @@
 <body>
 <main>
   <span class="logo" aria-label="TRAÇO">
-    <span class="barras" aria-hidden="true"><span style="width:8px;background:#B77943"></span><span style="width:16px;background:var(--primaria)"></span><span style="width:24px;background:var(--texto)"></span></span>
+    <span class="barras" aria-hidden="true"><span style="width:8px;background:#FFF300"></span><span style="width:16px;background:var(--primaria)"></span><span style="width:24px;background:var(--texto)"></span></span>
     TRAÇO
   </span>
   <h1>Sem conexão</h1>
