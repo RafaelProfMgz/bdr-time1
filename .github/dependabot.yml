@@ -16,6 +16,10 @@ updates:
     groups:
       minor-e-patch:
         update-types: ["minor", "patch"]
+      # Majors também num PR só por pasta; antes vinha um PR por pacote e,
+      # a cada um fechado, o Dependabot abria o próximo da fila.
+      major:
+        update-types: ["major"]
 
   - package-ecosystem: uv
     directories:
@@ -30,6 +34,10 @@ updates:
     groups:
       minor-e-patch:
         update-types: ["minor", "patch"]
+      # Majors também num PR só por pasta; antes vinha um PR por pacote e,
+      # a cada um fechado, o Dependabot abria o próximo da fila.
+      major:
+        update-types: ["major"]
 
   - package-ecosystem: docker
     directories:
@@ -49,6 +57,10 @@ updates:
       # (só versões LTS, e os Dockerfiles instalam o corepack à parte).
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+      # O projeto fica no Python 3.12; troca de versão é decisão manual
+      # (3.12 -> 3.15 conta como "minor" para o Dependabot).
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: terraform
     directories:
