@@ -69,7 +69,15 @@
   }
 }
 
-/* Trilho escuro em petróleo-noite, com quadriculado de prancheta quase invisível. */
+/* Trilho escuro em bordô escuro, com quadriculado de prancheta quase invisível. */
+/* Sobre o grafite das molduras, o cobre claro (o cobre-padrão fica em 4,26 : 1 com o texto escuro). */
+.trilho,
+.menu-baixo,
+.mais-painel,
+.topo-celular {
+  --accent: var(--noite-sinal);
+}
+
 .trilho {
   position: sticky;
   top: 0;
@@ -117,8 +125,7 @@
   text-decoration: none;
 }
 .trilho .barras-logo > i:nth-child(2) {
-  background: var(--chart-1, #4db6bb);
-  background: #4db6bb;
+  background: var(--noite-destaque);
 }
 .trilho .barras-logo > i:nth-child(3) {
   background: var(--noite-foreground);
@@ -248,7 +255,7 @@
   flex: none;
 }
 .item-menu[aria-current="page"] {
-  background: rgb(77 182 187 / 0.16);
+  background: color-mix(in srgb, var(--noite-destaque) 16%, transparent);
   color: var(--noite-foreground);
   font-weight: 600;
 }
@@ -474,7 +481,7 @@
     margin-left: 0;
   }
   .topo-celular .barras-logo > i:nth-child(2) {
-    background: #4db6bb;
+    background: var(--noite-destaque);
   }
   .topo-celular .barras-logo > i:nth-child(3) {
     background: var(--noite-foreground);
