@@ -10,6 +10,8 @@ import re
 import sys
 
 DONO_DA_MAIN = "RafaelProfMgz"
+# O Dependabot cria a branch e o corpo sozinho: dele só se valida o título.
+BOT_DE_DEPENDENCIAS = "dependabot[bot]"
 TIPOS = "feat|fix|docs|refactor|test|chore|ci|infra|perf"
 BRANCH_RE = re.compile(rf"^({TIPOS})/[a-z0-9][a-z0-9._-]*$")
 TITLE_RE = re.compile(rf"^({TIPOS})(\([a-z0-9._-]+\))?!?: \S.{{2,}}$")
@@ -38,12 +40,13 @@ def validar(
     branch: str, title: str, body: str, *, base: str = "", mesmo_repo: bool = False, autor: str = ""
 ) -> list[str]:
     erros = []
+    bot = autor == BOT_DE_DEPENDENCIAS and base != "main"
     if base == "main":
         if branch != "develop" or not mesmo_repo:
             erros.append("A main recebe somente PR de promoção da develop deste repositório.")
         if autor != DONO_DA_MAIN:
             erros.append(f"Só {DONO_DA_MAIN} abre PR para a main.")
-    elif not BRANCH_RE.match(branch):
+    elif not bot and not BRANCH_RE.match(branch):
         erros.append(
             f"Branch '{branch}' fora do padrão <tipo>/<descricao-em-kebab-case>, "
             f"tipos: {TIPOS.replace('|', ', ')}. Ex.: feat/importar-planilhas"
@@ -53,6 +56,9 @@ def validar(
             f"Título '{title}' fora do padrão 'tipo(escopo): descrição'. "
             "Ex.: feat(backend): importa planilhas de quantitativos"
         )
+
+    if bot:
+        return erros
 
     encontradas = secoes(body)
     for nome in SECOES_OBRIGATORIAS:

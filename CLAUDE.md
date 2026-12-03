@@ -8,7 +8,7 @@ Ao implementar algo, cite a etapa do plano (ex.: "etapa 2.5") no PR.
 
 | Pasta | O quê | Instruções |
 |---|---|---|
-| `backend/` | API e worker SQS em NestJS (Node 22, TypeScript, `pnpm`), migrações Prisma, Docker | `backend/CLAUDE.md` |
+| `backend/` | API e worker SQS em NestJS (Node 26, TypeScript, `pnpm`), migrações Prisma, Docker | `backend/CLAUDE.md` |
 | `workers/` | Serviços Python privados, sem rota pública: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, texto). Python 3.12, `uv`, Docker | `workers/*/README.md` |
 | `indexador/` | Indexador do Meilisearch (Node, `pnpm`, contêiner próprio) | `indexador/README.md` |
 | `frontend/` | Next.js 16 + TypeScript, roda fora do Docker, deploy na Vercel | `frontend/CLAUDE.md` |

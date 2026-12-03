@@ -1,0 +1,33 @@
+name: Bloqueia PR para a main
+
+# Só o dono do repositório abre PR para a main, e só para promover a develop.
+# Qualquer outro PR com base na main é comentado e fechado na hora; quem colabora abre PR para a develop.
+# O GitHub não tem regra nativa que impeça abrir PR para uma branch: os rulesets só bloqueiam o merge.
+#
+# pull_request_target roda com o workflow da main e um token com escrita, por isso este job não faz
+# checkout nem executa nada do PR: só lê os metadados do evento, passados por variável de ambiente.
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, edited]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  fechar:
+    name: Fechar PR para a main que não é promoção da develop
+    if: >-
+      github.event.pull_request.user.login != 'RafaelProfMgz' ||
+      github.event.pull_request.head.ref != 'develop' ||
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comentar e fechar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr close "$PR" --comment "Este PR foi fechado automaticamente: a \`main\` só recebe a promoção da \`develop\`, aberta pelo dono do repositório. Abra um novo PR com base na \`develop\`."

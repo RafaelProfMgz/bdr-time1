@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@10.30.3",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=26 <27"
   },
   "scripts": {
     "build": "tsc",
@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "eslint": "^9.39.5",
     "prisma": "7.10.1",
@@ -51,6 +51,9 @@
     "onlyBuiltDependencies": [
       "@prisma/engines",
       "prisma"
-    ]
+    ],
+    "overrides": {
+      "uuid@<11.1.1": "^11.1.1"
+    }
   }
 }

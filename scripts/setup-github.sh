@@ -2,6 +2,7 @@
 # Configura no GitHub as regras do repositório. Rodar uma vez, por quem é admin do repo.
 #   - Rulesets na develop e na main: só entra por PR, com o check "CI ok" verde e N aprovações
 #   - Bloqueiam push direto, force push e exclusão das branches protegidas
+#   - Só o papel admin faz merge na develop e na main (os outros abrem PR, mas não mergeiam)
 #   - Ativa secret scanning e push protection (aba Security)
 #
 # Requisitos: GitHub CLI autenticado (gh auth login) com permissão de admin.
@@ -60,6 +61,33 @@ EOF
   fi
 }
 
+# Bloqueia qualquer atualização da branch; só o papel admin (id 5) passa, e só por PR.
+# Os nomes são os dos rulesets já criados no repositório, para atualizar em vez de duplicar.
+configurar_so_admin() {
+  local branch="$1"
+  local ruleset_name="$branch: só o admin faz merge" ruleset_json existing_id
+  ruleset_json="$(cat <<EOF
+{
+  "name": "$ruleset_name",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/heads/$branch"], "exclude": [] } },
+  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }],
+  "rules": [{ "type": "update" }]
+}
+EOF
+)"
+
+  existing_id="$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name == \"$ruleset_name\") | .id")"
+  if [[ -n "$existing_id" ]]; then
+    echo "==> Atualizando ruleset $ruleset_name (id $existing_id)"
+    gh api -X PUT "repos/$REPO/rulesets/$existing_id" --input - <<<"$ruleset_json" >/dev/null
+  else
+    echo "==> Criando ruleset $ruleset_name"
+    gh api -X POST "repos/$REPO/rulesets" --input - <<<"$ruleset_json" >/dev/null
+  fi
+}
+
 echo "==> Ativando secret scanning e push protection"
 gh api -X PATCH "repos/$REPO" --input - >/dev/null <<'EOF'
 {
@@ -87,5 +115,7 @@ EOF
 
 configurar_ruleset develop squash
 configurar_ruleset main merge
+configurar_so_admin develop
+configurar_so_admin main
 
 echo "==> Pronto. Confira em https://github.com/$REPO/settings/rules e /settings/security_analysis"

@@ -8,32 +8,34 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
+    "test:unidade": "playwright test -c playwright.unidade.config.ts",
     "test:e2e": "playwright test",
     "capturas": "playwright test -c playwright.capturas.config.ts"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.31.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "firebase": "13.2.0",
-    "lucide-react": "^1.82.0",
+    "firebase": "13.4.0",
+    "lucide-react": "^1.84.0",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.8.1",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "recharts": "^2.15.4"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/qrcode": "^1.5.5",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^5"
   },
   "overrides": {

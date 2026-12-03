@@ -92,3 +92,13 @@ test("uuid: mensagens de caractere, comprimento e grupo", () => {
   assert.equal(msg("12345678-1234-1234-1234-12345678901z"), "invalid character: found `z` at 35");
   assert.equal(msg("12345678-1234-1234-1234-1234567890123"), "invalid group length in group 4: expected 12, found 13");
 });
+
+test("itens: quantidade com muitos dígitos é validada em tempo linear", () => {
+  const inicio = performance.now();
+  const detalhe = erros(() => parametrosItens({ q: "a", quantidade: `${"1".repeat(50_000)}x` }));
+  assert.ok(performance.now() - inicio < 500, "a validação da quantidade demorou demais");
+  assert.equal((detalhe[0] as { type: string }).type, "float_parsing");
+  assert.equal(parametrosItens({ q: "a", quantidade: "1_000.2_5" }).quantidade, 1000.25);
+  assert.equal(parametrosItens({ q: "a", quantidade: "5." }).quantidade, 5);
+  assert.equal(parametrosItens({ q: "a", quantidade: ".5" }).quantidade, 0.5);
+});

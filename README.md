@@ -13,7 +13,7 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 
 | Pasta | Conteúdo |
 |---|---|
-| `backend/` | API e worker em NestJS (Node 22, TypeScript, `pnpm`, Docker) e migrações Prisma (`backend/prisma/`) |
+| `backend/` | API e worker em NestJS (Node 26, TypeScript, `pnpm`, Docker) e migrações Prisma (`backend/prisma/`) |
 | `workers/` | Serviços Python privados: `similaridade/` (scikit-learn) e `processamento/` (PDF, planilhas, texto). Python 3.12, `uv`, Docker |
 | `indexador/` | Indexador do Meilisearch (Node, `pnpm`, contêiner próprio) |
 | `frontend/` | Next.js 16 + TypeScript (Vercel) |
@@ -29,8 +29,8 @@ Biblioteca pesquisável de referências técnicas de obras anteriores da BDR. O 
 | Ferramenta | Versão | Para quê | Quem precisa |
 |---|---|---|---|
 | Git | 2.30+ | Versionamento e hooks | Todos |
-| Node.js + npm | 22 (ver `.nvmrc`) | Hooks do Git (Husky) e frontend | Todos |
-| pnpm | 10 (via `corepack enable`) | Dependências e testes de `backend/` e `indexador/` | Quem mexe em `backend/` ou `indexador/` |
+| Node.js + npm | 26 LTS (ver `.nvmrc`) | Hooks do Git (Husky) e frontend | Todos |
+| pnpm | 10 (via corepack) | Dependências e testes de `backend/` e `indexador/` | Quem mexe em `backend/` ou `indexador/` |
 | Docker + Docker Compose | Docker 24+, Compose v2 | Subir banco, Meilisearch, S3, fila, API, worker, indexador e workers Python localmente (o frontend roda fora) | Todos |
 | uv | mais recente | Python 3.12, dependências, lint e testes dos workers | Quem mexe em `workers/` |
 | Terraform | 1.10+ (CI usa 1.17.2) | Infra da AWS e `terraform fmt` no commit | Quem mexe em `infra/` |
@@ -53,12 +53,12 @@ sudo apt update && sudo apt install -y git unzip curl   # Linux
 xcode-select --install                                  # macOS
 ```
 
-**Node.js 22** (via nvm, sem `sudo`)
+**Node.js 26 LTS** (via nvm, sem `sudo`)
 
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
 # feche e abra o terminal
-nvm install 22 && nvm alias default 22
+nvm install 26 && nvm alias default 26
 ```
 
 **Docker**
@@ -76,6 +76,7 @@ sudo usermod -aG docker "$USER"      # permite usar docker sem sudo
 **pnpm** (backend e indexador)
 
 ```bash
+npm install --global corepack@0.36.0   # o Node 25+ não traz o corepack
 corepack enable      # usa a versão de pnpm declarada em cada package.json
 ```
 
@@ -367,7 +368,9 @@ promoção para manter o histórico comum entre as branches nas próximas entreg
 
 O script configura os rulesets de `develop` e `main`, com squash na integração e
 merge commit na promoção. Ambos exigem PR com **CI ok** e protegem contra exclusão
-e force push. O script também desativa a exclusão automática de branches após o merge
+e force push. Só o admin faz merge nas duas branches: quem colabora abre PR para a
+`develop`. PR para a `main` que não seja a promoção da `develop` aberta pelo dono é
+fechado automaticamente (`.github/workflows/bloqueia-pr-main.yml`). O script também desativa a exclusão automática de branches após o merge
 e solicita a ativação de secret scanning, push protection e reporte privado.
 
 Se preferir pelo navegador: Settings → Rules → Rulesets, e Settings → Advanced Security.

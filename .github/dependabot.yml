@@ -44,6 +44,11 @@ updates:
       interval: monthly
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # O projeto fica no Node 26 LTS; a troca de major é decisão manual
+      # (só versões LTS, e os Dockerfiles instalam o corepack à parte).
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: terraform
     directories:
