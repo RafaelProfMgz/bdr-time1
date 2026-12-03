@@ -13,9 +13,16 @@ function decompor(texto: string): Decimal {
   };
 }
 
+/** Remove os zeros do fim sem regex: `/0+$/` é quadrático com muitos zeros seguidos de outro dígito. */
+function semZerosNoFim(texto: string) {
+  let fim = texto.length;
+  while (fim > 0 && texto[fim - 1] === "0") fim--;
+  return texto.slice(0, fim);
+}
+
 function canonico(texto: string) {
   const { sinal, coeficiente, expoente } = decompor(texto);
-  const significativo = coeficiente.replace(/0+$/, "");
+  const significativo = semZerosNoFim(coeficiente);
   if (significativo === "") return "0";
   return `${sinal}${significativo}e${expoente + coeficiente.length - significativo.length}`;
 }

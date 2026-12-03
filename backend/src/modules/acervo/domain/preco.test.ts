@@ -78,3 +78,11 @@ test("corrigir com o mesmo valor em notação científica não é mudança", () 
   assert.deepEqual(planejarRevisao({ ...atual, preco_unitario: "1000.0000" }, { acao: "corrigir", justificativa: "Conferido", correcao: { preco_unitario: "1e3" } }),
     { erro: "Informe ao menos um valor diferente do atual para corrigir." });
 });
+
+test("normalizarTexto é linear com muitos pontos e dois-pontos no meio do texto", () => {
+  const longo = `x${".:".repeat(50_000)}y`;
+  const inicio = performance.now();
+  assert.equal(normalizarTexto(longo), longo);
+  assert.equal(normalizarTexto(" .:x y.: "), "x y");
+  assert.ok(performance.now() - inicio < 500, "normalizarTexto demorou demais");
+});
