@@ -5,7 +5,7 @@ FROM cgr.dev/chainguard/minio-client@sha256:fb4aa7b83201397efcee6753428b18c680b8
 FROM alpine:3.22 AS minio-init
 COPY --from=minio-client /usr/bin/mc /usr/bin/mc
 
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -15,7 +15,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN pnpm build && pnpm prune --prod
 
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
