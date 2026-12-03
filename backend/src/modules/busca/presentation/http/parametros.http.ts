@@ -7,7 +7,8 @@ type Limites = { gt?: number; ge?: number; lt?: number; le?: number };
 
 const INT_MAXIMO = 2147483647;
 const INTEIRO = /^[+-]?\d+(?:_\d+)*(?:\.0*)?$/;
-const FLOAT = /^[+-]?(?:(?:\d+(?:_\d+)*\.?(?:\d+(?:_\d+)*)?|\.\d+(?:_\d+)*)(?:[eE][+-]?\d+)?|inf(?:inity)?|nan)$/i;
+// O ponto só aparece antes da parte fracionária: com `\.?` opcional, uma sequência de dígitos tinha várias divisões (ReDoS).
+const FLOAT = /^[+-]?(?:(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[eE][+-]?\d+)?|inf(?:inity)?|nan)$/i;
 const BOOLEANOS: Record<string, boolean> = {
   "1": true, true: true, t: true, yes: true, y: true, on: true,
   "0": false, false: false, f: false, no: false, n: false, off: false,

@@ -34,3 +34,10 @@ test("decimais malformados são erro de programação", () => {
   assert.throws(() => decimalLegado("abc"));
   assert.throws(() => decimaisIguais("", "1"));
 });
+
+test("decimaisIguais é linear com muitos zeros entre dois dígitos", () => {
+  const longo = `1${"0".repeat(100_000)}1`;
+  const inicio = performance.now();
+  assert.equal(decimaisIguais(longo, `${longo}.000`), true);
+  assert.ok(performance.now() - inicio < 500, "decimaisIguais demorou demais");
+});

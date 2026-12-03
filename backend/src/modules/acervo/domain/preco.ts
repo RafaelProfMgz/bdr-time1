@@ -24,9 +24,20 @@ export interface PlanoRevisao {
   depois: Record<string, string | null>;
 }
 
+const BORDA = new Set([" ", ".", ":"]);
+
+/** Tira espaço, ponto e dois-pontos das pontas sem regex: `[ .:]+$` é quadrático com muitos deles no meio do texto. */
+function apararBordas(texto: string) {
+  let inicio = 0;
+  let fim = texto.length;
+  while (inicio < fim && BORDA.has(texto[inicio])) inicio++;
+  while (fim > inicio && BORDA.has(texto[fim - 1])) fim--;
+  return texto.slice(inicio, fim);
+}
+
 export function normalizarTexto(texto: string) {
   const semAcento = texto.normalize("NFKD").replace(/[^\x00-\x7f]/g, "");
-  return semAcento.toLowerCase().replace(/[\s\x1c-\x1f]+/g, " ").replace(/^[ .:]+|[ .:]+$/g, "");
+  return apararBordas(semAcento.toLowerCase().replace(/[\s\x1c-\x1f]+/g, " "));
 }
 
 function igual(campo: CampoCorrigivel, atual: string | null, novo: string) {
