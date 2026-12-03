@@ -5,7 +5,7 @@ Linguagem **Prancheta de obra**: o TRAÇO se veste do desenho técnico e do cant
 ## 1. Princípios
 
 1. **Primeira impressão de obra grande.** Cada tela abre com um título forte em Archivo expandida, sublinhado por uma linha de cota que se desenha uma vez. É o único movimento automático da página.
-2. **O dado é o protagonista; a moldura tem personalidade.** O trilho escuro em petróleo-noite, os títulos expandidos e os carimbos dão identidade. Tabelas e números continuam limpos, densos e alinhados.
+2. **O dado é o protagonista; a moldura tem personalidade.** O trilho escuro em bordô escuro, os títulos expandidos e os carimbos dão identidade. Tabelas e números continuam limpos, densos e alinhados.
 3. **Todo número mostra de onde veio.** Valor extraído aparece com o **carimbo de origem** (5.3). Valor sem fonte visível é erro de interface.
 4. **Ausência é explícita.** Dado que não consta no documento aparece como *não identificado*, nunca vazio, zero ou estimativa.
 5. **Aproximação não parece definitiva.** Referências históricas sempre acompanham o aviso e o status de validação.
@@ -14,83 +14,74 @@ Linguagem **Prancheta de obra**: o TRAÇO se veste do desenho técnico e do cant
 
 ## 2. Cores
 
-Paleta **Petróleo, sinal e concreto**. Petróleo é a cor da ação; **petróleo-noite** veste a moldura (trilho, heróis); **sinal** (amarelo de placa de obra) marca *o que pede atenção agora*; concreto são os neutros; vermelho só para erro e destrutivo.
+### 2.1 Paleta de referência
 
-### 2.1 Paletas da marca
-
-Use os valores pelos **tokens semânticos** (2.2), nunca direto no componente.
-
-| Passo | Concreto (neutro) | Petróleo (primária) | Sinal (destaque) |
-|---|---|---|---|
-| 50 | `#f5f5f2` | `#e3efef` | `#fff9e0` |
-| 100 | `#f0f0ed` | `#cce4e5` | `#fff0b3` |
-| 200 | `#deddd7` | `#7acdd1` | `#ffe066` |
-| 300 | `#bfbcb2` | `#4db6bb` | `#f9cf33` |
-| 400 | `#9c988c` | `#2f9298` | `#f5c10f` |
-| 500 | `#6b6860` | `#1b7a80` | `#f2b705` |
-| 600 | `#55524b` | `#0e5a5f` | `#c79600` |
-| 700 | `#3a3833` | `#0a4448` | `#946d00` |
-| 800 | `#26251f` | `#0b4044` | `#6b4e00` |
-| 900 | `#18191a` | `#0f3a3d` | `#4a3600` |
-| 950 | `#111211` | `#062b2e` (**noite**) | `#2a1f00` |
+Paleta industrial: bordô `#A51F2B` como cor principal, grafite `#414141` como secundária e cobre `#B77943` como destaque, sobre fundo `#F4F4F3` e texto `#252525`. No escuro, bordô `#D64C58`, cinza `#A5A5A5` e cobre `#D9A16F`. O bordô guia as ações principais; o cobre marca o próximo passo. Use os tokens semânticos nos componentes.
 
 ### 2.2 Tokens semânticos
 
-Definidos **uma única vez** em `app/globals.css` e valem para páginas públicas e área logada. O tema escuro é uma **noite de prancheta**: neutros tingidos de petróleo, nunca cinza puro.
+Os tokens de `app/globals.css` valem para as páginas públicas e a área logada. Ficam em hex (sem `color-mix`) para `scripts/contraste.mjs` conseguir medir.
 
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
-| `background` | `#f0f0ed` | `#0b1618` | Fundo da página |
-| `surface` | `#ffffff` | `#132225` | Cards, tabelas, modais, painéis |
-| `surface-muted` | `#f5f5f2` | `#1b2d30` | Cabeçalho de tabela, hover, chips |
-| `border` | `#deddd7` | `#29403f` | Divisórias e contorno decorativo |
-| `border-input` | `#6b6860` | `#7fa3a5` | Contorno de campos e controles |
-| `foreground` | `#18191a` | `#eef3f2` | Texto principal |
-| `muted` | `#55524b` | `#9db3b3` | Texto secundário, unidades, legendas |
-| `primary` | `#0e5a5f` | `#4db6bb` | Ação principal, links, seleção |
-| `primary-hover` | `#0a4448` | `#7acdd1` | Hover da ação principal |
-| `primary-foreground` | `#ffffff` | `#062b2e` | Texto sobre `primary` |
-| `primary-soft` | `#e3efef` | `#0f3a3d` | Fundo de item selecionado |
-| `noite` | `#062b2e` | `#061012` | Trilho, heróis, faixas de impacto |
-| `noite-foreground` | `#e6f1f1` | `#e6f1f1` | Texto sobre `noite` |
-| `noite-muted` | `#8fb5b7` | `#8fb5b7` | Texto secundário sobre `noite` |
+| `background` | `#f4f4f3` | `#18191b` | Fundo da página |
+| `surface` | `#ffffff` | `#25272a` | Cards, tabelas, modais, painéis |
+| `surface-muted` | `#f4f4f4` | `#2d2f31` | Cabeçalho de tabela, hover, chips |
+| `border` | `#dddddc` | `#3d4043` | Divisórias e contorno decorativo |
+| `secondary` | `#414141` | `#a5a5a5` | Grafite: base de `muted` e `border-input` |
+| `border-input` | `secondary` | `secondary` | Contorno de campos e controles |
+| `foreground` | `#252525` | `#f2f2f2` | Texto principal |
+| `muted` | `secondary` | `secondary` | Texto secundário, unidades, legendas |
+| `primary` | `#a51f2b` | `#d64c58` | Ação principal (preenchimento), seleção |
+| `primary-hover` | `#911b26` | `#db616c` | Hover da ação principal |
+| `primary-foreground` | `#ffffff` | `#080809` | Texto sobre `primary` |
+| `primary-text` | `primary` | `#df737d` | **Texto** na cor principal (links, rótulos). `.text-primary` já usa este token |
+| `primary-soft` | `#f8edee` | `#332a2e` | Fundo de item selecionado |
+| `noite` | `#252525` | `#111214` | Grafite das molduras: trilho, herói, rodapé |
+| `noite-2` | `#2e2e2e` | `#1f2023` | Superfícies dentro da moldura |
+| `noite-foreground` | `#f2f2f2` | `#f2f2f2` | Texto sobre `noite` |
+| `noite-muted` | `#a5a5a5` | `#a5a5a5` | Texto secundário sobre `noite` |
 | `noite-border` | `#ffffff1f` | `#ffffff1a` | Divisórias sobre `noite` |
-| `accent` (sinal) | `#f2b705` | `#f2b705` | Atenção agora (2.3) |
-| `accent-foreground` | `#161512` | `#161512` | Texto sobre `accent`; **nunca branco** |
+| `noite-destaque` | `#df737d` | `#df737d` | Logotipo, cotas e traços sobre `noite` |
+| `noite-sinal` | `#d9a16f` | `#d9a16f` | `accent` dentro das molduras `noite` (trilho, menus do celular, landing) |
+| `accent` (sinal) | `#b77943` | `#d9a16f` | Cobre: destaque de ação (2.3) |
+| `accent-foreground` | `#252525` | `#252525` | Texto sobre `accent` |
 | `success` | `#047857` | `#34d399` | Aprovado, concluído |
 | `warning` / `warning-bg` | `#92400e` / `#fffbeb` | `#fde68a` / `#451a03` | Pendente, requer validação |
-| `danger` | `#b42318` | `#f97066` | Erro, rejeitado, destrutivo |
-| `ring` | `#1b7a80` | `#4db6bb` | Contorno de foco |
-| `grade` | petróleo a 7% | petróleo-claro a 6% | Quadriculado de prancheta (fundo de herói) |
-| `chart-1` … `chart-5` | `#0e5a5f` `#a67c00` `#4b5e9e` `#6b6860` `#8a5a9e` | `#4db6bb` `#f2b705` `#8fa2e0` `#9db3b3` `#c79bdb` | Séries de gráfico |
+| `danger` | `#b91c1c` | `#f87171` | Erro, rejeitado, destrutivo |
+| `ring` | `primary` | `primary-text` | Contorno de foco |
+| `grade` | `primary` a 7% | `primary` a 6% | Quadriculado de prancheta |
+| `chart-1` … `chart-5` | `primary` `secondary` `accent` `muted` `foreground` | idem | Séries de gráfico |
 
-Gráficos: cada série tem também **rótulo direto, marcador ou padrão**; a cor sozinha nunca identifica a série.
+Cada série de gráfico tem rótulo direto, marcador ou padrão (`chart-2` e `chart-4` coincidem: diferencie por marcador).
 
 ### 2.3 Contraste e uso (WCAG 2.2 AA)
 
-Medido por `node scripts/contraste.mjs`. Reexecute ao mudar qualquer token.
+`node scripts/contraste.mjs` mede as combinações a partir dos tokens do CSS. Execute ao mudar a paleta.
 
 | Combinação | Claro | Escuro |
 |---|---|---|
-| `foreground` / `background` | 15,4 : 1 | 16,4 : 1 |
-| `foreground` / `surface` | 17,6 : 1 | 14,6 : 1 |
-| `muted` / `background` | 6,8 : 1 | 8,4 : 1 |
-| `muted` / `surface` | 7,8 : 1 | 7,4 : 1 |
-| `muted` / `surface-muted` | 7,1 : 1 | 6,5 : 1 |
-| `primary-foreground` / `primary` | 7,9 : 1 | 6,3 : 1 |
-| `primary` / `primary-soft` | 6,8 : 1 | 5,2 : 1 |
-| `border-input` / `surface` | 5,6 : 1 | 6,0 : 1 |
-| `noite-foreground` / `noite` | 13,1 : 1 | 16,7 : 1 |
-| `noite-muted` / `noite` | 6,8 : 1 | 8,7 : 1 |
-| `accent` / `noite` | 8,3 : 1 | 10,6 : 1 |
-| `accent-foreground` / `accent` | 10,0 : 1 | 10,0 : 1 |
-| **Branco / `accent`** | **1,8 : 1, proibido** | idem |
+| `foreground` / `background` | 13,93 : 1 | 15,71 : 1 |
+| `foreground` / `surface` | 15,33 : 1 | 13,38 : 1 |
+| `muted` / `background` | 9,28 : 1 | 7,14 : 1 |
+| `muted` / `surface` | 10,21 : 1 | 6,08 : 1 |
+| `muted` / `surface-muted` | 9,28 : 1 | 5,46 : 1 |
+| `primary-foreground` / `primary` | 7,42 : 1 | 4,80 : 1 |
+| `primary-text` / `surface` | 7,42 : 1 | 4,91 : 1 |
+| `primary-text` / `primary-soft` | 6,48 : 1 | 4,56 : 1 |
+| `border-input` / `surface` | 10,21 : 1 | 6,08 : 1 |
+| `noite-foreground` / `noite` | 13,69 : 1 | 16,74 : 1 |
+| `noite-muted` / `noite` | 6,22 : 1 | 7,61 : 1 |
+| `noite-sinal` / `noite` | 6,77 : 1 | 8,28 : 1 |
+| `accent-foreground` / `noite-sinal` | 6,77 : 1 | 6,77 : 1 |
+| `accent-foreground` / `accent` | 4,26 : 1 | 6,77 : 1 |
 
-Regras:
-- Texto normal ≥ 4,5 : 1; texto grande ≥ 3 : 1; bordas de controle, foco e ícones ≥ 3 : 1.
-- Cor **nunca** é o único sinal: status sempre tem texto, alerta sempre tem título.
-- **Sinal (amarelo) = atenção agora.** Usos permitidos: o botão **Novo orçamento** do trilho, o marcador *Você está aqui* da linha de cota, o indicador do item ativo no menu, o contador de pendências e **um** destaque por tela (o próximo passo). Sobre fundo claro, sempre como preenchimento com `accent-foreground`; nunca texto ou ícone amarelo solto sobre branco. Sobre `noite`, pode ser texto e traço.
-- Ação principal de conteúdo é `primary`. Vermelho nunca é ação principal.
+- **Pendência conhecida:** `accent-foreground` sobre `accent` no claro fica em 4,26 : 1 (abaixo de 4,5). Por isso o botão sinal sobre `noite` usa `noite-sinal`, e sobre fundo claro só vale com texto grande (≥ 18,66 px em negrito) até a paleta ser ajustada.
+- Texto normal ≥ 4,5 : 1. Texto grande, bordas de controle, foco e ícones ≥ 3 : 1.
+- Use texto nos status e títulos nos alertas para comunicar o estado além da cor.
+- Use `primary-text`, nunca `primary`, para texto na cor principal: no escuro, `primary` sobre `surface` fica em 3,6 : 1.
+- Use `accent` no botão **Novo orçamento** do trilho, no marcador *Você está aqui*, no indicador do item ativo, no contador de pendências e em um destaque por tela. Sobre fundo claro, use como preenchimento com `accent-foreground`. Sobre `noite`, também pode ser texto ou traço.
+- Use `primary` nas ações principais e `danger` nos erros e nas ações destrutivas.
 
 ### 2.4 Cores de domínio
 
@@ -156,6 +147,10 @@ Sombras só no que flutua. Raios: 4 (carimbo, chip não identificado), 8 (contro
 
 A assinatura do TRAÇO: uma linha fina com **traços de chamada** verticais nas pontas, como uma cota de desenho técnico. Usos: sob o título da página (`<Cabecalho>`), trilho de etapas (`<LinhaDeCota>`), medida de grandeza (barra de área, progresso). Desenha-se uma vez ao montar (600–900 ms, `ease-out`); parada com `prefers-reduced-motion`.
 
+### 5.1.1 Landing como prancha técnica
+
+A página pública imita uma folha de projeto: fundo grafite (`--lp-prancha`, igual a `noite`) no herói, no convite final e no rodapé; papel quadriculado (malha de 24 px e de 120 px) nas seções claras. Tudo em traço reto de 1 px, raios de 2 a 4 px, sem vidro fosco, brilho ou sombra difusa. Elementos de desenho, todos decorativos (`aria-hidden`): moldura da folha com marcas de registro, eixos estruturais em traço-ponto com bolhas A–E, elevação de um galpão com treliça, hachura do terreno, cotas com tique oblíquo e marcas de nível, símbolo de corte numerado no topo de cada seção e o carimbo da prancha em volta do convite final. Cota e destaque sobre grafite em `noite-destaque`; sobre papel, em `primary`.
+
 ### 5.2 Quadriculado de prancheta
 
 Fundo de herói e de faixas `noite`: grade de 24 px em `grade`, com um vinheta que some nas bordas. Nunca atrás de tabela ou texto longo.
@@ -209,7 +204,7 @@ Tamanhos: 32, 40 (padrão), 48 px. Alvo de toque mínimo 40 px no celular.
 
 ## 8. Marca, ícones e imagens
 
-- Nome **TRAÇO**, sempre em maiúsculas. Símbolo: três barras 1 : 2 : 3 (cimento : areia : brita), de cima para baixo em `accent`, `primary` (no `noite`: petróleo-300) e `foreground` (no `noite`: `noite-foreground`). Não distorcer nem trocar as cores.
+- Nome **TRAÇO**, sempre em maiúsculas. Símbolo: três barras 1 : 2 : 3 (cimento : areia : brita), de cima para baixo em `accent`, `primary` (sobre `noite`, use `noite-destaque`) e `foreground` (no `noite`: `noite-foreground`). Não distorcer nem trocar as cores.
 - Ícones: Lucide, 16 px em texto, 20 px em botão e menu, `stroke-width` 1.75. Ícone sozinho exige `aria-label`.
 - Ilustrações só em traço de linha (desenho técnico), nunca foto genérica nem emoji.
 - Documentos da BDR só por URL assinada da API, nunca em `public/`.
@@ -217,7 +212,7 @@ Tamanhos: 32, 40 (padrão), 48 px. Alvo de toque mínimo 40 px no celular.
 ## 9. Modo escuro
 
 - Segue o sistema, com escolha manual (`data-theme`). Os tokens trocam; componentes não mudam.
-- Fundo `#0b1618` a `#1b2d30`, tingido de petróleo. Nunca branco ou cinza puro como superfície.
+- Os fundos de conteúdo vão de `#18191b` a `#2d2f31`. A moldura usa o grafite `#111214`.
 
 ## 10. Checklist para revisar uma tela
 
@@ -226,7 +221,7 @@ O agente revisor aprova a tela só com **todos** os itens verdes.
 - [ ] Usa só tokens semânticos (sem hex ou cor do Tailwind solta; `bg-white`, `text-gray-*` etc. reprovam)
 - [ ] Abre com `<Cabecalho>` (área logada) ou herói (pública) e tem **um** momento memorável, não vários
 - [ ] Hierarquia clara: título → próximo passo → conteúdo; uma ação `primary` por seção, `sinal` no máximo uma vez
-- [ ] Contraste conforme 2.3; nada de texto branco sobre sinal; vermelho só em erro/destrutivo
+- [ ] Contraste conforme 2.3; texto `accent-foreground` sobre sinal, estado destrutivo com `danger`
 - [ ] Todo valor tem unidade, casas fixas e origem com `<Carimbo>` / "Abrir fonte"
 - [ ] Ausências como *não identificado*; resultados de busca com o aviso de referência histórica
 - [ ] Sem caixa alta decorativa, sem sobretítulo, sem palavra destacada no título, sem mono fora de arquivo/código

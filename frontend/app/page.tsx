@@ -108,21 +108,58 @@ const ARQ = <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM
 const ALERTA = <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />;
 const OK = <path d="M20 6 9 17l-5-5" />;
 
+/* Elevação de um galpão em traço de desenho técnico: pórtico, treliça, pilares, terreno, cotas e níveis. */
 const PLANTA = (
-  <svg className="lp-planta" viewBox="0 0 1200 520" aria-hidden="true">
-    <g>
-      <path d="M120 420H1080" />
-      <path d="M180 420V250L600 120l420 130v170" />
-      <path d="M180 250h840" />
-      <path d="M600 120v300" />
-      <path d="M300 420V290h120v130M780 420V290h120v130" />
-      <path d="M120 470H1080M120 458v24M1080 458v24" />
-      <path d="M60 420V120M48 120h24M48 420h24" />
+  <svg className="lp-planta" viewBox="0 0 1200 560" aria-hidden="true">
+    <g className="eixo">
+      <path d="M180 40V500M390 40V500M600 40V500M810 40V500M1020 40V500" />
     </g>
-    <text x="600" y="500" textAnchor="middle">4.800 m²</text>
-    <text x="40" y="275" textAnchor="middle" transform="rotate(-90 40 275)">12 m</text>
+    <g className="fino">
+      <path d="M200 432V262L600 132l400 130v170M220 432V280M980 432V280" />
+      <path d="M200 262h800M220 280h760" />
+      <path d="M200 262 260 280 320 243 380 280 440 223 500 280 560 197 600 280 640 197 700 280 760 223 820 280 880 243 940 280 1000 262" />
+      <path d="M390 432V280M810 432V280M600 432V280" />
+      <path d="M290 432V320h80v112M830 432V320h80v112" />
+      <path d="M480 432V340h240v92M480 386h240" />
+    </g>
+    <g className="grosso">
+      <path d="M100 432H1100" />
+      <path d="M200 432V262L600 120l400 142v170" />
+    </g>
+    <g className="hachura">
+      <path d="M110 448l16-16M140 448l16-16M170 448l16-16M200 448l16-16M230 448l16-16M260 448l16-16M290 448l16-16M320 448l16-16M350 448l16-16M380 448l16-16M410 448l16-16M440 448l16-16M470 448l16-16M500 448l16-16M530 448l16-16M560 448l16-16M590 448l16-16M620 448l16-16M650 448l16-16M680 448l16-16M710 448l16-16M740 448l16-16M770 448l16-16M800 448l16-16M830 448l16-16M860 448l16-16M890 448l16-16M920 448l16-16M950 448l16-16M980 448l16-16M1010 448l16-16M1040 448l16-16M1070 448l16-16" />
+    </g>
+    <g className="cota">
+      <path d="M200 500H1000M200 488v24M1000 488v24M193 507l14-14M993 507l14-14" />
+      <path d="M200 470H600M600 470H1000M200 462v16M600 462v16M1000 462v16M194 476l12-12M594 476l12-12M994 476l12-12" />
+      <path d="M1060 432V262M1060 262V120M1048 432h24M1048 262h24M1048 120h24M1053 439l14-14M1053 269l14-14M1053 127l14-14" />
+      <path d="M1120 262h40M1140 262l-8-12h16zM1120 120h40M1140 120l-8-12h16z" />
+    </g>
+    <text x="600" y="492" textAnchor="middle">60,00 m</text>
+    <text x="400" y="458" textAnchor="middle">30,00</text>
+    <text x="800" y="458" textAnchor="middle">30,00</text>
+    <text x="1088" y="350" textAnchor="middle" transform="rotate(-90 1088 350)">8,50</text>
+    <text x="1088" y="191" textAnchor="middle" transform="rotate(-90 1088 191)">5,00</text>
+    <text x="1140" y="236" textAnchor="middle">+8,50</text>
+    <text x="1140" y="94" textAnchor="middle">+13,50</text>
+    {["A", "B", "C", "D", "E"].map((l, i) => (
+      <g key={l} className="bolha">
+        <circle cx={180 + i * 210} cy="24" r="16" />
+        <text x={180 + i * 210} y="29" textAnchor="middle">{l}</text>
+      </g>
+    ))}
   </svg>
 );
+
+/** Símbolo de corte de desenho técnico: bolha numerada e linha até a margem. Decorativo. */
+function Corte({ n }: { n: string }) {
+  return (
+    <div className="lp-corte" aria-hidden="true">
+      <span>{n}</span>
+      <i />
+    </div>
+  );
+}
 
 export default function Inicio() {
   return (
@@ -155,7 +192,12 @@ export default function Inicio() {
         <section id="topo" aria-labelledby="titulo-principal" className="lp-hero">
           <div aria-hidden="true" className="lp-grade" />
           <div aria-hidden="true" className="lp-grade luz" />
-          <div aria-hidden="true" className="lp-grao" />
+          <div aria-hidden="true" className="lp-folha">
+            <span className="lp-reg r1" />
+            <span className="lp-reg r2" />
+            <span className="lp-reg r3" />
+            <span className="lp-reg r4" />
+          </div>
           {PLANTA}
           <div className="lp-hero-in">
             <div className="lp-hero-txt">
@@ -192,8 +234,9 @@ export default function Inicio() {
           </a>
         </section>
 
-        <section id="problema" aria-labelledby="titulo-problema" className="lp-pin" style={{ ["--altura" as string]: "260vh" }}>
+        <section id="problema" aria-labelledby="titulo-problema" className="lp-pin lp-papel" style={{ ["--altura" as string]: "260vh" }}>
           <div className="lp-cola">
+            <Corte n="1" />
             <div className="lp-prob-txt">
               <h2 id="titulo-problema" className="lp-h2">O histórico existe. O difícil é achar.</h2>
               <p className="lp-fase">
@@ -222,8 +265,9 @@ export default function Inicio() {
           </div>
         </section>
 
-        <section id="como-funciona" aria-labelledby="titulo-como" className="lp-pin" style={{ ["--altura" as string]: "320vh" }}>
+        <section id="como-funciona" aria-labelledby="titulo-como" className="lp-pin lp-papel" style={{ ["--altura" as string]: "320vh" }}>
           <div className="lp-cola">
+            <Corte n="2" />
             <div>
               <h2 id="titulo-como" className="lp-h2">Como funciona</h2>
               <p className="lp-sub2">Do pedido do cliente à sugestão de orçamento, em três passos.</p>
@@ -297,6 +341,7 @@ export default function Inicio() {
 
         <section id="principios" aria-labelledby="titulo-principios" className="lp-princ">
           <div className="lp-in">
+            <Corte n="3" />
             <h2 id="titulo-principios" className="lp-h2">Rastreável por princípio</h2>
             <p className="mt-3 max-w-prose text-base text-muted">Referência sem origem não serve para orçamento. Por isso o TRAÇO segue quatro regras.</p>
             <ul className="lp-cards">
@@ -311,8 +356,9 @@ export default function Inicio() {
           </div>
         </section>
 
-        <section id="limites" aria-labelledby="titulo-limites" className="lp-limites">
+        <section id="limites" aria-labelledby="titulo-limites" className="lp-limites lp-papel">
           <div className="lp-in">
+            <Corte n="4" />
             <h2 id="titulo-limites" className="lp-h2">O que o TRAÇO não faz</h2>
             <p className="lp-frase">
               {FRASE.split(" ").map((w, i) => (
@@ -336,17 +382,27 @@ export default function Inicio() {
         <section aria-labelledby="titulo-final" className="lp-fim">
           <div aria-hidden="true" className="lp-grade" />
           <div className="lp-in">
-            <span className="lp-barras" aria-hidden="true"><i /><i /><i /></span>
-            <h2 id="titulo-final">O histórico da obra a serviço do próximo orçamento.</h2>
-            <div className="lp-acoes" style={{ justifyContent: "center" }}>
-              <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />
-              <CriarConta className="lp-b-vidro lp-b-grande" />
+            <div className="lp-carimbo">
+              <div className="lp-carimbo-principal">
+                <span className="lp-barras" aria-hidden="true"><i /><i /><i /></span>
+                <h2 id="titulo-final">O histórico da obra a serviço do próximo orçamento.</h2>
+                <div className="lp-acoes">
+                  <AcessoApp className="lp-b-sinal lp-b-grande" semSeta />
+                  <CriarConta className="lp-b-vidro lp-b-grande" />
+                </div>
+              </div>
+              <dl className="lp-carimbo-campos" aria-hidden="true">
+                <div><dt>Projeto</dt><dd>TRAÇO</dd></div>
+                <div><dt>Conteúdo</dt><dd>Referências de obras anteriores</dd></div>
+                <div><dt>Escala</dt><dd>1:1</dd></div>
+                <div><dt>Folha</dt><dd>05 / 05</dd></div>
+              </dl>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="lp-rod-fundo" style={{ background: "var(--lp-escuro)", color: "var(--lp-claro)" }}>
+      <footer className="lp-rod-fundo">
         <div className="lp-rod">
           <div className="lp-rod-grade">
             <div className="lp-rod-marca">

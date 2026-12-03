@@ -29,7 +29,7 @@ const DIAS_SEM_RESPOSTA = 7;
 const inteiro = (n: number) => formatarNumero(n, 0);
 const plural = (n: number, um: string, varios: string) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 
-/** Link claro sobre o herói noite (o foco usa a cor do texto, porque o anel petróleo some no fundo escuro). */
+/** Link claro sobre o herói noite, com foco na cor do texto. */
 const linkNoite =
   "inline-flex min-h-10 items-center font-medium text-noite-foreground underline decoration-noite-muted underline-offset-4 hover:decoration-noite-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-noite-foreground";
 const linkTexto =
