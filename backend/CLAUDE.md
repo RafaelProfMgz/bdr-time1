@@ -1,6 +1,6 @@
 # CLAUDE.md: backend
 
-API e worker em NestJS (Node 22, TypeScript, `pnpm`). Roda em Docker: local com `docker compose`, produção no ECS Fargate. Porta 8000.
+API e worker em NestJS (Node 26, TypeScript, `pnpm`). Roda em Docker: local com `docker compose`, produção no ECS Fargate. Porta 8000.
 Regras gerais e fluxo de Git: `../CLAUDE.md`. O contrato HTTP é `../docs/api/openapi.json` (congelado); paridade em `../docs/api/paridade-nest.md`.
 
 ## Layout

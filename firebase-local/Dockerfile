@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 
 RUN npm install --global firebase-tools@15.36.0 \
     && mkdir /app /dados \
