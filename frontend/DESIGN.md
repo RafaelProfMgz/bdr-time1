@@ -45,7 +45,7 @@ Os tokens de `app/globals.css` valem para as páginas públicas e a área logada
 | `noite-destaque` | `#df737d` | `#df737d` | Logotipo, cotas e traços sobre `noite` |
 | `noite-sinal` | `#d9a16f` | `#d9a16f` | `accent` dentro das molduras `noite` (trilho, menus do celular, landing) |
 | `accent` (sinal) | `#b77943` | `#d9a16f` | Cobre: destaque de ação (2.3) |
-| `accent-foreground` | `#252525` | `#252525` | Texto sobre `accent` |
+| `accent-foreground` | `#111111` | `#252525` | Texto sobre `accent` |
 | `success` | `#047857` | `#34d399` | Aprovado, concluído |
 | `warning` / `warning-bg` | `#92400e` / `#fffbeb` | `#fde68a` / `#451a03` | Pendente, requer validação |
 | `danger` | `#b91c1c` | `#f87171` | Erro, rejeitado, destrutivo |
@@ -73,10 +73,9 @@ Cada série de gráfico tem rótulo direto, marcador ou padrão (`chart-2` e `ch
 | `noite-foreground` / `noite` | 13,69 : 1 | 16,74 : 1 |
 | `noite-muted` / `noite` | 6,22 : 1 | 7,61 : 1 |
 | `noite-sinal` / `noite` | 6,77 : 1 | 8,28 : 1 |
-| `accent-foreground` / `noite-sinal` | 6,77 : 1 | 6,77 : 1 |
-| `accent-foreground` / `accent` | 4,26 : 1 | 6,77 : 1 |
+| `accent-foreground` / `noite-sinal` | 8,34 : 1 | 6,77 : 1 |
+| `accent-foreground` / `accent` | 5,24 : 1 | 6,77 : 1 |
 
-- **Pendência conhecida:** `accent-foreground` sobre `accent` no claro fica em 4,26 : 1 (abaixo de 4,5). Por isso o botão sinal sobre `noite` usa `noite-sinal`, e sobre fundo claro só vale com texto grande (≥ 18,66 px em negrito) até a paleta ser ajustada.
 - Texto normal ≥ 4,5 : 1. Texto grande, bordas de controle, foco e ícones ≥ 3 : 1.
 - Use texto nos status e títulos nos alertas para comunicar o estado além da cor.
 - Use `primary-text`, nunca `primary`, para texto na cor principal: no escuro, `primary` sobre `surface` fica em 3,6 : 1.
