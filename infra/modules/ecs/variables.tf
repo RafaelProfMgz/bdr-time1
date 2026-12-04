@@ -264,6 +264,17 @@ variable "admin_plataforma_uids" {
   default     = []
 }
 
+variable "custo_tag" {
+  description = "Tag de alocação de custo que a central soma, chave=valor (ex.: \"projeto=traco\"). Vazio = filtro por serviço e região."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^([A-Za-z0-9_.:/+@-]+=[A-Za-z0-9_.:/+@ -]+)?$", var.custo_tag))
+    error_message = "Use chave=valor, como projeto=traco."
+  }
+}
+
 variable "custo_orcamento_mensal_usd" {
   description = "Orçamento mensal da AWS, em dólar, mostrado na central (ex.: \"50\"). Vazio = sem orçamento."
   type        = string

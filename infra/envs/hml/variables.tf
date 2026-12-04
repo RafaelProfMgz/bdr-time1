@@ -193,6 +193,12 @@ variable "admin_plataforma_uids" {
   default     = []
 }
 
+variable "custo_tag" {
+  description = "Tag de alocação de custo, chave=valor (ex.: \"projeto=traco\"). Só preencha depois que a tag estiver ativa no Billing: filtra a central e o alerta do Budgets."
+  type        = string
+  default     = ""
+}
+
 variable "custo_orcamento_mensal_usd" {
   description = "Orçamento mensal da AWS em dólar (ex.: \"50\"): exibido na central e usado pelo alerta do Budgets."
   type        = string

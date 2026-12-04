@@ -35,4 +35,5 @@ migrate_image_tag       = "<sha-do-commit>"
 # Central administrativa (infra/README-ADMIN.md). UIDs e e-mails reais só no terraform.tfvars, fora do Git.
 # admin_plataforma_uids      = ["<uid-do-firebase>"]
 # custo_orcamento_mensal_usd = "50"
+# custo_tag                  = "projeto=traco"  # só depois de ativar a tag no Billing
 # orcamento_alerta_emails    = ["equipe@exemplo.test"]

@@ -16,12 +16,31 @@ Tudo é só leitura. A central não liga, desliga nem escala nada.
 - **Uso bruto, antes dos créditos.** A conta tem créditos da AWS que zeram o custo líquido (e uma assinatura de valor
   fixo que não é do Traço). Por isso o filtro pega só `RECORD_TYPE = Usage`: créditos, assinaturas e impostos ficam
   de fora. O número mostra quanto o Traço consome, não quanto será cobrado.
-- **Só os serviços do Traço.** A conta é compartilhada e o usuário do evento não pode pôr tag nos recursos. O custo
-  é filtrado por serviço (lista em `backend/src/modules/admin/domain/admin.ts`, `SERVICOS_DO_TRACO`). Isso tira os
-  serviços que o Traço não usa, mas **outro projeto que use os mesmos serviços entra na soma**. A tela avisa.
+- **Só o Traço, até onde a conta deixa.** A conta AWS é compartilhada com outros projetos. Sem tag, a central
+  filtra por serviço (`SERVICOS_DO_TRACO` em `backend/src/modules/admin/domain/admin.ts`) e pela região do ambiente
+  (`AWS_REGION`, us-east-1). Isso tira os projetos de outras regiões, mas **outro projeto nos mesmos serviços e na
+  mesma região entra na soma** (um banco RDS que não é do Traço, por exemplo). A tela avisa.
+- **Previsão de fechamento.** Vem do `GetCostForecast` da AWS. Com poucos dias de histórico ela erra muito e reage
+  pouco ao filtro. Trate como ordem de grandeza.
 
-Para isolar de verdade: alguém com acesso ao Billing ativa uma tag de alocação de custo (ex.: `projeto=traco`)
-e o deploy passa a marcar os recursos com ela. Isso fica para depois.
+### Tag de custo `projeto=traco`
+
+Os recursos do Traço já têm a tag `projeto=traco` (posta em 04/12/2026): a instância `traco-hml-app`, o volume, o
+IP elástico e a interface de rede dela, o bucket de documentos, a fila e a DLQ, os dois repositórios do ECR e os
+segredos `traco-hml/*`. O Terraform ignora a chave `projeto` (`ignore_tags` em `infra/envs/hml/versions.tf`) para não
+apagá-la. Recurso novo do Traço precisa receber a tag à mão:
+
+```bash
+aws resourcegroupstaggingapi tag-resources --tags projeto=traco --resource-arn-list <arn>
+```
+
+Falta **um passo de quem administra o Billing da conta** (o usuário do evento não tem
+`ce:UpdateCostAllocationTagsStatus`): em Billing › Cost allocation tags, ativar a tag `projeto`. A tag só vale para
+custos a partir da ativação e leva até 24 h para aparecer; quem ativa pode pedir o preenchimento retroativo
+(*backfill*) na mesma tela.
+
+Depois disso, ponha `CUSTO_TAG=projeto=traco` no segredo `traco-hml/ec2-env` (ou `custo_tag` no `terraform.tfvars`)
+e rode o deploy. A central passa a somar só os recursos com a tag, e o alerta do Budgets também.
 
 ## 1. Quem abre a central
 
@@ -64,6 +83,7 @@ Acrescente ao segredo (o `guardar-env` substitui tudo, então parta do `.env` at
 ```bash
 ADMIN_PLATAFORMA_UIDS=<uid1>,<uid2>
 CUSTO_ORCAMENTO_MENSAL_USD=100              # opcional: percentual gasto e previsão contra o orçamento
+CUSTO_TAG=projeto=traco                     # só depois de ativar a tag no Billing
 MONITOR_EC2_INSTANCIA=<id da traco-hml-app>  # opcional: CPU e rede do servidor (i-...)
 ```
 
@@ -85,7 +105,7 @@ custo_orcamento_mensal_usd = "50"
 
 ## 3. Alerta por e-mail (AWS Budgets, opcional)
 
-`infra/envs/hml/budgets.tf` cria um orçamento mensal com o mesmo filtro por serviço e avisos em 80% e 100% do gasto
+`infra/envs/hml/budgets.tf` cria um orçamento mensal com o mesmo filtro da central (serviço, região e, com `custo_tag`, a tag) e avisos em 80% e 100% do gasto
 real e em 100% da previsão. Ele só existe com `orcamento_alerta_emails` e `custo_orcamento_mensal_usd` preenchidos.
 Ele também conta só o uso bruto (`cost_types` sem créditos, assinaturas nem impostos). Aplicar exige
 `budgets:ModifyBudget` e `budgets:ViewBudget`, que o usuário do evento não tem; quem tiver aplica:
@@ -102,6 +122,8 @@ terraform -chdir=infra/envs/hml plan -target=aws_budgets_budget.mensal
 | `ADMIN_AWS_ACCESS_KEY_ID` / `ADMIN_AWS_SECRET_ACCESS_KEY` | a chave `BEDROCK_AWS_*`; sem ela, a cadeia padrão do SDK | Chave só de leitura; as duas juntas ou nenhuma |
 | `CUSTO_ORCAMENTO_MENSAL_USD` | vazio | Orçamento de uso em dólar, até duas casas (`100` ou `49.90`) |
 | `CUSTO_CACHE_MINUTOS` | `360` | Minutos entre leituras do Cost Explorer (1 a 1440) |
+| `CUSTO_REGIOES` | `AWS_REGION` | Regiões somadas, separadas por vírgula (`us-east-1`, `global`) |
+| `CUSTO_TAG` | vazio | Tag de custo `chave=valor` (`projeto=traco`). Preenchida, a central soma só os recursos com ela |
 | `CUSTO_SERVICOS` | `SERVICOS_DO_TRACO` | Troca a lista de serviços somados (nomes da dimensão SERVICE do Cost Explorer, separados por vírgula) |
 | `MONITOR_EC2_INSTANCIA` | vazio | ID da instância (`i-...`) para CPU e rede |
 

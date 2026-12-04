@@ -60,7 +60,11 @@ interface ClientesAws {
         }, postgres, clientes.s3, clientes.sqs);
         return new AdminService({ custos: clientes.custos, metricas: clientes.metricas, saude: sondas }, {
           uids: config.admin.uids,
-          servicos: config.admin.servicosDeCusto.length ? config.admin.servicosDeCusto : SERVICOS_DO_TRACO,
+          filtro: {
+            servicos: config.admin.servicosDeCusto.length ? config.admin.servicosDeCusto : SERVICOS_DO_TRACO,
+            regioes: config.admin.regioesDeCusto.length ? config.admin.regioesDeCusto : [config.aws.region],
+            tag: config.admin.tagDeCusto,
+          },
           orcamentoMensalUsd: config.admin.orcamentoMensalUsd,
           custoCacheMs: config.admin.custoCacheMinutos * 60_000,
           metricas: metricasMonitoradas({

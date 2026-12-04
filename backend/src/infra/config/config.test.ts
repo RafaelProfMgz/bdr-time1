@@ -214,7 +214,7 @@ test("S3_ENDPOINT_PUBLICO é opcional e recusa credenciais e esquema alheio", ()
 test("central administrativa: fechada e sem orçamento por padrão", () => {
   const { admin } = readConfig(env, missingFile);
   assert.deepEqual(admin, {
-    credenciais: undefined, uids: [], servicosDeCusto: [], orcamentoMensalUsd: undefined, custoCacheMinutos: 360, instanciaEc2: undefined,
+    credenciais: undefined, uids: [], servicosDeCusto: [], regioesDeCusto: [], tagDeCusto: undefined, orcamentoMensalUsd: undefined, custoCacheMinutos: 360, instanciaEc2: undefined,
   });
 });
 
@@ -224,7 +224,7 @@ test("central administrativa: lê UIDs, serviços, orçamento, cache e instânci
     CUSTO_ORCAMENTO_MENSAL_USD: "150.50", CUSTO_CACHE_MINUTOS: "120", MONITOR_EC2_INSTANCIA: "i-0123456789abcdef0",
   }, missingFile);
   assert.deepEqual(admin, {
-    credenciais: undefined, uids: ["uidA", "uidB"], servicosDeCusto: ["Amazon Bedrock", "EC2 - Other"], orcamentoMensalUsd: "150.50",
+    credenciais: undefined, uids: ["uidA", "uidB"], servicosDeCusto: ["Amazon Bedrock", "EC2 - Other"], regioesDeCusto: [], tagDeCusto: undefined, orcamentoMensalUsd: "150.50",
     custoCacheMinutos: 120, instanciaEc2: "i-0123456789abcdef0",
   });
 });
@@ -254,4 +254,12 @@ test("central administrativa: sem chave própria, usa a chave IAM do Bedrock; a 
   const propria = readConfig({ ...env, ...bedrock, ADMIN_AWS_ACCESS_KEY_ID: "AKIAADMIN", ADMIN_AWS_SECRET_ACCESS_KEY: "s" }, missingFile);
   assert.equal(propria.admin.credenciais?.accessKeyId.revelar(), "AKIAADMIN");
   assert.equal(readConfig({ ...env, BEDROCK_AWS_ACCESS_KEY_ID: "AKIABEDROCK" }, missingFile).admin.credenciais, undefined);
+});
+
+test("central administrativa: região e tag de custo", () => {
+  const { admin } = readConfig({ ...env, CUSTO_REGIOES: "us-east-1, global", CUSTO_TAG: "projeto=traco" }, missingFile);
+  assert.deepEqual(admin.regioesDeCusto, ["us-east-1", "global"]);
+  assert.deepEqual(admin.tagDeCusto, { chave: "projeto", valor: "traco" });
+  assert.throws(() => readConfig({ ...env, CUSTO_REGIOES: "Virginia" }, missingFile), /CUSTO_REGIOES/);
+  assert.throws(() => readConfig({ ...env, CUSTO_TAG: "projeto" }, missingFile), /CUSTO_TAG/);
 });
