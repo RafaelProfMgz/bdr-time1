@@ -6,7 +6,7 @@ import type { S3Client } from "@aws-sdk/client-s3";
 import type { SQSClient } from "@aws-sdk/client-sqs";
 import { metricasMonitoradas } from "../domain/admin";
 import { CloudWatchMetricas } from "./cloudwatch";
-import { CostExplorerCustos } from "./cost-explorer";
+import { CostExplorerCustos, expressaoDoFiltro } from "./cost-explorer";
 import { SondasDeSaude } from "./sondas";
 
 type Comando = { constructor: { name: string }; input: Record<string, unknown> };
@@ -25,7 +25,7 @@ test("Cost Explorer: pagina, filtra por serviço e lê o custo por dia e serviç
       Groups: [{ Keys: ["Amazon Bedrock"], Metrics: { UnblendedCost: { Amount: "0.7", Unit: "USD" } } }] }] }
     : { NextPageToken: "p2", ResultsByTime: [{ TimePeriod: { Start: "2026-12-01" },
       Groups: [{ Keys: ["Amazon Bedrock"], Metrics: { UnblendedCost: { Amount: "1.25", Unit: "USD" } } }, { Keys: [] }] }] }));
-  const linhas = await new CostExplorerCustos(cliente).diario("2026-12-01", "2026-12-03", ["Amazon Bedrock"]);
+  const linhas = await new CostExplorerCustos(cliente).diario("2026-12-01", "2026-12-03", { servicos: ["Amazon Bedrock"], regioes: [] });
   assert.deepEqual(linhas, [
     { data: "2026-12-01", servico: "Amazon Bedrock", valor: "1.25", moeda: "USD", estimado: false },
     { data: "2026-12-02", servico: "Amazon Bedrock", valor: "0.7", moeda: "USD", estimado: true },
@@ -77,4 +77,16 @@ test("sondas: não configurado, falha sem texto cru e estado da fila com a DLQ",
   assert.doesNotMatch(componentes.armazenamento.detalhe ?? "", /arn:/);
   assert.equal(componentes.fila.status, "ok");
   assert.deepEqual(await sondas.fila(), { pendentes: 5, em_processamento: 1, atrasadas: 0, falhas_dlq: 2 });
+});
+
+test("filtro do Cost Explorer: região e tag entram no E só quando configuradas", () => {
+  const base = [
+    { Dimensions: { Key: "SERVICE", Values: ["Amazon Bedrock"] } },
+    { Dimensions: { Key: "RECORD_TYPE", Values: ["Usage"] } },
+  ];
+  assert.deepEqual(expressaoDoFiltro({ servicos: ["Amazon Bedrock"], regioes: [] }), { And: base });
+  assert.deepEqual(expressaoDoFiltro({ servicos: ["Amazon Bedrock"], regioes: ["us-east-1"], tag: { chave: "projeto", valor: "traco" } }), {
+    And: [...base, { Dimensions: { Key: "REGION", Values: ["us-east-1"] } },
+      { Tags: { Key: "projeto", Values: ["traco"], MatchOptions: ["EQUALS"] } }],
+  });
 });

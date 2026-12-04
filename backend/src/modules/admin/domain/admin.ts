@@ -26,8 +26,23 @@ export const SERVICOS_DO_TRACO = [
   "AWS Cost Explorer",
 ] as const;
 
-export const AVISO_CONTA_COMPARTILHADA = "Custo de uso bruto, antes dos créditos da AWS, filtrado pelos serviços "
-  + "que o Traço usa. A conta AWS é compartilhada: outro projeto que use os mesmos serviços entra na soma.";
+/** O que entra na soma do custo. Todos os critérios valem juntos (E). */
+export interface FiltroDeCusto {
+  servicos: readonly string[];
+  /** Regiões da AWS (dimensão REGION). Vazio = todas. */
+  regioes: readonly string[];
+  /** Tag de alocação de custo, ativada no Billing. Sem ela, o filtro é por serviço e região. */
+  tag?: { chave: string; valor: string };
+}
+
+/** Aviso da tela: diz o que foi filtrado e o limite que sobra. */
+export function avisoDoFiltro(filtro: FiltroDeCusto) {
+  const base = "Custo de uso bruto, antes dos créditos da AWS";
+  if (filtro.tag) return `${base}, só dos recursos com a tag ${filtro.tag.chave}=${filtro.tag.valor}.`;
+  const regioes = filtro.regioes.length ? ` na região ${filtro.regioes.join(", ")}` : "";
+  return `${base}, dos serviços que o Traço usa${regioes}. A conta AWS é compartilhada: outro projeto nos mesmos `
+    + "serviços e região entra na soma. Para somar só o Traço, ative a tag de custo (CUSTO_TAG, infra/README-ADMIN.md).";
+}
 
 /** Uma linha do Cost Explorer: custo de um serviço num dia. `estimado` = a AWS ainda não fechou o dia. */
 export interface CustoDiario {

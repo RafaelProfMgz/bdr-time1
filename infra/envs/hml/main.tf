@@ -118,6 +118,7 @@ module "ecs" {
 
   admin_plataforma_uids      = var.admin_plataforma_uids
   custo_orcamento_mensal_usd = var.custo_orcamento_mensal_usd
+  custo_tag                  = var.custo_tag
 
   api_desired_count           = var.api_desired_count
   worker_desired_count        = var.worker_desired_count

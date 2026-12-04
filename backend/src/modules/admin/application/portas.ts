@@ -1,11 +1,11 @@
-import type { CustoDiario, MetricaMonitorada, StatusDoComponente } from "../domain/admin";
+import type { CustoDiario, FiltroDeCusto, MetricaMonitorada, StatusDoComponente } from "../domain/admin";
 
 /** Cost Explorer. Cada chamada custa US$ 0,01: o serviço guarda o resultado em cache. */
 export interface FonteDeCustos {
   /** Custo diário por serviço entre `inicio` (inclusive) e `fim` (exclusive), datas AAAA-MM-DD. */
-  diario(inicio: string, fim: string, servicos: readonly string[]): Promise<CustoDiario[]>;
+  diario(inicio: string, fim: string, filtro: FiltroDeCusto): Promise<CustoDiario[]>;
   /** Previsão do custo de `inicio` até `fim`; `null` quando a AWS não tem histórico para prever. */
-  previsao(inicio: string, fim: string, servicos: readonly string[]): Promise<string | null>;
+  previsao(inicio: string, fim: string, filtro: FiltroDeCusto): Promise<string | null>;
 }
 
 export interface PontoDeMetrica {

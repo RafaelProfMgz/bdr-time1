@@ -2,8 +2,8 @@
 # Só existe com orcamento_alerta_emails e custo_orcamento_mensal_usd preenchidos. O usuário do evento não tem
 # budgets:ModifyBudget (conferido em 04/12/2026): quem tiver a permissão aplica este arquivo.
 #
-# A conta não aceita tag, então o filtro é por serviço, como na central (backend/src/modules/admin/domain/admin.ts):
-# outro projeto que use os mesmos serviços entra na soma.
+# Mesmo filtro da central (backend/src/modules/admin/domain/admin.ts): serviços do Traço na região do ambiente e,
+# com custo_tag preenchida, só os recursos com a tag. Sem a tag, outro projeto nos mesmos serviços e região entra na soma.
 locals {
   orcamento_ativo = length(var.orcamento_alerta_emails) > 0 && var.custo_orcamento_mensal_usd != ""
 
@@ -37,6 +37,19 @@ resource "aws_budgets_budget" "mensal" {
   cost_filter {
     name   = "Service"
     values = local.servicos_do_traco
+  }
+
+  cost_filter {
+    name   = "Region"
+    values = [var.aws_region]
+  }
+
+  dynamic "cost_filter" {
+    for_each = var.custo_tag == "" ? [] : [var.custo_tag]
+    content {
+      name   = "TagKeyValue"
+      values = ["user:${replace(cost_filter.value, "=", "$")}"]
+    }
   }
 
   # Uso bruto, como na central: com os créditos do evento o custo líquido fica perto de zero.

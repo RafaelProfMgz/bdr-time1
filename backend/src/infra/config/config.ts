@@ -85,6 +85,16 @@ const UID_FIREBASE = /^[A-Za-z0-9_-]{1,128}$/;
 const INSTANCIA_EC2 = /^i-[0-9a-f]{8,17}$/;
 const NOME_SERVICO_AWS = /^[\w ().&/-]{2,100}$/;
 const VALOR_USD = /^\d{1,9}(?:\.\d{1,2})?$/;
+const REGIAO_DE_CUSTO = /^(?:global|[a-z]{2}(?:-[a-z]+)+-\d+)$/;
+const TAG_DE_CUSTO = /^([\w.:/+@-]{1,128})=([\w.:/+@ -]{1,256})$/;
+
+function tagDeCusto(env: NodeJS.ProcessEnv) {
+  const valor = env.CUSTO_TAG?.trim();
+  if (!valor) return undefined;
+  const achado = TAG_DE_CUSTO.exec(valor);
+  if (!achado) throw new Error("CUSTO_TAG deve ser chave=valor, como projeto=traco");
+  return { chave: achado[1], valor: achado[2] };
+}
 
 function lista(env: NodeJS.ProcessEnv, name: string, pattern: RegExp) {
   const itens = (env[name] ?? "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -117,6 +127,8 @@ function readAdmin(env: NodeJS.ProcessEnv) {
     credenciais,
     uids: lista(env, "ADMIN_PLATAFORMA_UIDS", UID_FIREBASE),
     servicosDeCusto: lista(env, "CUSTO_SERVICOS", NOME_SERVICO_AWS),
+    regioesDeCusto: lista(env, "CUSTO_REGIOES", REGIAO_DE_CUSTO),
+    tagDeCusto: tagDeCusto(env),
     orcamentoMensalUsd: opcional(env, "CUSTO_ORCAMENTO_MENSAL_USD", VALOR_USD),
     custoCacheMinutos: integer(env, "CUSTO_CACHE_MINUTOS", 360, 1440),
     instanciaEc2: opcional(env, "MONITOR_EC2_INSTANCIA", INSTANCIA_EC2),
