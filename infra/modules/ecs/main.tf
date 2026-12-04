@@ -29,6 +29,9 @@ locals {
     { name = "BEDROCK_REGION", value = var.aws_region },
     { name = "BEDROCK_MODELO", value = var.bedrock_modelo },
     { name = "TRANSCRIBE_REGION", value = var.aws_region },
+    # Central administrativa (GET /admin/*): UIDs do Firebase da equipe e orçamento mensal em dólar.
+    { name = "ADMIN_PLATAFORMA_UIDS", value = join(",", var.admin_plataforma_uids) },
+    { name = "CUSTO_ORCAMENTO_MENSAL_USD", value = var.custo_orcamento_mensal_usd },
   ])
 
   environment_worker = concat(local.environment_base, [

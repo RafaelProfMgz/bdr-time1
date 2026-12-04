@@ -81,6 +81,48 @@ function segredoOpcional(env: NodeJS.ProcessEnv, name: string) {
   return new Segredo(value);
 }
 
+const UID_FIREBASE = /^[A-Za-z0-9_-]{1,128}$/;
+const INSTANCIA_EC2 = /^i-[0-9a-f]{8,17}$/;
+const NOME_SERVICO_AWS = /^[\w ().&/-]{2,100}$/;
+const VALOR_USD = /^\d{1,9}(?:\.\d{1,2})?$/;
+
+function lista(env: NodeJS.ProcessEnv, name: string, pattern: RegExp) {
+  const itens = (env[name] ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+  for (const item of itens) if (!pattern.test(item)) throw new Error(`${name} tem um item com formato inválido`);
+  return [...new Set(itens)];
+}
+
+function opcional(env: NodeJS.ProcessEnv, name: string, pattern: RegExp) {
+  const value = env[name]?.trim();
+  if (!value) return undefined;
+  if (!pattern.test(value)) throw new Error(`${name} tem formato inválido`);
+  return value;
+}
+
+/** Central administrativa: quem abre, o que entra no custo e o que é monitorado. */
+function readAdmin(env: NodeJS.ProcessEnv) {
+  const accessKeyId = segredoOpcional(env, "ADMIN_AWS_ACCESS_KEY_ID");
+  const secretAccessKey = segredoOpcional(env, "ADMIN_AWS_SECRET_ACCESS_KEY");
+  if (Boolean(accessKeyId) !== Boolean(secretAccessKey)) {
+    throw new Error("ADMIN_AWS_ACCESS_KEY_ID e ADMIN_AWS_SECRET_ACCESS_KEY vão juntas");
+  }
+  // Sem chave própria, a central usa a chave IAM do Bedrock (BEDROCK_AWS_*), que na EC2 é a única que a API tem.
+  const bedrockId = segredoOpcional(env, "BEDROCK_AWS_ACCESS_KEY_ID");
+  const bedrockSecret = segredoOpcional(env, "BEDROCK_AWS_SECRET_ACCESS_KEY");
+  const credenciais = accessKeyId && secretAccessKey ? { accessKeyId, secretAccessKey, origem: "admin" as const }
+    : bedrockId && bedrockSecret ? { accessKeyId: bedrockId, secretAccessKey: bedrockSecret, origem: "bedrock" as const }
+      : undefined;
+  return {
+    /** Chave para Cost Explorer e CloudWatch onde não há role IAM, como a EC2. Sem ela, vale a cadeia padrão do SDK. */
+    credenciais,
+    uids: lista(env, "ADMIN_PLATAFORMA_UIDS", UID_FIREBASE),
+    servicosDeCusto: lista(env, "CUSTO_SERVICOS", NOME_SERVICO_AWS),
+    orcamentoMensalUsd: opcional(env, "CUSTO_ORCAMENTO_MENSAL_USD", VALOR_USD),
+    custoCacheMinutos: integer(env, "CUSTO_CACHE_MINUTOS", 360, 1440),
+    instanciaEc2: opcional(env, "MONITOR_EC2_INSTANCIA", INSTANCIA_EC2),
+  };
+}
+
 export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_FILE) {
   const environment = required(env, "APP_ENV");
   if (!["local", "hml", "production"].includes(environment)) {
@@ -154,6 +196,7 @@ export function readConfig(env = process.env, searchKeyFile = MEILI_SEARCH_KEY_F
     bedrockApiKey: segredoOpcional(env, "AWS_BEDROCK_KEY"),
     transcribeRegion: textoOpcional(env, "TRANSCRIBE_REGION", env.AWS_REGION?.trim() || env.BEDROCK_REGION?.trim() || "us-east-1", REGIAO_AWS),
     transcribeTimeoutMs: integer(env, "TRANSCRIBE_TIMEOUT_MS", 330_000, 345_000),
+    admin: readAdmin(env),
   };
 }
 

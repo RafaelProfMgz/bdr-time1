@@ -31,3 +31,8 @@ migrate_image_tag       = "<sha-do-commit>"
 # db_pool_max                 = 5
 # indexador_intervalo_minutos = 5
 # indexador_agendamento_ativo = true
+
+# Central administrativa (infra/README-ADMIN.md). UIDs e e-mails reais só no terraform.tfvars, fora do Git.
+# admin_plataforma_uids      = ["<uid-do-firebase>"]
+# custo_orcamento_mensal_usd = "50"
+# orcamento_alerta_emails    = ["equipe@exemplo.test"]

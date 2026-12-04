@@ -91,6 +91,19 @@ data "aws_iam_policy_document" "api" {
     actions   = ["transcribe:StartStreamTranscription"]
     resources = ["*"]
   }
+  # Central administrativa, só leitura: custo (Cost Explorer) e métricas (CloudWatch). Nenhuma das
+  # ações aceita restrição por recurso. Ver infra/README-ADMIN.md.
+  statement {
+    actions   = ["ce:GetCostAndUsage", "ce:GetCostForecast", "cloudwatch:GetMetricData"]
+    resources = ["*"]
+  }
+  dynamic "statement" {
+    for_each = var.dlq_arn == "" ? [] : [var.dlq_arn]
+    content {
+      actions   = ["sqs:GetQueueAttributes"]
+      resources = [statement.value]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "api" {

@@ -251,3 +251,26 @@ variable "processamento_registry_arn" {
   description = "ARN do serviço 'processamento' na Cloud Map, criado pela CLI (ver infra/RUNBOOK-NEST.md)"
   type        = string
 }
+
+variable "dlq_arn" {
+  description = "ARN da DLQ da fila de extração; a central administrativa lê quantas mensagens falharam."
+  type        = string
+  default     = ""
+}
+
+variable "admin_plataforma_uids" {
+  description = "UIDs do Firebase que abrem a central administrativa (GET /admin/*). Vazio fecha a central."
+  type        = list(string)
+  default     = []
+}
+
+variable "custo_orcamento_mensal_usd" {
+  description = "Orçamento mensal da AWS, em dólar, mostrado na central (ex.: \"50\"). Vazio = sem orçamento."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^(\\d{1,9}(\\.\\d{1,2})?)?$", var.custo_orcamento_mensal_usd))
+    error_message = "Use um valor em dólar com até duas casas, como 50 ou 49.90."
+  }
+}

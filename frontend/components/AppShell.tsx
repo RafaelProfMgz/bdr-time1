@@ -8,9 +8,11 @@ import { PaletaComandos, abrirPaleta } from "@/components/app/PaletaComandos";
 import { ConfiguracoesDialog } from "@/components/ConfiguracoesDialog";
 import { BarrasDoLogo } from "@/components/guia/BarrasDoLogo";
 import { TelaCarregando } from "@/components/guia/TelaCarregando";
+import { useAcessoAdmin } from "@/lib/admin";
 import { consultarAcervo } from "@/lib/api";
 import { empresaAtiva, useSessao } from "@/lib/armazenamento";
 import {
+  ADMIN,
   FORNECEDORES,
   INICIO,
   OBRAS,
@@ -180,10 +182,11 @@ function ItemLink({ item, caminho, pendentes = 0, aoClicar, curto = false, class
 
 function Menus({ caminho }: { caminho: string }) {
   const pendentes = usePendentesDeRevisao(paginaAtiva(caminho, REVISAO.href));
+  const admin = useAcessoAdmin(useSessao()?.email);
   const [maisAberto, setMaisAberto] = useState(false);
   const botaoMais = useRef<HTMLButtonElement>(null);
   const painelMais = useRef<HTMLDivElement>(null);
-  const emMais = MAIS.some((i) => paginaAtiva(caminho, i.href));
+  const emMais = [...MAIS, ADMIN].some((i) => paginaAtiva(caminho, i.href));
 
   useEffect(() => {
     if (!maisAberto) return;
@@ -220,7 +223,7 @@ function Menus({ caminho }: { caminho: string }) {
 
   return (
     <>
-      <Trilho caminho={caminho} pendentes={pendentes} />
+      <Trilho caminho={caminho} pendentes={pendentes} admin={admin} />
 
       <nav aria-label="Menu principal (celular)" className="menu-baixo no-print">
         {ABAS.map((item) => (
@@ -252,6 +255,7 @@ function Menus({ caminho }: { caminho: string }) {
         {MAIS.map((item) => (
           <ItemLink key={item.href} item={item} caminho={caminho} aoClicar={() => setMaisAberto(false)} />
         ))}
+        {admin ? <ItemLink item={ADMIN} caminho={caminho} aoClicar={() => setMaisAberto(false)} /> : null}
         <Link
           href="?config=conta"
           scroll={false}
@@ -267,7 +271,7 @@ function Menus({ caminho }: { caminho: string }) {
   );
 }
 
-function Trilho({ caminho, pendentes }: { caminho: string; pendentes: number }) {
+function Trilho({ caminho, pendentes, admin }: { caminho: string; pendentes: number; admin: boolean }) {
   const sessao = useSessao();
   const empresa = empresaAtiva(sessao);
   const recolhido = useTrilhoRecolhido();
@@ -319,6 +323,7 @@ function Trilho({ caminho, pendentes }: { caminho: string; pendentes: number }) 
       ))}
 
       <div className="trilho-fim">
+        {admin ? <ItemLink item={ADMIN} caminho={caminho} /> : null}
         <Link href="?config=empresa" scroll={false} aria-haspopup="dialog" className="item-menu">
           <Settings aria-hidden="true" strokeWidth={1.75} />
           <span className="rotulo">Configurações</span>
