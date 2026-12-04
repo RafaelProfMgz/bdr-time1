@@ -8237,6 +8237,367 @@
           }
         },
         "description": "Escolhas do revisor para o lote inteiro. Campo ausente fica como está; null limpa"
+      },
+      "ComponenteDeSaude": {
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "detalhe": {
+            "nullable": true,
+            "type": "string"
+          },
+          "latencia_ms": {
+            "description": "Tempo de resposta da sonda.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "falha",
+              "nao_configurado"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "nome",
+          "status",
+          "latencia_ms",
+          "detalhe"
+        ],
+        "type": "object"
+      },
+      "CustoDoDia": {
+        "properties": {
+          "data": {
+            "format": "date",
+            "type": "string"
+          },
+          "estimado": {
+            "description": "true enquanto a AWS não fecha o dia (valor ainda pode mudar).",
+            "type": "boolean"
+          },
+          "total": {
+            "description": "Custo do dia, duas casas.",
+            "nullable": false,
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "total",
+          "estimado"
+        ],
+        "type": "object"
+      },
+      "CustoDoMes": {
+        "properties": {
+          "ate": {
+            "description": "Hoje (UTC); o dia corrente ainda é parcial.",
+            "format": "date",
+            "type": "string"
+          },
+          "inicio": {
+            "description": "Primeiro dia do mês (UTC).",
+            "format": "date",
+            "type": "string"
+          },
+          "orcamento": {
+            "description": "Orçamento mensal de CUSTO_ORCAMENTO_MENSAL_USD. null = não configurado.",
+            "nullable": true,
+            "type": "string"
+          },
+          "percentual_orcamento": {
+            "description": "Percentual do orçamento já gasto, uma casa. null sem orçamento.",
+            "nullable": true,
+            "type": "string"
+          },
+          "percentual_previsao": {
+            "description": "Percentual do orçamento que a previsão atinge, uma casa. null sem orçamento ou previsão.",
+            "nullable": true,
+            "type": "string"
+          },
+          "previsao_fim_do_mes": {
+            "description": "Custo até agora mais a previsão da AWS para o resto do mês. null = sem histórico para prever.",
+            "nullable": true,
+            "type": "string"
+          },
+          "total": {
+            "description": "Custo de uso do mês até agora, antes dos créditos, duas casas. null = Cost Explorer indisponível.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "inicio",
+          "ate",
+          "total",
+          "previsao_fim_do_mes",
+          "orcamento",
+          "percentual_orcamento",
+          "percentual_previsao"
+        ],
+        "type": "object"
+      },
+      "CustoPorServico": {
+        "properties": {
+          "servico": {
+            "description": "Nome do serviço no Cost Explorer.",
+            "type": "string"
+          },
+          "total": {
+            "description": "Custo do mês até agora, duas casas.",
+            "nullable": false,
+            "type": "string"
+          }
+        },
+        "required": [
+          "servico",
+          "total"
+        ],
+        "type": "object"
+      },
+      "CustosDaPlataforma": {
+        "properties": {
+          "atualizado_em": {
+            "description": "Quando os custos foram lidos da AWS.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "aviso": {
+            "description": "Limite do filtro: a conta AWS é compartilhada.",
+            "type": "string"
+          },
+          "diario": {
+            "description": "Últimos 30 dias (ou desde o dia 1, se for antes).",
+            "items": {
+              "$ref": "#/components/schemas/CustoDoDia"
+            },
+            "type": "array"
+          },
+          "disponivel": {
+            "description": "false quando o Cost Explorer não respondeu; os valores vêm null ou vazios.",
+            "type": "boolean"
+          },
+          "mes": {
+            "$ref": "#/components/schemas/CustoDoMes"
+          },
+          "moeda": {
+            "example": "USD",
+            "type": "string"
+          },
+          "motivo": {
+            "description": "Por que os custos não estão disponíveis.",
+            "nullable": true,
+            "type": "string"
+          },
+          "por_servico": {
+            "description": "Do maior para o menor; serviços sem custo ficam de fora.",
+            "items": {
+              "$ref": "#/components/schemas/CustoPorServico"
+            },
+            "type": "array"
+          },
+          "proxima_atualizacao": {
+            "description": "Quando a central volta a consultar a AWS (cache de CUSTO_CACHE_MINUTOS).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "servicos_filtrados": {
+            "description": "Serviços somados (dimensão SERVICE do Cost Explorer).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "disponivel",
+          "motivo",
+          "atualizado_em",
+          "proxima_atualizacao",
+          "moeda",
+          "aviso",
+          "servicos_filtrados",
+          "mes",
+          "por_servico",
+          "diario"
+        ],
+        "type": "object"
+      },
+      "ErroAdmin": {
+        "properties": {
+          "detail": {
+            "example": "A central administrativa é restrita à equipe da plataforma",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "type": "object"
+      },
+      "EstadoDaFila": {
+        "properties": {
+          "atrasadas": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "em_processamento": {
+            "description": "Documentos sendo processados agora.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "falhas_dlq": {
+            "description": "Mensagens que falharam 3 vezes (DLQ).",
+            "nullable": true,
+            "type": "integer"
+          },
+          "pendentes": {
+            "description": "Documentos esperando o worker.",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pendentes",
+          "em_processamento",
+          "atrasadas",
+          "falhas_dlq"
+        ],
+        "type": "object"
+      },
+      "MetricaDeUso": {
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "janela_horas": {
+            "description": "Horas consultadas.",
+            "type": "integer"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "resumo": {
+            "description": "Resumo da métrica. null = sem dado no período.",
+            "nullable": true,
+            "type": "string"
+          },
+          "resumo_tipo": {
+            "description": "soma = total da janela; ultimo = ponto mais recente.",
+            "enum": [
+              "soma",
+              "ultimo"
+            ],
+            "type": "string"
+          },
+          "serie": {
+            "items": {
+              "$ref": "#/components/schemas/PontoDaSerie"
+            },
+            "type": "array"
+          },
+          "unidade": {
+            "example": "%",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "nome",
+          "unidade",
+          "janela_horas",
+          "resumo_tipo",
+          "resumo",
+          "serie"
+        ],
+        "type": "object"
+      },
+      "PontoDaSerie": {
+        "properties": {
+          "instante": {
+            "description": "Início do período do ponto.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "valor": {
+            "description": "Valor na unidade da métrica, até duas casas.",
+            "nullable": false,
+            "type": "string"
+          }
+        },
+        "required": [
+          "instante",
+          "valor"
+        ],
+        "type": "object"
+      },
+      "SaudeDaPlataforma": {
+        "properties": {
+          "componentes": {
+            "items": {
+              "$ref": "#/components/schemas/ComponenteDeSaude"
+            },
+            "type": "array"
+          },
+          "fila": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EstadoDaFila"
+              }
+            ],
+            "description": "null = fila não configurada ou sem resposta.",
+            "nullable": true,
+            "type": "object"
+          },
+          "verificado_em": {
+            "description": "Quando as sondas rodaram.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verificado_em",
+          "componentes",
+          "fila"
+        ],
+        "type": "object"
+      },
+      "UsoDaPlataforma": {
+        "properties": {
+          "atualizado_em": {
+            "description": "Quando as métricas foram lidas do CloudWatch.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "disponivel": {
+            "type": "boolean"
+          },
+          "metricas": {
+            "items": {
+              "$ref": "#/components/schemas/MetricaDeUso"
+            },
+            "type": "array"
+          },
+          "motivo": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "disponivel",
+          "motivo",
+          "atualizado_em",
+          "metricas"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -15703,6 +16064,180 @@
         ],
         "x-permissao": "insumo:gerenciar"
       }
+    },
+    "/admin/custos": {
+      "get": {
+        "description": "**Acesso:** UIDs do Firebase em `ADMIN_PLATAFORMA_UIDS` (equipe da plataforma, não as empresas).\n\nCusto de uso da AWS no mês (total, por serviço, por dia e previsão de fechamento), lido do Cost Explorer.\nUso bruto, antes dos créditos: créditos, assinaturas e impostos ficam de fora.\nA AWS atualiza o custo algumas vezes por dia; a central guarda o resultado por `CUSTO_CACHE_MINUTOS`.",
+        "operationId": "custos_admin_custos_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustosDaPlataforma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Usuário fora de ADMIN_PLATAFORMA_UIDS"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Custos Da Aws",
+        "tags": [
+          "Administração"
+        ]
+      }
+    },
+    "/admin/uso": {
+      "get": {
+        "description": "**Acesso:** UIDs do Firebase em `ADMIN_PLATAFORMA_UIDS` (equipe da plataforma, não as empresas).\n\nMétricas do CloudWatch: servidor, fila, armazenamento e modelo de IA. Cache de 1 minuto.",
+        "operationId": "uso_admin_uso_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsoDaPlataforma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Usuário fora de ADMIN_PLATAFORMA_UIDS"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uso Da Infraestrutura",
+        "tags": [
+          "Administração"
+        ]
+      }
+    },
+    "/admin/saude": {
+      "get": {
+        "description": "**Acesso:** UIDs do Firebase em `ADMIN_PLATAFORMA_UIDS` (equipe da plataforma, não as empresas).\n\nSondas das dependências e estado da fila de extração agora. Cache de 10 segundos.",
+        "operationId": "saude_admin_saude_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaudeDaPlataforma"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado ou revogado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Usuário fora de ADMIN_PLATAFORMA_UIDS"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAdmin"
+                }
+              }
+            },
+            "description": "Autenticação não configurada no servidor"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Saude Do Sistema",
+        "tags": [
+          "Administração"
+        ]
+      }
     }
   },
   "tags": [
@@ -15737,6 +16272,10 @@
     {
       "description": "Obras semelhantes ao pedido, ranqueadas com scikit-learn só sobre os campos revisados. Campo ausente nunca vira valor estimado.",
       "name": "Planejamento"
+    },
+    {
+      "name": "Administração",
+      "description": "Central administrativa da plataforma: custo da AWS, uso da infraestrutura e saúde. Só a equipe em `ADMIN_PLATAFORMA_UIDS`."
     }
   ]
 }

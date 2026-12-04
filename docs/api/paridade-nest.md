@@ -4,6 +4,9 @@ Referência de 44 operações em 38 caminhos do [OpenAPI versionado](openapi.jso
 
 | Método | Caminho | Acesso | Status | Erro | Paginação | Cliente |
 | --- | --- | --- | --- | --- | --- | --- |
+| GET | `/admin/custos` | bearer + UID em `ADMIN_PLATAFORMA_UIDS` | 200, 401, 403, 503 | `detail` | — | app/admin |
+| GET | `/admin/saude` | bearer + UID em `ADMIN_PLATAFORMA_UIDS` | 200, 401, 403, 503 | `detail` | — | app/admin |
+| GET | `/admin/uso` | bearer + UID em `ADMIN_PLATAFORMA_UIDS` | 200, 401, 403, 503 | `detail` | — | app/admin |
 | GET | `/armazens` | bearer + empresa + `obra:ver` | 200, 400, 401, 403, 422, 503 | `detail` | — | app/armazens |
 | GET | `/armazens/{armazem_id}` | bearer + empresa + `obra:ver` | 200, 400, 401, 403, 404, 422, 503 | `detail` | — | FichaArmazem |
 | GET | `/arquivos` | bearer + empresa + `projeto:ver` | 200, 400, 401, 403, 422, 503 (+ 404 em execução) | `detail` | — | Arquivos / lib/historico |
