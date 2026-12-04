@@ -398,6 +398,7 @@ Dependências: 0 → 1 → 2 → 3 → 4 → 5 → 6. As Fases 4 e 5 podem andar
 | 7.7 | Busca por similaridade avançada (embeddings locais) |
 | 7.8 | Painel de gestão: volume de propostas, uso das referências, ajustes posteriores, conversão |
 | 7.9 | Controle de versões de projetos (dor relacionada da seção 5) |
+| 7.10 | Central administrativa da plataforma (`/admin`, só leitura, restrita a `ADMIN_PLATAFORMA_UIDS`): saúde das dependências e da fila, custo da AWS pelo Cost Explorer (mês, por serviço, por dia e previsão, filtrado pelos serviços do Traço porque a conta é compartilhada) e uso pelo CloudWatch. Ativação em [infra/README-ADMIN.md](../infra/README-ADMIN.md) |
 
 ---
 
@@ -433,7 +434,7 @@ Dependências: 0 → 1 → 2 → 3 → 4 → 5 → 6. As Fases 4 e 5 podem andar
 | Planilhas de obras com layouts diferentes | Mapeamento de colunas por modelo de planilha, cadastrado pelo administrador; linhas não mapeadas vão para revisão. |
 | Revisão manual inviável com milhares de linhas | Aprovação em lote por aba com amostragem e alertas automáticos (etapa 3.5a). |
 | Arquivos confidenciais saindo do ambiente da BDR | Front na Vercel não recebe arquivos; tudo fica em S3 privado na conta AWS autorizada pela BDR. Confirmar se a BDR aceita a Vercel e qual região da AWS usar. |
-| Custo da AWS durante o evento | Fargate e RDS nos menores tamanhos, um único ambiente de homologação e alerta de orçamento no AWS Budgets. |
+| Custo da AWS durante o evento | Fargate e RDS nos menores tamanhos, um único ambiente de homologação, alerta de orçamento no AWS Budgets (`infra/envs/hml/budgets.tf`) e acompanhamento na central administrativa (7.10). |
 
 ## 6. Pendências para confirmar com a BDR
 

@@ -351,6 +351,11 @@ export function chamarApi<T>(
   return api(caminho, { method: metodo, headers, body });
 }
 
+/** Leitura fora de empresa (central administrativa da plataforma): sem `X-Empresa-Id`. */
+export function consultarPlataforma<T>(caminho: string, signal?: AbortSignal): Promise<T> {
+  return api(caminho, { signal });
+}
+
 export function consultarAcervo<T>(empresa: string, caminho: string, signal?: AbortSignal): Promise<T> {
   return api(caminho, { headers: { "X-Empresa-Id": empresa }, signal });
 }

@@ -185,3 +185,22 @@ variable "bedrock_modelo" {
   type        = string
   default     = "us.amazon.nova-2-lite-v1:0"
 }
+
+# ---------- Central administrativa (infra/README-ADMIN.md) ----------
+variable "admin_plataforma_uids" {
+  description = "UIDs do Firebase da equipe que abrem a central administrativa. Fica no tfvars (fora do Git)."
+  type        = list(string)
+  default     = []
+}
+
+variable "custo_orcamento_mensal_usd" {
+  description = "Orçamento mensal da AWS em dólar (ex.: \"50\"): exibido na central e usado pelo alerta do Budgets."
+  type        = string
+  default     = ""
+}
+
+variable "orcamento_alerta_emails" {
+  description = "E-mails que recebem o alerta do AWS Budgets. Vazio (padrão) não cria o orçamento."
+  type        = list(string)
+  default     = []
+}
