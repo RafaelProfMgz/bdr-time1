@@ -1,8 +1,8 @@
 import type { Ator } from "../../empresa/application/empresa.service";
 import { ErroAcesso } from "../../empresa/domain/acesso";
 import {
-  AVISO_CONTA_COMPARTILHADA, NAO_PERMITIDO, percentual, periodoDoMes, resumirCustos, valorDeMetrica,
-  type MetricaMonitorada,
+  avisoDoFiltro, NAO_PERMITIDO, percentual, periodoDoMes, resumirCustos, valorDeMetrica,
+  type FiltroDeCusto, type MetricaMonitorada,
 } from "../domain/admin";
 import type { FonteDeCustos, FonteDeMetricas, SondaDeSaude } from "./portas";
 
@@ -43,7 +43,7 @@ export function motivoDoErro(erro: unknown, acao: string) {
 
 export interface ConfigDaCentral {
   uids: readonly string[];
-  servicos: readonly string[];
+  filtro: FiltroDeCusto;
   orcamentoMensalUsd?: string;
   custoCacheMs: number;
   metricas: MetricaMonitorada[];
@@ -98,19 +98,19 @@ export class AdminService {
   private async calcularCustos() {
     const agora = this.agora();
     const periodo = periodoDoMes(agora);
-    const servicos = this.config.servicos;
+    const filtro = this.config.filtro;
     const orcamento = this.config.orcamentoMensalUsd ?? null;
     const base = {
       atualizado_em: agora.toISOString(),
       proxima_atualizacao: new Date(agora.getTime() + this.config.custoCacheMs).toISOString(),
-      aviso: AVISO_CONTA_COMPARTILHADA,
-      servicos_filtrados: [...servicos],
+      aviso: avisoDoFiltro(filtro),
+      servicos_filtrados: [...filtro.servicos],
     };
     const [diario, previsao] = await Promise.allSettled([
-      this.fontes.custos.diario(periodo.consultaDesde, periodo.amanha, servicos),
+      this.fontes.custos.diario(periodo.consultaDesde, periodo.amanha, filtro),
       // A previsão começa amanhã: hoje ainda está em aberto no Cost Explorer. No último dia não há o que prever.
       periodo.amanha < periodo.fim
-        ? this.fontes.custos.previsao(periodo.amanha, periodo.fim, servicos)
+        ? this.fontes.custos.previsao(periodo.amanha, periodo.fim, filtro)
         : Promise.resolve("0"),
     ]);
     if (diario.status === "rejected") {

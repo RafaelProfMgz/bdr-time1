@@ -49,7 +49,7 @@ function montar(opcoes: { custos?: CustosFalsos; metricas?: MetricasFalsas; conf
   ]);
   const metricas = opcoes.metricas ?? new MetricasFalsas(new Map());
   const servico = new AdminService({ custos, metricas, saude: saudeFalsa }, {
-    uids: ["uid-admin"], servicos: ["Amazon Bedrock"], orcamentoMensalUsd: "20", custoCacheMs: 3_600_000,
+    uids: ["uid-admin"], filtro: { servicos: ["Amazon Bedrock"], regioes: ["us-east-1"] }, orcamentoMensalUsd: "20", custoCacheMs: 3_600_000,
     metricas: metricasMonitoradas({ bucket: "b", modeloBedrock: "m", fila: "f" }), ...opcoes.config,
   }, () => agora);
   return { servico, custos, metricas, avancar: (ms: number) => { agora = new Date(agora.getTime() + ms); } };
@@ -75,6 +75,7 @@ test("custos: total do mês, previsão de fechamento e percentual do orçamento"
   assert.deepEqual(resposta.por_servico.map((s) => s.servico), ["Amazon Bedrock", "Amazon Simple Storage Service"]);
   assert.deepEqual(custos.chamadas, [["diario", "2026-11-05", "2026-12-05"], ["previsao", "2026-12-05", "2027-01-01"]]);
   assert.match(resposta.aviso, /compartilhada/);
+  assert.match(resposta.aviso, /us-east-1/);
 });
 
 test("custos ficam em cache: o Cost Explorer cobra por chamada", async () => {
@@ -138,4 +139,11 @@ test("saúde: fila sem resposta vira null, componentes passam como vieram", asyn
 test("o motivo do erro nunca repete a mensagem da AWS", () => {
   assert.equal(motivoDoErro(erroAws("Qualquer"), "ler o CloudWatch"), "Não foi possível ler o CloudWatch agora.");
   assert.match(motivoDoErro(erroAws("TimeoutError"), "ler o CloudWatch"), /a tempo/);
+});
+
+test("com a tag de custo, o aviso diz que a soma é só dos recursos marcados", async () => {
+  const { servico } = montar({ config: { filtro: { servicos: ["Amazon Bedrock"], regioes: ["us-east-1"], tag: { chave: "projeto", valor: "traco" } } } });
+  const resposta = await servico.custos(ADMIN);
+  assert.match(resposta.aviso, /tag projeto=traco/);
+  assert.doesNotMatch(resposta.aviso, /compartilhada/);
 });

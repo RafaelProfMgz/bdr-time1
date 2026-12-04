@@ -32,6 +32,7 @@ locals {
     # Central administrativa (GET /admin/*): UIDs do Firebase da equipe e orçamento mensal em dólar.
     { name = "ADMIN_PLATAFORMA_UIDS", value = join(",", var.admin_plataforma_uids) },
     { name = "CUSTO_ORCAMENTO_MENSAL_USD", value = var.custo_orcamento_mensal_usd },
+    { name = "CUSTO_TAG", value = var.custo_tag },
   ])
 
   environment_worker = concat(local.environment_base, [

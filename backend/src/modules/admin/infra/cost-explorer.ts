@@ -1,27 +1,30 @@
 import {
   CostExplorerClient, GetCostAndUsageCommand, GetCostForecastCommand, type Expression,
 } from "@aws-sdk/client-cost-explorer";
-import type { CustoDiario } from "../domain/admin";
+import type { CustoDiario, FiltroDeCusto } from "../domain/admin";
 import type { FonteDeCustos } from "../application/portas";
 
 const TEMPO_LIMITE_MS = 15_000;
 
 /**
- * Só o uso (RECORD_TYPE = Usage), dos serviços do Traço. Créditos, assinaturas e impostos ficam de fora: com os
- * créditos do evento o custo líquido da conta fica perto de zero e esconderia o consumo real.
+ * Só o uso (RECORD_TYPE = Usage): créditos, assinaturas e impostos ficam de fora, porque com os créditos do evento o
+ * custo líquido fica perto de zero. Mais serviço, região e, se houver, a tag de alocação de custo.
  */
-const filtro = (servicos: readonly string[]): Expression => ({
-  And: [
-    { Dimensions: { Key: "SERVICE", Values: [...servicos] } },
+export function expressaoDoFiltro(f: FiltroDeCusto): Expression {
+  const partes: Expression[] = [
+    { Dimensions: { Key: "SERVICE", Values: [...f.servicos] } },
     { Dimensions: { Key: "RECORD_TYPE", Values: ["Usage"] } },
-  ],
-});
+  ];
+  if (f.regioes.length) partes.push({ Dimensions: { Key: "REGION", Values: [...f.regioes] } });
+  if (f.tag) partes.push({ Tags: { Key: f.tag.chave, Values: [f.tag.valor], MatchOptions: ["EQUALS"] } });
+  return { And: partes };
+}
 
 /** Custo diário por serviço e previsão, filtrados pelos serviços do Traço. O cliente deve apontar para us-east-1. */
 export class CostExplorerCustos implements FonteDeCustos {
   constructor(private readonly cliente: CostExplorerClient) {}
 
-  async diario(inicio: string, fim: string, servicos: readonly string[]) {
+  async diario(inicio: string, fim: string, filtro: FiltroDeCusto) {
     const linhas: CustoDiario[] = [];
     let token: string | undefined;
     do {
@@ -30,7 +33,7 @@ export class CostExplorerCustos implements FonteDeCustos {
         Granularity: "DAILY",
         Metrics: ["UnblendedCost"],
         GroupBy: [{ Type: "DIMENSION", Key: "SERVICE" }],
-        Filter: filtro(servicos),
+        Filter: expressaoDoFiltro(filtro),
         NextPageToken: token,
       }), { abortSignal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
       for (const periodo of resposta.ResultsByTime ?? []) {
@@ -48,12 +51,12 @@ export class CostExplorerCustos implements FonteDeCustos {
     return linhas;
   }
 
-  async previsao(inicio: string, fim: string, servicos: readonly string[]) {
+  async previsao(inicio: string, fim: string, filtro: FiltroDeCusto) {
     const resposta = await this.cliente.send(new GetCostForecastCommand({
       TimePeriod: { Start: inicio, End: fim },
       Metric: "UNBLENDED_COST",
       Granularity: "MONTHLY",
-      Filter: filtro(servicos),
+      Filter: expressaoDoFiltro(filtro),
     }), { abortSignal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
     return resposta.Total?.Amount ?? null;
   }
