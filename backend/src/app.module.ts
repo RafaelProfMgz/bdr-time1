@@ -10,9 +10,10 @@ import { PedidosModule } from "./modules/pedidos/pedidos.module";
 import { PlanejamentoModule } from "./modules/planejamento/planejamento.module";
 import { ExportacaoModule } from "./modules/exportacao/exportacao.module";
 import { SinapiModule } from "./modules/sinapi/sinapi.module";
+import { AdminModule } from "./modules/admin/admin.module";
 
 @Module({
-  imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule, ArquivosModule, PedidosModule, PlanejamentoModule, ExportacaoModule, SinapiModule],
+  imports: [HealthModule, EmpresaModule, AcervoModule, BuscaModule, ArquivosModule, PedidosModule, PlanejamentoModule, ExportacaoModule, SinapiModule, AdminModule],
 })
 export class AppModule {
   static register(config: Config): DynamicModule {

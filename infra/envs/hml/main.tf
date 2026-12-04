@@ -114,6 +114,10 @@ module "ecs" {
   bucket_arn  = module.s3.bucket_arn
   queue_url   = module.sqs.queue_url
   queue_arn   = module.sqs.queue_arn
+  dlq_arn     = module.sqs.dlq_arn
+
+  admin_plataforma_uids      = var.admin_plataforma_uids
+  custo_orcamento_mensal_usd = var.custo_orcamento_mensal_usd
 
   api_desired_count           = var.api_desired_count
   worker_desired_count        = var.worker_desired_count

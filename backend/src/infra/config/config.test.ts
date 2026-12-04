@@ -210,3 +210,48 @@ test("S3_ENDPOINT_PUBLICO é opcional e recusa credenciais e esquema alheio", ()
     assert.throws(() => readConfig({ ...env, S3_ENDPOINT_PUBLICO: value }, missingFile), /S3_ENDPOINT_PUBLICO/, value);
   }
 });
+
+test("central administrativa: fechada e sem orçamento por padrão", () => {
+  const { admin } = readConfig(env, missingFile);
+  assert.deepEqual(admin, {
+    credenciais: undefined, uids: [], servicosDeCusto: [], orcamentoMensalUsd: undefined, custoCacheMinutos: 360, instanciaEc2: undefined,
+  });
+});
+
+test("central administrativa: lê UIDs, serviços, orçamento, cache e instância", () => {
+  const { admin } = readConfig({
+    ...env, ADMIN_PLATAFORMA_UIDS: " uidA , uidB,uidA ", CUSTO_SERVICOS: "Amazon Bedrock, EC2 - Other",
+    CUSTO_ORCAMENTO_MENSAL_USD: "150.50", CUSTO_CACHE_MINUTOS: "120", MONITOR_EC2_INSTANCIA: "i-0123456789abcdef0",
+  }, missingFile);
+  assert.deepEqual(admin, {
+    credenciais: undefined, uids: ["uidA", "uidB"], servicosDeCusto: ["Amazon Bedrock", "EC2 - Other"], orcamentoMensalUsd: "150.50",
+    custoCacheMinutos: 120, instanciaEc2: "i-0123456789abcdef0",
+  });
+});
+
+test("central administrativa: recusa formatos inválidos", () => {
+  assert.throws(() => readConfig({ ...env, ADMIN_PLATAFORMA_UIDS: "uid com espaço" }, missingFile), /ADMIN_PLATAFORMA_UIDS/);
+  assert.throws(() => readConfig({ ...env, CUSTO_ORCAMENTO_MENSAL_USD: "-5" }, missingFile), /CUSTO_ORCAMENTO_MENSAL_USD/);
+  assert.throws(() => readConfig({ ...env, CUSTO_ORCAMENTO_MENSAL_USD: "1,5" }, missingFile), /CUSTO_ORCAMENTO_MENSAL_USD/);
+  assert.throws(() => readConfig({ ...env, MONITOR_EC2_INSTANCIA: "traco-hml-app" }, missingFile), /MONITOR_EC2_INSTANCIA/);
+  assert.throws(() => readConfig({ ...env, CUSTO_CACHE_MINUTOS: "0" }, missingFile), /CUSTO_CACHE_MINUTOS/);
+});
+
+test("central administrativa: chave própria da AWS vai em par e nunca aparece em texto", () => {
+  const { admin } = readConfig({ ...env, ADMIN_AWS_ACCESS_KEY_ID: "AKIAFICTICIA", ADMIN_AWS_SECRET_ACCESS_KEY: "segredo-ficticio" }, missingFile);
+  assert.equal(admin.credenciais?.accessKeyId.revelar(), "AKIAFICTICIA");
+  assert.equal(admin.credenciais?.secretAccessKey.revelar(), "segredo-ficticio");
+  assert.doesNotMatch(JSON.stringify(admin) + inspect(admin), /segredo-ficticio|AKIAFICTICIA/);
+  assert.equal(admin.credenciais?.origem, "admin");
+  assert.throws(() => readConfig({ ...env, ADMIN_AWS_ACCESS_KEY_ID: "AKIAFICTICIA" }, missingFile), /vão juntas/);
+});
+
+test("central administrativa: sem chave própria, usa a chave IAM do Bedrock; a própria tem prioridade", () => {
+  const bedrock = { BEDROCK_AWS_ACCESS_KEY_ID: "AKIABEDROCK", BEDROCK_AWS_SECRET_ACCESS_KEY: "segredo-bedrock" };
+  const reaproveitada = readConfig({ ...env, ...bedrock }, missingFile).admin.credenciais;
+  assert.equal(reaproveitada?.origem, "bedrock");
+  assert.equal(reaproveitada?.accessKeyId.revelar(), "AKIABEDROCK");
+  const propria = readConfig({ ...env, ...bedrock, ADMIN_AWS_ACCESS_KEY_ID: "AKIAADMIN", ADMIN_AWS_SECRET_ACCESS_KEY: "s" }, missingFile);
+  assert.equal(propria.admin.credenciais?.accessKeyId.revelar(), "AKIAADMIN");
+  assert.equal(readConfig({ ...env, BEDROCK_AWS_ACCESS_KEY_ID: "AKIABEDROCK" }, missingFile).admin.credenciais, undefined);
+});
